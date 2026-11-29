@@ -148,4 +148,30 @@ object Tifoserie {
         l.takeLast(MAX_STORICO).joinToString("\n") { "${it.giorno}\t${it.testo.replace('\t', ' ').replace('\n', ' ')}\t${it.qualita}" }
 
     fun aggiungiStorico(s: String?, v: VoceStorico): String = encodeStorico(decodeStorico(s) + v)
+
+    // ---- Squadre del computer: umore della curva aggiornato solo a fine stagione (chiave "tifo_squadre", nome=umore;...) ----
+    const val KEY_SQUADRE = "tifo_squadre"
+
+    /**
+     * Umore a fine stagione dalla posizione finale (pos 0 = prima). Prima l'umore torna un po' verso 60 (1/5 della distanza),
+     * poi: titolo +10, primo terzo +5, centro 0, ultimo terzo -8, ultime 3 -12. Valori da tarare dopo la prova.
+     */
+    fun umoreFineStagione(umore: Int, pos: Int, squadre: Int): Int {
+        if (pos < 0 || squadre < 2) return umore.coerceIn(0, 100)
+        val base = umore + (UMORE_INIZIALE - umore) / 5
+        val frac = (squadre - 1 - pos).toDouble() / (squadre - 1)
+        val d = when {
+            pos == 0 -> 10
+            pos >= squadre - 3 -> -12
+            frac >= 2.0 / 3 -> 5
+            frac >= 1.0 / 3 -> 0
+            else -> -8
+        }
+        return (base + d).coerceIn(0, 100)
+    }
+
+    /** Sciopero semplificato: ogni giornata in casa di sciopero toglie metà dell'incasso di quella giornata. */
+    fun taglioScioperoStagione(incassoStagione: Long, partiteInCasa: Int, giornate: Int): Long =
+        if (giornate <= 0 || partiteInCasa <= 0 || incassoStagione <= 0) 0L
+        else incassoSciopero(incassoStagione / partiteInCasa * giornate.coerceAtMost(partiteInCasa))
 }

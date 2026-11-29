@@ -2203,6 +2203,38 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         registra(t.id, "Sciopero ultrà: incasso dimezzato", -perdita, t.budget - perdita)
     }
 
+    /**
+     * Tifoserie delle squadre del computer, a fine stagione (fuori da closeSeason, che è al limite di dimensione Java).
+     * Umore dalla posizione finale; sotto 15 sciopero di 1..5 giornate: l'incasso stimato di quelle giornate si dimezza.
+     * Notizia in posta solo per gli scioperi nel tuo campionato.
+     */
+    private suspend fun tifoSquadreFineStagione(me: Team, teamsPrima: List<Team>,
+                                                finals: Map<Pair<String, String>, List<it.androcalcio.engine.StandingRow>>) {
+        val umori = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_SQUADRE)).toMutableMap()
+        val ora = dao.allTeams().associateBy { it.id }
+        val aggiornate = ArrayList<Team>()
+        val posta = ArrayList<Posta.Messaggio>()
+        for (t in teamsPrima) {
+            if (t.id == me.id) continue
+            val cl = finals[t.nazione to t.campionato].orEmpty()
+            val u = Tifoserie.umoreFineStagione(umori[t.name] ?: Tifoserie.UMORE_INIZIALE, cl.indexOfFirst { it.team.id == t.id }, cl.size)
+            umori[t.name] = u
+            if (u >= Tifoserie.SOGLIA_SCIOPERO) continue
+            val g = Tifoserie.giornateSciopero(u)
+            val squadre = cl.size.coerceAtLeast(2)
+            val taglio = Tifoserie.taglioScioperoStagione(Economia.incassoStadio(t.stadiumCapacity, t.ticketPrice, 0.5, squadre),
+                Economia.partiteInCasa(squadre), g)
+            val nt = ora[t.id] ?: continue
+            if (taglio > 0) aggiornate += nt.copy(budget = (nt.budget - taglio).coerceAtLeast(0))
+            if (t.nazione == me.nazione && t.campionato == me.campionato)
+                posta += Posta.Messaggio(oggiEpoch(), Posta.Cat.GIOCATORI,
+                    "${Tifoserie.curva(t.name, t.shortName)} in sciopero: $g giornate senza tifo, incasso del ${t.name} ridotto di ${money(taglio)}.", "DIRIGENZA")
+        }
+        if (aggiornate.isNotEmpty()) dao.updateTeams(aggiornate)
+        dao.setStato(Stato(Tifoserie.KEY_SQUADRE, Tifoserie.encodePunteggi(umori)))
+        if (posta.isNotEmpty()) salvaPosta(posta)
+    }
+
     /** Umore della curva (0..100), salvato nella chiave "ultras". */
     private suspend fun umoreCurva(): Int = dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: Tifoserie.UMORE_INIZIALE
 
@@ -4239,6 +4271,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val talenti = it.androcalcio.engine.Talenti.genera(teamsNow, rng, 3)
             dao.insertPlayers(talenti)
             dao.updateTeams(newTeams)
+            tifoSquadreFineStagione(me, teamsNow, finals)
             newTeams.find { it.id == me.id }?.let { nt ->
                 val pr = prizes[me.id] ?: 0L
                 val lines = buildList {
