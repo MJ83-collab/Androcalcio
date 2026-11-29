@@ -457,3 +457,14 @@ Per Cádiz (22,7 M€), Granada (35,85 M€), Athletico Paranaense (~31 M€), C
 - Mercato: offerta, controproposta, con possibilità di aggiungere scambi di giocatori, in stile PC Calcio 7.
 - Trofei (achievement): si sbloccano al raggiungimento dei risultati.
 - Ancora da fare: messaggi di festa a fine campionato, classifica con statistiche (anche altre serie e nazioni), nazionali con proposte, statistiche storiche di persone e staff.
+
+## Mercato a trattativa: decisioni (29/11)
+
+- Il club può chiedere di aggiungere un giocatore di Marco alla proposta (come in PC Calcio 7).
+- Marco può anche proporre uno scambio dalla scheda del giocatore.
+- Offerta, controproposta e scambio di giocatori fanno parte della stessa trattativa.
+- Nessuna vendita automatica al clic.
+
+Domande aperte prima di costruire il blocco:
+1. Quanti giorni impiega il club a rispondere?
+2. Quando una trattativa si chiude del tutto (es. dopo tre rifiuti)?
