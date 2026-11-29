@@ -5599,11 +5599,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Nome e cognome salvati all'ultima carriera, per precompilare la scelta di una nuova. */
+    fun nomeAllenatoreSalvato(): Pair<String, String> =
+        prefs.getString("coach_nome", "").orEmpty() to prefs.getString("coach_cognome", "").orEmpty()
+
     /** Nuovo campionato: stessi club e giocatori; si ricomincia dalla scelta di squadra e allenatore. */
     fun nuovoCampionato() {
         viewModelScope.launch(Dispatchers.IO) {
             // Una nuova carriera riparte da valori neutri: niente fiducia, sponsor o esonero ereditati.
-            DataIO.CHIAVI_STATO.forEach { k -> dao.setStato(Stato(k, "")) }
+            // Resta la carriera (fama, titoli, storia, stadio, allenamento); il resto riparte da zero
+            DataIO.CHIAVI_STATO.filter { it !in DataIO.CHIAVI_CARRIERA }.forEach { k -> dao.setStato(Stato(k, "")) }
             dao.setStato(Stato("offerte", ""))
             listOf("gialli", "squal", "richieste", "storia_anni").forEach { dao.setStato(Stato(it, "")) }
         }

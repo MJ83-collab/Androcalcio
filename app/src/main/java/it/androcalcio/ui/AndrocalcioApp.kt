@@ -251,7 +251,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
     val started by vm.started.collectAsStateWithLifecycle()
     if (!started && teams.isNotEmpty()) {
         val info by vm.teamInfo.collectAsStateWithLifecycle()
-        NuovaPartitaScreen(teamsReali, info) { t, nome, cognome -> vm.startGame(t, nome, cognome); screen = Screen.HOME }
+        NuovaPartitaScreen(teamsReali, info, vm.nomeAllenatoreSalvato()) { t, nome, cognome -> vm.startGame(t, nome, cognome); screen = Screen.HOME }
         return
     }
 

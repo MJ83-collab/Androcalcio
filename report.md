@@ -438,3 +438,9 @@ Per Cádiz (22,7 M€), Granada (35,85 M€), Athletico Paranaense (~31 M€), C
 7. Stampa: più varia, interviste notificate, giornalisti con stili diversi
 8. Centro scouting unico
 9. Nazionali: scheda completa al tocco; allenatori più interattivi (maggiore e U21); allenatori con caratteristiche e moduli preferiti
+
+## Carriera: dati che restano tra un campionato e l'altro (29/11)
+
+- Il nuovo campionato ora conserva: fama (reputazione), titoli, coppe, promozioni, storia (albo), progressi di stadio e centro di allenamento.
+- Il nome e il cognome dell'allenatore vengono precompilati con quelli dell'ultima carriera.
+- Ancora da fare: messaggi di festa a fine campionato, classifica con statistiche e altre leghe/nazioni, mercato a trattativa (stile PC Calcio 7), nazionali con proposte e richieste, statistiche di staff e allenatori nel tempo.

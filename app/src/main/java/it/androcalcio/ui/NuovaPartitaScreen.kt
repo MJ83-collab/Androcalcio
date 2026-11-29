@@ -39,7 +39,7 @@ import it.androcalcio.ui.theme.AC
 
 /** Inizio di una nuova partita: nazione, poi campionato, poi squadra (con forza, budget e ingaggi). */
 @Composable
-fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, onStart: (Team, String, String) -> Unit) {
+fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, nomeIniziale: Pair<String, String> = "" to "", onStart: (Team, String, String) -> Unit) {
     val nations = teams.map { it.nazione }.distinct()
     var nation by rememberSaveable { mutableStateOf("") }
     if (nations.isEmpty()) return   // dati non ancora caricati
@@ -49,8 +49,8 @@ fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, onStart: (T
     val lg = if (league in leagues) league else leagues.first()
     val shown = teams.filter { it.nazione == nat && it.campionato == lg }
     var pick by remember { mutableStateOf<Team?>(null) }
-    var nomeAll by rememberSaveable { mutableStateOf("") }
-    var cognomeAll by rememberSaveable { mutableStateOf("") }
+    var nomeAll by rememberSaveable { mutableStateOf(nomeIniziale.first) }
+    var cognomeAll by rememberSaveable { mutableStateOf(nomeIniziale.second) }
 
     Column(Modifier.fillMaxSize().fondoApp().statusBarsPadding()) {
         Text("Nuova partita", Modifier.padding(start = 16.dp, top = 16.dp),

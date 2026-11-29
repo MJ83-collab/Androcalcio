@@ -14,6 +14,9 @@ object DataIO {
     private const val FORMAT_EDITOR = "androcalcio-editor"
 
     /** Chiavi di stato semplici (senza id di giocatori/squadre) che fanno parte della carriera. */
+    /** Carriera dell'allenatore e del club: sopravvivono a "Nuovo campionato" (fama, titoli, storia, stadio, allenamento). */
+    val CHIAVI_CARRIERA = listOf("reputazione", "achievement", "c_stagioni", "c_titoli", "c_coppe", "c_prom", "c_vittorie",
+        "c_gol", "c_derby", "storia_rec", "storia_hall", "migliorie_fatte", "migliorie_cantieri", "liv_allenamento", "liv_vivaio")
     val CHIAVI_STATO = listOf("fiducia", "tifosi", "reputazione", "clima", "liv_allenamento", "liv_vivaio",
         "stipendio_allenatore", "esonero", "sponsor",
         "migliorie_fatte", "migliorie_cantieri", "psicologo", "marketing", "prezzi", "obiettivo", "obiettivo_s", "obiettivo_pos",
