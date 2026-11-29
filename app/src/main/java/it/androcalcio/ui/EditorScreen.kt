@@ -421,9 +421,11 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                     fun n(k: String, d: Int) = (num[k]?.toIntOrNull() ?: d).coerceIn(1, 99)
                     vm.savePlayer(p.copy(
                         name = pn.ifBlank { p.name }, role = role,
-                        age = (age.toIntOrNull() ?: p.age).coerceIn(15, 45),
+                        // Età e potenziale cambiano solo se li modifichi: un salvataggio di altro non le tocca
+                        age = age.toIntOrNull()?.takeIf { it != p.age }?.coerceIn(10, 50) ?: p.age,
                         overall = newOv,
-                        potential = (pot.toIntOrNull() ?: p.potential).coerceIn(newOv, 99),
+                        potential = pot.toIntOrNull()?.takeIf { it != p.potential }?.coerceIn(newOv, 99)
+                            ?: p.potential.coerceAtLeast(newOv),
                         morale = (mo.toIntOrNull() ?: p.morale).coerceIn(0, 100),
                         salary = sal.toLongOrNull() ?: p.salary,
                         nationality = nat.ifBlank { p.nationality },
