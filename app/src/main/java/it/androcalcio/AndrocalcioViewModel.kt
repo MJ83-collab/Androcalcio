@@ -1116,25 +1116,53 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val tifosi = dao.statoInt(StatoKeys.TIFOSI)
         val curvaCasa = if (mioHome) Tifoserie.curva(me.name, me.shortName) else Tifoserie.curva(opp.name, opp.shortName)
         val passioneCasa = if (mioHome) Tifoserie.passione(tifosi, me.stadiumCapacity) else 60
-        val coreo = Tifoserie.coreografia(curvaCasa, passioneCasa, conRivale, derby, kotlin.random.Random.Default)
-        val miei = dao.playersOnce(me.id)
-        val delta = if (mioHome) coreo.moraleCasa else if (conRivale) -coreo.pressioneOspiti else 0
-        if (delta != 0 && miei.isNotEmpty()) dao.updatePlayers(miei.map { it.copy(morale = (it.morale + delta).coerceIn(0, 100)) })
-        if (coreo.multa > 0) dao.team(me.id).let { dao.updateTeam(it.copy(budget = it.budget - coreo.multa)) }
-        salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, coreo.testo, "DIRIGENZA")))
+        val scioperoPrima = dao.statoInt(Tifoserie.KEY_SCIOPERO)
+        val inSciopero = mioHome && scioperoPrima > 0
+        if (inSciopero) {
+            // Sciopero ultrà: curva vuota, nessuna coreografia; la giornata viene scontata (incasso dimezzato a fine stagione)
+            dao.setStatoInt(Tifoserie.KEY_SCIOPERO, scioperoPrima - 1)
+            dao.setStatoInt(Tifoserie.KEY_SCONTATE, dao.statoInt(Tifoserie.KEY_SCONTATE) + 1)
+            salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA,
+                "$curvaCasa in sciopero: curva vuota e nessun coro" + (if (scioperoPrima > 1) " (ancora ${scioperoPrima - 1} giornate)." else ", da domani si torna allo stadio."), "DIRIGENZA")))
+        } else {
+            val coreo = Tifoserie.coreografia(curvaCasa, passioneCasa, conRivale, derby, kotlin.random.Random.Default)
+            val miei = dao.playersOnce(me.id)
+            val delta = if (mioHome) coreo.moraleCasa else if (conRivale) -coreo.pressioneOspiti else 0
+            if (delta != 0 && miei.isNotEmpty()) dao.updatePlayers(miei.map { it.copy(morale = (it.morale + delta).coerceIn(0, 100)) })
+            if (coreo.multa > 0) dao.team(me.id).let { dao.updateTeam(it.copy(budget = it.budget - coreo.multa)) }
+            salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, coreo.testo, "DIRIGENZA")))
+            if (mioHome) dao.setStato(Stato(Tifoserie.KEY_STORICO, Tifoserie.aggiungiStorico(dao.stato(Tifoserie.KEY_STORICO),
+                Tifoserie.VoceStorico(oggiEpoch(), "vs ${opp.name}: " + coreo.testo.substringAfter(": "), coreo.qualita))))
+        }
         val voti = r.playedPlayers.filter { it.teamId == me.id }.mapNotNull { p ->
             r.playerRatings[p.id]?.let { p.name to (Math.round(it * 2) / 2.0) }
         }
         dao.setStato(Stato("giornale", Giornale.encode(Giornale.crea(me.name, opp.name, gf, gs, derby, voti))))
         salvaAnalisi(me, mioHome, r)
-        // Ultras: umore in base ai risultati; sotto 25 contestano la squadra
-        val ultras = ((dao.stato("ultras")?.toIntOrNull() ?: 60) + (if (gf > gs) 4 else if (gf == gs) 0 else -5)).coerceIn(0, 100)
-        dao.setStato(Stato("ultras", ultras.toString()))
-        if (ultras < 25 && gf < gs) {
+        // Tifoserie: umore della curva (vittorie, derby, prezzi), cori, contestazioni e scioperi
+        val curvaMia = Tifoserie.curva(me.name, me.shortName)
+        val penPrezzi = if (mioHome) Tifoserie.penalitaPrezzi(me.ticketPrice.toLong(),
+            dao.teamsOfLeague(me.nazione, me.campionato).map { it.ticketPrice.toLong() }.average().toLong()) else 0
+        val es = Tifoserie.dopoPartita(umoreCurva(), dao.statoInt(Tifoserie.KEY_SERIE), gf, gs, derby, penPrezzi,
+            dao.statoInt(Tifoserie.KEY_SCIOPERO) > 0, curvaMia)
+        dao.setStato(Stato(Tifoserie.KEY_UMORE, es.umore.toString()))
+        dao.setStatoInt(Tifoserie.KEY_SERIE, es.serie)
+        val postaTifo = ArrayList<Posta.Messaggio>()
+        if (es.coro != null) {
+            val rosaCoro = dao.playersOnce(me.id)
+            if (rosaCoro.isNotEmpty()) dao.updatePlayers(rosaCoro.map { it.copy(morale = (it.morale + es.moraleCoro).coerceIn(0, 100)) })
+            postaTifo += Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, "${es.coro} (morale +${es.moraleCoro}).", "DIRIGENZA")
+        }
+        if (es.contestazione) {
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) - 2)
             dao.setStatoInt(StatoKeys.FIDUCIA, dao.statoInt(StatoKeys.FIDUCIA) - 1)
-            _notice.value = "📢 Contestazione degli ultras: striscioni contro squadra e società."
         }
+        if (es.sciopero > 0) dao.setStatoInt(Tifoserie.KEY_SCIOPERO, es.sciopero)
+        es.testo?.let {
+            postaTifo += Posta.Messaggio(oggiEpoch(), Posta.Cat.GIOCATORI, it + (if (es.contestazione) " Fiducia della dirigenza -1." else ""), "DIRIGENZA")
+            _notice.value = "📢 $it"
+        }
+        if (postaTifo.isNotEmpty()) salvaPosta(postaTifo)
         // Sfida della settimana: valutata a fine partita, poi ne arriva una nuova
         Sfide.da(dao.stato("sfida")?.toIntOrNull())?.let { sf ->
             val ok = Sfide.riuscita(sf, gf, gs)
@@ -1473,8 +1501,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val cond = condizioni(league?.round ?: 1, msLega.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38, home,
             userHome, Migliorie.decodeFatte(dao.stato("migliorie_fatte")))
         val ultrasM = dao.stato("ultras")?.toIntOrNull() ?: 60
-        val coreo = userHome && dao.stato("coreo") == "1"
-        val atm = (Atmosfera.valore(dao.statoInt(StatoKeys.TIFOSI), userHome, home.stadiumCapacity) +
+        val scioperoOra = userHome && dao.statoInt(Tifoserie.KEY_SCIOPERO) > 0
+        val coreo = userHome && !scioperoOra && dao.stato("coreo") == "1"
+        val atm = if (scioperoOra) Tifoserie.ATMOSFERA_SCIOPERO else (Atmosfera.valore(dao.statoInt(StatoKeys.TIFOSI), userHome, home.stadiumCapacity) +
             (if (userHome) (ultrasM - 60) / 6 else 0) + (if (coreo) 8 else 0)).coerceIn(0, 100).let { a0 ->
                 if (!userHome) a0 else {
                     // Stadio personale: strutture (copertura, luci, maxischermo...) e curva piena scaldano l'ambiente
@@ -2152,9 +2181,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             registra(tt.id, "Sponsor: effetto campione ${p.name}", premio, tt.budget + premio)
             note += "Tifosi in festa (+6), clima +5 e gli sponsor versano ${money(premio)}"
         }
+        // Curva: un big fa festa, un giocatore preso da un club rivale no
+        val venditore = runCatching { dao.team(p.teamId) }.getOrNull()
+        val daRivale = venditore != null && venditore.id != buyer.id &&
+            (Rivalita.isDerby(buyer.name, venditore.name) || Tifoserie.rivale(buyer.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)))?.first == venditore.name)
+        val ev = Tifoserie.acquisto(p.name, p.overall, daRivale)
+        if (ev.delta != 0) dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + ev.delta).coerceIn(0, 100).toString()))
+        ev.testo?.let { note += it.removeSuffix(".") }
         if (delta.isNotEmpty()) dao.updatePlayers(cambiaMorale(rosa, delta))
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
     }
+
+    /** Umore della curva (0..100), salvato nella chiave "ultras". */
+    private suspend fun umoreCurva(): Int = dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: Tifoserie.UMORE_INIZIALE
 
     /** Cessione: se parte un leader, un amico di qualcuno o un campione (84+), lo spogliatoio ne risente. */
     private suspend fun effettiPartenza(p: Player, me: Team) {
@@ -2173,6 +2212,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             rosa.forEach { delta[it.id] = (delta[it.id] ?: 0) - 2 }
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) - 4)
             note += "La cessione di un campione delude squadra e tifosi (morale -2, tifosi -4)"
+        }
+        // Curva: cedere il migliore o una bandiera (5+ stagioni nel club) costa -10; una bandiera con umore sotto 30 fa scioperare
+        val stagioni = Disciplina.decode(dao.stato("storia_anni"))[p.id] ?: 0
+        val ev = Tifoserie.cessione(p.name, p.overall >= rosa.maxOf { it.overall }, stagioni, umoreCurva(),
+            dao.statoInt(Tifoserie.KEY_SCIOPERO) > 0)
+        if (ev.delta != 0) dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + ev.delta).coerceIn(0, 100).toString()))
+        if (ev.sciopero > 0) dao.setStatoInt(Tifoserie.KEY_SCIOPERO, ev.sciopero)
+        ev.testo?.let {
+            note += it.removeSuffix(".")
+            salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, it, "DIRIGENZA")))
         }
         if (delta.isNotEmpty()) dao.updatePlayers(cambiaMorale(rosa, delta))
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
@@ -4109,7 +4158,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val upkeep = Strutture.manutenzione(livAll) + Strutture.manutenzione(dao.statoInt(Strutture.VIVAIO))
             var extraIncasso = 0L
             var extraPrezzi = 0L; var obBonus = 0L; var obFid = 0; var obPresente = false; var obRaggiunto = false
-            var costoPsico = 0L; var costoMkt = 0L; var difAdj = 0L; var extraTotale = 0L
+            var costoPsico = 0L; var costoMkt = 0L; var difAdj = 0L; var extraTotale = 0L; var perditaSciopero = 0L
             val livDif = _opzioni.value.difficolta
             val profDif = profiloPersonalizzato()
             // Clausole di rendimento per tutti i giocatori (anche IA): a fine stagione il club paga i bonus raggiunti
@@ -4152,7 +4201,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     costoPsico = Relazioni.costoPsicologo(dao.statoInt("psicologo"))
                     costoMkt = Sponsors.costoMarketing(dao.statoInt("marketing"))
                     difAdj = Difficolta.incassi(gate + meSp + meMc, livDif, profDif) - (gate + meSp + meMc)
-                    extraTotale = extraIncasso + effMig.merchAnno - effMig.manutenzione + extraPrezzi + obBonus - costoPsico - costoMkt + difAdj + premioEu
+                    // Sciopero ultrà: ogni giornata in casa scontata dimezza l'incasso di quella partita
+                    perditaSciopero = -Tifoserie.incassoSciopero(gate / Economia.partiteInCasa(lg.size)) *
+                        dao.statoInt(Tifoserie.KEY_SCONTATE).coerceAtMost(Economia.partiteInCasa(lg.size))
+                    dao.setStatoInt(Tifoserie.KEY_SCONTATE, 0)
+                    extraTotale = extraIncasso + effMig.merchAnno - effMig.manutenzione + extraPrezzi + obBonus - costoPsico - costoMkt + difAdj + premioEu + perditaSciopero
                     val fate = when {
                         t.id in promoted -> "Promossa in $newLeague!"
                         t.id in relegated -> "Retrocessa in $newLeague."
@@ -4198,6 +4251,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (costoPsico > 0L) add("Psicologo" to -costoPsico)
                     if (costoMkt > 0L) add("Addetto marketing" to -costoMkt)
                     if (difAdj != 0L) add("Difficoltà: effetto sugli incassi" to difAdj)
+                    if (perditaSciopero != 0L) add("Sciopero ultrà: incassi persi" to perditaSciopero)
                     if (insPremium > 0) add("Premio assicurazione" to -insPremium)
                     if (insPending > 0) add("Rimborso infortuni" to insPending)
                 }
