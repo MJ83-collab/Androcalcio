@@ -2192,6 +2192,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
     }
 
+    /** Sciopero ultrà: ogni giornata in casa scontata dimezza l'incasso di quella partita (azzera il conteggio). */
+    private suspend fun perditaPerSciopero(gate: Long, squadre: Int): Long {
+        val inCasa = Economia.partiteInCasa(squadre)
+        val perdita = -Tifoserie.incassoSciopero(gate / inCasa) * dao.statoInt(Tifoserie.KEY_SCONTATE).coerceAtMost(inCasa)
+        dao.setStatoInt(Tifoserie.KEY_SCONTATE, 0)
+        return perdita
+    }
+
     /** Umore della curva (0..100), salvato nella chiave "ultras". */
     private suspend fun umoreCurva(): Int = dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: Tifoserie.UMORE_INIZIALE
 
@@ -4201,10 +4209,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     costoPsico = Relazioni.costoPsicologo(dao.statoInt("psicologo"))
                     costoMkt = Sponsors.costoMarketing(dao.statoInt("marketing"))
                     difAdj = Difficolta.incassi(gate + meSp + meMc, livDif, profDif) - (gate + meSp + meMc)
-                    // Sciopero ultrà: ogni giornata in casa scontata dimezza l'incasso di quella partita
-                    perditaSciopero = -Tifoserie.incassoSciopero(gate / Economia.partiteInCasa(lg.size)) *
-                        dao.statoInt(Tifoserie.KEY_SCONTATE).coerceAtMost(Economia.partiteInCasa(lg.size))
-                    dao.setStatoInt(Tifoserie.KEY_SCONTATE, 0)
+                    perditaSciopero = perditaPerSciopero(gate, lg.size)
                     extraTotale = extraIncasso + effMig.merchAnno - effMig.manutenzione + extraPrezzi + obBonus - costoPsico - costoMkt + difAdj + premioEu + perditaSciopero
                     val fate = when {
                         t.id in promoted -> "Promossa in $newLeague!"
