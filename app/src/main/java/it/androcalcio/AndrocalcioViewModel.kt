@@ -3185,7 +3185,24 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveTeam(t: Team) { viewModelScope.launch { dao.updateTeam(t) } }
-    fun savePlayer(p: Player) { viewModelScope.launch { dao.updatePlayer(p) } }
+    /**
+     * Salva le modifiche dell'editor. Rilegge il giocatore dal database e scrive solo i campi
+     * che l'editor gestisce, così i valori cambiati nel frattempo dal gioco (es. morale, infortuni) non tornano indietro.
+     */
+    fun savePlayer(p: Player) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val attuale = dao.playerById(p.id) ?: return@launch
+            dao.updatePlayer(attuale.copy(
+                name = p.name, role = p.role, age = p.age, overall = p.overall, potential = p.potential,
+                morale = p.morale, salary = p.salary, nationality = p.nationality, foot = p.foot, pos = p.pos,
+                sec2 = p.sec2, aff2 = p.aff2, sec3 = p.sec3, aff3 = p.aff3, sec4 = p.sec4, aff4 = p.aff4,
+                ruoloPartita = p.ruoloPartita, compito = p.compito,
+                ve = p.ve, re = p.re, ag = p.ag, qu = p.qu, fo = p.fo, gm = p.gm, en = p.en, pa = p.pa,
+                dr = p.dr, fi = p.fi, ti = p.ti, ri = p.ri,
+                condition = p.condition, contract = p.contract, numero = p.numero, injuredRounds = p.injuredRounds
+            ))
+        }
+    }
     /** Ruolo in cui il giocatore scende in campo (uno dei tre ruoli: naturale o affine). */
     /**
      * Tattica: mette [entra] al posto di [esce] nello stesso ruolo. L'undici attuale diventa la scelta esplicita
