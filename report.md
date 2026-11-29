@@ -468,3 +468,9 @@ Per Cádiz (22,7 M€), Granada (35,85 M€), Athletico Paranaense (~31 M€), C
 Domande aperte prima di costruire il blocco:
 1. Quanti giorni impiega il club a rispondere?
 2. Quando una trattativa si chiude del tutto (es. dopo tre rifiuti)?
+
+## Mercato: risposte 1 e 2 (29/11)
+
+- Tempi: il club risponde il giorno dopo (decisione del 20/11).
+- Chiusura: dopo tre risposte negative la trattativa salta; il giocatore resta deluso per un periodo prima di riprendere (decisione del 20/11).
+- Marco ha chiesto "come PC Calcio 7". La ricerca web non ha trovato le regole esatte di PC Calcio 7: uso le decisioni già prese. Da confermare con lui.
