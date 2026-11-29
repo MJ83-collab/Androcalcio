@@ -444,3 +444,16 @@ Per Cádiz (22,7 M€), Granada (35,85 M€), Athletico Paranaense (~31 M€), C
 - Il nuovo campionato ora conserva: fama (reputazione), titoli, coppe, promozioni, storia (albo), progressi di stadio e centro di allenamento.
 - Il nome e il cognome dell'allenatore vengono precompilati con quelli dell'ultima carriera.
 - Ancora da fare: messaggi di festa a fine campionato, classifica con statistiche e altre leghe/nazioni, mercato a trattativa (stile PC Calcio 7), nazionali con proposte e richieste, statistiche di staff e allenatori nel tempo.
+
+## Stadio e allenamento legati al club (29/11)
+
+- Decisione di Marco: stadio e centro di allenamento appartengono al club.
+- Se parti con un club diverso da quello che ha costruito le strutture, migliorie e livelli ripartono da zero.
+- Il club proprietario è salvato nello stato "strutture_club".
+- Carriere già esistenti: al primo avvio dopo l'aggiornamento il club viene registrato senza azzerare nulla.
+
+## Decisioni di Marco (29/11), da realizzare
+
+- Mercato: offerta, controproposta, con possibilità di aggiungere scambi di giocatori, in stile PC Calcio 7.
+- Trofei (achievement): si sbloccano al raggiungimento dei risultati.
+- Ancora da fare: messaggi di festa a fine campionato, classifica con statistiche (anche altre serie e nazioni), nazionali con proposte, statistiche storiche di persone e staff.

@@ -5540,6 +5540,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         _allenatore.value = "$nome $cognome"
         _started.value = true
         viewModelScope.launch(Dispatchers.IO) {
+            // Stadio e centro di allenamento appartengono al club: se il club cambia, ripartono da zero.
+            val proprietario = dao.stato("strutture_club")
+            if (proprietario.isNotBlank() && proprietario != team.id.toString()) {
+                listOf("migliorie_fatte", "migliorie_cantieri", "liv_allenamento", "liv_vivaio")
+                    .forEach { k -> dao.setStato(Stato(k, "")) }
+            }
+            dao.setStato(Stato("strutture_club", team.id.toString()))
             // Difficoltà scelta nelle Opzioni: cambia il budget di mercato iniziale della nuova carriera.
             val liv = _opzioni.value.difficolta
             if (liv != Difficolta.NORMALE) {
