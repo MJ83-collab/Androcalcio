@@ -5541,7 +5541,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         _started.value = true
         viewModelScope.launch(Dispatchers.IO) {
             // Stadio e centro di allenamento appartengono al club: se il club cambia, ripartono da zero.
-            val proprietario = dao.stato("strutture_club")
+            val proprietario = dao.stato("strutture_club").orEmpty()
             if (proprietario.isNotBlank() && proprietario != team.id.toString()) {
                 listOf("migliorie_fatte", "migliorie_cantieri", "liv_allenamento", "liv_vivaio")
                     .forEach { k -> dao.setStato(Stato(k, "")) }
