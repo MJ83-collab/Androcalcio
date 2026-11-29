@@ -57,4 +57,94 @@ object Tifoserie {
         val coda = if (multa > 0) " · pirotecnica: il club paga la multa di ${multa / 1000}k" else ""
         return Coreografia("$curva: $tipo (qualità $q)$coda", q, morale, pressione, multa)
     }
+
+    // ---- Umore della curva (chiave "ultras", 0..100), mercato, contestazioni, scioperi, cori, storico ----
+    const val KEY_UMORE = "ultras"
+    const val KEY_SCIOPERO = "sciopero"          // giornate in casa di sciopero ancora da scontare
+    const val KEY_SERIE = "tifo_serie"           // vittorie di fila (per i cori)
+    const val KEY_STORICO = "coreo_storico"      // ultime coreografie
+    const val UMORE_INIZIALE = 60
+    const val SOGLIA_CONTESTAZIONE = 30
+    const val SOGLIA_SCIOPERO = 15
+    const val STAGIONI_BANDIERA = 5
+    const val OVERALL_BIG = 84
+    const val MAX_STORICO = 20
+
+    fun bandiera(stagioniNelClub: Int) = stagioniNelClub >= STAGIONI_BANDIERA
+
+    /** Giornate di sciopero: più l'umore è basso, più è lungo (1..5). */
+    fun giornateSciopero(umore: Int): Int = (5 - umore.coerceAtLeast(0) / 8).coerceIn(1, 5)
+
+    data class EventoMercato(val delta: Int, val testo: String?, val sciopero: Int)
+
+    /** Cessione: il migliore della rosa o una bandiera costano -10; una bandiera ceduta con umore sotto 30 fa scioperare. */
+    fun cessione(nome: String, eraIlMigliore: Boolean, stagioniNelClub: Int, umore: Int, scioperoInCorso: Boolean): EventoMercato {
+        val band = bandiera(stagioniNelClub)
+        if (!eraIlMigliore && !band) return EventoMercato(0, null, 0)
+        val sciopero = if (band && umore < SOGLIA_CONTESTAZIONE && !scioperoInCorso) giornateSciopero(umore) else 0
+        val chi = if (band) "la bandiera $nome" else "il migliore, $nome"
+        val coda = if (sciopero > 0) " La curva proclama $sciopero giornate di sciopero." else ""
+        val cosa = if (band) "della bandiera" else "del migliore"
+        return EventoMercato(-10, "La curva non perdona la cessione $cosa: via $chi (umore -10).$coda", sciopero)
+    }
+
+    /** Acquisto: un big (84+) vale +5; se arriva da un club rivale -5 (i due effetti si sommano). */
+    fun acquisto(nome: String, overall: Int, daRivale: Boolean): EventoMercato {
+        var d = 0; val note = ArrayList<String>()
+        if (overall >= OVERALL_BIG) { d += 5; note += "la curva festeggia l'arrivo di $nome (+5)" }
+        if (daRivale) { d -= 5; note += "$nome arriva dai rivali: striscioni di protesta (-5)" }
+        return EventoMercato(d, note.takeIf { it.isNotEmpty() }?.joinToString("; ")?.replaceFirstChar { it.uppercase() }?.plus("."), 0)
+    }
+
+    data class Esito(
+        val umore: Int, val serie: Int, val coro: String?, val moraleCoro: Int,
+        val contestazione: Boolean, val sciopero: Int, val testo: String?
+    )
+
+    /**
+     * Dopo ogni partita: vittoria +4, pari 0, sconfitta -5; derby vinto +3 in più, perso -3 in più; prezzi alti -penalitaPrezzi.
+     * Cori dopo un derby vinto o 3 vittorie di fila (morale +1). Sotto 30 contestazione (solo dopo una sconfitta),
+     * sotto 15 sciopero (se non già in corso).
+     */
+    fun dopoPartita(umore: Int, serie: Int, gf: Int, gs: Int, derby: Boolean, penalitaPrezzi: Int, scioperoInCorso: Boolean, curva: String): Esito {
+        val vinta = gf > gs; val persa = gf < gs
+        var d = if (vinta) 4 else if (persa) -5 else 0
+        if (derby && vinta) d += 3
+        if (derby && persa) d -= 3
+        d -= penalitaPrezzi.coerceAtLeast(0)
+        val u = (umore + d).coerceIn(0, 100)
+        val s = if (vinta) serie + 1 else 0
+        val coro = when {
+            derby && vinta -> "$curva canta per tutta la notte dopo il derby vinto"
+            vinta && s >= 3 && s % 3 == 0 -> "$curva intona il coro della serie: $s vittorie di fila"
+            else -> null
+        }
+        val contesta = persa && u < SOGLIA_CONTESTAZIONE
+        val sciopero = if (u < SOGLIA_SCIOPERO && !scioperoInCorso) giornateSciopero(u) else 0
+        val testo = when {
+            sciopero > 0 -> "$curva proclama lo sciopero: $sciopero giornate in casa senza tifo, incasso dimezzato."
+            contesta -> "$curva contesta squadra e società: striscione contro la dirigenza."
+            else -> null
+        }
+        return Esito(u, s, coro, if (coro != null) 1 else 0, contesta, sciopero, testo)
+    }
+
+    /** Penalità per i prezzi: biglietto oltre il prezzo di riferimento. Ogni +25% sopra costa 1 punto, massimo 3. */
+    fun penalitaPrezzi(prezzo: Long, riferimento: Long): Int =
+        if (riferimento <= 0 || prezzo <= riferimento) 0 else (((prezzo - riferimento) * 4 / riferimento).toInt()).coerceIn(0, 3)
+
+    /** Durante lo sciopero: incasso dimezzato, nessuna spinta del pubblico. */
+    fun incassoSciopero(incasso: Long): Long = incasso / 2
+
+    data class VoceStorico(val giorno: Long, val testo: String, val qualita: Int)
+
+    fun decodeStorico(s: String?): List<VoceStorico> = s.orEmpty().split("\n").mapNotNull {
+        val f = it.split("\t"); if (f.size != 3) null
+        else VoceStorico(f[0].toLongOrNull() ?: return@mapNotNull null, f[1], f[2].toIntOrNull() ?: return@mapNotNull null)
+    }
+
+    fun encodeStorico(l: List<VoceStorico>): String =
+        l.takeLast(MAX_STORICO).joinToString("\n") { "${it.giorno}\t${it.testo.replace('\t', ' ').replace('\n', ' ')}\t${it.qualita}" }
+
+    fun aggiungiStorico(s: String?, v: VoceStorico): String = encodeStorico(decodeStorico(s) + v)
 }
