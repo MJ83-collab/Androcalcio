@@ -715,7 +715,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     planFor(a.id, t.id), Staffing.skill(staffBy, a.id, Staffing.ALLENATORE))
                     .let { if (a.id == t.id) infortunioExtra(ap, Migliorie.prevenzione(ap, it, prevenzione, rng), r.awayPlayed, rng) else it }.also { accrueInsurance(a.id, ap, it); registraInfortuni(a.id, ap, it) }
             }
-            dao.updatePlayers(cache.values.flatten())
+            scriviGiocatori(cache.values.flatten())
             dao.insertGoals(goalsAcc)
             salvaStatistiche(_season.value, statAcc)
             avanzaCantieri(turni.count { Turni.eCampionato(it) }, t.id)
@@ -1653,7 +1653,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val finali0 = if (id == t?.id) infortunioExtra(beforeP, aggiornati, played, rng) else aggiornati
                 // Chi si è fatto male durante la partita salta qualche turno
                 val finali = finali0.map { p -> if (p.id in r.infortunati && p.injuredRounds == 0) p.copy(injuredRounds = rng.nextInt(2, 6)) else p }
-                dao.updatePlayers(finali.map { p -> if (p.id in played) apprendiRuolo(p) else p })
+                scriviGiocatori(finali.map { p -> if (p.id in played) apprendiRuolo(p) else p })
             }
             if (Tratti.sporco) { Tratti.sporco = false; dao.setStato(Stato("tratti", Tratti.encode())) }
             // Cosa è cambiato ai miei giocatori, per la schermata di fine partita
@@ -3185,6 +3185,26 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveTeam(t: Team) { viewModelScope.launch { dao.updateTeam(t) } }
+
+    /**
+     * Scrive i giocatori di un'operazione lunga (simulazione, amichevoli). I dati che l'editor gestisce
+     * (nome, ruolo, età, valori, contratto...) vengono presi dal database, così una modifica fatta nell'editor
+     * durante la simulazione non viene annullata. Morale, condizione, infortuni, forma, energia e ruoli appresi
+     * restano quelli della simulazione.
+     */
+    private suspend fun scriviGiocatori(snap: List<Player>) {
+        if (snap.isEmpty()) return
+        val attuali = snap.map { it.teamId }.distinct().flatMap { dao.playersOnce(it) }.associateBy { it.id }
+        dao.updatePlayers(snap.map { s ->
+            val f = attuali[s.id] ?: return@map s
+            s.copy(
+                name = f.name, role = f.role, age = f.age, overall = f.overall, potential = f.potential,
+                nationality = f.nationality, foot = f.foot, pos = f.pos, numero = f.numero,
+                ve = f.ve, re = f.re, ag = f.ag, qu = f.qu, gm = f.gm, pa = f.pa, dr = f.dr, fi = f.fi, ti = f.ti, ri = f.ri,
+                salary = f.salary, contract = f.contract
+            )
+        })
+    }
     /**
      * Salva le modifiche dell'editor. Rilegge il giocatore dal database e scrive solo i campi
      * che l'editor gestisce, così i valori cambiati nel frattempo dal gioco (es. morale, infortuni) non tornano indietro.
@@ -4350,7 +4370,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true)
             }
             dao.updateMatches(done)
-            dao.updatePlayers(fresh.values.flatten())
+            scriviGiocatori(fresh.values.flatten())
             val gate = done.filter { it.homeTeamId == me.id }
                 .sumOf { myTeam.stadiumCapacity.toLong() * myTeam.ticketPrice * 7 / 10 }
             if (gate > 0) {
