@@ -63,7 +63,6 @@ object Tifoserie {
     const val KEY_SCIOPERO = "sciopero"          // giornate in casa di sciopero ancora da scontare
     const val KEY_SERIE = "tifo_serie"           // vittorie di fila (per i cori)
     const val KEY_STORICO = "coreo_storico"      // ultime coreografie
-    const val KEY_SCONTATE = "sciopero_scontate" // giornate di sciopero già giocate in stagione (incasso dimezzato)
     const val ATMOSFERA_SCIOPERO = 40            // curva vuota: nessuna spinta del pubblico
     const val UMORE_INIZIALE = 60
     const val SOGLIA_CONTESTAZIONE = 30

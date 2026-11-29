@@ -1119,9 +1119,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val scioperoPrima = dao.statoInt(Tifoserie.KEY_SCIOPERO)
         val inSciopero = mioHome && scioperoPrima > 0
         if (inSciopero) {
-            // Sciopero ultrà: curva vuota, nessuna coreografia; la giornata viene scontata (incasso dimezzato a fine stagione)
+            // Sciopero ultrà: curva vuota, nessuna coreografia; la giornata viene scontata (incasso dimezzato)
             dao.setStatoInt(Tifoserie.KEY_SCIOPERO, scioperoPrima - 1)
-            dao.setStatoInt(Tifoserie.KEY_SCONTATE, dao.statoInt(Tifoserie.KEY_SCONTATE) + 1)
+            scalaIncassoSciopero(me)
             salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA,
                 "$curvaCasa in sciopero: curva vuota e nessun coro" + (if (scioperoPrima > 1) " (ancora ${scioperoPrima - 1} giornate)." else ", da domani si torna allo stadio."), "DIRIGENZA")))
         } else {
@@ -2192,12 +2192,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
     }
 
-    /** Sciopero ultrà: ogni giornata in casa scontata dimezza l'incasso di quella partita (azzera il conteggio). */
-    private suspend fun perditaPerSciopero(gate: Long, squadre: Int): Long {
-        val inCasa = Economia.partiteInCasa(squadre)
-        val perdita = -Tifoserie.incassoSciopero(gate / inCasa) * dao.statoInt(Tifoserie.KEY_SCONTATE).coerceAtMost(inCasa)
-        dao.setStatoInt(Tifoserie.KEY_SCONTATE, 0)
-        return perdita
+    /** Sciopero ultrà: la partita in casa perde metà dell'incasso (stima di una giornata), scalato subito dal bilancio. */
+    private suspend fun scalaIncassoSciopero(me: Team) {
+        val squadre = dao.teamsOfLeague(me.nazione, me.campionato).size.coerceAtLeast(2)
+        val giornata = Economia.incassoStadio(me.stadiumCapacity, me.ticketPrice, 0.5, squadre) / Economia.partiteInCasa(squadre)
+        val perdita = Tifoserie.incassoSciopero(giornata)
+        if (perdita <= 0L) return
+        val t = dao.team(me.id)
+        dao.updateTeam(t.copy(budget = t.budget - perdita))
+        registra(t.id, "Sciopero ultrà: incasso dimezzato", -perdita, t.budget - perdita)
     }
 
     /** Umore della curva (0..100), salvato nella chiave "ultras". */
@@ -4166,7 +4169,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val upkeep = Strutture.manutenzione(livAll) + Strutture.manutenzione(dao.statoInt(Strutture.VIVAIO))
             var extraIncasso = 0L
             var extraPrezzi = 0L; var obBonus = 0L; var obFid = 0; var obPresente = false; var obRaggiunto = false
-            var costoPsico = 0L; var costoMkt = 0L; var difAdj = 0L; var extraTotale = 0L; var perditaSciopero = 0L
+            var costoPsico = 0L; var costoMkt = 0L; var difAdj = 0L; var extraTotale = 0L
             val livDif = _opzioni.value.difficolta
             val profDif = profiloPersonalizzato()
             // Clausole di rendimento per tutti i giocatori (anche IA): a fine stagione il club paga i bonus raggiunti
@@ -4209,8 +4212,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     costoPsico = Relazioni.costoPsicologo(dao.statoInt("psicologo"))
                     costoMkt = Sponsors.costoMarketing(dao.statoInt("marketing"))
                     difAdj = Difficolta.incassi(gate + meSp + meMc, livDif, profDif) - (gate + meSp + meMc)
-                    perditaSciopero = perditaPerSciopero(gate, lg.size)
-                    extraTotale = extraIncasso + effMig.merchAnno - effMig.manutenzione + extraPrezzi + obBonus - costoPsico - costoMkt + difAdj + premioEu + perditaSciopero
+                    extraTotale = extraIncasso + effMig.merchAnno - effMig.manutenzione + extraPrezzi + obBonus - costoPsico - costoMkt + difAdj + premioEu
                     val fate = when {
                         t.id in promoted -> "Promossa in $newLeague!"
                         t.id in relegated -> "Retrocessa in $newLeague."
@@ -4256,7 +4258,6 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (costoPsico > 0L) add("Psicologo" to -costoPsico)
                     if (costoMkt > 0L) add("Addetto marketing" to -costoMkt)
                     if (difAdj != 0L) add("Difficoltà: effetto sugli incassi" to difAdj)
-                    if (perditaSciopero != 0L) add("Sciopero ultrà: incassi persi" to perditaSciopero)
                     if (insPremium > 0) add("Premio assicurazione" to -insPremium)
                     if (insPending > 0) add("Rimborso infortuni" to insPending)
                 }
