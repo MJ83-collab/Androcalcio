@@ -1,0 +1,71 @@
+package it.androcalcio.engine
+
+/**
+ * Intesa di coppia (stile FM27 "Partnership lines").
+ * - Cresce di [PASSO] a ogni partita giocata insieme da due compagni vicini (stesso reparto o reparti confinanti).
+ * - Cala di 1 ogni [GIORNI_CALO] giorni senza giocare insieme (calcolo "pigro": dalla data dell'ultima partita insieme).
+ * - Valori 0..[MAX]; la coppia sparisce se uno dei due lascia la squadra o se l'intesa torna a 0.
+ * Dati di una squadra in testo: `id1-id2=valore@giorno;...` (id1 < id2, giorno = epochDay dell'ultima partita insieme).
+ */
+object Intesa {
+    const val PASSO = 5
+    const val MAX = 100
+    const val GIORNI_CALO = 30
+    private val REPARTI = listOf("P", "D", "C", "A")
+
+    data class Voce(val valore: Int, val giorno: Long)
+
+    fun coppia(a: Long, b: Long): Pair<Long, Long> = if (a < b) a to b else b to a
+
+    /** Vicini = stesso reparto o reparti confinanti (P-D, D-C, C-A). Reparto sconosciuto = mai vicino. */
+    fun vicini(r1: String, r2: String): Boolean {
+        val i = REPARTI.indexOf(r1); val j = REPARTI.indexOf(r2)
+        return i >= 0 && j >= 0 && kotlin.math.abs(i - j) <= 1
+    }
+
+    /** Intesa di oggi: il valore salvato meno 1 per ogni [GIORNI_CALO] giorni passati dall'ultima partita insieme. */
+    fun valore(v: Voce, oggi: Long): Int =
+        (v.valore - ((oggi - v.giorno).coerceAtLeast(0) / GIORNI_CALO).toInt()).coerceIn(0, MAX)
+
+    fun di(m: Map<Pair<Long, Long>, Voce>, a: Long, b: Long, oggi: Long): Int = m[coppia(a, b)]?.let { valore(it, oggi) } ?: 0
+
+    /**
+     * Dopo una partita: [giocatori] = (id, reparto) di chi è sceso in campo per una squadra.
+     * Ogni coppia di vicini riparte dall'intesa di oggi, prende +[PASSO] e la data di oggi.
+     */
+    fun dopoPartita(m: Map<Pair<Long, Long>, Voce>, giocatori: List<Pair<Long, String>>, oggi: Long): Map<Pair<Long, Long>, Voce> {
+        val out = LinkedHashMap(m)
+        val g = giocatori.distinctBy { it.first }
+        for (i in g.indices) for (j in i + 1 until g.size) {
+            if (!vicini(g[i].second, g[j].second)) continue
+            val k = coppia(g[i].first, g[j].first)
+            val prima = out[k]?.let { valore(it, oggi) } ?: 0
+            out[k] = Voce((prima + PASSO).coerceAtMost(MAX), oggi)
+        }
+        return out
+    }
+
+    /** Toglie le coppie con un giocatore fuori rosa (ceduto: intesa azzerata) e quelle tornate a 0. */
+    fun pulisci(m: Map<Pair<Long, Long>, Voce>, rosa: Set<Long>, oggi: Long): Map<Pair<Long, Long>, Voce> =
+        m.filter { (k, v) -> k.first in rosa && k.second in rosa && valore(v, oggi) > 0 }
+
+    fun decode(s: String?): Map<Pair<Long, Long>, Voce> {
+        val out = LinkedHashMap<Pair<Long, Long>, Voce>()
+        s.orEmpty().split(";").forEach { voce ->
+            val kv = voce.split("=")
+            if (kv.size != 2) return@forEach
+            val ids = kv[0].split("-")
+            val vg = kv[1].split("@")
+            val a = ids.getOrNull(0)?.toLongOrNull() ?: return@forEach
+            val b = ids.getOrNull(1)?.toLongOrNull() ?: return@forEach
+            val v = vg.getOrNull(0)?.toIntOrNull() ?: return@forEach
+            val g = vg.getOrNull(1)?.toLongOrNull() ?: return@forEach
+            if (a == b) return@forEach
+            out[coppia(a, b)] = Voce(v.coerceIn(0, MAX), g)
+        }
+        return out
+    }
+
+    fun encode(m: Map<Pair<Long, Long>, Voce>): String =
+        m.entries.joinToString(";") { (k, v) -> "${k.first}-${k.second}=${v.valore.coerceIn(0, MAX)}@${v.giorno}" }
+}

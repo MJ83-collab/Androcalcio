@@ -1,0 +1,63 @@
+package it.androcalcio.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Intesa di coppia: vicini, crescita, calo mensile, pulizia e testo salvato. */
+class IntesaTest {
+
+    @Test fun viciniStessoRepartoOConfinante() {
+        assertTrue(Intesa.vicini("D", "D"))
+        assertTrue(Intesa.vicini("P", "D"))
+        assertTrue(Intesa.vicini("C", "A"))
+        assertFalse(Intesa.vicini("P", "C"))
+        assertFalse(Intesa.vicini("D", "A"))
+        assertFalse(Intesa.vicini("X", "D"))
+    }
+
+    @Test fun cresceDiCinqueSoloTraVicini() {
+        val g = listOf(1L to "P", 2L to "D", 3L to "C", 4L to "A")
+        val m = Intesa.dopoPartita(emptyMap(), g, 100)
+        assertEquals(5, Intesa.di(m, 1, 2, 100))
+        assertEquals(5, Intesa.di(m, 3, 2, 100))
+        assertEquals(5, Intesa.di(m, 3, 4, 100))
+        assertEquals(0, Intesa.di(m, 1, 3, 100))
+        assertEquals(0, Intesa.di(m, 2, 4, 100))
+        val m2 = Intesa.dopoPartita(m, g, 107)
+        assertEquals(10, Intesa.di(m2, 2, 1, 107))
+    }
+
+    @Test fun massimoCento() {
+        var m: Map<Pair<Long, Long>, Intesa.Voce> = emptyMap()
+        repeat(30) { m = Intesa.dopoPartita(m, listOf(1L to "D", 2L to "D"), 100L + it) }
+        assertEquals(100, Intesa.di(m, 1, 2, 129))
+    }
+
+    @Test fun calaDiUnoAlMeseSenzaGiocareInsieme() {
+        val m = mapOf(Intesa.coppia(1, 2) to Intesa.Voce(50, 100))
+        assertEquals(50, Intesa.di(m, 1, 2, 129))
+        assertEquals(49, Intesa.di(m, 1, 2, 130))
+        assertEquals(47, Intesa.di(m, 1, 2, 190))
+        // giocando di nuovo riparte dal valore calato
+        val m2 = Intesa.dopoPartita(m, listOf(1L to "C", 2L to "C"), 190)
+        assertEquals(52, Intesa.di(m2, 1, 2, 190))
+    }
+
+    @Test fun cedutoAzzeraLaCoppia() {
+        val m = mapOf(Intesa.coppia(1, 2) to Intesa.Voce(40, 100), Intesa.coppia(2, 3) to Intesa.Voce(30, 100),
+            Intesa.coppia(3, 4) to Intesa.Voce(1, 0))
+        val p = Intesa.pulisci(m, setOf(2, 3, 4), 100)
+        assertEquals(setOf(Intesa.coppia(2, 3)), p.keys)   // 1 ceduto; 3-4 calata a 0
+    }
+
+    @Test fun testoAndataERitorno() {
+        val m = mapOf(Intesa.coppia(7, 3) to Intesa.Voce(55, 20123), Intesa.coppia(4, 9) to Intesa.Voce(100, 20100))
+        val s = Intesa.encode(m)
+        assertEquals("3-7=55@20123;4-9=100@20100", s)
+        assertEquals(m, Intesa.decode(s))
+        assertTrue(Intesa.decode("").isEmpty())
+        assertEquals(1, Intesa.decode("1-2=10@5;rotto;3-3=9@1;4-5=x@1").size)
+    }
+}
