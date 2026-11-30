@@ -136,7 +136,8 @@ fun StaffScreen(
         "Fisioterapisti (2)" to Staffing.POSTI.filter { it.role == Staffing.FISIOTERAPISTA },
         "Manutenzione" to Staffing.POSTI.filter { it.role == Staffing.TUTTOFARE },
         "Analisi" to Staffing.POSTI.filter { it.role == Staffing.ANALISTA },
-        "Psicologia" to Staffing.POSTI.filter { it.role == Staffing.PSICOLOGO }
+        "Psicologia" to Staffing.POSTI.filter { it.role == Staffing.PSICOLOGO },
+        "Allenatori dei fondamentali (6)" to Staffing.POSTI_FONDAMENTALI
     )
 
     LazyColumn(
@@ -154,6 +155,11 @@ fun StaffScreen(
         }
         gruppi.forEach { (titolo, posti) ->
             item { SectionTitle(titolo) }
+            if (posti.firstOrNull()?.role == Staffing.TECNICO) item {
+                Text("Ognuno segue un giocatore per stella, che cresce il 50% in più in quel fondamentale. " +
+                    "I giocatori si assegnano nella schermata Allenamento.",
+                    style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+            }
             items(posti.chunked(2)) { coppia ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     coppia.forEach { posto ->
@@ -205,7 +211,7 @@ fun StaffScreen(
                 "più numerosi e bravi se il club è forte. Le risposte cambiano ogni mese.",
                 style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
         }
-        val posti = Staffing.POSTI + Staffing.Posto(Staffing.SCOUT)
+        val posti = Staffing.POSTI + Staffing.POSTI_FONDAMENTALI + Staffing.Posto(Staffing.SCOUT)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Pubblica un nuovo annuncio", style = MaterialTheme.typography.titleSmall)

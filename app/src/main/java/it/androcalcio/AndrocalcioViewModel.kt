@@ -3525,7 +3525,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun nuoviCandidati(me: Team) {
         val sc = scalaDi(me)
         _candidates.value = Staffing.candidates(kotlin.random.Random.Default, 2, sc) +
-            Staffing.candidatiOsservatori(kotlin.random.Random.Default, 3, sc)
+            Staffing.candidatiOsservatori(kotlin.random.Random.Default, 3, sc) +
+            Staffing.candidatiFondamentali(kotlin.random.Random.Default, 2, sc)
     }
 
     fun refreshCandidates() {
