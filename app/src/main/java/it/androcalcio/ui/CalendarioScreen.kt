@@ -105,7 +105,7 @@ fun CalendarioScreen(
         return
     }
     val byId = teams.associateBy { it.id }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(CalendarioApertura.prendi()) }
     var round by rememberSaveable { mutableStateOf(0) } // 0 = automatica
     val nextRound = matches.filter { !it.played }.minOfOrNull { it.round }
     val cupPending = cupMatches.any { !it.played }
@@ -381,4 +381,10 @@ private fun Bandiera(nazione: String) {
     Row(Modifier.width(18.dp).height(12.dp).clip(RoundedCornerShape(2.dp))) {
         colori.forEach { c -> Box(Modifier.weight(1f).fillMaxHeight().background(c)) }
     }
+}
+
+/** Scheda con cui si apre il Calendario (1 = Campionato, cioè la classifica); si usa una volta e torna a 0. */
+object CalendarioApertura {
+    var tab = 0
+    fun prendi(): Int = tab.also { tab = 0 }
 }

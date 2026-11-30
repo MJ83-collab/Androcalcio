@@ -230,7 +230,7 @@ private fun Blocco(titolo: String, colore: Color, modifier: Modifier, info: Stri
         Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(info, Modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 4.dp, vertical = 2.dp),
                 color = Color.White, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
-            voci.forEach { (n, s, icona) -> Nastro(n, colore, icona) { go(s) } }
+            voci.forEach { (n, s, icona) -> Nastro(n, colore, icona) { if (n == "Classifica") CalendarioApertura.tab = 1; go(s) } }
         }
     }
 }
