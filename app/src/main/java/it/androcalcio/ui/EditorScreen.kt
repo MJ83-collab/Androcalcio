@@ -447,6 +447,9 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                     fun ruolo(r: String) = if (r.isNotEmpty() && usati.add(r)) r else ""
                     fun aff(r: String, a: String) = if (r.isEmpty()) 0 else (a.toIntOrNull() ?: 50).coerceIn(0, 100)
                     val r2 = ruolo(s2); val r3 = ruolo(s3); val r4 = ruolo(s4)
+                    // tutti i ruoli che restano al giocatore, extra compresi (se caricati, altrimenti quelli già salvati)
+                    val ruoliTutti = setOf(pos, r2, r3, r4) +
+                        (if (extraIniz != null) extra.map { it.first } else RuoliExtra.decode(p.ruoliExtra).keys)
                     fun n(k: String, d: Int) = (num[k]?.toIntOrNull() ?: d).coerceIn(1, 99)
                     vm.savePlayer(p.copy(
                         name = pn.ifBlank { p.name }, role = role,
@@ -461,8 +464,8 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                         foot = foot, pos = pos,
                         sec2 = r2, aff2 = aff(r2, a2), sec3 = r3, aff3 = aff(r3, a3), sec4 = r4, aff4 = aff(r4, a4),
                         // il ruolo scelto per la partita deve restare uno dei suoi ruoli
-                        ruoloPartita = if (p.ruoloPartita in setOf(pos, r2, r3, r4)) p.ruoloPartita else "",
-                        compito = if (p.ruoloPartita in setOf(pos, r2, r3, r4)) p.compito else "",
+                        ruoloPartita = if (p.ruoloPartita in ruoliTutti) p.ruoloPartita else "",
+                        compito = if (p.ruoloPartita in ruoliTutti) p.compito else "",
                         ve = n("VE", p.ve), re = n("RE", p.re), ag = n("AG", p.ag), qu = n("QU", p.qu), fo = n("FO", p.fo),
                         gm = n("GM", p.gm), en = n("EN", p.en), pa = n("PA", p.pa), dr = n("DR", p.dr), fi = n("FI", p.fi),
                         ti = n("TI", p.ti), ri = n("RI", p.ri),
