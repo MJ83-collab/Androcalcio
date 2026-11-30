@@ -2203,6 +2203,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         registra(t.id, "Sciopero ultrà: incasso dimezzato", -perdita, t.budget - perdita)
     }
 
+    /** Merchandising di fine stagione (spostato fuori da closeSeason per il limite di dimensione): ricavo dalle maglie. */
+    private suspend fun merchFineStagione(me: Team, finals: Map<Pair<String, String>, List<it.androcalcio.engine.StandingRow>>, s: String): Long {
+        val cl = finals[me.nazione to me.campionato].orEmpty()
+        val pos = cl.indexOfFirst { it.team.id == me.id }
+        val frac = if (pos < 0 || cl.size < 2) 0.5 else (cl.size - 1 - pos).toDouble() / (cl.size - 1)
+        return venditeMaglie(dao.team(me.id), frac).also { v ->
+            dao.setStato(Stato("maglie_vendute_$s", "${v.maglie}|${v.prezzo}|${v.ricavo}"))
+        }.ricavo
+    }
+
     /**
      * Tifoserie delle squadre del computer, a fine stagione (fuori da closeSeason, che è al limite di dimensione Java).
      * Umore dalla posizione finale; sotto 15 sciopero di 1..5 giornate: l'incasso stimato di quelle giornate si dimezza.
@@ -4188,14 +4198,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.setStato(Stato("sponsor", SponsorDeal.encode(dealsNext.filter { it.years > 0 })))
             val expired = dealsNext.filter { it.years <= 0 }.map { it.name }
             // v0.7: merchandising = vendite delle maglie (tifosi, piazzamento, campioni, novità, bellezza, negozi, prezzo)
-            val meMc = run {
-                val cl = finals[me.nazione to me.campionato].orEmpty()
-                val pos = cl.indexOfFirst { it.team.id == me.id }
-                val frac = if (pos < 0 || cl.size < 2) 0.5 else (cl.size - 1 - pos).toDouble() / (cl.size - 1)
-                venditeMaglie(dao.team(me.id), frac).also { v ->
-                    dao.setStato(Stato("maglie_vendute_$s", "${v.maglie}|${v.prezzo}|${v.ricavo}"))
-                }.ricavo
-            }
+            val meMc = merchFineStagione(me, finals, s)
             val livAll = dao.statoInt(Strutture.ALLENAMENTO)
             val effMig = Migliorie.effetti(Migliorie.decodeFatte(dao.stato("migliorie_fatte")))
             val upkeep = Strutture.manutenzione(livAll) + Strutture.manutenzione(dao.statoInt(Strutture.VIVAIO))
