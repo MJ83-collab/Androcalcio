@@ -622,6 +622,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val tiriU by vm.tiriUser.collectAsStateWithLifecycle()
                     var stileFm by remember { mutableStateOf(true) }
                     val piano by vm.piano.collectAsStateWithLifecycle()
+                    val intesa by vm.intesaMia.collectAsStateWithLifecycle()
+                    androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa() }
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PcChip(stileFm, { stileFm = true }, { Text("Stile FM") })
@@ -640,7 +642,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     { p, r -> vm.setRuoloPartita(p, r) }, { p, r -> vm.setRuoloSenzaPalla(p, r) }, { p, c -> vm.setCompito(p, c) },
                                     { p, i -> vm.setIstrGiocatore(p, i) },
                                     { xiIds, esce, entra -> vm.scambiaTitolare(xiIds, esce, entra) },
-                                    { a, b -> vm.scambiaPosti(a, b) }
+                                    { a, b -> vm.scambiaPosti(a, b) },
+                                    intesa
                                 )
                             } else {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },
@@ -656,7 +659,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         PremioPartita.costo(players.sumOf { p -> p.salary }), { vm.promettiPremio(it) },
                         cambioCond = vm.cambioCond.collectAsStateWithLifecycle().value, onCambioCond = { vm.setCambioCond(it) },
                         fasce = vm.fasce.collectAsStateWithLifecycle().value, onFasce = { vm.setFasce(it) },
-                        schema = vm.schemaPiazzati.collectAsStateWithLifecycle().value, onSchema = { vm.setSchemaPiazzati(it) })
+                        schema = vm.schemaPiazzati.collectAsStateWithLifecycle().value, onSchema = { vm.setSchemaPiazzati(it) },
+                        intesa = intesa)
                             }
                         }
                     }

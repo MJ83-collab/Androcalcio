@@ -77,4 +77,18 @@ class IntesaTest {
         val xi2 = listOf(1L to "P", 2L to "D", 3L to "C")   // vicini: 1-2 e 2-3
         assertEquals(1.015, Intesa.bonus(xi2, mapOf(Intesa.coppia(1, 2) to 100)), 1e-9)
     }
+
+    @Test fun lineeSoloTraIPiuVicini() {
+        // difesa a 4 in fila: ognuno ha 3 vicini più prossimi, ma il portiere è vicino solo ai difensori
+        val p = listOf(Intesa.Punto(1, "P", 0.5f, 0.9f),
+            Intesa.Punto(2, "D", 0.1f, 0.7f), Intesa.Punto(3, "D", 0.4f, 0.7f), Intesa.Punto(4, "D", 0.6f, 0.7f), Intesa.Punto(5, "D", 0.9f, 0.7f),
+            Intesa.Punto(6, "A", 0.5f, 0.1f))
+        val tutte = (1L..6L).flatMap { a -> (a + 1..6L).map { b -> Intesa.coppia(a, b) to 80 } }.toMap()
+        val l = Intesa.linee(p, tutte, quanti = 1)
+        assertTrue(l.none { it.first == 6L || it.second == 6L })     // attaccante: nessun vicino di reparto
+        assertTrue(l.all { it.third == 80 })
+        assertTrue(Triple(3L, 4L, 80) in l)
+        // sotto la soglia di 30 nessuna linea
+        assertTrue(Intesa.linee(p, tutte.mapValues { 29 }).isEmpty())
+    }
 }

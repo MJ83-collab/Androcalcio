@@ -217,7 +217,8 @@ fun TatticaScreen(
     cambioCond: Int = 0, onCambioCond: (Int) -> Unit = {},
     fasce: it.androcalcio.engine.Fasce = it.androcalcio.engine.Fasce.MISTO, onFasce: (it.androcalcio.engine.Fasce) -> Unit = {},
     schema: it.androcalcio.engine.SchemaPiazzati = it.androcalcio.engine.SchemaPiazzati.NORMALE,
-    onSchema: (it.androcalcio.engine.SchemaPiazzati) -> Unit = {}
+    onSchema: (it.androcalcio.engine.SchemaPiazzati) -> Unit = {},
+    intesa: Map<Pair<Long, Long>, Int> = emptyMap()
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var roleFor by remember { mutableStateOf<Player?>(null) }
@@ -273,6 +274,7 @@ fun TatticaScreen(
         item { FormationBoard(xi, formation, Color(0xFFC62828)) }
         item { it.androcalcio.ui.components.FormazioneAvatar(xi, formation, titolo = "Formazione ufficiale") }
         item { Box(Modifier.fillMaxWidth().border2()) { TacticPitch(xi, formation) } }
+        item { it.androcalcio.ui.components.SezioneIntesa(xi, formation, intesa) }
         item {
             SectionTitle("Tattiche predefinite")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

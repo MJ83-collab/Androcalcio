@@ -49,6 +49,26 @@ object Intesa {
         return if (n == 0) 1.0 else 1.0 + BONUS_MAX * somma / (n * MAX.toDouble())
     }
 
+    /** Soglia sotto la quale non si disegna la linea. */
+    const val SOGLIA_LINEA = 30
+
+    /**
+     * Linee da disegnare in Tattiche: ogni giocatore si collega ai [quanti] compagni vicini (di reparto) più prossimi
+     * sul campo; restano le coppie con intesa almeno [SOGLIA_LINEA]. [punti] = (id, reparto, x, y).
+     * Risultato: (id1, id2, intesa), id1 < id2, senza doppioni.
+     */
+    fun linee(punti: List<Punto>, valori: Map<Pair<Long, Long>, Int>, quanti: Int = 3): List<Triple<Long, Long, Int>> {
+        val scelte = LinkedHashSet<Pair<Long, Long>>()
+        punti.forEach { a ->
+            punti.filter { b -> b.id != a.id && vicini(a.reparto, b.reparto) }
+                .sortedBy { b -> (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) }
+                .take(quanti).forEach { b -> scelte += coppia(a.id, b.id) }
+        }
+        return scelte.mapNotNull { k -> valori[k]?.takeIf { it >= SOGLIA_LINEA }?.let { Triple(k.first, k.second, it) } }
+    }
+
+    data class Punto(val id: Long, val reparto: String, val x: Float, val y: Float)
+
     fun coppia(a: Long, b: Long): Pair<Long, Long> = if (a < b) a to b else b to a
 
     /** Vicini = stesso reparto o reparti confinanti (P-D, D-C, C-A). Reparto sconosciuto = mai vicino. */

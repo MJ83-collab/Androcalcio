@@ -134,7 +134,8 @@ fun TatticaFmScreen(
     onCompito: (Player, String) -> Unit,
     onIstr: (Player, IstrGiocatore) -> Unit = { _, _ -> },
     onScambia: (List<Long>, Player, Player) -> Unit = { _, _, _ -> },
-    onScambiaPosti: (Player, Player) -> Unit = { _, _ -> }
+    onScambiaPosti: (Player, Player) -> Unit = { _, _ -> },
+    intesa: Map<Pair<Long, Long>, Int> = emptyMap()
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
@@ -212,6 +213,7 @@ fun TatticaFmScreen(
                     color = Fm.Dim, fontSize = 12.sp
                 )
             }
+            item { it.androcalcio.ui.components.SezioneIntesa(xi, formation, intesa) }
         } else {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1112,6 +1112,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val analisiUltima: StateFlow<AnalistaPartita.Analisi> = osserva("stato") { AnalistaPartita.decode(dao.stato(AnalistaPartita.KEY)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalistaPartita.Analisi(emptyList(), emptyList(), emptyList()))
 
+    private val _intesaMia = MutableStateFlow<Map<Pair<Long, Long>, Int>>(emptyMap())
+    /** Intesa di coppia di oggi della tua squadra (per le linee in Tattiche). */
+    val intesaMia: StateFlow<Map<Pair<Long, Long>, Int>> = _intesaMia
+    fun caricaIntesa() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val t = selectedTeam.value ?: return@launch
+            _intesaMia.value = intesaOggi(t.id, oggiEpoch())
+        }
+    }
+
     private suspend fun intesaOggi(teamId: Long, oggi: Long): Map<Pair<Long, Long>, Int> =
         Intesa.valori(Intesa.decode(dao.stato(Intesa.chiave(teamId))), oggi)
 
