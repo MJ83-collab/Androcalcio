@@ -5219,6 +5219,31 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Allenatori dei fondamentali: assegnazioni salvate (specialità -> giocatori). */
+    val fondamentali: StateFlow<Map<String, List<Long>>> = osserva("stato") { Fondamentali.decode(dao.stato(Fondamentali.KEY)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** Assegna un giocatore all'allenatore di un fondamentale (null = nessuno), se l'allenatore c'è e ha posto. */
+    fun setFondamentale(p: Player, spec: String?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val me = selectedTeam.value ?: return@launch
+            val m = Fondamentali.decode(dao.stato(Fondamentali.KEY)).mapValues { e -> e.value.filter { it != p.id } }.toMutableMap()
+            if (spec != null) {
+                val st = dao.staffOnce(me.id)
+                val rosa = dao.playersOnce(me.id).map { it.id }.toSet()
+                val all = st.firstOrNull { it.role == Staffing.TECNICO && it.specialita == spec }
+                val f = Fondamentali.perSpec(spec) ?: return@launch
+                if (all == null) { _notice.value = "Nessun allenatore per ${f.nome}: assumilo dallo Staff."; return@launch }
+                // tiene solo chi conta davvero (in rosa, entro i posti) prima di aggiungere
+                m[spec] = m[spec].orEmpty().filter { it in rosa }.take(Fondamentali.posti(all.skill))
+                if (m[spec]!!.size >= Fondamentali.posti(all.skill)) { _notice.value = "${all.name} segue già ${m[spec]!!.size} giocatori."; return@launch }
+                m[spec] = m[spec]!! + p.id
+                _notice.value = "${p.name} segue ${f.nome} con ${all.name}."
+            }
+            dao.setStato(Stato(Fondamentali.KEY, Fondamentali.encode(m)))
+        }
+    }
+
     /** All'avvio rimette in funzione capitano e allenamenti individuali salvati. */
     private fun ripristinaScelte() {
         viewModelScope.launch(Dispatchers.IO) {

@@ -158,7 +158,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     GIARDINIERE("Giardiniere", Icons.Filled.Build, "Campo e cantieri", Color(0xFF5BA83A)),
     ANALISTA("Analista video", Icons.Filled.Search, "Ultima partita e avversario", Color(0xFFC9A227)),
     PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B)),
-    TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E))
+    TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E)),
+    ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E))
 }
 
 private val bottomTabs = listOf(
@@ -460,7 +461,14 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         onCapoAuto = { vm.setPrepAuto(it) },
                         squadraB = vm.extra.collectAsStateWithLifecycle().value.squadraB,
                         onSquadraB = { p, l -> vm.setSquadraB(p, l) },
-                        risultatiB = vm.extra.collectAsStateWithLifecycle().value.risultatiB)
+                        risultatiB = vm.extra.collectAsStateWithLifecycle().value.risultatiB,
+                        onAllenamento = { screen = Screen.ALLENAMENTO })
+                }
+                Screen.ALLENAMENTO -> {
+                    val allen by vm.training.collectAsStateWithLifecycle()
+                    AllenamentoScreen(players, vm.staff.collectAsStateWithLifecycle().value, allen, { vm.setTraining(it) },
+                        vm.fondamentali.collectAsStateWithLifecycle().value, { p, s -> vm.setFondamentale(p, s) },
+                        { screen = Screen.ROSA }, { screen = Screen.STAFF })
                 }
                 Screen.SQUADRE -> {   // solo consultazione: la panchina cambia con le offerte
                     var scheda by remember { mutableStateOf<Team?>(null) }
@@ -1029,7 +1037,8 @@ fun RosaScreen(
     onCercaVice: (Unit) -> Unit = {},
     forme: Map<Long, Double> = emptyMap(), mese: String? = null,
     capoAuto: Boolean = true, capoAssunto: Boolean = false, capoReport: List<String> = emptyList(), onCapoAuto: (Boolean) -> Unit = {},
-    squadraB: Map<Long, Int> = emptyMap(), onSquadraB: (Player, Int?) -> Unit = { _, _ -> }, risultatiB: List<String> = emptyList()
+    squadraB: Map<Long, Int> = emptyMap(), onSquadraB: (Player, Int?) -> Unit = { _, _ -> }, risultatiB: List<String> = emptyList(),
+    onAllenamento: () -> Unit = {}
 ) {
     if (team == null) return
     var renew by remember { mutableStateOf<Player?>(null) }
@@ -1089,7 +1098,18 @@ fun RosaScreen(
         item { RosaTable(players, onToggleStarter, { sheet = it }, onRole, forme, Color(team.colorPrimary) to Color(team.colorSecondary)) }
         item { FormazioneCard(players, formation, onFormation, onCoach) }
         item { GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { TacticsPicker(press, line, onPress, onLine) } } }
-        item { GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { TrainingPicker(training, onTraining) } } }
+        item {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionTitle("Allenamento")
+                    Text("Focus ${training.focus.label.lowercase()}" +
+                        (if (training.focus != it.androcalcio.engine.TrainFocus.RIPOSO) " · intensità ${training.intensity.label.lowercase()}" else "") +
+                        ". Rosa per reparto, parametri e allenatori dei fondamentali.",
+                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+                    PcAction(onClick = onAllenamento, modifier = Modifier.fillMaxWidth()) { Text("Apri Allenamento") }
+                }
+            }
+        }
         item { PreparatoreCapoCard(capoAuto, capoAssunto, capoReport, onCapoAuto) }
         item { SquadraBCard(players, squadraB, onSquadraB, risultatiB) }
     }
