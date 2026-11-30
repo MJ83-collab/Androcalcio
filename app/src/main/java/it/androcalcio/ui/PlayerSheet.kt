@@ -141,6 +141,8 @@ fun PlayerSheet(
                         }
                     }
                 }
+                Titolo("POSIZIONI")
+                it.androcalcio.ui.components.CampoRuoliScheda(p)
                 dettaglio?.stima?.let { st ->
                     Titolo("VALUTAZIONE DELLO STAFF")
                     Text("Fonte: ${st.chi} · conoscenza ${st.conoscenza}%", fontSize = 11.sp, color = AC.PaperDim)
