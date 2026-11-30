@@ -45,6 +45,8 @@ object RoseFisse {
         "Nigeria" to "NGA", "Camerun" to "CMR", "Costa d'Avorio" to "CIV", "Ghana" to "GHA", "Egitto" to "EGY", "Algeria" to "ALG",
         "Corea del Sud" to "KOR", "Australia" to "AUS"
     )
+    /** Le 16 nazioni di prima: il generatore le usa ancora, così le rose restano uguali al file congelato. */
+    private val CODES_GENERATORE = codes.entries.take(16).associate { it.key to it.value }
     private val roles = List(2) { "P" } + List(6) { "D" } + List(6) { "C" } + List(4) { "A" }
 
     /** Titolari: 1 portiere, 4 difensori, 4 centrocampisti, 2 attaccanti (indici in [roles]). */
@@ -159,7 +161,7 @@ object RoseFisse {
                     overall = ov,
                     morale = rng.nextInt(50, 91),
                     salary = Market.wageAt(ov, age),
-                    nationality = if (rng.nextInt(100) < 75) nat else codes.keys.random(rng),
+                    nationality = if (rng.nextInt(100) < 75) nat else CODES_GENERATORE.keys.random(rng),
                     potential = pot.coerceIn(ov, 99),
                     contract = rng.nextInt(1, 5)
                 ), rng)
