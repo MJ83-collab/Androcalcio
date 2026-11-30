@@ -5022,6 +5022,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Vive il giorno corrente con l'attività scelta e passa al giorno dopo. */
     fun viviGiorno(a: CalendarioGiorni.Attivita) {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO) {
             val g = calcolaGiorno() ?: return@launch
             val t = selectedTeam.value ?: return@launch
@@ -5095,6 +5096,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** CONTINUA ibrido: passa i giorni da solo e si ferma al prossimo evento o alla partita. */
     fun continuaGiorno() {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO) {
             var giorni = 0
             val nuovi = mutableListOf<Posta.Messaggio>()
@@ -5123,6 +5125,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Salta al giorno della partita: allenamento, con riposo ogni tre giorni e il giorno prima. */
     fun saltaAllaPartita() {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO) { portaAlGiornoPartita(true) }
     }
 

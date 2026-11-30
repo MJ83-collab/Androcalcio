@@ -22,10 +22,14 @@ object Tifoserie {
     fun passione(tifosi: Int, capienza: Int): Int = (tifosi * 0.7 + (capienza / 1000).coerceAtMost(30)).toInt().coerceIn(20, 99)
 
     fun decodePunteggi(s: String?): Map<String, Int> = s.orEmpty().split(";").mapNotNull {
-        val kv = it.split("="); if (kv.size != 2) null else kv[0] to (kv[1].toIntOrNull() ?: return@mapNotNull null)
+        val kv = it.split("="); if (kv.size != 2) null else sbloccaNome(kv[0]) to (kv[1].toIntOrNull() ?: return@mapNotNull null)
     }.toMap()
 
-    fun encodePunteggi(m: Map<String, Int>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
+    fun encodePunteggi(m: Map<String, Int>): String = m.entries.joinToString(";") { "${proteggiNome(it.key)}=${it.value}" }
+
+    /** Nomi squadra con ';' o '=' (i separatori) vengono scritti in forma protetta e riletti uguali. */
+    private fun proteggiNome(n: String) = n.replace("%", "%25").replace(";", "%3B").replace("=", "%3D")
+    private fun sbloccaNome(n: String) = n.replace("%3B", ";").replace("%3D", "=").replace("%25", "%")
 
     /** Ogni incontro aggiunge punti alla rivalità con l'avversario: partita equilibrata e con gol valgono di più. */
     fun aggiorna(punteggi: Map<String, Int>, avversario: String, gf: Int, gs: Int): Map<String, Int> {
