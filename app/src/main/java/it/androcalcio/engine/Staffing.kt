@@ -19,6 +19,7 @@ object Staffing {
     const val TUTTOFARE = "GIA"      // giardiniere e tuttofare: cura il manto erboso e lo stadio
     const val ANALISTA = "ANA"       // analista video: report dettagliato sull'avversario
     const val PSICOLOGO = "PSI"      // psicologo: problemi della rosa, mentalità, report mensile
+    const val TECNICO = "TEC"        // allenatori dei fondamentali: fuori dai POSTI, solo la tua squadra (engine/Fondamentali)
     const val SCOUT = "SCO"          // osservatori: più di uno, fino a MAX_OSSERVATORI, fuori dai POSTI
     const val MAX_OSSERVATORI = 5
     const val NEUTRAL = 50          // squadre AI e posti vuoti: effetto nullo
@@ -35,7 +36,7 @@ object Staffing {
     const val RECUPERO = "REC"
     const val PREVENZIONE = "PRV"
 
-    val ROLES = listOf(ALLENATORE, ASSISTENTE, GIOVANILI, PREPARATORE, FISIOTERAPISTA, SCOUT, TUTTOFARE, ANALISTA, PSICOLOGO)
+    val ROLES = listOf(ALLENATORE, ASSISTENTE, GIOVANILI, PREPARATORE, FISIOTERAPISTA, SCOUT, TUTTOFARE, ANALISTA, PSICOLOGO, TECNICO)
     private val SPEC_PREPARATORI = listOf(GENERALE, FORMA, PORTIERI, ATTACCANTI, CENTROCAMPISTI, DIFENSORI)
     private val SPEC_FISIO = listOf(RECUPERO, PREVENZIONE)
 
@@ -55,6 +56,7 @@ object Staffing {
         TUTTOFARE -> "Giardiniere e tuttofare"
         ANALISTA -> "Analista video"
         PSICOLOGO -> "Psicologo"
+        TECNICO -> "Allenatore · ${specialitaNome(specialita)}"
         else -> ""
     }
 
@@ -67,7 +69,7 @@ object Staffing {
         DIFENSORI -> "difensori"
         RECUPERO -> "recupero"
         PREVENZIONE -> "prevenzione"
-        else -> ""
+        else -> Fondamentali.perSpec(s)?.nome ?: ""
     }
 
     /** Stessa coppia ruolo + specialità: stesso posto. */
@@ -163,6 +165,22 @@ object Staffing {
         }
     }
 
+    /** Posti degli allenatori dei fondamentali: non sono in POSTI (le squadre del computer non li hanno). */
+    val POSTI_FONDAMENTALI: List<Posto> = Fondamentali.LISTA.map { Posto(TECNICO, it.spec) }
+
+    /** Candidati allenatori dei fondamentali: n per posto, ingaggio come un preparatore. */
+    fun candidatiFondamentali(rng: Random, n: Int = 2, scala: Double = 1.0): List<Staff> = POSTI_FONDAMENTALI.flatMap { posto ->
+        (1..n).map {
+            val sk = rng.nextInt(35, 91)
+            Staff(
+                teamId = 0, role = posto.role, specialita = posto.specialita,
+                name = Nomi.genera(rng),
+                skill = sk, salary = wage(sk, scala), contract = rng.nextInt(1, 5),
+                stile = Stile.values()[rng.nextInt(Stile.values().size)].name
+            )
+        }
+    }
+
     /** Osservatori candidati: non sono in POSTI, il club ne può assumere fino a MAX_OSSERVATORI. */
     fun candidatiOsservatori(rng: Random, n: Int = 3, scala: Double = 1.0): List<Staff> = List(n) {
         val sk = rng.nextInt(35, 91)
@@ -208,6 +226,11 @@ object Staffing {
                 if (su) bonus += "Prato curato: infortuni muscolari ridotti e campo sempre in ordine"
                 if (giu) malus += "Prato rovinato: più infortuni muscolari, buche e zolle che saltano"
                 bonus += "Fa anche piccoli lavori: lampadine, porte, spogliatoi (e il caffè)"
+            }
+            TECNICO -> {
+                val n = Fondamentali.posti(k)
+                if (n > 0) bonus += "Segue $n giocator${if (n == 1) "e" else "i"}: ${specialitaNome(s.specialita)} cresce il 50% in più"
+                else malus += "Troppo poco esperto: non può seguire nessun giocatore"
             }
             GIOVANILI -> {
                 if (su) bonus += "Vivaio: giovani con potenziale più alto e giudizi più precisi"

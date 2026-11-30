@@ -70,6 +70,7 @@ import it.androcalcio.engine.Tratti
 import it.androcalcio.engine.Training
 import it.androcalcio.engine.TrainIntensity
 import it.androcalcio.engine.TrainingPlan
+import it.androcalcio.engine.Fondamentali
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -5849,5 +5850,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     // Avvio: tutte le operazioni iniziali partono SOLO quando ogni proprietà è già creata.
     // Prima alcune partivano a metà costruzione e trovavano stati ancora nulli (crash all'avvio, v0.4-v0.6).
-    init { avvio1(); avvio2(); avvio3(); avvio4(); avvio5(); avvio6() }
+    init { avvio1(); avvio2(); avvio3(); avvio4(); avvio5(); avvio6(); avvio7() }
+
+    /** Allenatori dei fondamentali: tiene aggiornate le assegnazioni valide (allenatore in carica, giocatori in rosa, posti). */
+    private fun avvio7() {
+        viewModelScope.launch(Dispatchers.IO) {
+            combine(
+                selectedTeam.flatMapLatest { t -> if (t == null) flowOf(emptyList()) else dao.staffOf(t.id) },
+                players, osserva("stato") { dao.stato(Fondamentali.KEY) }
+            ) { st, ps, raw -> Fondamentali.validi(Fondamentali.decode(raw), st, ps.map { it.id }.toSet()) }
+                .collect { Fondamentali.attivi = it }
+        }
+    }
 }

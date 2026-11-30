@@ -56,13 +56,14 @@ object Training {
 
     private fun get(p: Player, a: String) = when (a) {
         "ve" -> p.ve; "re" -> p.re; "ag" -> p.ag; "qu" -> p.qu; "gm" -> p.gm; "en" -> p.en
-        "pa" -> p.pa; "dr" -> p.dr; "ti" -> p.ti; else -> 99
+        "pa" -> p.pa; "dr" -> p.dr; "ti" -> p.ti; "fi" -> p.fi; else -> 99
     }
 
     private fun inc(p: Player, a: String) = when (a) {
         "ve" -> p.copy(ve = p.ve + 1); "re" -> p.copy(re = p.re + 1); "ag" -> p.copy(ag = p.ag + 1)
         "qu" -> p.copy(qu = p.qu + 1); "gm" -> p.copy(gm = p.gm + 1); "en" -> p.copy(en = p.en + 1)
         "pa" -> p.copy(pa = p.pa + 1); "dr" -> p.copy(dr = p.dr + 1); "ti" -> p.copy(ti = p.ti + 1)
+        "fi" -> p.copy(fi = p.fi + 1)
         else -> p
     }
 
@@ -88,6 +89,10 @@ object Training {
         if (rng.nextDouble() < chance) {
             val a = list[rng.nextInt(list.size)]
             if (get(out, a) < minOf(99, p.overall + 12)) out = inc(out, a)
+        }
+        // allenatore del fondamentale: un tiro in più, a metà probabilità, sul parametro assegnato
+        Fondamentali.attivi[p.id]?.let { a ->
+            if (rng.nextDouble() < chance * Fondamentali.EXTRA && get(out, a) < minOf(99, p.overall + 12)) out = inc(out, a)
         }
         return out
     }

@@ -121,7 +121,7 @@ fun StaffScreen(
         DettaglioStaff(
             s, candidato = s.teamId == 0L,
             onHire = { onHire(s); aperto = null },
-            onFire = { onFire(s); aperto = null },
+            onFire = { licenzia = s; aperto = null },
             onRinnova = { rinnovo = s; aperto = null },
             scala = scala, onCorso = { onCorso(s); aperto = null },
             onClose = { aperto = null },
