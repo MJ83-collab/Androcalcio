@@ -157,7 +157,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     FISIO("Fisioterapisti", Icons.Filled.Add, "Infermeria e rischi", Color(0xFFD32F2F)),
     GIARDINIERE("Giardiniere", Icons.Filled.Build, "Campo e cantieri", Color(0xFF5BA83A)),
     ANALISTA("Analista video", Icons.Filled.Search, "Ultima partita e avversario", Color(0xFFC9A227)),
-    PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B))
+    PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B)),
+    TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E))
 }
 
 private val bottomTabs = listOf(
@@ -576,7 +577,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.DIRIGENZA -> {
                     val c by vm.club.collectAsStateWithLifecycle()
                     DirigenzaScreen(team, c, teamsReali, { tipo, importo -> vm.requestFunds(tipo, importo) }, { o, ask -> vm.acceptOffer(o, ask) },
-                        { vm.acceptSponsor(it) }, { vm.rejectSponsors() }, { vm.dimettiti() })
+                        { vm.acceptSponsor(it) }, { vm.rejectSponsors() }, { vm.dimettiti() }, { screen = Screen.TIFOSERIE })
+                }
+                Screen.TIFOSERIE -> {
+                    LaunchedEffect(team?.id) { vm.caricaTifo() }
+                    TifoserieScreen(vm.tifo.collectAsStateWithLifecycle().value)
                 }
                 Screen.STAFF -> {
                     val staffList by vm.staff.collectAsStateWithLifecycle()

@@ -1152,6 +1152,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val rosaCoro = dao.playersOnce(me.id)
             if (rosaCoro.isNotEmpty()) dao.updatePlayers(rosaCoro.map { it.copy(morale = (it.morale + es.moraleCoro).coerceIn(0, 100)) })
             postaTifo += Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, "${es.coro} (morale +${es.moraleCoro}).", "DIRIGENZA")
+            logTifo(Tifoserie.EV_CORO, "${es.coro} (morale +${es.moraleCoro}).")
         }
         if (es.contestazione) {
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) - 2)
@@ -1161,6 +1162,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         es.testo?.let {
             postaTifo += Posta.Messaggio(oggiEpoch(), Posta.Cat.GIOCATORI, it + (if (es.contestazione) " Fiducia della dirigenza -1." else ""), "DIRIGENZA")
             _notice.value = "📢 $it"
+            logTifo(if (es.sciopero > 0) Tifoserie.EV_SCIOPERO else Tifoserie.EV_CONTESTAZIONE, it)
         }
         if (postaTifo.isNotEmpty()) salvaPosta(postaTifo)
         // Sfida della settimana: valutata a fine partita, poi ne arriva una nuova
@@ -2187,7 +2189,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             (Rivalita.isDerby(buyer.name, venditore.name) || Tifoserie.rivale(buyer.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)))?.first == venditore.name)
         val ev = Tifoserie.acquisto(p.name, p.overall, daRivale)
         if (ev.delta != 0) dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + ev.delta).coerceIn(0, 100).toString()))
-        ev.testo?.let { note += it.removeSuffix(".") }
+        ev.testo?.let { note += it.removeSuffix("."); logTifo(Tifoserie.EV_MERCATO, it) }
         if (delta.isNotEmpty()) dao.updatePlayers(cambiaMorale(rosa, delta))
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
     }
@@ -2245,6 +2247,33 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (posta.isNotEmpty()) salvaPosta(posta)
     }
 
+    /** Registro eventi della curva (ultimi 20), mostrato nella schermata Tifoserie. */
+    private suspend fun logTifo(tipo: Int, testo: String) {
+        dao.setStato(Stato(Tifoserie.KEY_EVENTI, Tifoserie.aggiungiEvento(dao.stato(Tifoserie.KEY_EVENTI), oggiEpoch(), tipo, testo)))
+    }
+
+    /** Dati della schermata Tifoserie. */
+    data class TifoStato(
+        val curva: String = "", val umore: Int = Tifoserie.UMORE_INIZIALE, val sciopero: Int = 0, val serie: Int = 0,
+        val passione: Int = 0, val rivali: List<Pair<String, Int>> = emptyList(), val rivaleAttuale: Pair<String, Int>? = null,
+        val storico: List<Tifoserie.VoceStorico> = emptyList(), val eventi: List<Tifoserie.VoceStorico> = emptyList()
+    )
+    private val _tifo = MutableStateFlow(TifoStato())
+    val tifo: StateFlow<TifoStato> = _tifo
+
+    fun caricaTifo() { viewModelScope.launch(Dispatchers.IO) {
+        val me = selectedTeam.value ?: return@launch
+        val punt = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))
+        val rivali = punt.entries.sortedByDescending { it.value }.take(5).map { it.key to it.value }
+        _tifo.value = TifoStato(
+            curva = Tifoserie.curva(me.name, me.shortName), umore = umoreCurva(), sciopero = dao.statoInt(Tifoserie.KEY_SCIOPERO),
+            serie = dao.statoInt(Tifoserie.KEY_SERIE), passione = Tifoserie.passione(dao.statoInt(StatoKeys.TIFOSI), me.stadiumCapacity),
+            rivali = rivali, rivaleAttuale = Tifoserie.rivale(me.name, punt),
+            storico = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_STORICO)).reversed(),
+            eventi = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_EVENTI)).reversed()
+        )
+    } }
+
     /** Umore della curva (0..100), salvato nella chiave "ultras". */
     private suspend fun umoreCurva(): Int = dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: Tifoserie.UMORE_INIZIALE
 
@@ -2274,6 +2303,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (ev.sciopero > 0) dao.setStatoInt(Tifoserie.KEY_SCIOPERO, ev.sciopero)
         ev.testo?.let {
             note += it.removeSuffix(".")
+            logTifo(if (ev.sciopero > 0) Tifoserie.EV_SCIOPERO else Tifoserie.EV_MERCATO, it)
             salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, it, "DIRIGENZA")))
         }
         if (delta.isNotEmpty()) dao.updatePlayers(cambiaMorale(rosa, delta))

@@ -149,6 +149,25 @@ object Tifoserie {
 
     fun aggiungiStorico(s: String?, v: VoceStorico): String = encodeStorico(decodeStorico(s) + v)
 
+    // ---- Registro eventi della curva (chiave "tifo_eventi", ultimi 20): usa lo stesso formato dello storico, qualita = tipo ----
+    const val KEY_EVENTI = "tifo_eventi"
+    const val EV_CORO = 0
+    const val EV_CONTESTAZIONE = 1
+    const val EV_SCIOPERO = 2
+    const val EV_MERCATO = 3
+
+    fun aggiungiEvento(s: String?, giorno: Long, tipo: Int, testo: String): String = aggiungiStorico(s, VoceStorico(giorno, testo, tipo))
+
+    /** Umore in parole, per la schermata. Le soglie sono quelle delle regole (30 contestazione, 15 sciopero). */
+    fun statoUmore(umore: Int, sciopero: Int): String = when {
+        sciopero > 0 -> "In sciopero"
+        umore < SOGLIA_SCIOPERO -> "Sull'orlo dello sciopero"
+        umore < SOGLIA_CONTESTAZIONE -> "In contestazione"
+        umore < 50 -> "Freddi"
+        umore < 75 -> "Tranquilli"
+        else -> "Infuocati"
+    }
+
     // ---- Squadre del computer: umore della curva aggiornato solo a fine stagione (chiave "tifo_squadre", nome=umore;...) ----
     const val KEY_SQUADRE = "tifo_squadre"
 

@@ -239,8 +239,8 @@ fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: (
         SectionTitle("Ultras")
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
-                Text("Umore degli ultras: ${ex.ultras}/100" + if (ex.ultras < 25) " · in contestazione" else "", color = AC.Text, fontWeight = FontWeight.Bold)
-                Text("Le vittorie li scaldano, le sconfitte li raffreddano: sotto 25 contestano e abbassano tifosi e fiducia. Una coreografia (15.000 €) carica l'atmosfera della prossima partita in casa.",
+                Text("Umore degli ultras: ${ex.ultras}/100" + if (ex.ultras < 30) " · in contestazione" else "", color = AC.Text, fontWeight = FontWeight.Bold)
+                Text("Le vittorie li scaldano, le sconfitte li raffreddano: sotto 30 contestano (dopo una sconfitta) e abbassano tifosi e fiducia. Una coreografia (15.000 €) carica l'atmosfera della prossima partita in casa.",
                     color = AC.TextDim, fontSize = 11.sp)
                 PcAction(onClick = onCoreo, enabled = !ex.coreo) { Text(if (ex.coreo) "Coreografia pronta" else "Organizza coreografia") }
             }

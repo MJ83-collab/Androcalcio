@@ -40,13 +40,14 @@ import it.androcalcio.ui.theme.AC
 @Composable
 fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (String, Long) -> Unit,
                     onOffer: (ClubOffer, Boolean) -> Unit, onSponsor: (SponsorDeal) -> Unit = {}, onRejectSponsors: () -> Unit = {},
-                    onDimettiti: () -> Unit = {}) {
+                    onDimettiti: () -> Unit = {}, onTifoserie: () -> Unit = {}) {
     var confermaDimissioni by remember { mutableStateOf(false) }
     if (team == null) return
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        PcButton("Tifoserie: curva, rivalità, scioperi", onTifoserie, Modifier.fillMaxWidth())
         PcButton("Dimettiti e cambia squadra", { confermaDimissioni = true }, Modifier.fillMaxWidth())
         if (confermaDimissioni) {
             AlertDialog(
