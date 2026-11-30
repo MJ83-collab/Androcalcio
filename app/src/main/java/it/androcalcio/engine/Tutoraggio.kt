@@ -67,6 +67,7 @@ object Tutoraggio {
             p.tutorId == 0L -> "senza tutor: in pausa"
             t == null || t.teamId != p.teamId -> "tutor non più in squadra: in pausa"
             t.injuredRounds > 0 -> "tutor infortunato: in pausa"
+            (RuoliExtra.affinita(t, p.tutorRuolo) ?: 0) < AFF_TUTOR_MIN -> "tutor non fa più il ruolo: in pausa"
             else -> "con ${t.name}"
         }
         return "Impara ${TacticalRoles.label(p.tutorRuolo)} · $perc% · $stato"
