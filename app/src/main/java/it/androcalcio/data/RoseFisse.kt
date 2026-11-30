@@ -68,8 +68,31 @@ object RoseFisse {
         "Belgio" -> 74 to 62
         "Turchia" -> 74 to 62
         "Grecia" -> 71 to 61
-        "Scozia" -> 70 to 60
+        "Scozia" -> 67 to 57   // v0.9: ranking UEFA di novembre 2026 (era 70 to 60), solo carriere nuove
+        // v0.9: dieci campionati europei nuovi, forza secondo il ranking UEFA di novembre 2026
+        "Rep. Ceca" -> 71 to 59
+        "Polonia" -> 70 to 59
+        "Norvegia", "Danimarca" -> 70 to 58
+        "Svizzera", "Austria" -> 69 to 58
+        "Croazia" -> 68 to 56
+        "Svezia" -> 67 to 57
+        "Ucraina" -> 67 to 56
+        "Serbia" -> 66 to 55
         else -> if (tier == 0) 72 to 62 else 62 to 54
+    }
+
+    /** "Grandi" in testa al campionato (v0.9): le prime N squadre di ogni paese hanno +[BONUS_GRANDI] sulla scala. */
+    internal val GRANDI = mapOf("Turchia" to 3, "Grecia" to 4, "Croazia" to 2, "Serbia" to 2, "Scozia" to 2)
+    internal const val BONUS_GRANDI = 3
+
+    /**
+     * Forza di base (scala FC) della squadra in posizione [pos] (0 = prima) di un campionato da [n] squadre:
+     * scala lineare da [leagueRange], più il bonus delle "grandi" in testa (solo massima serie).
+     */
+    internal fun forzaBase(nazione: String, tier: Int, pos: Int, n: Int): Int {
+        val (top, bottom) = leagueRange(nazione, tier)
+        val grande = tier == 0 && pos < (GRANDI[nazione] ?: 0)
+        return top - (top - bottom) * pos / (n - 1).coerceAtLeast(1) + (if (grande) BONUS_GRANDI else 0)
     }
 
     /**
@@ -91,8 +114,13 @@ object RoseFisse {
         return tierOf
     }
 
-    /** Genera tutti i giocatori di partenza: rose delle squadre, talento precoce e svincolati. */
-    fun genera(squadre: List<Squadra>): List<Riga> {
+    /**
+     * Genera tutti i giocatori di partenza: rose delle squadre, talento precoce e svincolati.
+     * [stranieri] = nazioni da cui arrivano gli stranieri (circa 1 su 4). Di default le 16 nazioni di prima,
+     * così le rose di assets/squadre.json restano uguali al file congelato; i campionati generati passano tutte le 42.
+     */
+    fun genera(squadre: List<Squadra>, stranieri: Collection<String> = CODES_GENERATORE.keys): List<Riga> {
+        val poolStranieri = stranieri.toList()
         val tierOf = livelli(squadre)
         val leagueKey = squadre.map { it.nazione + "|" + it.campionato }
         val tiers = leagueKey.map { tierOf[it] ?: 0 }
@@ -105,10 +133,9 @@ object RoseFisse {
         squadre.forEachIndexed { idx, team ->
             val rng = Random(team.nome.hashCode() + 7)
             val southAm = team.nazione == "Brasile" || team.nazione == "Argentina"
-            val (top, bottom) = leagueRange(team.nazione, tiers[idx])
             val n = leagueSize.getValue(leagueKey[idx])
-            // forza della squadra (scala FC): prima del campionato = top, ultima = bottom
-            val strength = top - (top - bottom) * rank[idx] / (n - 1).coerceAtLeast(1) + rng.nextInt(-1, 2)
+            // forza della squadra (scala FC): prima del campionato = top, ultima = bottom, "grandi" in testa +3
+            val strength = forzaBase(team.nazione, tiers[idx], rank[idx], n) + rng.nextInt(-1, 2)
             val nat = team.nazione.ifEmpty { "Italia" }
 
             // stelle 86-91: poche, solo nelle europee di vertice
@@ -161,7 +188,7 @@ object RoseFisse {
                     overall = ov,
                     morale = rng.nextInt(50, 91),
                     salary = Market.wageAt(ov, age),
-                    nationality = if (rng.nextInt(100) < 75) nat else CODES_GENERATORE.keys.random(rng),
+                    nationality = if (rng.nextInt(100) < 75) nat else poolStranieri.random(rng),
                     potential = pot.coerceIn(ov, 99),
                     contract = rng.nextInt(1, 5)
                 ), rng)
