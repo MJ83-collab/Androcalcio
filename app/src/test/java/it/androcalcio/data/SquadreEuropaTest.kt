@@ -19,13 +19,25 @@ class SquadreEuropaTest {
         return r
     }
 
-    private val nuove by lazy { leggi("squadre_europa.json") }
+    private val europa by lazy { leggi("squadre_europa.json") }
+    private val europa2 by lazy { leggi("squadre_europa2.json") }
+    /** Tutte le squadre dei campionati generati (v0.7 + v0.9). */
+    private val nuove by lazy { europa + europa2 }
 
     @Test fun squadrePerCampionato() {
-        val attese = mapOf("Olanda" to 18, "Portogallo" to 18, "Belgio" to 18, "Scozia" to 10, "Turchia" to 18, "Grecia" to 18)
-        assertEquals(attese, nuove.groupingBy { it.nazione }.eachCount())
+        val attese = mapOf("Olanda" to 18, "Portogallo" to 18, "Belgio" to 18, "Scozia" to 10, "Turchia" to 18, "Grecia" to 14)
+        assertEquals(attese, europa.groupingBy { it.nazione }.eachCount())
         // un solo campionato per nazione: solo massima serie
         assertTrue(nuove.groupBy { it.nazione }.values.all { v -> v.map { it.campionato }.distinct().size == 1 })
+    }
+
+    /** v0.9: dieci campionati nuovi, numero di squadre reale (andata e ritorno). */
+    @Test fun squadrePerCampionatoNuovi() {
+        val attese = mapOf("Rep. Ceca" to 16, "Polonia" to 18, "Norvegia" to 16, "Danimarca" to 12, "Svizzera" to 12,
+            "Austria" to 12, "Croazia" to 10, "Svezia" to 16, "Ucraina" to 16, "Serbia" to 16)
+        assertEquals(attese, europa2.groupingBy { it.nazione }.eachCount())
+        assertTrue(europa2.groupBy { it.nazione }.values.all { v -> v.map { it.campionato }.distinct().size == 1 })
+        assertTrue(europa2.none { it.nazione in europa.map { e -> e.nazione } })
     }
 
     @Test fun nomiUniciEDiversiDalleAltreSquadre() {

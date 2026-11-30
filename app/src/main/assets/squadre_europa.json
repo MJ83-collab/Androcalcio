@@ -862,41 +862,5 @@
   "colore1": "#52B788",
   "colore2": "#FFFFFF",
   "sponsor": "Isola Agrumi"
- },
- {
-  "nazione": "Grecia",
-  "campionato": "Super League",
-  "squadra": "Chania Faro",
-  "sigla": "CHF",
-  "colore1": "#00A896",
-  "colore2": "#FFFFFF",
-  "sponsor": "Faro Barche"
- },
- {
-  "nazione": "Grecia",
-  "campionato": "Super League",
-  "squadra": "Katerini Olimpo",
-  "sigla": "KAO",
-  "colore1": "#7209B7",
-  "colore2": "#FFFFFF",
-  "sponsor": "Olimpo Sport"
- },
- {
-  "nazione": "Grecia",
-  "campionato": "Super League",
-  "squadra": "Kalamata Seta",
-  "sigla": "KAS",
-  "colore1": "#B5179E",
-  "colore2": "#FFFFFF",
-  "sponsor": "Seta Mani"
- },
- {
-  "nazione": "Grecia",
-  "campionato": "Super League",
-  "squadra": "Xanthi Ponte",
-  "sigla": "XAP",
-  "colore1": "#F9C74F",
-  "colore2": "#111111",
-  "sponsor": "Ponte Edile"
  }
 ]

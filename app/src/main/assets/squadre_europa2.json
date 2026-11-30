@@ -1,0 +1,1298 @@
+[
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Praga Leone",
+  "sigla": "PRL",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Leone Viaggi"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Praga Stella",
+  "sigla": "PRS",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Stella Digital"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Plzen Birra",
+  "sigla": "PLB",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Birra Digital"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Ostrava Acciaio",
+  "sigla": "OSA",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Acciaio Cantieri"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Olomouc Torre",
+  "sigla": "OLT",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Torre Energia"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Liberec Picco",
+  "sigla": "LIP",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Picco Assicura"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Brno Drago",
+  "sigla": "BRD",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Drago Tessile"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Jablonec Vetro",
+  "sigla": "JAV",
+  "colore1": "#9D0208",
+  "colore2": "#FFFFFF",
+  "sponsor": "Vetro Elettrica"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Mlada Ponte",
+  "sigla": "MLP",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Ponte Motori"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Teplice Fonte",
+  "sigla": "TEF",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fonte Viaggi"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Karvina Miniera",
+  "sigla": "KAM",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Miniera Farmacia"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Zlin Scarpa",
+  "sigla": "ZLS",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Scarpa Digital"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Pardubice Zenzero",
+  "sigla": "PAZ",
+  "colore1": "#2B9348",
+  "colore2": "#111111",
+  "sponsor": "Zenzero Cantieri"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Hradec Lupo",
+  "sigla": "HRL",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Lupo Alimenti"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Bohemia Orso",
+  "sigla": "BOO",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Orso Motori"
+ },
+ {
+  "nazione": "Rep. Ceca",
+  "campionato": "Chance Liga",
+  "squadra": "Ceske Corona",
+  "sigla": "CEC",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Corona Gas"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Varsavia Grifone",
+  "sigla": "VAG",
+  "colore1": "#D62828",
+  "colore2": "#111111",
+  "sponsor": "Grifone Digital"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Poznan Capra",
+  "sigla": "POC",
+  "colore1": "#4895EF",
+  "colore2": "#FFFFFF",
+  "sponsor": "Capra Gas"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Cracovia Drago",
+  "sigla": "CRD",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Drago Viaggi"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Danzica Gru",
+  "sigla": "DAG",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Gru Tessile"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Stettino Faro",
+  "sigla": "STF",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Faro Acciai"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Bialystok Bisonte",
+  "sigla": "BIB",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Bisonte Viaggi"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Lodz Telaio",
+  "sigla": "LOT",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Telaio Gas"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Breslavia Ponte",
+  "sigla": "BRP",
+  "colore1": "#4895EF",
+  "colore2": "#FFFFFF",
+  "sponsor": "Ponte Tessile"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Lublino Croce",
+  "sigla": "LUC",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Croce Cantieri"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Katowice Carbone",
+  "sigla": "KAC",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Carbone Digital"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Chorzow Fornace",
+  "sigla": "CHF",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fornace Elettrica"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Radom Lancia",
+  "sigla": "RAL",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Lancia Viaggi"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Kielce Collina",
+  "sigla": "KIC",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Collina Gas"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Plock Raffineria",
+  "sigla": "PLR",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Raffineria Logistica"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Gliwice Ferro",
+  "sigla": "GLF",
+  "colore1": "#E63946",
+  "colore2": "#FFFFFF",
+  "sponsor": "Ferro Trasporti"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Cracovia Torre",
+  "sigla": "CRT",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Torre Tessile"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Lubino Rame",
+  "sigla": "LUR",
+  "colore1": "#FFD60A",
+  "colore2": "#FFFFFF",
+  "sponsor": "Rame Logistica"
+ },
+ {
+  "nazione": "Polonia",
+  "campionato": "Ekstraklasa",
+  "squadra": "Zabrze Pozzo",
+  "sigla": "ZAP",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Pozzo Viaggi"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Bodo Aurora",
+  "sigla": "BOA",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Aurora Digital"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Bergen Fiordo",
+  "sigla": "BEF",
+  "colore1": "#0B3D91",
+  "colore2": "#111111",
+  "sponsor": "Fiordo Farmacia"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Trondheim Rosa",
+  "sigla": "TRR",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Rosa Cantieri"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Oslo Vichingo",
+  "sigla": "OSV",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Vichingo Birra"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Molde Rocca",
+  "sigla": "MOR",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Rocca Tessile"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Stavanger Vela",
+  "sigla": "STV",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vela Logistica"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Tromso Renna",
+  "sigla": "TRE",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Renna Assicura"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Kristiansand Scoglio",
+  "sigla": "KRS",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Scoglio Gas"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Sarpsborg Cascata",
+  "sigla": "SAC",
+  "colore1": "#00B4D8",
+  "colore2": "#111111",
+  "sponsor": "Cascata Banca"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Haugesund Aringa",
+  "sigla": "HAA",
+  "colore1": "#D62828",
+  "colore2": "#FFFFFF",
+  "sponsor": "Aringa Cantieri"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Drammen Fiume",
+  "sigla": "DRF",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fiume Costruzioni"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Fredrikstad Ancora",
+  "sigla": "FRA",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Ancora Telecom"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Lillestrom Canna",
+  "sigla": "LIC",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Canna Motori"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Sandefjord Balena",
+  "sigla": "SAB",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Balena Farmacia"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Aalesund Mare",
+  "sigla": "AAM",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Mare Trasporti"
+ },
+ {
+  "nazione": "Norvegia",
+  "campionato": "Eliteserien",
+  "squadra": "Hamar Lago",
+  "sigla": "HAL",
+  "colore1": "#6A0DAD",
+  "colore2": "#111111",
+  "sponsor": "Lago Trasporti"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Copenaghen Leone",
+  "sigla": "CLE",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Leone Gas"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Herning Lupo",
+  "sigla": "HEL",
+  "colore1": "#1D3557",
+  "colore2": "#FFFFFF",
+  "sponsor": "Lupo Alimenti"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Aarhus Faro",
+  "sigla": "AAF",
+  "colore1": "#8D99AE",
+  "colore2": "#111111",
+  "sponsor": "Faro Trasporti"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Glostrup Quercia",
+  "sigla": "GLQ",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Quercia Banca"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Odense Cigno",
+  "sigla": "ODC",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Cigno Energia"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Randers Gufo",
+  "sigla": "RAG",
+  "colore1": "#0B3D91",
+  "colore2": "#111111",
+  "sponsor": "Gufo Motori"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Silkeborg Bosco",
+  "sigla": "SIB",
+  "colore1": "#E63946",
+  "colore2": "#FFFFFF",
+  "sponsor": "Bosco Viaggi"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Viborg Ponte",
+  "sigla": "VIP",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Ponte Alimenti"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Aalborg Cometa",
+  "sigla": "AAC",
+  "colore1": "#C1121F",
+  "colore2": "#111111",
+  "sponsor": "Cometa Assicura"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Kongens Betulla",
+  "sigla": "KOB",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Betulla Birra"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Haderslev Vento",
+  "sigla": "HAV",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vento Viaggi"
+ },
+ {
+  "nazione": "Danimarca",
+  "campionato": "Superliga",
+  "squadra": "Vejle Duna",
+  "sigla": "VED",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Duna Farmacia"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Basilea Reno",
+  "sigla": "BAR",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Reno Acciai"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Berna Orso",
+  "sigla": "BEO",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Orso Elettrica"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Zurigo Lago",
+  "sigla": "ZUL",
+  "colore1": "#0B3D91",
+  "colore2": "#FFFFFF",
+  "sponsor": "Lago Birra"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Ginevra Getto",
+  "sigla": "GIG",
+  "colore1": "#0B3D91",
+  "colore2": "#F1FAEE",
+  "sponsor": "Getto Digital"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Lugano Ceresio",
+  "sigla": "LCE",
+  "colore1": "#0B3D91",
+  "colore2": "#111111",
+  "sponsor": "Ceresio Costruzioni"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "San Gallo Abbazia",
+  "sigla": "SAA",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Abbazia Banca"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Lucerna Ponte",
+  "sigla": "LUP",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Ponte Viaggi"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Sion Rocca",
+  "sigla": "SIR",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Rocca Trasporti"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Thun Castello",
+  "sigla": "THC",
+  "colore1": "#1D3557",
+  "colore2": "#F1FAEE",
+  "sponsor": "Castello Birra"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Winterthur Treno",
+  "sigla": "WIT",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Treno Gas"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Losanna Torre",
+  "sigla": "LTO",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Torre Elettrica"
+ },
+ {
+  "nazione": "Svizzera",
+  "campionato": "Super League",
+  "squadra": "Zurigo Cielo",
+  "sigla": "ZUC",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Cielo Motori"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Salisburgo Toro",
+  "sigla": "STO",
+  "colore1": "#1D3557",
+  "colore2": "#111111",
+  "sponsor": "Toro Cantieri"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Vienna Aquila",
+  "sigla": "VIA",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Aquila Alimenti"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Graz Puma",
+  "sigla": "GRP",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Puma Farmacia"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Linz Acciaio",
+  "sigla": "LAC",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Acciaio Assicura"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Vienna Verde",
+  "sigla": "VVE",
+  "colore1": "#FF7F11",
+  "colore2": "#FFFFFF",
+  "sponsor": "Verde Costruzioni"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Klagenfurt Drago",
+  "sigla": "KLD",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Drago Energia"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Wolfsberg Lupo",
+  "sigla": "WOL",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Lupo Farmacia"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Hartberg Vigna",
+  "sigla": "HVI",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vigna Birra"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Altach Monte",
+  "sigla": "ALM",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Monte Birra"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Tirolo Picco",
+  "sigla": "TIP",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Picco Digital"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Ried Quercia",
+  "sigla": "RIQ",
+  "colore1": "#2A9D8F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Quercia Logistica"
+ },
+ {
+  "nazione": "Austria",
+  "campionato": "Bundesliga",
+  "squadra": "Steyr Fiume",
+  "sigla": "SFI",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fiume Alimenti"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Zagabria Cometa",
+  "sigla": "ZAC",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Cometa Digital"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Spalato Vela",
+  "sigla": "SPV",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Vela Logistica"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Fiume Onda",
+  "sigla": "FIO",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Onda Birra"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Osijek Drava",
+  "sigla": "OSD",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Drava Telecom"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Varazdin Torre",
+  "sigla": "VAT",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Torre Birra"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Velika Croce",
+  "sigla": "VEC",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Croce Farmacia"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Istria Faro",
+  "sigla": "ISF",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Faro Energia"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Zara Binario",
+  "sigla": "ZAB",
+  "colore1": "#2B9348",
+  "colore2": "#111111",
+  "sponsor": "Binario Birra"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Koprivnica Riva",
+  "sigla": "KOR",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Riva Energia"
+ },
+ {
+  "nazione": "Croazia",
+  "campionato": "HNL",
+  "squadra": "Sebenico Scoglio",
+  "sigla": "SSC",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Scoglio Logistica"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Malmo Cielo",
+  "sigla": "MAC",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Cielo Telecom"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Stoccolma Corona",
+  "sigla": "STC",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Corona Banca"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Goteborg Porto",
+  "sigla": "GOP",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Porto Assicura"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Solna Aquila",
+  "sigla": "SOA",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Aquila Cantieri"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Norrkoping Fiume",
+  "sigla": "NOF",
+  "colore1": "#0B3D91",
+  "colore2": "#111111",
+  "sponsor": "Fiume Farmacia"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Boras Sentiero",
+  "sigla": "BOS",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Sentiero Cantieri"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Hisingen Pino",
+  "sigla": "HIP",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Pino Assicura"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Mjallby Baia",
+  "sigla": "MJB",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Baia Logistica"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Uppsala Stella",
+  "sigla": "UPS",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Stella Motori"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Kalmar Castello",
+  "sigla": "KCA",
+  "colore1": "#0B3D91",
+  "colore2": "#F1FAEE",
+  "sponsor": "Castello Gas"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Halmstad Duna",
+  "sigla": "HAD",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Duna Farmacia"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Varnamo Bosco",
+  "sigla": "VAB",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Bosco Assicura"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Bromma Prato",
+  "sigla": "BPR",
+  "colore1": "#2B9348",
+  "colore2": "#111111",
+  "sponsor": "Prato Farmacia"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Degerfors Fornace",
+  "sigla": "DEF",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fornace Farmacia"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Vasteras Isola",
+  "sigla": "VAI",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Isola Telecom"
+ },
+ {
+  "nazione": "Svezia",
+  "campionato": "Allsvenskan",
+  "squadra": "Orebro Torre",
+  "sigla": "ORT",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Torre Assicura"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Kiev Castagno",
+  "sigla": "KCB",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Castagno Trasporti"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Donetsk Minatore",
+  "sigla": "DOM",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Minatore Alimenti"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Kiev Steppa",
+  "sigla": "KIS",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Steppa Trasporti"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Leopoli Leone",
+  "sigla": "LEL",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Leone Elettrica"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Dnipro Fiume",
+  "sigla": "DNF",
+  "colore1": "#003566",
+  "colore2": "#FFFFFF",
+  "sponsor": "Fiume Gas"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Charkiv Metallo",
+  "sigla": "CHM",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Metallo Birra"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Odessa Mare",
+  "sigla": "ODM",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Mare Digital"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Poltava Spiga",
+  "sigla": "POS",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Spiga Trasporti"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Kryvyi Ferro",
+  "sigla": "KRF",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Ferro Banca"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Oleksandria Grano",
+  "sigla": "OLG",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Grano Tessile"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Zhytomyr Foresta",
+  "sigla": "ZHF",
+  "colore1": "#8D99AE",
+  "colore2": "#111111",
+  "sponsor": "Foresta Farmacia"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Kovalivka Covone",
+  "sigla": "KOC",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Covone Energia"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Rivne Brughiera",
+  "sigla": "RIB",
+  "colore1": "#1D3557",
+  "colore2": "#F1FAEE",
+  "sponsor": "Brughiera Telecom"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Cernihiv Desna",
+  "sigla": "CED",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Desna Viaggi"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Lutsk Volinia",
+  "sigla": "LUV",
+  "colore1": "#9D0208",
+  "colore2": "#FFFFFF",
+  "sponsor": "Volinia Banca"
+ },
+ {
+  "nazione": "Ucraina",
+  "campionato": "Premier Liha",
+  "squadra": "Uzhhorod Monte",
+  "sigla": "UZM",
+  "colore1": "#6A0DAD",
+  "colore2": "#111111",
+  "sponsor": "Monte Telecom"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Belgrado Stella",
+  "sigla": "BES",
+  "colore1": "#6A0DAD",
+  "colore2": "#F1FAEE",
+  "sponsor": "Stella Viaggi"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Belgrado Bianconero",
+  "sigla": "BEB",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Bianconero Elettrica"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Backa Palude",
+  "sigla": "BAP",
+  "colore1": "#FFD60A",
+  "colore2": "#FFFFFF",
+  "sponsor": "Palude Digital"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Novi Sad Ponte",
+  "sigla": "NOP",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Ponte Costruzioni"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Cukarica Collina",
+  "sigla": "CUC",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Collina Cantieri"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Subotica Torre",
+  "sigla": "SUT",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Torre Tessile"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Kragujevac Officina",
+  "sigla": "KRO",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Officina Birra"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Nis Fortezza",
+  "sigla": "NIF",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Fortezza Tessile"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Sremska Grano",
+  "sigla": "SRG",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Grano Viaggi"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Cacak Pino",
+  "sigla": "CAP",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Pino Birra"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Novi Pazar Fonte",
+  "sigla": "NFO",
+  "colore1": "#D62828",
+  "colore2": "#111111",
+  "sponsor": "Fonte Motori"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Pancevo Binario",
+  "sigla": "PAB",
+  "colore1": "#FF7F11",
+  "colore2": "#FFFFFF",
+  "sponsor": "Binario Assicura"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Krusevac Croce",
+  "sigla": "KRC",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Croce Costruzioni"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Lucani Giovane",
+  "sigla": "LUG",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Giovane Telecom"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Ivanjica Acero",
+  "sigla": "IVA",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Acero Digital"
+ },
+ {
+  "nazione": "Serbia",
+  "campionato": "SuperLiga",
+  "squadra": "Smederevo Fortezza",
+  "sigla": "SMF",
+  "colore1": "#1D3557",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fortezza Assicura"
+ }
+]
