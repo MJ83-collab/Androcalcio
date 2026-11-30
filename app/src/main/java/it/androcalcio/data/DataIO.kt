@@ -2,6 +2,7 @@ package it.androcalcio.data
 
 import it.androcalcio.engine.Attr
 import it.androcalcio.engine.Mente
+import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.engine.Staffing
 import it.androcalcio.engine.Stile
 import kotlin.random.Random
@@ -56,7 +57,7 @@ object DataIO {
                 val v = Mente.valori(p, mente)
                 val mj = JSONObject()
                 Mente.Attr.values().forEach { a -> mj.put(a.sigla, v[a.ordinal]) }
-                val extra = dao.stato("ruoli_${p.id}").orEmpty().split(";").filter { r -> r.isNotBlank() }
+                val extra = RuoliExtra.lista(p.ruoliExtra)
                 ga.put(JSONObject()
                     .put("id", p.id).put("name", p.name).put("role", p.role).put("pos", p.pos)
                     .put("age", p.age).put("overall", p.overall).put("potential", p.potential)
@@ -104,7 +105,9 @@ object DataIO {
                     .put("gm", p.gm).put("en", p.en).put("pa", p.pa).put("dr", p.dr).put("fi", p.fi)
                     .put("ti", p.ti).put("ri", p.ri).put("foot", p.foot).put("pos", p.pos)
                     .put("ruoloPartita", p.ruoloPartita).put("compito", p.compito).put("sec2", p.sec2).put("aff2", p.aff2)
-                    .put("sec3", p.sec3).put("aff3", p.aff3).put("sec4", p.sec4).put("aff4", p.aff4).put("numero", p.numero))
+                    .put("sec3", p.sec3).put("aff3", p.aff3).put("sec4", p.sec4).put("aff4", p.aff4).put("numero", p.numero)
+                    .put("ruoliExtra", JSONArray(RuoliExtra.lista(p.ruoliExtra)))
+                    .put("tutorId", p.tutorId).put("tutorRuolo", p.tutorRuolo).put("tutorPartite", p.tutorPartite))
             }
             val sa = JSONArray()
             (staff[t.id] ?: emptyList()).forEach { s ->
@@ -207,8 +210,17 @@ object DataIO {
         sec2 = o.optString("sec2", old?.sec2 ?: ""), aff2 = o.optInt("aff2", old?.aff2 ?: 0),
         sec3 = o.optString("sec3", old?.sec3 ?: ""), aff3 = o.optInt("aff3", old?.aff3 ?: 0),
         sec4 = o.optString("sec4", old?.sec4 ?: ""), aff4 = o.optInt("aff4", old?.aff4 ?: 0),
-        numero = o.optInt("numero", old?.numero ?: 0)
+        numero = o.optInt("numero", old?.numero ?: 0),
+        ruoliExtra = ruoliExtraDa(o, old?.ruoliExtra ?: ""),
+        // il tutor non sta nel file dell'editor: resta quello che c'era
+        tutorId = old?.tutorId ?: 0L, tutorRuolo = old?.tutorRuolo ?: "", tutorPartite = old?.tutorPartite ?: 0
     )
+
+    /** "ruoliExtra" del file: lista di "TS=80" (o solo "TS", vecchi file: affinità di base). Assente = resta [vecchio]. */
+    private fun ruoliExtraDa(o: JSONObject, vecchio: String): String {
+        val ra = o.optJSONArray("ruoliExtra") ?: return vecchio
+        return RuoliExtra.encode(RuoliExtra.decode((0 until ra.length()).joinToString(";") { ra.optString(it) }))
+    }
 
     private fun staffDa(o: JSONObject, teamId: Long, old: Staff?): Staff = Staff(
         id = old?.id ?: 0L, teamId = teamId,
@@ -224,7 +236,7 @@ object DataIO {
     /**
      * Importa il file dell'editor. Squadre, giocatori e staff con lo stesso id vengono aggiornati;
      * quelli nuovi vengono creati. Ciò che non è nel file resta invariato: non cancello nulla.
-     * Mentalità e ruoli extra vanno nello stato. Le serie non si importano: sono ricavate dalle squadre.
+     * La mentalità va nello stato; i ruoli extra nella colonna del giocatore (v25). Le serie non si importano: sono ricavate dalle squadre.
      */
     suspend fun importEditor(dao: AndrocalcioDao, text: String): Int {
         val root = JSONObject(text)
@@ -284,16 +296,12 @@ object DataIO {
         if (staffAgg.isNotEmpty()) dao.updateStaffs(staffAgg)
         if (staffNuovi.isNotEmpty()) dao.insertStaffs(staffNuovi)
 
-        // 3. Mentalità e ruoli extra
+        // 3. Mentalità
         val mente = Mente.decode(dao.stato(Mente.KEY)).toMutableMap()
         for ((p, g) in giocatori) {
             g.optJSONObject("mentalita")?.let { mj ->
                 val base = Mente.base(p)
                 mente[p.id] = IntArray(attr.size) { k -> mj.optInt(attr[k].sigla, base[k]) - base[k] }
-            }
-            g.optJSONArray("ruoliExtra")?.let { ra ->
-                val lista = (0 until ra.length()).map { ra.getString(it) }
-                dao.setStato(Stato("ruoli_${p.id}", lista.joinToString(";")))
             }
         }
         dao.setStato(Stato(Mente.KEY, Mente.encode(mente)))
@@ -363,7 +371,12 @@ object DataIO {
                     aff2 = g.optInt("aff2", it.androcalcio.engine.TacticalRoles.affine(g.optString("pos", ""), 0).second),
                     sec3 = g.optString("sec3", it.androcalcio.engine.TacticalRoles.affine(g.optString("pos", ""), 1).first),
                     aff3 = g.optInt("aff3", it.androcalcio.engine.TacticalRoles.affine(g.optString("pos", ""), 1).second),
-                    sec4 = g.optString("sec4", ""), aff4 = g.optInt("aff4", 0)
+                    sec4 = g.optString("sec4", ""), aff4 = g.optInt("aff4", 0),
+                    ruoliExtra = ruoliExtraDa(g, ""),
+                    // il tutor resta solo se il suo id viene mantenuto
+                    tutorId = g.optLong("tutorId", 0L).takeIf { it in idGiocatoriOk } ?: 0L,
+                    tutorRuolo = if (g.optLong("tutorId", 0L) in idGiocatoriOk) g.optString("tutorRuolo", "") else "",
+                    tutorPartite = if (g.optLong("tutorId", 0L) in idGiocatoriOk) g.optInt("tutorPartite", 0) else 0
                 )
             }
             // "staff" manca nei file precedenti: in quel caso la squadra parte senza staff

@@ -441,10 +441,9 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                         contract = (num["CT"]?.toIntOrNull() ?: p.contract).coerceIn(0, 10),
                         numero = (num["NU"]?.toIntOrNull() ?: p.numero).coerceIn(0, 99),
                         injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 60)
-                    ))
+                    ), ruoliExtra = if (extraIniz != null) extra else null)
                     val nuoviMente = IntArray(mente.size) { k -> mente[k].toIntOrNull() ?: menteIniz[k] }
                     if (!nuoviMente.contentEquals(menteIniz)) vm.salvaMente(p, nuoviMente)
-                    if (extraIniz != null) vm.salvaRuoliExtra(p.id, extra)
                     onClose()
                 }) { Text("Salva") }
             },

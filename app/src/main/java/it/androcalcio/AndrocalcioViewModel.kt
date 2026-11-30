@@ -115,6 +115,7 @@ import it.androcalcio.engine.Formation
 import it.androcalcio.engine.Forma
 import it.androcalcio.engine.Conoscenza
 import it.androcalcio.engine.Fisio
+import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.engine.Tifoserie
 import it.androcalcio.engine.Nomi
 import it.androcalcio.engine.Psicologo
@@ -2921,9 +2922,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun salvaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO) { dao.updateStaffs(listOf(s)) } }
     fun eliminaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO) { dao.deleteStaffs(listOf(s)) } }
 
-    /** Ruoli extra illimitati: salvati per giocatore; il motore partita li userà quando saranno collegati. */
-    suspend fun ruoliExtraDi(id: Long): List<String> = dao.stato("ruoli_$id").orEmpty().split(";").filter { it.isNotBlank() }
-    fun salvaRuoliExtra(id: Long, ruoli: List<String>) { viewModelScope.launch(Dispatchers.IO) { dao.setStato(Stato("ruoli_$id", ruoli.joinToString(";"))) } }
+    /** Ruoli extra illimitati (v25: colonna ruoliExtra del giocatore); il motore partita li userà quando saranno collegati. */
+    suspend fun ruoliExtraDi(id: Long): List<String> = RuoliExtra.decode(dao.playerById(id)?.ruoliExtra).keys.toList()
 
     // ---- Psicologo e mentalità ----
     val menteDelta: StateFlow<Map<Long, IntArray>> = osserva("stato") { Mente.decode(dao.stato(Mente.KEY)) }
@@ -3341,10 +3341,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      * Salva le modifiche dell'editor. Rilegge il giocatore dal database e scrive solo i campi
      * che l'editor gestisce, così i valori cambiati nel frattempo dal gioco (es. morale, infortuni) non tornano indietro.
      */
-    fun savePlayer(p: Player) {
+    /** [ruoliExtra] = nuova lista dei ruoli extra dall'editor (null = invariati); chi c'era già tiene la sua affinità. */
+    fun savePlayer(p: Player, ruoliExtra: List<String>? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val attuale = dao.playerById(p.id) ?: return@launch
             dao.updatePlayer(attuale.copy(
+                ruoliExtra = if (ruoliExtra == null) attuale.ruoliExtra else RuoliExtra.conRuoli(attuale.ruoliExtra, ruoliExtra),
                 name = p.name, role = p.role, age = p.age, overall = p.overall, potential = p.potential,
                 morale = p.morale, salary = p.salary, nationality = p.nationality, foot = p.foot, pos = p.pos,
                 sec2 = p.sec2, aff2 = p.aff2, sec3 = p.sec3, aff3 = p.aff3, sec4 = p.sec4, aff4 = p.aff4,

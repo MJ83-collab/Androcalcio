@@ -66,7 +66,13 @@ data class Player(
     @ColumnInfo(defaultValue = "") val sec4: String = "",
     @ColumnInfo(defaultValue = "0") val aff4: Int = 0,
     // Numero di maglia (v15): deciso a inizio stagione dall'allenatore in seconda; 0 = non ancora assegnato
-    @ColumnInfo(defaultValue = "0") val numero: Int = 0
+    @ColumnInfo(defaultValue = "0") val numero: Int = 0,
+    // Ruoli oltre il quarto (v25): "TS=80;AS=70", vedi engine/RuoliExtra; vuoto = nessuno
+    @ColumnInfo(defaultValue = "") val ruoliExtra: String = "",
+    // Tutor (v25): compagno che insegna un ruolo in più; 0/"" = nessuno. tutorPartite = partite giocate insieme finora
+    @ColumnInfo(defaultValue = "0") val tutorId: Long = 0,
+    @ColumnInfo(defaultValue = "") val tutorRuolo: String = "",
+    @ColumnInfo(defaultValue = "0") val tutorPartite: Int = 0
 )
 
 @Entity(tableName = "staff")

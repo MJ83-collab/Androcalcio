@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Team::class, Player::class, MatchResult::class, Youth::class, ScoutReport::class, Staff::class, Goal::class, Movimento::class, AlboEntry::class, Stato::class, PlayerStat::class, Clausola::class, ScoutMission::class, Convocazione::class, NazionaleStat::class, RosaNazionale::class],
-    version = 24,
+    version = 25,
     exportSchema = false
 )
 abstract class AndrocalcioDatabase : RoomDatabase() {
@@ -99,6 +99,24 @@ abstract class AndrocalcioDatabase : RoomDatabase() {
                 // Gabriele Jannino: centrocampista che gioca anche centrale, terzino sinistro e destro
                 db.execSQL("UPDATE players SET role = 'C', pos = 'MED', sec2 = 'DC', aff2 = 90, sec3 = 'TS', aff3 = 85, " +
                     "sec4 = 'TD', aff4 = 85 WHERE name = 'Gabriele Jannino'")
+            }
+        }
+        /** 24 -> 25: ruoli extra senza limite e tutor in colonne del giocatore; i vecchi ruoli extra dell'editor (stato "ruoli_ID") passano nella colonna. */
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE players ADD COLUMN ruoliExtra TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE players ADD COLUMN tutorId INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE players ADD COLUMN tutorRuolo TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE players ADD COLUMN tutorPartite INTEGER NOT NULL DEFAULT 0")
+                val vecchi = ArrayList<Pair<Long, String>>()
+                db.query("SELECT chiave, valore FROM stato WHERE chiave LIKE 'ruoli\\_%' ESCAPE '\\'").use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getString(0).removePrefix("ruoli_").toLongOrNull() ?: continue
+                        vecchi += id to it.androcalcio.engine.RuoliExtra.conRuoli(null, c.getString(1).orEmpty().split(";"))
+                    }
+                }
+                vecchi.forEach { (id, v) -> db.execSQL("UPDATE players SET ruoliExtra = ? WHERE id = ?", arrayOf<Any>(v, id)) }
+                db.execSQL("DELETE FROM stato WHERE chiave LIKE 'ruoli\\_%' ESCAPE '\\'")
             }
         }
         val MIGRATION_22_23 = object : Migration(22, 23) {
@@ -207,6 +225,6 @@ abstract class AndrocalcioDatabase : RoomDatabase() {
                 context.applicationContext,
                 AndrocalcioDatabase::class.java,
                 "androcalcio.db"
-            ).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24).fallbackToDestructiveMigration().build()
+            ).addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25).fallbackToDestructiveMigration().build()
     }
 }
