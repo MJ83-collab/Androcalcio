@@ -44,7 +44,7 @@ object TacticalRoles {
 
     /** Imparare con l'allenamento: un nuovo ruolo affine (parte da metà dell'affinità) o più affinità in uno già noto. */
     fun impara(p: Player, rng: kotlin.random.Random): Player {
-        val noti = setOf(p.sec2, p.sec3, p.sec4)
+        val noti = setOf(p.sec2, p.sec3, p.sec4) + RuoliExtra.decode(p.ruoliExtra).keys
         val nuovi = (AFFINI[p.pos].orEmpty() + DA_IMPARARE[p.pos].orEmpty()).filter { it.first !in noti }
         val liberi = listOf(p.sec2, p.sec3, p.sec4).count { it.isEmpty() }
         if (nuovi.isNotEmpty() && liberi > 0 && rng.nextInt(100) < 40) {
@@ -56,12 +56,15 @@ object TacticalRoles {
                 else -> p.copy(sec4 = r, aff4 = aff)
             }
         }
-        val su = buildList { if (p.sec2.isNotEmpty() && p.aff2 < 100) add(2); if (p.sec3.isNotEmpty() && p.aff3 < 100) add(3); if (p.sec4.isNotEmpty() && p.aff4 < 100) add(4) }
+        // l'allenamento non insegna ruoli extra (quelli solo col tutor), ma ne alza l'affinità come per gli altri
+        val extraSotto = RuoliExtra.decode(p.ruoliExtra).filterValues { it < 100 }.keys.toList()
+        val su = buildList { if (p.sec2.isNotEmpty() && p.aff2 < 100) add("2"); if (p.sec3.isNotEmpty() && p.aff3 < 100) add("3"); if (p.sec4.isNotEmpty() && p.aff4 < 100) add("4"); addAll(extraSotto) }
         if (su.isEmpty()) return p
-        return when (su[rng.nextInt(su.size)]) {
-            2 -> p.copy(aff2 = (p.aff2 + 4).coerceAtMost(100))
-            3 -> p.copy(aff3 = (p.aff3 + 4).coerceAtMost(100))
-            else -> p.copy(aff4 = (p.aff4 + 4).coerceAtMost(100))
+        return when (val k = su[rng.nextInt(su.size)]) {
+            "2" -> p.copy(aff2 = (p.aff2 + 4).coerceAtMost(100))
+            "3" -> p.copy(aff3 = (p.aff3 + 4).coerceAtMost(100))
+            "4" -> p.copy(aff4 = (p.aff4 + 4).coerceAtMost(100))
+            else -> RuoliExtra.cambia(p, k) { it + 4 }
         }
     }
 
@@ -81,7 +84,7 @@ object TacticalRoles {
             r == p.sec2 -> p.aff2 / 100.0
             r == p.sec3 -> p.aff3 / 100.0
             r == p.sec4 -> p.aff4 / 100.0
-            else -> 1.0
+            else -> RuoliExtra.affinita(p, r)?.div(100.0) ?: 1.0
         }
     }
 
@@ -91,5 +94,5 @@ object TacticalRoles {
         p.sec2.takeIf { it.isNotEmpty() }?.let { it to p.aff2 },
         p.sec3.takeIf { it.isNotEmpty() }?.let { it to p.aff3 },
         p.sec4.takeIf { it.isNotEmpty() }?.let { it to p.aff4 }
-    )
+    ) + RuoliExtra.decode(p.ruoliExtra).filterKeys { it != p.pos && it != p.sec2 && it != p.sec3 && it != p.sec4 }.map { it.key to it.value }
 }

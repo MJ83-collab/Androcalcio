@@ -98,7 +98,7 @@ object CalendarioGiorni {
                 else -> if (q.ti < 90) q.copy(ti = q.ti + 1) else q
             }
         }
-        return q.copy(
+        return RuoliExtra.piuTutti(q, 1).copy(
             aff2 = if (q.sec2.isNotEmpty()) (q.aff2 + 1).coerceAtMost(100) else q.aff2,
             aff3 = if (q.sec3.isNotEmpty()) (q.aff3 + 1).coerceAtMost(100) else q.aff3,
             aff4 = if (q.sec4.isNotEmpty()) (q.aff4 + 1).coerceAtMost(100) else q.aff4

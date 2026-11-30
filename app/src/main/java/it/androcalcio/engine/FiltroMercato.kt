@@ -14,7 +14,7 @@ data class FiltroMercato(
 ) {
     fun accetta(p: Player, prezzo: Long, svincolato: Boolean): Boolean =
         p.age in etaMin..etaMax && p.overall in mediaMin..mediaMax && p.contract in contrattoMin..contrattoMax &&
-            (pos.isEmpty() || p.pos == pos || p.sec2 == pos || p.sec3 == pos || p.sec4 == pos) &&
+            (pos.isEmpty() || p.pos == pos || p.sec2 == pos || p.sec3 == pos || p.sec4 == pos || RuoliExtra.conosce(p, pos)) &&
             (prezzoMax <= 0L || prezzo <= prezzoMax) && (!soloSvincolati || svincolato) &&
             (caratteristica.isEmpty() || Caratteristica.values().firstOrNull { it.name == caratteristica }?.let { it.valore(p) >= Caratteristica.SOGLIA } ?: true)
 }

@@ -1095,7 +1095,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         // Confidenza tattica: +1 di affinità ai ruoli secondari di chi ha giocato (dati freschi dal database)
         val giocati = r.playedPlayers.filter { it.teamId == me.id }.map { it.id }.toSet()
         val agg = dao.playersOnce(me.id).filter { it.id in giocati }.map { AnalistaPartita.confidenza(it) }
-            .filter { it.aff2 > 0 || it.aff3 > 0 || it.aff4 > 0 }
+            .filter { it.aff2 > 0 || it.aff3 > 0 || it.aff4 > 0 || it.ruoliExtra.isNotEmpty() }
         if (agg.isNotEmpty()) dao.updatePlayers(agg)
     }
 
@@ -1695,7 +1695,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (dopo.overall != p.overall) add("Livello ${if (dopo.overall > p.overall) "+" else ""}${dopo.overall - p.overall}")
                     if (dopo.fo != p.fo) add("Forma ${if (dopo.fo > p.fo) "+" else ""}${dopo.fo - p.fo}")
                     listOf(Triple(dopo.sec2, dopo.aff2, p.aff2 to p.sec2), Triple(dopo.sec3, dopo.aff3, p.aff3 to p.sec3),
-                        Triple(dopo.sec4, dopo.aff4, p.aff4 to p.sec4)).forEach { (ruolo, aff, vecchio) ->
+                        Triple(dopo.sec4, dopo.aff4, p.aff4 to p.sec4)).plus(RuoliExtra.decode(dopo.ruoliExtra).map { (r, a) ->
+                            Triple(r, a, (RuoliExtra.decode(p.ruoliExtra)[r] ?: -1) to r) }).forEach { (ruolo, aff, vecchio) ->
                         if (ruolo.isNotEmpty() && (ruolo != vecchio.second || aff > vecchio.first))
                             add("Ruolo ${TacticalRoles.label(ruolo)} al $aff%")
                     }
@@ -1953,6 +1954,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val r = TacticalRoles.assigned(p)
         if (r.isEmpty() || r == p.pos) return p
         if ((r == p.sec2 && p.aff2 >= 100) || (r == p.sec3 && p.aff3 >= 100) || (r == p.sec4 && p.aff4 >= 100)) return p
+        if ((RuoliExtra.decode(p.ruoliExtra)[r] ?: 0) >= 100) return p
         val key = "esp_${p.id}_$r"
         val n = (dao.stato(key)?.toIntOrNull() ?: 0) + 1
         dao.setStato(Stato(key, n.toString()))
@@ -1961,6 +1963,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             r == p.sec2 -> p.copy(aff2 = 100)
             r == p.sec3 -> p.copy(aff3 = 100)
             r == p.sec4 -> p.copy(aff4 = 100)
+            RuoliExtra.conosce(p, r) -> RuoliExtra.cambia(p, r) { 100 }
             p.sec2.isEmpty() -> p.copy(sec2 = r, aff2 = 100)
             else -> p.copy(sec3 = r, aff3 = 100)   // sostituisce il terzo ruolo
         }

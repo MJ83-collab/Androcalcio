@@ -46,7 +46,7 @@ object AnalistaPartita {
     }
 
     /** Confidenza tattica: dopo ogni partita analizzata ogni ruolo secondario sotto il 100% guadagna 1 punto di affinità. */
-    fun confidenza(p: it.androcalcio.data.Player): it.androcalcio.data.Player = p.copy(
+    fun confidenza(p: it.androcalcio.data.Player): it.androcalcio.data.Player = RuoliExtra.piuTutti(p, 1).copy(
         aff2 = if (p.sec2.isNotEmpty()) (p.aff2 + 1).coerceAtMost(100) else p.aff2,
         aff3 = if (p.sec3.isNotEmpty()) (p.aff3 + 1).coerceAtMost(100) else p.aff3,
         aff4 = if (p.sec4.isNotEmpty()) (p.aff4 + 1).coerceAtMost(100) else p.aff4

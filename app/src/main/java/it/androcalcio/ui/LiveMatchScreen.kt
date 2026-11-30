@@ -375,7 +375,7 @@ private fun affinita(p: Player, ruolo: String): Int? = when {
     p.sec2 == ruolo -> p.aff2
     p.sec3 == ruolo -> p.aff3
     p.sec4 == ruolo -> p.aff4
-    else -> null
+    else -> it.androcalcio.engine.RuoliExtra.affinita(p, ruolo)
 }
 
 private fun reparto(r: String) = when (r) { "P" -> "portiere"; "D" -> "difensore"; "C" -> "centrocampista"; else -> "attaccante" }

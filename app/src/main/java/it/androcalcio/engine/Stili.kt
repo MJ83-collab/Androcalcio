@@ -162,7 +162,7 @@ data class PianoTattico(
             ruolo == p.sec2 -> p.aff2 / 100.0
             ruolo == p.sec3 -> p.aff3 / 100.0
             ruolo == p.sec4 -> p.aff4 / 100.0
-            else -> 0.5
+            else -> RuoliExtra.affinita(p, ruolo)?.div(100.0) ?: 0.5
         }
 
         private inline fun <reified E : Enum<E>> leggi(s: String?, def: E): E =
