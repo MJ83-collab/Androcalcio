@@ -67,4 +67,14 @@ class IntesaTest {
         assertEquals(mapOf(Intesa.coppia(20, 50) to Intesa.Voce(40, 10)), r)
         assertEquals("intesa_7", Intesa.chiave(7))
     }
+
+    @Test fun bonusFinoAlTrePerCento() {
+        val xi = listOf(1L to "D", 2L to "D", 3L to "A")   // vicini: solo 1-2
+        assertEquals(1.0, Intesa.bonus(xi, emptyMap()), 1e-9)
+        assertEquals(1.03, Intesa.bonus(xi, mapOf(Intesa.coppia(1, 2) to 100)), 1e-9)
+        assertEquals(1.015, Intesa.bonus(xi, mapOf(Intesa.coppia(1, 2) to 50, Intesa.coppia(1, 3) to 100)), 1e-9)
+        // due coppie di vicini, una a 100 e una senza dati: media 50
+        val xi2 = listOf(1L to "P", 2L to "D", 3L to "C")   // vicini: 1-2 e 2-3
+        assertEquals(1.015, Intesa.bonus(xi2, mapOf(Intesa.coppia(1, 2) to 100)), 1e-9)
+    }
 }

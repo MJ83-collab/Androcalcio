@@ -28,6 +28,27 @@ object Intesa {
         return out
     }
 
+    /** Bonus massimo in partita (tutte le coppie di vicini a 100). */
+    const val BONUS_MAX = 0.03
+
+    /** Intesa di oggi di tutte le coppie salvate di una squadra. */
+    fun valori(m: Map<Pair<Long, Long>, Voce>, oggi: Long): Map<Pair<Long, Long>, Int> = m.mapValues { valore(it.value, oggi) }
+
+    /**
+     * Moltiplicatore di squadra in partita: 1 + [BONUS_MAX] × media dell'intesa (0..100) delle coppie di vicini
+     * dell'undici in campo [xi] = (id, reparto). Coppie senza dati = 0. Nessuna coppia di vicini = 1.0.
+     */
+    fun bonus(xi: List<Pair<Long, String>>, valori: Map<Pair<Long, Long>, Int>): Double {
+        if (valori.isEmpty()) return 1.0
+        val g = xi.distinctBy { it.first }
+        var somma = 0; var n = 0
+        for (i in g.indices) for (j in i + 1 until g.size) {
+            if (!vicini(g[i].second, g[j].second)) continue
+            somma += (valori[coppia(g[i].first, g[j].first)] ?: 0).coerceIn(0, MAX); n++
+        }
+        return if (n == 0) 1.0 else 1.0 + BONUS_MAX * somma / (n * MAX.toDouble())
+    }
+
     fun coppia(a: Long, b: Long): Pair<Long, Long> = if (a < b) a to b else b to a
 
     /** Vicini = stesso reparto o reparti confinanti (P-D, D-C, C-A). Reparto sconosciuto = mai vicino. */
