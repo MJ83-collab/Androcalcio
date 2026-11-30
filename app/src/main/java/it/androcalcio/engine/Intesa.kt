@@ -15,6 +15,19 @@ object Intesa {
 
     data class Voce(val valore: Int, val giorno: Long)
 
+    /** Chiave di `stato` con l'intesa di una squadra (una chiave per squadra: dati piccoli da leggere). */
+    fun chiave(teamId: Long) = "intesa_$teamId"
+
+    /** Import: nuovi id dei giocatori; le coppie con un id sconosciuto spariscono. */
+    fun rimappa(m: Map<Pair<Long, Long>, Voce>, ids: Map<Long, Long>): Map<Pair<Long, Long>, Voce> {
+        val out = LinkedHashMap<Pair<Long, Long>, Voce>()
+        m.forEach { (k, v) ->
+            val a = ids[k.first] ?: return@forEach; val b = ids[k.second] ?: return@forEach
+            if (a != b) out[coppia(a, b)] = v
+        }
+        return out
+    }
+
     fun coppia(a: Long, b: Long): Pair<Long, Long> = if (a < b) a to b else b to a
 
     /** Vicini = stesso reparto o reparti confinanti (P-D, D-C, C-A). Reparto sconosciuto = mai vicino. */

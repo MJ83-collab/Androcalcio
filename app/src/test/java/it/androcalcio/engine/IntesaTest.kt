@@ -60,4 +60,11 @@ class IntesaTest {
         assertTrue(Intesa.decode("").isEmpty())
         assertEquals(1, Intesa.decode("1-2=10@5;rotto;3-3=9@1;4-5=x@1").size)
     }
+
+    @Test fun rimappaGliIdAllImport() {
+        val m = mapOf(Intesa.coppia(1, 2) to Intesa.Voce(40, 10), Intesa.coppia(2, 3) to Intesa.Voce(20, 10))
+        val r = Intesa.rimappa(m, mapOf(1L to 50L, 2L to 20L))
+        assertEquals(mapOf(Intesa.coppia(20, 50) to Intesa.Voce(40, 10)), r)
+        assertEquals("intesa_7", Intesa.chiave(7))
+    }
 }

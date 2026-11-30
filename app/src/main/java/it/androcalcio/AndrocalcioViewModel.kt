@@ -97,6 +97,8 @@ import it.androcalcio.data.MatchResult
 import it.androcalcio.engine.Fixtures
 import it.androcalcio.engine.Cup
 import it.androcalcio.engine.Turni
+import it.androcalcio.engine.Intesa
+import it.androcalcio.engine.DateGiornate
 import it.androcalcio.engine.Friendlies
 import it.androcalcio.data.AlboEntry
 import it.androcalcio.data.Stato
@@ -652,6 +654,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val fatteMie = Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
             val totaliLega = ms.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38
             val pratoMio = dao.statoInt(Prato.KEY)
+            val oggiIntesa = oggiEpoch()
             // Turni in ordine di calendario: giornata di campionato (domenica) o turno di coppa a metà settimana.
             // Senza "tutto" si gioca fino alla tua prossima partita compresa: i turni in cui non giochi passano da soli.
             val miaProssima = ms.filter { !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }.minOfOrNull { Turni.chiave(it) }
@@ -705,6 +708,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 dao.updateMatch(m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
                 if (h.id == t.id || a.id == t.id) registraPartita(t, if (h.id == t.id) a else h, h.id == t.id, r)
+                val giornoIntesa = if (Turni.eCampionato(Turni.chiave(m))) DateGiornate.data(DateGiornate.anno(_season.value), m.round).toEpochDay() else oggiIntesa
+                aggiornaIntesa(h.id, r, r.homePlayed, hp, giornoIntesa)
+                aggiornaIntesa(a.id, r, r.awayPlayed, ap, giornoIntesa)
                 playedNow++
                 accumulaStat(statAcc, _season.value, h.id, a.id, r)
                 goalsAcc += r.events.filter { it.type == EventType.GOAL && it.playerId != 0L }.map {
@@ -1104,6 +1110,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     val analisiUltima: StateFlow<AnalistaPartita.Analisi> = osserva("stato") { AnalistaPartita.decode(dao.stato(AnalistaPartita.KEY)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalistaPartita.Analisi(emptyList(), emptyList(), emptyList()))
+
+    /** Intesa di coppia: +5 alle coppie di vicini scese in campo insieme; via le coppie con giocatori fuori rosa. */
+    private suspend fun aggiornaIntesa(teamId: Long, r: MatchReport, played: Set<Long>, rosa: List<Player>, giorno: Long) {
+        val giocatori = r.playedPlayers.filter { it.id in played }.map { it.id to it.role }
+        if (giocatori.size < 2) return
+        val k = Intesa.chiave(teamId)
+        val m = Intesa.dopoPartita(Intesa.decode(dao.stato(k)), giocatori, giorno)
+        dao.setStato(Stato(k, Intesa.encode(Intesa.pulisci(m, rosa.map { it.id }.toSet(), giorno))))
+    }
 
     private suspend fun registraPartita(me: Team, opp: Team, mioHome: Boolean, r: MatchReport, live: Boolean = false) {
         val gf = if (mioHome) r.homeGoals else r.awayGoals
@@ -1681,9 +1696,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
             val staffBy = dao.allStaff().groupBy { it.teamId }
             val rng = kotlin.random.Random.Default
+            val giornoIntesa = if (Turni.eCampionato(Turni.chiave(mr))) DateGiornate.data(DateGiornate.anno(_season.value), mr.round).toEpochDay() else oggiEpoch()
             for (id in listOf(mr.homeTeamId, mr.awayTeamId)) {
                 val played = if (id == mr.homeTeamId) r.homePlayed else r.awayPlayed
                 val beforeP = dao.playersOnce(id)
+                aggiornaIntesa(id, r, played, beforeP, giornoIntesa)
                 val aggiornati = Medical.afterMatch(beforeP, played, Staffing.cura(staffBy, id), rng,
                     planFor(id, t?.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE)).also { accrueInsurance(id, beforeP, it); registraInfortuni(id, beforeP, it) }
                 val finali0 = if (id == t?.id) infortunioExtra(beforeP, aggiornati, played, rng) else aggiornati
