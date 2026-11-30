@@ -3617,12 +3617,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun meseChiave(): String = (calcolaGiorno()?.oggi ?: java.time.LocalDate.now()).let { "${it.year}-${it.monthValue}" }
 
-    private suspend fun generaRisposte(me: Team, lista: List<Annunci.Annuncio>): List<Staff> {
+    /** Risposte agli annunci; [nuove] = nuova pubblicazione (persone casuali). Chi è già nel tuo staff non risponde. */
+    private suspend fun generaRisposte(me: Team, lista: List<Annunci.Annuncio>, nuove: Boolean = false): List<Staff> {
         val mese = meseChiave()
         val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0
         val f = Annunci.fascino(media, me.budget)
         val sc = scalaDi(me)
-        return lista.flatMap { Annunci.risposte(me.id, it, mese, f, sc) }
+        val mioStaff = dao.staffOnce(me.id).map { it.name }.toSet()
+        return lista.flatMap { a ->
+            if (nuove) Annunci.risposte(me.id, a, mese, f, sc, kotlin.random.Random.Default) else Annunci.risposte(me.id, a, mese, f, sc)
+        }.filter { it.name !in mioStaff }
     }
 
     /** Pubblica un annuncio per un posto: costa poco e le risposte arrivano subito. */
@@ -3637,7 +3641,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val nuovi = att + a
             dao.setStato(Stato(Annunci.KEY_ANNUNCI + me.id, Annunci.encodeAnnunci(nuovi)))
             val prima = Annunci.decodeCand(dao.stato(Annunci.KEY_CAND + me.id))
-            val rispo = generaRisposte(me, listOf(a))
+            val rispo = generaRisposte(me, listOf(a), nuove = true)
             dao.setStato(Stato(Annunci.KEY_CAND + me.id, Annunci.encodeCand(prima + rispo)))
             dao.setStato(Stato(Annunci.KEY_MESE + me.id, meseChiave()))
             _notice.value = if (rispo.isEmpty()) "Annuncio pubblicato per ${a.nome.lowercase()}: nessuno ha risposto, riprova il mese prossimo."

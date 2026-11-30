@@ -41,9 +41,12 @@ object Annunci {
     fun fascino(mediaRosa: Double, budget: Long): Int =
         (mediaRosa * 1.1 - 22 + if (budget > 5_000_000) 5 else 0).toInt().coerceIn(10, 95)
 
-    /** Chi risponde a un annuncio in un dato mese: sempre le stesse persone fino al mese dopo. */
-    fun risposte(teamId: Long, a: Annuncio, mese: String, fascino: Int, scala: Double = 1.0): List<Staff> {
-        val rng = Random((teamId.toString() + a.chiave + mese).hashCode())
+    /**
+     * Chi risponde a un annuncio. Con [rng] di default: sempre le stesse persone nel mese (cambio di inizio mese).
+     * Una nuova pubblicazione passa un [rng] casuale: persone nuove ogni volta.
+     */
+    fun risposte(teamId: Long, a: Annuncio, mese: String, fascino: Int, scala: Double = 1.0,
+                 rng: Random = Random((teamId.toString() + a.chiave + mese).hashCode())): List<Staff> {
         val probabilita = 0.25 + fascino / 100.0 * 0.65
         val lista = mutableListOf<Staff>()
         // Almeno tre persone rispondono sempre; con più fascino possono essere fino a cinque
