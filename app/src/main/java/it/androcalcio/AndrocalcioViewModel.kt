@@ -3281,6 +3281,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveCustom() {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO) {
             customFile.writeText(DataIO.export(dao))
             _notice.value = "Copia personalizzata salvata."
@@ -3337,7 +3338,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveTeam(t: Team) { viewModelScope.launch { dao.updateTeam(t) } }
+    fun saveTeam(t: Team) { if (bloccatoDaChiusura()) return; viewModelScope.launch { dao.updateTeam(t) } }
 
     /**
      * Scrive i giocatori di un'operazione lunga (simulazione, amichevoli). I dati che l'editor gestisce
@@ -3364,6 +3365,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      */
     /** [ruoliExtra] = nuova lista (ruolo, affinità) dall'editor; null = invariati. Doppioni e ruoli già usati vengono scartati. */
     fun savePlayer(p: Player, ruoliExtra: List<Pair<String, Int>>? = null) {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO) {
             val attuale = dao.playerById(p.id) ?: return@launch
             dao.updatePlayer(attuale.copy(
@@ -3420,9 +3422,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun setRuoloPartita(p: Player, ruolo: String) { viewModelScope.launch { dao.updatePlayer(p.copy(ruoloPartita = ruolo, compito = "")) } }
     /** Compito di ruolo scelto per il giocatore nel ruolo in cui gioca ("" = nessuno). */
     fun setCompito(p: Player, codice: String) { viewModelScope.launch { dao.updatePlayer(p.copy(compito = codice)) } }
-    fun deletePlayer(p: Player) { viewModelScope.launch { dao.deletePlayer(p) } }
+    fun deletePlayer(p: Player) { if (bloccatoDaChiusura()) return; viewModelScope.launch { dao.deletePlayer(p) } }
 
     fun addPlayer() {
+        if (bloccatoDaChiusura()) return
         viewModelScope.launch {
             val t = selectedTeam.value ?: return@launch
             dao.insertPlayer(Attr.fill(Player(teamId = t.id, name = "Nuovo giocatore", role = "C", age = 22,
@@ -3900,7 +3903,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato("tratti", tratti))
     }
 
+    /** True mentre la stagione si chiude: editor e salvataggio della copia aspettano (la chiusura riscrive giocatori e squadre). */
+    private val _chiusura = MutableStateFlow(false)
+    val chiusuraInCorso: StateFlow<Boolean> = _chiusura
+    private fun bloccatoDaChiusura(): Boolean {
+        if (!_chiusura.value) return false
+        _notice.value = "Chiusura stagione in corso: attendi qualche secondo e riprova."
+        return true
+    }
+
     fun closeSeason() {
+        if (!_chiusura.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO) {
             val me = selectedTeam.value ?: return@launch
             ensureAiStaff(me.id)
@@ -4409,7 +4422,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 (if (expired.isNotEmpty()) " Sponsor scaduti: ${expired.joinToString(", ")}." else "") +
                 (if (leavers.isNotEmpty()) " Lasciano: ${leavers.joinToString(", ")}." else "") +
                 (if (noteSocieta.isNotEmpty()) " $noteSocieta" else "")
-        }
+        }.invokeOnCompletion { _chiusura.value = false }
     }
 
     /** Albo d'oro: campioni per stagione. */
