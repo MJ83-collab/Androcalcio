@@ -2737,7 +2737,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val uscite = HashMap<String, Int>()   // nazione -> numero di squadre rimaste nel turno in cui è uscita
         var turno = partecipanti.shuffled(rng)
         while (turno.size > 1) {
-            val etichetta = when (turno.size) { 16 -> "Ottavi"; 8 -> "Quarti"; 4 -> "Semifinali"; 2 -> "Finale"; else -> "Turno" }
+            val etichetta = when (turno.size) { 32 -> "Sedicesimi"; 16 -> "Ottavi"; 8 -> "Quarti"; 4 -> "Semifinali"; 2 -> "Finale"; else -> "Turno" }
             val prossimo = ArrayList<String>()
             turno.chunked(2).filter { it.size == 2 }.forEachIndexed { i, coppia ->
                 val a = coppia[0]
@@ -2761,12 +2761,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         // Attese: le prime 4 per forza devono arrivare in semifinale, le 5-8 ai quarti (o oltre)
         return uscite.filter { (n, size) ->
             val posto = partecipanti.indexOf(n) + 1
-            val attesa = when { posto <= 4 -> 4; posto <= 8 -> 8; else -> 16 }
+            val attesa = when { posto <= 4 -> 4; posto <= 8 -> 8; posto <= 16 -> 16; else -> 32 }
             size > attesa
         }.keys.toList()
     }
 
-    /** Mondiali (16 squadre) ed Europei (8 europee) a fine stagione, nelle stagioni giuste. */
+    /** Mondiali (32 squadre), Europei e Under 21 (16 europee) a fine stagione, nelle stagioni giuste. */
     /** Restituisce le nazionali i cui ct sono stati esonerati per risultati sotto le attese. */
     private suspend fun tornei(season: String, annoInizio: Int): List<String> {
         val rng = kotlin.random.Random.Default
@@ -2774,18 +2774,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val base = dao.allTeams().firstOrNull() ?: return emptyList()
         val licenziati = ArrayList<String>()
         if (Nazionali.mondiale(annoInizio)) {
-            val top = pool.keys.sortedByDescending { Nazionali.forza(pool.getValue(it)) }.take(16)
+            val top = pool.keys.sortedByDescending { Nazionali.forza(pool.getValue(it)) }
+                .let { it.take(Nazionali.partecipanti(it.size, Nazionali.SQUADRE_MONDIALI)) }
             licenziati += eliminazione(season, "Mondiali", top, pool, base, rng)
         }
         if (Nazionali.europei(annoInizio)) {
             val top = pool.keys.filter { it in Nazionali.EUROPA }
-                .sortedByDescending { Nazionali.forza(pool.getValue(it)) }.take(8)
+                .sortedByDescending { Nazionali.forza(pool.getValue(it)) }
+                .let { it.take(Nazionali.partecipanti(it.size, Nazionali.SQUADRE_EUROPEI)) }
             licenziati += eliminazione(season, "Europei", top, pool, base, rng)
         }
         if (Nazionali.europeoU21(annoInizio)) {
             val pu = poolU21()
             val top = pu.keys.filter { Nazionali.senzaU21(it) in Nazionali.EUROPA }
-                .sortedByDescending { Nazionali.forza(pu.getValue(it)) }.take(8)
+                .sortedByDescending { Nazionali.forza(pu.getValue(it)) }
+                .let { it.take(Nazionali.partecipanti(it.size, Nazionali.SQUADRE_EUROPEI)) }
             eliminazione(season, "Europeo Under 21", top, pu, base, rng)   // i ct delle U21 non vengono esonerati
         }
         return licenziati.distinct()

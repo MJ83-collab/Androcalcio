@@ -68,7 +68,30 @@ object Nomi {
         "Scozia" to ("Campbell Stewart Murray Reid Ross Graham Grant Fraser Duncan Hamilton Kerr Boyd Gibson Wallace Craig " +
             "Sinclair Munro Paterson Lennox Douglas Cameron Mackay McLean MacDonald Robertson Henderson Ferguson Bruce Kennedy").split(" "),
         "Grecia" to ("Papadopoulos Georgiou Nikolaou Dimitriou Karagiannis Vasiliou Pappas Antoniou Ioannou Alexiou Konstantinou " +
-            "Makris Oikonomou Stavrou Theodorou Kotsis Lazaridis Mavros Zervas Christodoulou Anagnostou Panagiotou Raptis").split(" ")
+            "Makris Oikonomou Stavrou Theodorou Kotsis Lazaridis Mavros Zervas Christodoulou Anagnostou Panagiotou Raptis").split(" "),
+        "Svizzera" to "Müller Meier Schmid Keller Weber Huber Schneider Meyer Steiner Fischer Gerber Brunner Baumann Frei Zimmermann Moser Widmer Wyss Graf Roth Favre Rochat Bianchi Pittet".split(" "),
+        "Austria" to "Gruber Huber Bauer Wagner Pichler Steiner Moser Mayer Hofer Leitner Berger Fuchs Eder Fischer Schmid Winkler Weber Schwarz Maier Reiter Brunner Wimmer Egger Lang".split(" "),
+        "Danimarca" to "Nielsen Jensen Hansen Pedersen Andersen Christensen Larsen Sorensen Rasmussen Jorgensen Petersen Madsen Kristensen Olsen Thomsen Christiansen Poulsen Johansen Moller Mortensen Knudsen Lund".split(" "),
+        "Svezia" to "Andersson Johansson Karlsson Nilsson Eriksson Larsson Olsson Persson Svensson Gustafsson Pettersson Jonsson Jansson Hansson Bengtsson Lindberg Lindqvist Berg Lindgren Sandberg Holm Ekstrom".split(" "),
+        "Norvegia" to "Hansen Johansen Olsen Larsen Andersen Pedersen Nilsen Kristiansen Jensen Karlsen Johnsen Pettersen Eriksen Berg Haugen Hagen Johannessen Andreassen Jacobsen Dahl Halvorsen Lie Moen Strand".split(" "),
+        "Rep. Ceca" to "Novak Svoboda Novotny Dvorak Cerny Prochazka Kucera Vesely Horak Nemec Pokorny Marek Pospisil Hajek Jelinek Kral Ruzicka Benes Fiala Sedlacek Dolezal Zeman Kolar Navratil".split(" "),
+        "Ucraina" to "Melnyk Shevchenko Boyko Kovalenko Bondarenko Tkachenko Kovalchuk Kravchenko Oliynyk Shevchuk Koval Polishchuk Bondar Tkachuk Moroz Marchenko Lysenko Rudenko Savchenko Petrenko Klymenko Pavlenko".split(" "),
+        "Uruguay" to "Rodriguez Gonzalez Fernandez Lopez Martinez Perez Garcia Sosa Silva Pereira Suarez Cabrera Nunez Acosta Ramirez Mendez Olivera Benitez Castro Morales Vazquez Techera".split(" "),
+        "Cile" to "Gonzalez Munoz Rojas Diaz Perez Soto Contreras Silva Martinez Sepulveda Morales Rodriguez Lopez Fuentes Hernandez Torres Araya Flores Espinoza Valenzuela Castillo Tapia Reyes Gutierrez".split(" "),
+        "Colombia" to "Rodriguez Gomez Gonzalez Martinez Garcia Lopez Hernandez Sanchez Ramirez Perez Diaz Moreno Munoz Rojas Jimenez Vargas Castro Ortiz Rubio Mosquera Cuesta Valencia Palacios Murillo".split(" "),
+        "Paraguay" to "Gonzalez Benitez Martinez Lopez Gimenez Vera Duarte Ramirez Villalba Rodriguez Fernandez Acosta Rojas Ortiz Caceres Ayala Ferreira Baez Franco Sanabria Romero Cabrera".split(" "),
+        "Perù" to "Quispe Flores Sanchez Rodriguez Garcia Rojas Mamani Huaman Chavez Vasquez Ramos Torres Mendoza Diaz Castillo Espinoza Gutierrez Vargas Cruz Salazar Reyes Ramirez".split(" "),
+        "Ecuador" to "Zambrano Rodriguez Vera Mendoza Sanchez Garcia Cedeno Macias Moreira Torres Lopez Suarez Castro Vargas Caicedo Quinonez Estupinan Valencia Mina Arroyo Ortiz Plata".split(" "),
+        "Messico" to "Hernandez Garcia Martinez Lopez Gonzalez Perez Rodriguez Sanchez Ramirez Cruz Flores Gomez Morales Vazquez Reyes Jimenez Torres Diaz Gutierrez Ruiz Mendoza Aguilar Ortiz Castillo".split(" "),
+        "Senegal" to "Diop Ndiaye Fall Sow Diallo Gueye Ba Sarr Faye Mbaye Sy Niang Seck Cisse Diouf Thiam Kane Ndour Toure Camara Dieng Mane".split(" "),
+        "Nigeria" to "Okafor Adeyemi Okonkwo Eze Nwosu Ibrahim Bello Adebayo Obi Chukwu Okeke Abubakar Mohammed Balogun Olawale Onyeka Uche Nnamdi Oladipo Ogunleye Ekong Akpan".split(" "),
+        "Camerun" to "Nkoulou Mbarga Ngono Fouda Essomba Atangana Eto Mbia Onana Ndongo Abena Ngah Manga Bassogog Toko Ekambi Moukoko Nlend Owona Tchamba Mvogo Kunde".split(" "),
+        "Costa d'Avorio" to "Kone Traore Ouattara Coulibaly Bamba Yao Kouassi Kouame Diomande Toure Fofana Sangare Konan Gnagnon Doumbia Bakayoko Cisse Kessie Diarra Zaha Gbamin Seri".split(" "),
+        "Ghana" to "Mensah Boateng Owusu Asante Osei Agyeman Appiah Amoah Badu Darko Frimpong Gyan Addo Acheampong Ofori Antwi Opoku Kyei Sarpong Bonsu Danso Yeboah".split(" "),
+        "Egitto" to "Mohamed Ahmed Hassan Ali Mahmoud Ibrahim Mostafa Abdelrahman Saleh Youssef Hamed Gamal Fathy Elsayed Kamal Hegazy Soliman Shawky Zaki Fawzy Nasser Ashraf".split(" "),
+        "Algeria" to "Benali Belkacem Bensaid Brahimi Boudiaf Haddad Mansouri Saidi Rahmani Bouzid Cherif Djebbar Hamdi Khelifi Mebarki Slimani Taleb Zerrouki Amrani Bennacer Meziane Ferhat".split(" "),
+        "Corea del Sud" to "Kim Lee Park Choi Jung Kang Cho Yoon Jang Lim Han Oh Seo Shin Kwon Hwang Ahn Song Jeon Hong Yoo Ko".split(" "),
+        "Australia" to "Smith Jones Williams Brown Wilson Taylor Johnson White Martin Anderson Thompson Nguyen Thomas Walker Harris Lee Ryan Robinson Kelly King Murphy Mitchell".split(" ")
     )
 
     /** Cognomi composti (es. "De Luca") sono scritti con lo spazio: qui si ricompongono quelli spezzati dallo split. */

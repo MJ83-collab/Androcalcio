@@ -19,7 +19,19 @@ object Nazionali {
     const val CONVOCATI = 23
     const val MIN_ROSA = 11
     val EUROPA = setOf("Italia", "Spagna", "Inghilterra", "Germania", "Francia", "Portogallo", "Olanda",
-        "Belgio", "Croazia", "Polonia", "Serbia", "Scozia", "Turchia", "Grecia")
+        "Belgio", "Croazia", "Polonia", "Serbia", "Scozia", "Turchia", "Grecia",
+        "Svizzera", "Austria", "Danimarca", "Svezia", "Norvegia", "Rep. Ceca", "Ucraina")
+
+    /** Squadre ai Mondiali, agli Europei e all'Europeo Under 21 (v0.9: 32, 16, 16). */
+    const val SQUADRE_MONDIALI = 32
+    const val SQUADRE_EUROPEI = 16
+
+    /** Partecipanti a un torneo a eliminazione: la potenza di 2 più grande che non supera [disponibili] e [massimo]. */
+    fun partecipanti(disponibili: Int, massimo: Int): Int {
+        var n = 1
+        while (n * 2 <= minOf(disponibili, massimo)) n *= 2
+        return if (n < 2) 0 else n
+    }
 
     /** Europeo Under 21 ogni due anni (stagioni che iniziano in anni dispari). */
     fun europeoU21(annoInizio: Int) = annoInizio % 2 == 1
@@ -81,7 +93,24 @@ object Nazionali {
         "Messico" to ((0xFF006847L to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFF006847L)),
         "Canada" to ((0xFFD52B1EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFD52B1EL)),
         "Corea del Sud" to ((0xFFCD2E3AL to 0xFF0047A0L) to (0xFFF5F5F5L to 0xFFCD2E3AL)),
-        "Australia" to ((0xFFFFCD00L to 0xFF00843DL) to (0xFF00843DL to 0xFFFFCD00L))
+        "Australia" to ((0xFFFFCD00L to 0xFF00843DL) to (0xFF00843DL to 0xFFFFCD00L)),
+        "Svizzera" to ((0xFFD52B1EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFD52B1EL)),
+        "Austria" to ((0xFFED2939L to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFED2939L)),
+        "Danimarca" to ((0xFFC8102EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFC8102EL)),
+        "Svezia" to ((0xFFFECC00L to 0xFF006AA7L) to (0xFF006AA7L to 0xFFFECC00L)),
+        "Norvegia" to ((0xFFBA0C2FL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFF00205BL)),
+        "Rep. Ceca" to ((0xFFD7141AL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFF11457EL)),
+        "Ucraina" to ((0xFFFFD500L to 0xFF005BBBL) to (0xFF005BBBL to 0xFFFFD500L)),
+        "Uruguay" to ((0xFF7BAFD4L to 0xFF1A1A1AL) to (0xFFF5F5F5L to 0xFF7BAFD4L)),
+        "Cile" to ((0xFFD52B1EL to 0xFF0039A6L) to (0xFFF5F5F5L to 0xFFD52B1EL)),
+        "Colombia" to ((0xFFFCD116L to 0xFF003893L) to (0xFF003893L to 0xFFFCD116L)),
+        "Paraguay" to ((0xFFD52B1EL to 0xFFF5F5F5L) to (0xFF0038A8L to 0xFFF5F5F5L)),
+        "Perù" to ((0xFFF5F5F5L to 0xFFD91023L) to (0xFFD91023L to 0xFFF5F5F5L)),
+        "Ecuador" to ((0xFFFFDD00L to 0xFF034EA2L) to (0xFF034EA2L to 0xFFFFDD00L)),
+        "Camerun" to ((0xFF007A5EL to 0xFFCE1126L) to (0xFFFCD116L to 0xFF007A5EL)),
+        "Costa d'Avorio" to ((0xFFF77F00L to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFF009E60L)),
+        "Ghana" to ((0xFFF5F5F5L to 0xFF1A1A1AL) to (0xFFCE1126L to 0xFFFCD116L)),
+        "Algeria" to ((0xFFF5F5F5L to 0xFF006233L) to (0xFF006233L to 0xFFF5F5F5L))
     )
 
     /** Colori di maglia di una nazionale; per nazioni senza maglia tipica: bianco in casa, nero in trasferta. */

@@ -37,7 +37,13 @@ object RoseFisse {
         "Italia" to "ITA", "Spagna" to "ESP", "Inghilterra" to "ENG", "Germania" to "GER",
         "Francia" to "FRA", "Brasile" to "BRA", "Argentina" to "ARG",
         "Portogallo" to "POR", "Olanda" to "OLA", "Belgio" to "BEL", "Croazia" to "CRO",
-        "Polonia" to "POL", "Serbia" to "SRB", "Stati Uniti" to "USA", "Giappone" to "GIA", "Marocco" to "MAR"
+        "Polonia" to "POL", "Serbia" to "SRB", "Stati Uniti" to "USA", "Giappone" to "GIA", "Marocco" to "MAR",
+        // v0.9: nazioni dei campionati nuovi e nazioni extra (42 in tutto)
+        "Turchia" to "TUR", "Grecia" to "GRE", "Scozia" to "SCO", "Svizzera" to "SUI", "Austria" to "AUT", "Danimarca" to "DEN",
+        "Svezia" to "SVE", "Norvegia" to "NOR", "Rep. Ceca" to "CZE", "Ucraina" to "UKR", "Uruguay" to "URU", "Cile" to "CIL",
+        "Colombia" to "COL", "Paraguay" to "PAR", "Perù" to "PER", "Ecuador" to "ECU", "Messico" to "MEX", "Senegal" to "SEN",
+        "Nigeria" to "NGA", "Camerun" to "CMR", "Costa d'Avorio" to "CIV", "Ghana" to "GHA", "Egitto" to "EGY", "Algeria" to "ALG",
+        "Corea del Sud" to "KOR", "Australia" to "AUS"
     )
     private val roles = List(2) { "P" } + List(6) { "D" } + List(6) { "C" } + List(4) { "A" }
 
