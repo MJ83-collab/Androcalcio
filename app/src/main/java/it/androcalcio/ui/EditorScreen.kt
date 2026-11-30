@@ -51,7 +51,10 @@ import it.androcalcio.data.Player
 import it.androcalcio.data.SeedData
 import it.androcalcio.data.Team
 import it.androcalcio.engine.Nazionali
+import it.androcalcio.engine.EditorRuoli
 import it.androcalcio.engine.RuoliExtra
+import it.androcalcio.ui.components.CampoRuoli
+import it.androcalcio.ui.components.CampoRuoliEditor
 import it.androcalcio.engine.TacticalRoles
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.SectionTitle
@@ -379,27 +382,49 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                     }
                   }
                   else -> {
-                    Text("Ruoli affini (con l'affinità in %). Cambiando la posizione si ripartono i ruoli di default.",
-                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
-                    CodiceRuolo("Ruolo 2", s2, pos) { s2 = it; if (it.isEmpty()) a2 = "0" else if (a2 == "0") a2 = "50" }
-                    if (s2.isNotEmpty()) NumF("Affinità ruolo 2 (0-100)", a2) { a2 = it }
-                    CodiceRuolo("Ruolo 3", s3, pos) { s3 = it; if (it.isEmpty()) a3 = "0" else if (a3 == "0") a3 = "50" }
-                    if (s3.isNotEmpty()) NumF("Affinità ruolo 3 (0-100)", a3) { a3 = it }
-                    CodiceRuolo("Ruolo 4", s4, pos) { s4 = it; if (it.isEmpty()) a4 = "0" else if (a4 == "0") a4 = "50" }
-                    if (s4.isNotEmpty()) NumF("Affinità ruolo 4 (0-100)", a4) { a4 = it }
-                    Text("Ruoli extra, senza limite, con affinità in %. Il motore partita li usa come gli altri ruoli.",
-                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
-                    extra.forEachIndexed { i, (r, a) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("$r · ${TacticalRoles.NAMES[r] ?: "personalizzato"}", Modifier.weight(1f))
-                            TextButton(onClick = { extra.removeAt(i) }) { Text("Togli") }
+                    // Campo ruoli stile FM: tocco a giro sui pallini (caselle 2-4 stabili, poi extra)
+                    if (extraIniz == null) Text("Caricamento ruoli…", color = AC.TextDim) else {
+                        val ruoli = EditorRuoli.Ruoli(
+                            listOf(s2 to (a2.toIntOrNull() ?: 0), s3 to (a3.toIntOrNull() ?: 0), s4 to (a4.toIntOrNull() ?: 0)),
+                            extra.map { (r, a) -> r to (a.toIntOrNull() ?: RuoliExtra.AFF_DEFAULT) })
+                        CampoRuoliEditor(ruoli, pos) { r ->
+                            val n = EditorRuoli.tocca(ruoli, r, pos)
+                            s2 = n.caselle[0].first; a2 = n.caselle[0].second.toString()
+                            s3 = n.caselle[1].first; a3 = n.caselle[1].second.toString()
+                            s4 = n.caselle[2].first; a4 = n.caselle[2].second.toString()
+                            // i personalizzati tengono il testo digitato
+                            val vecchi = extra.toMap()
+                            val nuovi = n.extra.map { (c, a) -> c to (if (c in CampoRuoli.POSTI) a.toString() else vecchi[c] ?: a.toString()) }
+                            extra.clear(); extra.addAll(nuovi)
                         }
-                        NumF("Affinità $r (0-100)", a) { v -> if (i < extra.size) extra[i] = r to v }
                     }
-                    CodiceRuolo("Nuovo ruolo extra", nuovoExtra, pos) { nuovoExtra = it }
+                    Text("Cambiando la posizione nell'Anagrafica si ripartono i ruoli di default.",
+                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+                    // Ruoli personalizzati: codici fuori dal campo (nelle caselle 2-4 o negli extra)
+                    val caselle = listOf(s2 to a2, s3 to a3, s4 to a4)
+                    val personalizzati = caselle.withIndex().filter { (_, c) -> c.first.isNotEmpty() && c.first !in CampoRuoli.POSTI }
+                    val extraPers = extra.withIndex().filter { (_, e) -> e.first !in CampoRuoli.POSTI }
+                    if (personalizzati.isNotEmpty() || extraPers.isNotEmpty())
+                        Text("Ruoli personalizzati (fuori dal campo)", style = MaterialTheme.typography.labelLarge)
+                    personalizzati.forEach { (k, c) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.first, Modifier.weight(1f))
+                            TextButton(onClick = { when (k) { 0 -> { s2 = ""; a2 = "0" }; 1 -> { s3 = ""; a3 = "0" }; else -> { s4 = ""; a4 = "0" } } }) { Text("Togli") }
+                        }
+                        NumF("Affinità ${c.first} (0-100)", c.second) { v -> when (k) { 0 -> a2 = v; 1 -> a3 = v; else -> a4 = v } }
+                    }
+                    extraPers.forEach { (i, e) ->
+                        val (r, a) = e
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(r, Modifier.weight(1f))
+                            TextButton(onClick = { if (i < extra.size && extra[i].first == r) extra.removeAt(i) }) { Text("Togli") }
+                        }
+                        NumF("Affinità $r (0-100)", a) { v -> if (i < extra.size && extra[i].first == r) extra[i] = r to v }
+                    }
+                    CodiceRuolo("Nuovo ruolo personalizzato", nuovoExtra, pos) { nuovoExtra = it }
                     PcAction(onClick = {
                         val occupati = setOf(pos, s2, s3, s4) + extra.map { it.first }
-                        if (nuovoExtra.isNotEmpty() && nuovoExtra !in occupati) extra.add(nuovoExtra to RuoliExtra.AFF_DEFAULT.toString())
+                        if (extraIniz != null && nuovoExtra.isNotEmpty() && nuovoExtra !in occupati) extra.add(nuovoExtra to RuoliExtra.AFF_DEFAULT.toString())
                         nuovoExtra = ""
                     }) { Text("Aggiungi ruolo") }
                   }
