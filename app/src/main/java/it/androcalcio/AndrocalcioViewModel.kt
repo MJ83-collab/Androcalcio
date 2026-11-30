@@ -71,6 +71,7 @@ import it.androcalcio.engine.Training
 import it.androcalcio.engine.TrainIntensity
 import it.androcalcio.engine.TrainingPlan
 import it.androcalcio.engine.Fondamentali
+import it.androcalcio.engine.Cartelloni
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -1137,6 +1138,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (mioHome) dao.setStato(Stato(Tifoserie.KEY_STORICO, Tifoserie.aggiungiStorico(dao.stato(Tifoserie.KEY_STORICO),
                 Tifoserie.VoceStorico(oggiEpoch(), "vs ${opp.name}: " + coreo.testo.substringAfter(": "), coreo.qualita))))
         }
+        if (mioHome) incassoCartelloni(me)
         val voti = r.playedPlayers.filter { it.teamId == me.id }.mapNotNull { p ->
             r.playerRatings[p.id]?.let { p.name to (Math.round(it * 2) / 2.0) }
         }
@@ -2209,6 +2211,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val t = dao.team(me.id)
         dao.updateTeam(t.copy(budget = t.budget - perdita))
         registra(t.id, "Sciopero ultrà: incasso dimezzato", -perdita, t.budget - perdita)
+    }
+
+    /** Cartelloni dello stadio: a ogni partita in casa entra l'annuo dei contratti validi diviso per le partite in casa. */
+    private suspend fun incassoCartelloni(me: Team) {
+        val squadre = dao.teamsOfLeague(me.nazione, me.campionato).size.coerceAtLeast(2)
+        val anno = prefs.getInt("season_year", 2026)
+        val v = Cartelloni.incassoPartita(Cartelloni.decode(dao.stato(Cartelloni.KEY)), anno, Economia.partiteInCasa(squadre))
+        if (v <= 0L) return
+        val t = dao.team(me.id)
+        dao.updateTeam(t.copy(budget = t.budget + v))
+        registra(t.id, "Cartelloni pubblicitari", v, t.budget + v)
     }
 
     /** Merchandising di fine stagione (spostato fuori da closeSeason per il limite di dimensione): ricavo dalle maglie. */
