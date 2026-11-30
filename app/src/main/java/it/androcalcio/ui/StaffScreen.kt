@@ -1,6 +1,11 @@
 package it.androcalcio.ui
 
 import it.androcalcio.ui.components.PcAction
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -102,6 +107,16 @@ fun StaffScreen(
             confirmButton = {}, dismissButton = { TextButton(onClick = { rinnovo = null }) { Text("Annulla") } }
         )
     }
+    var licenzia by remember { mutableStateOf<Staff?>(null) }
+    licenzia?.let { s ->
+        AlertDialog(
+            onDismissRequest = { licenzia = null },
+            title = { Text("Licenziare ${s.name}?") },
+            text = { Text(Staffing.roleName(s.role, s.specialita) + ". Il posto resterà vacante.") },
+            confirmButton = { PcAction(onClick = { onFire(s); licenzia = null }) { Text("Licenzia") } },
+            dismissButton = { TextButton(onClick = { licenzia = null }) { Text("Annulla") } }
+        )
+    }
     aperto?.let { s ->
         DettaglioStaff(
             s, candidato = s.teamId == 0L,
@@ -139,33 +154,21 @@ fun StaffScreen(
         }
         gruppi.forEach { (titolo, posti) ->
             item { SectionTitle(titolo) }
-            items(posti) { posto ->
-                val s = staff.firstOrNull { Staffing.stessoPosto(it, posto) }
-                GlassCard(Modifier.fillMaxWidth().clickable { if (s != null) aperto = s else onPubblica(posto.role, posto.specialita) }) {
-                    Row(Modifier.padding(start = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val chi = if (posto.role == Staffing.ALLENATORE && allenatore != null) allenatore else s?.name
-                    if (chi != null) Avatar(chi, 52.dp)
-                    else Box(Modifier.size(52.dp).background(AC.Surface, CircleShape), contentAlignment = Alignment.Center) {
-                        Text("?", color = AC.TextDim, fontWeight = FontWeight.Black)
+            items(posti.chunked(2)) { coppia ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    coppia.forEach { posto ->
+                        val s = staff.firstOrNull { Staffing.stessoPosto(it, posto) }
+                        val tu = posto.role == Staffing.ALLENATORE && allenatore != null
+                        RiquadroStaff(
+                            Modifier.weight(1f), Staffing.roleName(posto.role, posto.specialita),
+                            nome = if (tu) allenatore else s?.name, s = if (tu) null else s, tu = tu,
+                            onApri = { if (s != null) aperto = s },
+                            onAssumi = { onPubblica(posto.role, posto.specialita) },
+                            onRinnova = { if (s != null) rinnovo = s },
+                            onLicenzia = { if (s != null) licenzia = s }
+                        )
                     }
-                    Column(Modifier.padding(start = 0.dp, end = 12.dp, bottom = 12.dp).padding(horizontal = 12.dp)) {
-                        Text(Staffing.roleName(posto.role, posto.specialita), style = MaterialTheme.typography.titleSmall)
-                        if (posto.role == Staffing.ALLENATORE && allenatore != null) {
-                            // Tu: la squadra che scegli la alleni tu
-                            Text(allenatore, style = MaterialTheme.typography.bodyMedium, color = AC.Text)
-                            Text("Tu · allenatore della squadra", color = AC.Accent, style = MaterialTheme.typography.bodySmall)
-                        } else if (s == null) {
-                            Text("vacante · tocca per cercare", color = AC.Accent, style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Stelle(Staffing.mezzeStelle(s.skill), 14.sp)
-                                Text("${punteggio(s.skill)} · ${s.name}", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text(if (s.contract <= 1) "⚠ contratto in scadenza: tocca per rinnovare" else "contratto ${s.contract} anni · ${money(s.salary)} l'anno",
-                                color = if (s.contract <= 1) AC.Warn else AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    }
+                    if (coppia.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -299,4 +302,52 @@ private fun DettaglioStaff(
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Chiudi") } }
     )
+}
+
+/** Riquadro di un posto dello staff in stile PC Calcio 7: fascia blu col ruolo, avatar, nome, stelle, ingaggio e pulsanti. */
+@Composable
+private fun RiquadroStaff(
+    modifier: Modifier, ruolo: String, nome: String?, s: Staff?, tu: Boolean,
+    onApri: () -> Unit, onAssumi: () -> Unit, onRinnova: () -> Unit, onLicenzia: () -> Unit
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1C3A8A), Color(0xFF0B1A45))))
+            .border(1.dp, Color(0xFF4F74D9), RoundedCornerShape(12.dp))
+            .clickable(enabled = s != null) { onApri() }
+    ) {
+        Text(ruolo.uppercase(), Modifier.fillMaxWidth().background(Color(0xFF2B57C9)).padding(horizontal = 8.dp, vertical = 4.dp),
+            color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (nome != null) Avatar(nome, 40.dp)
+            else Box(Modifier.size(40.dp).background(Color(0x33FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                Text("?", color = Color.White, fontWeight = FontWeight.Black)
+            }
+            Column(Modifier.padding(start = 8.dp)) {
+                Text(nome ?: "Vacante", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                when {
+                    tu -> Text("Tu", color = Color(0xFFFFE23D), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    s != null -> {
+                        Stelle(Staffing.mezzeStelle(s.skill), 12.sp, Color(0xFFFFE23D))
+                        Text("Ingaggio ${money(s.salary)}", color = Color(0xFFB9C6E8), fontSize = 10.sp, maxLines = 1)
+                        Text(if (s.contract <= 1) "⚠ in scadenza" else "${s.contract} anni",
+                            color = if (s.contract <= 1) Color(0xFFFFB74D) else Color(0xFFB9C6E8), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        if (!tu) Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (s == null) BottoneStaff("ASSUMERE", Color(0xFFFFE23D), Modifier.weight(1f), onAssumi)
+            else {
+                BottoneStaff("RINNOVA", Color.White, Modifier.weight(1f), onRinnova)
+                BottoneStaff("LICENZIA", Color(0xFFFF8A80), Modifier.weight(1f), onLicenzia)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottoneStaff(testo: String, colore: Color, modifier: Modifier, onClick: () -> Unit) {
+    Text(testo, modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A63D6)).clickable { onClick() }.padding(vertical = 5.dp),
+        color = colore, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
 }
