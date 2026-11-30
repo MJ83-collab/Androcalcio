@@ -117,6 +117,7 @@ import it.androcalcio.engine.Conoscenza
 import it.androcalcio.engine.Fisio
 import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.engine.Tifoserie
+import it.androcalcio.engine.Tutoraggio
 import it.androcalcio.engine.Nomi
 import it.androcalcio.engine.Psicologo
 import it.androcalcio.engine.Mente
@@ -2772,6 +2773,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Scheda completa di un giocatore: squadra, clausola, stagioni, nazionale e convocazioni. */
+    /** Tutoraggio dalla scheda giocatore: assegna [tutorId] per [ruolo] (solo i tuoi). */
+    fun assegnaTutor(p: Player, tutorId: Long, ruolo: String) { viewModelScope.launch(Dispatchers.IO) {
+        val fresco = dao.playerById(p.id) ?: return@launch
+        val tutor = dao.playerById(tutorId) ?: return@launch
+        if (fresco.teamId != tutor.teamId || fresco.teamId != selectedTeam.value?.id || !Tutoraggio.puoImparare(fresco)) return@launch
+        dao.updatePlayer(Tutoraggio.assegna(fresco, tutor, ruolo))
+        _notice.value = "${tutor.name} insegna ${TacticalRoles.label(ruolo)} a ${fresco.name}."
+    } }
+    fun togliTutor(p: Player) { viewModelScope.launch(Dispatchers.IO) {
+        val fresco = dao.playerById(p.id) ?: return@launch
+        dao.updatePlayer(Tutoraggio.togli(fresco)); _notice.value = "Tutoraggio sospeso per ${fresco.name}."
+    } }
+
     suspend fun dettaglioGiocatore(p: Player): DettaglioGiocatore {
         val fresco = dao.playerById(p.id) ?: p
         val squadra = if (fresco.teamId == Market.SVINCOLATO_ID) "Svincolato"
@@ -2790,7 +2804,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             infortuni = StoricoInfortuni.decode(dao.stato(StoricoInfortuni.KEY)).filter { it.playerId == p.id }.map { it.stagione to it.turni },
             minutiPct = if (fresco.teamId == selectedTeam.value?.id) Minutaggio.percentuale(Minutaggio.decode(dao.stato(Minutaggio.KEY))[p.id] ?: 0, dao.statoInt(Minutaggio.KEY_PARTITE)) else null,
             forma = dao.stato(Forma.key(p.id)).orEmpty().split(",").mapNotNull { it.toIntOrNull()?.let { v -> v / 10.0 } }
-        ).let { d -> conStima(d, fresco) }
+        ).let { d ->
+            val rosa = if (fresco.teamId == selectedTeam.value?.id) dao.playersOnce(fresco.teamId) else emptyList()
+            conStima(d.copy(tutorTesto = Tutoraggio.testo(fresco, rosa.associateBy { it.id }),
+                tutorOpzioni = Tutoraggio.opzioni(fresco, rosa).map { Triple(it.tutor.id, it.ruolo, "${it.tutor.name} · ${TacticalRoles.label(it.ruolo)} ${it.aff}%") }), fresco)
+        }
     }
 
     /** Storico infortuni della tua squadra (per la scheda giocatore). */
@@ -4899,7 +4917,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Salva l'esito dei giorni vissuti: rosa, preparazione, diario e nuovo giorno corrente. */
     private suspend fun salvaGiorni(rosa: List<Player>, prep: Int, diario: Map<Long, CalendarioGiorni.Attivita>, nuovoOggi: java.time.LocalDate) {
         val s = _season.value
-        dao.updatePlayers(rosa)
+        // Tutoraggio: passano tanti giorni quanti ne separano il giorno salvato dal nuovo
+        val prima = dao.stato(CalendarioGiorni.KEY_OGGI + s)?.toLongOrNull()
+        dao.updatePlayers(Tutoraggio.avanza(rosa, if (prima == null) 1 else (nuovoOggi.toEpochDay() - prima).toInt().coerceIn(1, 120)))
         dao.setStatoInt(CalendarioGiorni.KEY_PREP, prep)
         dao.setStato(Stato(CalendarioGiorni.KEY_DIARIO + s, CalendarioGiorni.scriviDiario(diario)))
         dao.setStato(Stato(CalendarioGiorni.KEY_OGGI + s, nuovoOggi.toEpochDay().toString()))

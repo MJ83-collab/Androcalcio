@@ -60,7 +60,8 @@ val LocalApriGiocatore = compositionLocalOf<(Player) -> Unit> { {} }
 data class AzioniGiocatore(
     val mioClub: Long, val preferiti: Set<Long>, val capitano: Long, val allenamento: Map<Long, Int>,
     val onPreferito: (Player) -> Unit, val onCapitano: (Player?) -> Unit, val onAllenamento: (Player, Int?) -> Unit,
-    val vice: Long = 0L, val onVice: (Player?) -> Unit = {}
+    val vice: Long = 0L, val onVice: (Player?) -> Unit = {},
+    val onTutor: (Player, Long, String) -> Unit = { _, _, _ -> }, val onTogliTutor: (Player) -> Unit = {}
 )
 val LocalAzioni = compositionLocalOf<AzioniGiocatore?> { null }
 
@@ -175,6 +176,23 @@ fun PlayerSheet(
                             it.androcalcio.ui.components.PcChip(cur == null, { az.onAllenamento(p, null) }, { Text("Come la squadra") })
                             it.androcalcio.engine.TrainFocus.values().forEachIndexed { i, f ->
                                 it.androcalcio.ui.components.PcChip(cur == i, { az.onAllenamento(p, i) }, { Text(f.label) })
+                            }
+                        }
+                    }
+                }
+                if (dettaglio?.mio == true && (dettaglio.tutorTesto != null || dettaglio.tutorOpzioni.isNotEmpty())) {
+                    Titolo("TUTORAGGIO")
+                    LocalAzioni.current?.let { az ->
+                        dettaglio.tutorTesto?.let { t ->
+                            Text(t, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AC.PaperText)
+                            it.androcalcio.ui.components.PcChip(false, { az.onTogliTutor(p); onClose() }, { Text("Sospendi tutoraggio") })
+                        }
+                        if (dettaglio.tutorOpzioni.isNotEmpty()) {
+                            Text("Scegli un compagno che gli insegni un ruolo (circa mezza stagione; si impara un solo ruolo in più):", fontSize = 11.sp, color = AC.PaperDim)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                dettaglio.tutorOpzioni.forEach { (tid, ruolo, testo) ->
+                                    it.androcalcio.ui.components.PcChip(p.tutorId == tid && p.tutorRuolo == ruolo, { az.onTutor(p, tid, ruolo); onClose() }, { Text(testo) })
+                                }
                             }
                         }
                     }
