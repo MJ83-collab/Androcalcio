@@ -31,10 +31,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.androcalcio.AndrocalcioViewModel.CartelloniStato
 import it.androcalcio.AndrocalcioViewModel.StadioStato
+import it.androcalcio.engine.Cartelloni
 import it.androcalcio.engine.Abbonamenti
 import it.androcalcio.engine.Atmosfera
 import it.androcalcio.engine.Migliorie
@@ -55,8 +60,12 @@ fun StadioScreen(
     onNome: (String) -> Unit,
     onColore: (Int) -> Unit,
     onPrezzo: (String, Int) -> Unit,
-    onMigliorie: () -> Unit
+    onMigliorie: () -> Unit,
+    cart: CartelloniStato = CartelloniStato(),
+    onAccetta: (Cartelloni.Voce) -> Unit = {}
 ) {
+    var sel by rememberSaveable { mutableStateOf<String?>(null) }
+    val attivi = Cartelloni.attivi(cart.dati, cart.anno)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -70,7 +79,54 @@ fun StadioScreen(
                 Text(st.nome, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 Text("${"%,d".format(st.capienza).replace(',', '.')} posti · biglietto medio ${st.prezzoBase} €",
                     color = AC.TextDim, fontSize = 12.sp)
-                Pianta(st, seggiolini, Modifier.fillMaxWidth().height(170.dp))
+                Pianta(st, seggiolini, sel, attivi.map { it.settore }.toSet(), { sel = it }, Modifier.fillMaxWidth().height(170.dp))
+                Text("Tocca un settore per i cartelloni pubblicitari.", color = AC.TextDim, fontSize = 11.sp)
+            }
+        }
+
+        // Cartelloni pubblicitari (stile PC Calcio 7)
+        SectionTitle("Cartelloni pubblicitari")
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Cartelloni.SETTORI.forEach { se ->
+                    val c = attivi.firstOrNull { it.settore == se.id }
+                    val n = cart.dati.offerte.count { it.settore == se.id }
+                    Row(Modifier.fillMaxWidth().clickable { sel = se.id }, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${se.nome} · ${se.zona}", color = if (sel == se.id) AC.Accent else AC.Text,
+                            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(if (c != null) "${money(c.annuo)} l'anno" else if (n > 0) "libero · $n offert${if (n == 1) "a" else "e"}" else "libero",
+                            color = if (c != null) AC.Accent else AC.TextDim, fontSize = 12.sp)
+                    }
+                }
+                Text("Totale: ${money(attivi.sumOf { it.annuo })} l'anno, incassati a ogni partita di campionato in casa.",
+                    color = AC.TextDim, fontSize = 11.sp)
+            }
+        }
+        Cartelloni.settore(sel ?: "")?.let { se ->
+            val c = attivi.firstOrNull { it.settore == se.id }
+            SectionTitle("Settore ${se.nome} (${se.zona})")
+            if (c != null) {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(c.societa, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text("${money(c.annuo)} l'anno · fino alla stagione ${stagione(c.anno)}", color = AC.Text, fontSize = 13.sp)
+                    }
+                }
+            } else {
+                val off = cart.dati.offerte.filter { it.settore == se.id }
+                if (off.isEmpty()) Text("Nessuna offerta: ne arriveranno di nuove la prossima stagione.", color = AC.TextDim, fontSize = 12.sp)
+                off.forEach { o ->
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(o.societa, color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("${money(o.annuo)} l'anno · ${o.anni} ${if (o.anni == 1) "anno" else "anni"}", color = AC.TextDim, fontSize = 12.sp)
+                            }
+                            PcButton("Accetta", { onAccetta(o) }, compatto = true, main = true)
+                        }
+                    }
+                }
             }
         }
 
@@ -162,15 +218,32 @@ fun StadioScreen(
 }
 
 private fun segno(v: Int) = if (v > 0) "+$v" else "$v"
+private fun stagione(y: Int) = "$y/${((y + 1) % 100).toString().padStart(2, '0')}"
 
-/** Pianta vista dall'alto: campo al centro, quattro settori con il colore dei seggiolini; più pieni, più accesi. */
+/**
+ * Pianta vista dall'alto: campo al centro, quattro settori con il colore dei seggiolini; più pieni, più accesi.
+ * Nord a sinistra, Sud a destra (curve), Est in alto (distinti), Ovest in basso (tribuna).
+ * Tocco su un settore = [onSettore]; i settori con un cartellone hanno una striscia gialla verso il campo.
+ */
 @Composable
-private fun Pianta(st: StadioStato, seggiolini: Color, modifier: Modifier) {
+private fun Pianta(st: StadioStato, seggiolini: Color, sel: String?, conCartellone: Set<String>,
+                   onSettore: (String) -> Unit, modifier: Modifier) {
     val pieno = st.stime.associate { it.settore.id to it.riempimento.toFloat() }
     val coperto = "copertura" in st.fatte
-    Canvas(modifier) {
+    val m = 0.17f
+    Box(modifier) {
+    Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
+        detectTapGestures { p ->
+            val w = size.width; val h = size.height
+            when {
+                p.x < w * m -> onSettore("N")
+                p.x > w * (1 - m) -> onSettore("S")
+                p.y < h * m -> onSettore("E")
+                p.y > h * (1 - m) -> onSettore("O")
+            }
+        }
+    }) {
         val w = size.width; val h = size.height
-        val m = 0.17f
         fun settore(id: String) = seggiolini.copy(alpha = 0.35f + 0.65f * (pieno[id] ?: 0.6f))
         // Tribune: curve ai lati corti, tribuna e distinti ai lati lunghi, VIP al centro della tribuna
         drawRect(settore("curva"), Offset(0f, h * m), Size(w * m, h * (1 - 2 * m)))
@@ -188,6 +261,31 @@ private fun Pianta(st: StadioStato, seggiolini: Color, modifier: Modifier) {
         if ("faretti" in st.fatte || "led" in st.fatte) {
             listOf(Offset(4f, 4f), Offset(w - 4f, 4f), Offset(4f, h - 4f), Offset(w - 4f, h - 4f))
                 .forEach { drawCircle(Color(0xFFFFF59D), 6f, it) }
+        }
+        // Settori della pianta: rettangolo, striscia del cartellone (lato campo)
+        val rett = mapOf(
+            "N" to (Offset(0f, h * m) to Size(w * m, h * (1 - 2 * m))),
+            "S" to (Offset(w * (1 - m), h * m) to Size(w * m, h * (1 - 2 * m))),
+            "E" to (Offset(w * m, 0f) to Size(w * (1 - 2 * m), h * m)),
+            "O" to (Offset(w * m, h * (1 - m)) to Size(w * (1 - 2 * m), h * m))
+        )
+        val giallo = Color(0xFFFFD54F)
+        conCartellone.forEach { id ->
+            val (o, sz) = rett[id] ?: return@forEach
+            when (id) {
+                "N" -> drawRect(giallo, Offset(o.x + sz.width - 5f, o.y), Size(5f, sz.height))
+                "S" -> drawRect(giallo, o, Size(5f, sz.height))
+                "E" -> drawRect(giallo, Offset(o.x, o.y + sz.height - 5f), Size(sz.width, 5f))
+                "O" -> drawRect(giallo, o, Size(sz.width, 5f))
+            }
+        }
+        sel?.let { rett[it] }?.let { (o, sz) -> drawRect(Color.White, o, sz, style = Stroke(4f)) }
+    }
+    // Sigle dei settori
+    listOf("N" to Alignment.CenterStart, "S" to Alignment.CenterEnd, "E" to Alignment.TopCenter, "O" to Alignment.BottomCenter)
+        .forEach { (id, al) ->
+            Text(id, color = if (sel == id) AC.Accent else Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                modifier = Modifier.align(al).padding(horizontal = 8.dp, vertical = 2.dp))
         }
     }
 }

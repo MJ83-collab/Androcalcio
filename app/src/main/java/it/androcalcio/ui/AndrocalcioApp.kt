@@ -355,9 +355,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 }
                 Screen.STADIO -> {
                     val sta by vm.stadio.collectAsStateWithLifecycle()
-                    LaunchedEffect(team?.id) { vm.aggiornaStadio() }
+                    val cart by vm.cartelloni.collectAsStateWithLifecycle()
+                    LaunchedEffect(team?.id) { vm.aggiornaStadio(); vm.preparaCartelloni() }
                     StadioScreen(sta, { vm.setNomeStadio(it) }, { vm.setColoreStadio(it) }, { s, p -> vm.setPrezzo(s, p) },
-                        { screen = Screen.STRUTTURE })
+                        { screen = Screen.STRUTTURE }, cart, { vm.accettaCartellone(it) })
                 }
                 Screen.MAGLIE -> {
                     val mg by vm.maglie.collectAsStateWithLifecycle()

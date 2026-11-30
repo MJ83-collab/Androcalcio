@@ -5232,6 +5232,37 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Cartelloni dello stadio: contratti e offerte, con la stagione in corso (anno di inizio). */
+    data class CartelloniStato(val dati: Cartelloni.Dati = Cartelloni.Dati(emptyList(), emptyList()), val anno: Int = 2026)
+    val cartelloni: StateFlow<CartelloniStato> = osserva("stato") {
+        CartelloniStato(Cartelloni.decode(dao.stato(Cartelloni.KEY)), prefs.getInt("season_year", 2026))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CartelloniStato())
+
+    /** All'apertura della schermata Stadio: offerte nuove per i settori liberi, una volta per stagione. */
+    fun preparaCartelloni() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val me = selectedTeam.value ?: return@launch
+            val anno = prefs.getInt("season_year", 2026)
+            val d = Cartelloni.decode(dao.stato(Cartelloni.KEY))
+            if (!Cartelloni.servonoOfferte(d, anno)) return@launch
+            // base: sponsor di maglia firmato, altrimenti quanto ne offrirebbe uno oggi (3 anni)
+            val maglia = SponsorDeal.decode(dao.stato("sponsor")).firstOrNull { it.tipo == "maglia" }?.annual
+                ?: Sponsors.annual(myStrength(me.id), 0, Sponsors.fama(dao.statoInt(StatoKeys.TIFOSI), dao.statoInt(StatoKeys.REPUTAZIONE)), 3)
+            dao.setStato(Stato(Cartelloni.KEY, Cartelloni.encode(Cartelloni.nuoveOfferte(d, anno, maglia, kotlin.random.Random.Default))))
+        }
+    }
+
+    fun accettaCartellone(o: Cartelloni.Voce) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val anno = prefs.getInt("season_year", 2026)
+            val nuovo = Cartelloni.accetta(Cartelloni.decode(dao.stato(Cartelloni.KEY)), o, anno)
+            if (nuovo == null) { _notice.value = "Offerta non più disponibile."; return@launch }
+            dao.setStato(Stato(Cartelloni.KEY, Cartelloni.encode(nuovo)))
+            val nome = Cartelloni.settore(o.settore)?.nome ?: o.settore
+            _notice.value = "Cartelloni $nome: ${o.societa}, ${money(o.annuo)} l'anno per ${o.anni} ${if (o.anni == 1) "anno" else "anni"}."
+        }
+    }
+
     /** Allenatori dei fondamentali: assegnazioni salvate (specialità -> giocatori). */
     val fondamentali: StateFlow<Map<String, List<Long>>> = osserva("stato") { Fondamentali.decode(dao.stato(Fondamentali.KEY)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
