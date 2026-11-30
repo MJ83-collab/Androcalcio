@@ -3,6 +3,7 @@ package it.androcalcio.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.androcalcio.data.Player
 import it.androcalcio.engine.Attr
+import it.androcalcio.engine.EditorRuoli
 import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.ui.theme.AC
 
@@ -69,6 +72,21 @@ object CampoRuoli {
     }
 }
 
+/** Campo verde verticale con le linee bianche (sfondo dei campi ruoli). */
+@Composable
+private fun CampoVerde() {
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Color(0xFF2E7D32))
+        val linea = Color.White.copy(alpha = 0.7f); val s = Stroke(1.5f)
+        drawRect(linea, style = s)
+        drawLine(linea, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5f)
+        drawCircle(linea, size.width * 0.14f, Offset(size.width / 2, size.height / 2), style = s)
+        val aw = size.width * 0.5f; val ah = size.height * 0.13f
+        drawRect(linea, Offset((size.width - aw) / 2, 0f), Size(aw, ah), style = s)
+        drawRect(linea, Offset((size.width - aw) / 2, size.height - ah), Size(aw, ah), style = s)
+    }
+}
+
 /** Campo verde con i pallini dei ruoli e, accanto, la lista dei ruoli (solo da vedere). */
 @Composable
 fun CampoRuoliScheda(p: Player) {
@@ -78,16 +96,7 @@ fun CampoRuoliScheda(p: Player) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val w = 120.dp; val h = 165.dp; val d = 20.dp
         Box(Modifier.size(w, h)) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawRect(Color(0xFF2E7D32))
-                val linea = Color.White.copy(alpha = 0.7f); val s = Stroke(1.5f)
-                drawRect(linea, style = s)
-                drawLine(linea, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5f)
-                drawCircle(linea, size.width * 0.14f, Offset(size.width / 2, size.height / 2), style = s)
-                val aw = size.width * 0.5f; val ah = size.height * 0.13f
-                drawRect(linea, Offset((size.width - aw) / 2, 0f), Size(aw, ah), style = s)
-                drawRect(linea, Offset((size.width - aw) / 2, size.height - ah), Size(aw, ah), style = s)
-            }
+            CampoVerde()
             CampoRuoli.POSTI.forEach { (r, o) ->
                 val a = aff[r]
                 val x = w * o.x - d / 2; val y = h * o.y - d / 2
@@ -113,6 +122,49 @@ fun CampoRuoliScheda(p: Player) {
                     Text("$a%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AC.PaperText)
                 }
             }
+        }
+    }
+}
+
+/**
+ * Campo ruoli dell'editor: tutti i 16 pallini sono toccabili (tocco a giro 100 → 80 → 70 → 50 → vuoto, vedi [EditorRuoli]).
+ * Ruolo vuoto = pallino grigio con la sigla. Il principale è bordato di bianco e non si tocca.
+ * Accanto: ruolo principale e ruoli del campo con la %. I ruoli personalizzati (fuori campo) li mostra l'editor sotto.
+ */
+@Composable
+fun CampoRuoliEditor(ruoli: EditorRuoli.Ruoli, principale: String, onTocca: (String) -> Unit) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val w = 150.dp; val h = 206.dp; val d = 26.dp
+        Box(Modifier.size(w, h)) {
+            CampoVerde()
+            CampoRuoli.POSTI.forEach { (r, o) ->
+                val a = if (r == principale) 100 else ruoli.affinita(r)
+                val x = w * o.x - d / 2; val y = h * o.y - d / 2
+                val fondo = if (a == null) Color.White.copy(alpha = 0.25f) else CampoRuoli.colore(a)
+                Box(Modifier.offset(x, y).size(d).clip(CircleShape).background(fondo, CircleShape)
+                    .border(if (r == principale) 2.dp else 1.dp,
+                        if (r == principale) Color.White else Color.Black.copy(alpha = if (a == null) 0.25f else 0.5f), CircleShape)
+                    .clickable(enabled = r != principale) { onTocca(r) },
+                    contentAlignment = Alignment.Center) {
+                    Text(r, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
+                        color = if (a == null) Color.White.copy(alpha = 0.8f) else Color.Black, maxLines = 1, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("PRINCIPALE", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = AC.TextDim)
+            Text(Attr.POS_NAMES[principale] ?: principale, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = AC.Text)
+            val altri = (ruoli.caselle + ruoli.extra).filter { it.first.isNotEmpty() && it.first != principale && it.first in CampoRuoli.POSTI }
+                .sortedByDescending { it.second }
+            if (altri.isNotEmpty()) Text("ALTRI RUOLI", Modifier.padding(top = 4.dp), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = AC.TextDim)
+            altri.forEach { (r, a) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).background(CampoRuoli.colore(a), CircleShape))
+                    Text(Attr.POS_NAMES[r] ?: r, Modifier.padding(start = 4.dp).width(78.dp), fontSize = 11.sp, color = AC.Text, maxLines = 1)
+                    Text("$a%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AC.Text)
+                }
+            }
+            Text("Tocca un pallino: 100, 80, 70, 50, vuoto.", Modifier.padding(top = 4.dp), fontSize = 9.sp, color = AC.TextDim)
         }
     }
 }
