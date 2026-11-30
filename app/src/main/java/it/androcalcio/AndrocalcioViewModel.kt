@@ -2926,7 +2926,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun eliminaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO) { dao.deleteStaffs(listOf(s)) } }
 
     /** Ruoli extra illimitati (v25: colonna ruoliExtra del giocatore); il motore partita li userà quando saranno collegati. */
-    suspend fun ruoliExtraDi(id: Long): List<String> = RuoliExtra.decode(dao.playerById(id)?.ruoliExtra).keys.toList()
+    suspend fun ruoliExtraDi(id: Long): List<Pair<String, Int>> = RuoliExtra.decode(dao.playerById(id)?.ruoliExtra).map { it.key to it.value }
 
     // ---- Psicologo e mentalità ----
     val menteDelta: StateFlow<Map<Long, IntArray>> = osserva("stato") { Mente.decode(dao.stato(Mente.KEY)) }
@@ -3344,12 +3344,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      * Salva le modifiche dell'editor. Rilegge il giocatore dal database e scrive solo i campi
      * che l'editor gestisce, così i valori cambiati nel frattempo dal gioco (es. morale, infortuni) non tornano indietro.
      */
-    /** [ruoliExtra] = nuova lista dei ruoli extra dall'editor (null = invariati); chi c'era già tiene la sua affinità. */
-    fun savePlayer(p: Player, ruoliExtra: List<String>? = null) {
+    /** [ruoliExtra] = nuova lista (ruolo, affinità) dall'editor; null = invariati. Doppioni e ruoli già usati vengono scartati. */
+    fun savePlayer(p: Player, ruoliExtra: List<Pair<String, Int>>? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val attuale = dao.playerById(p.id) ?: return@launch
             dao.updatePlayer(attuale.copy(
-                ruoliExtra = if (ruoliExtra == null) attuale.ruoliExtra else RuoliExtra.conRuoli(attuale.ruoliExtra, ruoliExtra),
+                ruoliExtra = if (ruoliExtra == null) attuale.ruoliExtra else RuoliExtra.encode(LinkedHashMap<String, Int>().also { m ->
+                    val usati = setOf(p.pos, p.sec2, p.sec3, p.sec4)
+                    ruoliExtra.forEach { (r, a) -> if (r.isNotEmpty() && r !in usati && r !in m) m[r] = a }
+                }),
                 name = p.name, role = p.role, age = p.age, overall = p.overall, potential = p.potential,
                 morale = p.morale, salary = p.salary, nationality = p.nationality, foot = p.foot, pos = p.pos,
                 sec2 = p.sec2, aff2 = p.aff2, sec3 = p.sec3, aff3 = p.aff3, sec4 = p.sec4, aff4 = p.aff4,

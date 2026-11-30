@@ -51,6 +51,7 @@ import it.androcalcio.data.Player
 import it.androcalcio.data.SeedData
 import it.androcalcio.data.Team
 import it.androcalcio.engine.Nazionali
+import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.engine.TacticalRoles
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.SectionTitle
@@ -313,8 +314,9 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
         val menteIniz = it.androcalcio.engine.Mente.valori(p, menteCorrente)
         val mente = remember(p, menteCorrente) { androidx.compose.runtime.mutableStateListOf(*menteIniz.map { v -> v.toString() }.toTypedArray()) }
         var scheda by remember(p) { mutableStateOf(0) }
-        val extraIniz by produceState<List<String>?>(null, p.id) { value = vm.ruoliExtraDi(p.id) }
-        var extra by remember(extraIniz) { mutableStateOf(extraIniz.orEmpty()) }
+        val extraIniz by produceState<List<Pair<String, Int>>?>(null, p.id) { value = vm.ruoliExtraDi(p.id) }
+        // ruolo -> affinità in testo, nell'ordine di inserimento
+        val extra = remember(extraIniz) { androidx.compose.runtime.mutableStateListOf(*extraIniz.orEmpty().map { it.first to it.second.toString() }.toTypedArray()) }
         var nuovoExtra by remember(p) { mutableStateOf("") }
         val nazioni = (SeedData.codes.keys + Nazionali.EUROPA + p.nationality).toSortedSet().map { n -> n to n }
         fun daPosizione(nuova: String) {   // ruoli affini di partenza per la posizione scelta
@@ -385,17 +387,19 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                     if (s3.isNotEmpty()) NumF("Affinità ruolo 3 (0-100)", a3) { a3 = it }
                     CodiceRuolo("Ruolo 4", s4, pos) { s4 = it; if (it.isEmpty()) a4 = "0" else if (a4 == "0") a4 = "50" }
                     if (s4.isNotEmpty()) NumF("Affinità ruolo 4 (0-100)", a4) { a4 = it }
-                    Text("Ruoli extra, senza limite. Li salva l'editor; il motore partita li userà quando saranno collegati.",
+                    Text("Ruoli extra, senza limite, con affinità in %. Il motore partita li usa come gli altri ruoli.",
                         style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
-                    extra.forEach { r ->
+                    extra.forEachIndexed { i, (r, a) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("$r · ${TacticalRoles.NAMES[r] ?: "personalizzato"}", Modifier.weight(1f))
-                            TextButton(onClick = { extra = extra - r }) { Text("Togli") }
+                            TextButton(onClick = { extra.removeAt(i) }) { Text("Togli") }
                         }
+                        NumF("Affinità $r (0-100)", a) { v -> if (i < extra.size) extra[i] = r to v }
                     }
                     CodiceRuolo("Nuovo ruolo extra", nuovoExtra, pos) { nuovoExtra = it }
                     PcAction(onClick = {
-                        if (nuovoExtra.isNotEmpty() && nuovoExtra !in extra) extra = extra + nuovoExtra
+                        val occupati = setOf(pos, s2, s3, s4) + extra.map { it.first }
+                        if (nuovoExtra.isNotEmpty() && nuovoExtra !in occupati) extra.add(nuovoExtra to RuoliExtra.AFF_DEFAULT.toString())
                         nuovoExtra = ""
                     }) { Text("Aggiungi ruolo") }
                   }
@@ -441,7 +445,7 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                         contract = (num["CT"]?.toIntOrNull() ?: p.contract).coerceIn(0, 10),
                         numero = (num["NU"]?.toIntOrNull() ?: p.numero).coerceIn(0, 99),
                         injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 60)
-                    ), ruoliExtra = if (extraIniz != null) extra else null)
+                    ), ruoliExtra = if (extraIniz != null) extra.map { (r, a) -> r to (a.toIntOrNull() ?: RuoliExtra.AFF_DEFAULT).coerceIn(0, 100) } else null)
                     val nuoviMente = IntArray(mente.size) { k -> mente[k].toIntOrNull() ?: menteIniz[k] }
                     if (!nuoviMente.contentEquals(menteIniz)) vm.salvaMente(p, nuoviMente)
                     onClose()
