@@ -116,3 +116,18 @@ fun CampoRuoliScheda(p: Player) {
         }
     }
 }
+
+/** Mini-campo orizzontale (come la colonna RUO di PC Calcio 7): pallino del ruolo principale, attacco a destra. */
+@Composable
+fun MiniCampoRuolo(p: Player, modifier: Modifier = Modifier) {
+    val o = CampoRuoli.POSTI[CampoRuoli.principale(p)] ?: Offset(0.5f, 0.5f)
+    Canvas(modifier.size(width = 30.dp, height = 18.dp)) {
+        drawRect(Color(0xFF2E7D32))
+        val linea = Color.White.copy(alpha = 0.7f)
+        drawRect(linea, style = Stroke(1f))
+        drawLine(linea, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 1f)
+        val c = Offset((1f - o.y) * size.width, o.x * size.height)
+        drawCircle(Color(0xFFFFE23D), size.height * 0.2f, c)
+        drawCircle(Color.Black, size.height * 0.2f, c, style = Stroke(1f))
+    }
+}

@@ -271,7 +271,7 @@ fun CalendarioScreen(
                 PaperPanel(Modifier.fillMaxWidth()) {
                     Column(Modifier.horizontalScroll(rememberScrollState())) {
                         Row(Modifier.background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HeadCell("", androidx.compose.ui.graphics.Color.White, Modifier.width(14.dp))
+                            HeadCell("", androidx.compose.ui.graphics.Color.White, Modifier.width(if (lato == 0 && (tier > 0 || tier < tiers.lastIndex)) 64.dp else 14.dp))
                             HeadCell("N", androidx.compose.ui.graphics.Color.White, Modifier.width(22.dp))
                             HeadCell("SQUADRA", androidx.compose.ui.graphics.Color.White, Modifier.width(128.dp), TextAlign.Start)
                             heads.forEach { h -> HeadCell(h, androidx.compose.ui.graphics.Color(0xFF8FB4FF), Modifier.width(if (h == "DR" || h == "PT") 32.dp else 26.dp)) }
@@ -287,8 +287,13 @@ fun CalendarioScreen(
                                 else -> ""
                             }
                             PaperRow(i, Modifier.then(if (mine) Modifier.background(AC.Mine) else Modifier)) {
-                                Text(zone, Modifier.width(14.dp), fontSize = 10.sp,
-                                    color = when (zone) { "▲" -> AC.ColGreen; "◆" -> AC.ColOrange; else -> AC.ColEn })
+                                val larga = lato == 0 && (tier > 0 || tier < tiers.lastIndex)
+                                Box(Modifier.width(if (larga) 64.dp else 14.dp).padding(end = 4.dp)) {
+                                    if (zone.isNotEmpty()) Text(when (zone) { "▲" -> "PROMOSSA"; "◆" -> "PLAY-OFF"; else -> "RETROCESSA" },
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp))
+                                            .background(when (zone) { "▲" -> AC.ColGreen; "◆" -> AC.ColOrange; else -> AC.ColEn }),
+                                        fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, maxLines = 1)
+                                }
                                 Text("${i + 1}", Modifier.width(22.dp).background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)),
                                     textAlign = TextAlign.Center, fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color.White)
@@ -299,8 +304,10 @@ fun CalendarioScreen(
                                 }
                                 val cells = listOf(r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.gd, r.pts)
                                 cells.forEachIndexed { k, v ->
-                                    Text("$v", Modifier.width(if (k >= 6) 32.dp else 26.dp), textAlign = TextAlign.Center,
-                                        fontSize = 12.sp, color = c,
+                                    Text("$v", Modifier.width(if (k >= 6) 32.dp else 26.dp).padding(horizontal = 1.dp)
+                                        .background(if (k == 7) AC.ColOrange.copy(alpha = if (mine) 0.9f else 0.55f) else headColor[k].copy(alpha = if (mine) 0.30f else 0.12f)),
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 12.sp, color = if (k == 7) Color.White else c,
                                         fontWeight = if (k == 7) FontWeight.ExtraBold else FontWeight.Medium)
                                 }
                                 val forma = it.androcalcio.engine.ClassificaExtra.forma(r.team.id, fino)

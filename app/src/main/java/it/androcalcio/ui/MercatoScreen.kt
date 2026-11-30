@@ -337,6 +337,7 @@ private fun MarketTable(
                         Stelle(n, 12.sp, Color(0xFFE0A800))
                         Text("${p.overall}", Modifier.width(30.dp), textAlign = TextAlign.End, fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold, color = AC.ColOrange)
+                        it.androcalcio.ui.components.MiniCampoRuolo(p, Modifier.padding(start = 6.dp))
                         Text(when (p.role) { "P" -> "POR"; "D" -> "DIF"; "C" -> "CEN"; else -> "ATT" }, Modifier.width(36.dp),
                             textAlign = TextAlign.End, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AC.PaperText)
                     }
