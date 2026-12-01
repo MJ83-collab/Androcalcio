@@ -1,10 +1,10 @@
-# Androcalcio — report (aggiornato 01/12/2026, ore 15:50)
+# Androcalcio — report (aggiornato 01/12/2026, ore 16:45)
 
 Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contiene anche `feat/profondita-fm27`). `main` = v0.8.0.
-Ultimo commit di codice su `feat/psicologo`: `4b0c7ad` (lavoro 5, passi 2 e 3 fatti). Build GitHub Actions verde. Database: **versione 25**.
+Ultimo commit di codice su `feat/psicologo`: `00f9110` (lavoro 5b, passi 1 e 2 fatti). Build GitHub Actions verde. Database: **versione 25**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Sono al 5 di 6 lavori: coppe europee finite, resta il 5b (Coppa dei Campioni del Sud America, 5 passi). Ricontrolla la repo (regola 1), in particolare il commit `4b0c7ad` (sedicesimi). Poi chiedimi l'ok per il passo 1 del 5b (motore in `CoppeEuropee.kt`). Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Sono al 5 di 6 lavori: 5b al passo 2 di 5. Ricontrolla la repo (regola 1), in particolare `be055c4`, `0e72edc`, `00f9110`. Poi rispondo alle 3 domande sulla separazione Europa/Sud America (decisione aperta 5) e mi chiedi l'ok per il passo 3 (rivisto secondo le risposte). Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Piano campionati e nazionali (sono al 5 di 6: resta il 5b)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -15,15 +15,24 @@ Ultimo commit di codice su `feat/psicologo`: `4b0c7ad` (lavoro 5, passi 2 e 3 fa
    1. ✔ `e1cf329` + `6b6e872` Motore (`CoppeEuropee.kt`): nelle carriere con i paesi nuovi Coppa Europa e Coppa delle Coppe a 32 squadre, dai sedicesimi (`STAGE_SEDICESIMI` = 209). Posti: 5 grandi 2+2, Olanda/Portogallo/Belgio/Turchia/Scozia/Grecia da 1 a 2, 10 paesi nuovi 1 in Coppa Europa e 1 in Coppa delle Coppe (`PAESI_NUOVI`, prime divisioni aggiunte a `PRIME_DIVISIONI`), Coppa dei Campioni invariata. Parametro `allargate` in `qualificate` (vero se nella carriera c'è un paese nuovo). Carriere vecchie: tutto come prima (16). `primoTurno` tiene le più forti fino a 4/8/16/32. Supplementari e rigori anche nei sedicesimi (`finalizza` usa `inGironi`). Premio dei sedicesimi: solo la partecipazione. Test `CoppeEuropeeTest`; `StagioniDiFilaTest` limitato a una carriera vecchia.
    2. ✔ `4b0c7ad` Sedicesimi dopo le giornate 15 (andata) e 17 (ritorno) (`Turni.EU_SEDICESIMI`), banner "Sedicesimi", schermata Europa col numero vero di squadre (16 o 32: prima diceva sempre 32). I nomi del turno nelle schermate c'erano già (`nomeTurno`). Test `TurniTest.sedicesimiNelleGiornateDeiGironiPrimaDegliOttavi`.
    3. ✔ Test e build verdi su GitHub Actions.
-5b. **Coppa dei Campioni del Sud America (giocata)** (sono al passo 0 di 5): 32 squadre, Brasile 7, Argentina 7, Uruguay, Cile, Colombia, Paraguay, Perù, Ecuador 3 ciascuno; MLS esclusa. 8 gironi da 4, poi come la Coppa dei Campioni. Quarta voce di `CoppeEuropee.Coppa`. Sostituisce la scritta "Copa Sudamericana" (`Sudamericana` in `Societa.kt`, usata in `qualificateEuropee` ~585).
+5b. **Coppa dei Campioni del Sud America (giocata)** (sono al passo 2 di 5): 32 squadre, Brasile 7, Argentina 7, Uruguay, Cile, Colombia, Paraguay, Perù, Ecuador 3 ciascuno; MLS esclusa. 8 gironi da 4, poi come la Coppa dei Campioni. Quarta voce di `CoppeEuropee.Coppa`. Sostituisce la scritta "Copa Sudamericana" (`Sudamericana` in `Societa.kt`, usata in `qualificateEuropee` ~585).
    - **Date (tabella fissa, decisa da Marco):** gironi dopo le giornate 31, 32, 33, 34, 37, 38 (14 apr – 2 giu; reali 7 apr – 27 mag); ottavi 39/40, quarti 41/42, semifinali 43/44, finale 45 (21 lug). Mercoledì. Giornate 30, 35, 36 = nazionali, evitate. 32 e 34 sono della Coppa nazionale solo nelle coppe con 7 turni (es. Italia con Serie C): controllare con un test che Brasile e Argentina non le usino. `GIORNATA_MAX_DATA` (43) va alzato; controllare che la chiusura stagione aspetti la finale (se serve toccare `closeSeason`: Opus, avvisare prima).
    - **Premi:** 40% della Coppa dei Campioni. **Trofeo:** nuovo `TipoTrofeo`, disegno della Coppa dei Campioni in oro e verde. **Schermata:** Europa con un quarto pulsante "Sud America"; per le squadre sudamericane si apre su questa coppa.
+   - ✔ Passo 1 `be055c4` + `0e72edc`: `Coppa.SUD` in `CoppeEuropee.kt`, league `SUDAMERICA|CAMPIONI` (`KEY_SUD`, `isSudamericana`, `coppaDi`; `isEuropea` vale anche per SUD = "coppa continentale"), `PRIME_SUD`, `PAESI_SUD_NUOVI`, `POSTI_SUD`, `qualificateSud`, `qualificateSudIniziali` (vuoto nelle carriere vecchie: `conSudamericana`), premi 40% esatti. Non ancora chiamata dal ViewModel. Trofeo provvisorio = Campioni (EuropaScreen, HomePc). Calendario e HomePc usano `isEuropea`/`coppaDi` invece di "EUROPA|". `StagioniDiFilaTest` limitato alle 3 coppe europee.
+   - ✔ Passo 2 `00f9110`: date in `Turni.kt` (`sudamericano`, `SUD_*`), `GIORNATA_MAX_DATA` 46 (Supercoppa 28 luglio in tutte le carriere, scelta di Marco), banner "Sud America". Coppe nazionali sudamericane finiscono entro la giornata 26 (test). `closeSeason` non toccata: il pulsante "Chiudi stagione" aspetta le tue partite di coppa (`cupMatches` include tutte le `Coppa.values()`), le altre le simula `simulaEuropa`.
+   - Note per il passo 3: `assicuraCoppeEuropee` (~494) e `avanzaEuropa`/`simulaEuropa` girano già su tutte le coppe: basta aggiungere `qualificateSudIniziali` a ~496 e, in `qualificateEuropee` (~574), `PRIME_SUD` al posto di Brasile/Argentina (oggi solo loro, con `Sudamericana.assegna`; carriere vecchie invariate). Albo: dentro `closeSeason` (~4132) la zona è fissa "Europa".
    - Passi: 1. Motore (`CoppeEuropee.kt`: coppa, posti, premi; test). 2. Date (`Turni.kt`, limite, fine stagione; test). 3. Collegamento nel ViewModel (al posto di `Sudamericana.assegna`, qualificate iniziali, sorteggio, partite, premi; fuori da `closeSeason`). 4. Trofeo e schermate (Europa, Calendario, banner). 5. Test e build.
 6. **Test e build.**
 
 Icona dell'app fatta (`b8bce6f`): rigorista di spalle in stile manga, adattiva, script in `strumenti/icona/`.
 
 Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Brasile/Argentina 69, Serie B 63, Serie C 55. Generati lineari: Olanda 77→64, Grecia 71→61, Scozia 70→60.
+
+## Sessione 01/12 (quinta parte): cosa è stato fatto
+- Ricontrollato `4b0c7ad`: nessun bug certo (sedicesimi 15/17 come i gironi 5-6 della Coppa dei Campioni: nessun conflitto, una squadra gioca una sola coppa; "0 squadre" impossibile, prima del sorteggio c'è il messaggio).
+- Lavoro 5b, passi 1 e 2 (vedi piano). Build e test verdi.
+- Corretta una mia segnalazione sbagliata: "Copa Sudamericana" va solo a Brasile e Argentina, non alla MLS.
+- Marco: coppe europee e americane divise in tutto, si incontrano solo ai Mondiali (decisione 79). Restano 3 domande (decisione aperta 5).
 
 ## Sessione 01/12 (quarta parte): cosa è stato fatto
 - Ricontrollati `cbf596a`, `e1cf329`, `6b6e872`: nessun bug certo. Trovato un difetto di grafica (schermata Europa: "32 squadre" anche nelle carriere vecchie), corretto in `4b0c7ad`.
@@ -232,6 +241,10 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 72. (01/12) Sedicesimi di Coppa Europa e Coppa delle Coppe dopo le giornate 15 e 17 (fatto).
 73. (01/12) Coppa sudamericana: gironi nelle settimane reali (aprile-maggio), eliminazione diretta a giugno-luglio, tabella fissa (date nel piano, 5b).
 74. (01/12) Coppa sudamericana: premi al 40% della Coppa dei Campioni; trofeo come la Coppa dei Campioni in oro e verde; quarto pulsante "Sud America" nella schermata Europa.
+76. (01/12) Coppa sudamericana: etichetta separata `SUDAMERICA|CAMPIONI` (non `EUROPA|...`).
+77. (01/12) Coppa sudamericana: carriere vecchie invariate (non si gioca, resta "Copa Sudamericana"); posti solo dalla classifica; trofeo diverso da quello europeo.
+78. (01/12) Limite delle date a 46: Supercoppa dopo la finale sudamericana, in tutte le carriere.
+79. (01/12) Coppe europee e coppe americane/sudamericane divise in tutto: l'unico incontro tra squadre dei due continenti è ai Mondiali.
 75. (01/12) Spostamento automatico delle partite coincidenti alla prima data utile: da fare dopo, come lavoro a parte (database 26).
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
@@ -242,7 +255,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 5. **Nomi squadra protetti nei dati Tifoserie** ✔
 
 ## Cosa manca (oltre al piano)
-- Lavoro 5b (coppa sudamericana, 5 passi), lavoro 6 (test e build finali).
+- Lavoro 5b (coppa sudamericana, passi 3-5; prima la decisione aperta 5), lavoro 6 (test e build finali).
 - Prova sul telefono dei paesi nuovi: Nuova partita con i 7 paesi, MLS Est/Ovest con 15 squadre (a fine stagione nessuna sale o scende, Classifica senza zone), nazionalità miste, bandiere e colori, stadi e premi, icona dell'app. Coppe: in una carriera nuova Coppa Europa e Coppa delle Coppe a 32 con i sedicesimi (metà settimana dopo le giornate 15 e 17, banner "Sedicesimi"); in una vecchia a 16 (la schermata Europa dice 16).
 - Prova sul telefono, nell'ordine:
   - **Campionati nuovi (solo carriera nuova):** nella Nuova partita ci sono i 10 paesi; numero di squadre giusto; Grecia 14; bandiere e colori (Classifica, Trofei, scheda giocatore); le "grandi" in testa; stranieri di nazioni nuove; conti di una squadra debole a fine stagione.
@@ -262,6 +275,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
+5. Separazione Europa/Sud America (decisione 79), 3 domande a Marco: (1) schermata a parte "Coppe sudamericane" con voce nel menu (consigliata) o 4° pulsante in Europa; (2) Albo: scrivere "Sud America" cambiando una riga in `closeSeason` con Opus (consigliata) o separare solo nella schermata; (3) codice: coppa in un file suo `CoppaSudamericana.kt` (consigliata) o resta in `CoppeEuropee.kt`.
 1. Spostamento automatico delle partite coincidenti (decisione 75): quando farlo e per quali coppe.
 4. Missioni degli osservatori (`Scouting.kt`, `Missioni.AREE`): aggiungere aree per i paesi nuovi (es. Scandinavia, Ucraina e Rep. Ceca in Europa orientale)? Oggi non serve per funzionare.
 2. Quali problemi trovati nella prova correggere (dopo la prova).
@@ -277,4 +291,4 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- Prove, grafica, merge, ritocchi, 5b: Sonnet basta. Opus solo se si deve modificare dentro `closeSeason` (il 5b non dovrebbe toccarla; controllo al passo 2) o per lo spostamento automatico delle partite (database 26).
+- Prove, grafica, merge, ritocchi, 5b: Sonnet basta. Opus solo se si deve modificare dentro `closeSeason` (nel 5b solo se Marco sceglie l'Albo "Sud America" scritto in `closeSeason`) o per lo spostamento automatico delle partite (database 26).
