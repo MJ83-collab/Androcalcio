@@ -39,7 +39,13 @@ object Economia {
     val PREMI_ESTERI = mapOf(            // nazione -> (premio della prima, diritti TV base)
         "Olanda" to (1_600_000L to 9_000_000L), "Portogallo" to (1_600_000L to 9_000_000L),
         "Belgio" to (1_600_000L to 9_500_000L), "Turchia" to (1_600_000L to 6_500_000L),
-        "Grecia" to (1_600_000L to 8_500_000L), "Scozia" to (1_600_000L to 12_000_000L)
+        "Grecia" to (1_600_000L to 8_500_000L), "Scozia" to (1_600_000L to 12_000_000L),
+        // v0.9: stima (meno partite in casa = diritti più alti), da tarare dopo la prova
+        "Croazia" to (1_600_000L to 12_000_000L), "Danimarca" to (1_600_000L to 11_000_000L),
+        "Svizzera" to (1_600_000L to 11_000_000L), "Austria" to (1_600_000L to 11_000_000L),
+        "Rep. Ceca" to (1_600_000L to 10_000_000L), "Norvegia" to (1_600_000L to 10_000_000L),
+        "Svezia" to (1_600_000L to 10_000_000L), "Ucraina" to (1_600_000L to 10_000_000L),
+        "Serbia" to (1_600_000L to 10_000_000L), "Polonia" to (1_600_000L to 9_000_000L)
     )
 
     fun diritti(divisione: Int, nazione: String = ""): Long =

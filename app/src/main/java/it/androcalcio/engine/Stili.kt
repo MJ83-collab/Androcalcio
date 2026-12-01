@@ -440,7 +440,18 @@ object StiliAi {
         "Scozia" to listOf("Glasgow Clyde", "Aberdeen Granite", "Edimburgo Rock", "Dundee Tay"),
         "Turchia" to listOf("Istanbul Bosforo", "Trabzon Karadeniz", "Bursa Yesil", "Izmir Egeo"),
         "Grecia" to listOf("Atene Ulivo", "Salonicco Torre", "Larissa Pianura", "Heraklion Minoa"),
-        "Giappone" to listOf("Kashima Kuro", "Yokohama Kai", "Hiroshima Momiji", "Kawasaki Taiyo")  // Kashima, Marinos, Sanfrecce, Frontale
+        "Giappone" to listOf("Kashima Kuro", "Yokohama Kai", "Hiroshima Momiji", "Kawasaki Taiyo"),  // Kashima, Marinos, Sanfrecce, Frontale
+        // v0.9: campionati nuovi, le prime 4 squadre del file (le più forti)
+        "Rep. Ceca" to listOf("Praga Leone", "Praga Stella", "Plzen Birra", "Ostrava Acciaio"),
+        "Polonia" to listOf("Varsavia Grifone", "Poznan Capra", "Cracovia Drago", "Danzica Gru"),
+        "Norvegia" to listOf("Bodo Aurora", "Bergen Fiordo", "Trondheim Rosa", "Oslo Vichingo"),
+        "Danimarca" to listOf("Copenaghen Leone", "Herning Lupo", "Aarhus Faro", "Glostrup Quercia"),
+        "Svizzera" to listOf("Basilea Reno", "Berna Orso", "Zurigo Lago", "Ginevra Getto"),
+        "Austria" to listOf("Salisburgo Toro", "Vienna Aquila", "Graz Puma", "Linz Acciaio"),
+        "Croazia" to listOf("Zagabria Cometa", "Spalato Vela", "Fiume Onda", "Osijek Drava"),
+        "Svezia" to listOf("Malmo Cielo", "Stoccolma Corona", "Goteborg Porto", "Solna Aquila"),
+        "Ucraina" to listOf("Kiev Castagno", "Donetsk Minatore", "Kiev Steppa", "Leopoli Leone"),
+        "Serbia" to listOf("Belgrado Stella", "Belgrado Bianconero", "Backa Palude", "Novi Sad Ponte")
     )
 
     /**

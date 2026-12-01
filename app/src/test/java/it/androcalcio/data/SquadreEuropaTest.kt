@@ -40,6 +40,16 @@ class SquadreEuropaTest {
         assertTrue(europa2.none { it.nazione in europa.map { e -> e.nazione } })
     }
 
+    /** v0.9: le squadre storiche dei paesi nuovi esistono nel file. */
+    @Test fun storicheDeiPaesiNuovi() {
+        val nomi = europa2.map { it.squadra }.toSet()
+        europa2.map { it.nazione }.distinct().forEach { n ->
+            val st = it.androcalcio.engine.Stili.STORICHE[n]
+            assertEquals(n, 4, st?.size)
+            assertTrue(n, st!!.all { it in nomi })
+        }
+    }
+
     @Test fun nomiUniciEDiversiDalleAltreSquadre() {
         val vecchi = (leggi("squadre.json") + leggi("squadre_giappone.json")).map { it.squadra }.toSet()
         assertEquals(nuove.size, nuove.map { it.squadra }.toSet().size)

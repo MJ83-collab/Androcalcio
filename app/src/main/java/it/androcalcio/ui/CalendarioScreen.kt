@@ -383,6 +383,17 @@ private fun Bandiera(nazione: String) {
         "Scozia" -> listOf(Color(0xFF005EB8), Color.White, Color(0xFF005EB8))
         "Turchia" -> listOf(Color(0xFFE30A17), Color.White, Color(0xFFE30A17))
         "Grecia" -> listOf(Color(0xFF0D5EAF), Color.White, Color(0xFF0D5EAF))
+        // v0.9: campionati nuovi (le croci diventano strisce)
+        "Croazia" -> listOf(Color(0xFFFF0000), Color.White, Color(0xFF171796))
+        "Polonia" -> listOf(Color.White, Color(0xFFDC143C))
+        "Serbia" -> listOf(Color(0xFFC6363C), Color(0xFF0C4076), Color.White)
+        "Austria" -> listOf(Color(0xFFED2939), Color.White, Color(0xFFED2939))
+        "Rep. Ceca" -> listOf(Color.White, Color(0xFFD7141A))
+        "Ucraina" -> listOf(Color(0xFF0057B7), Color(0xFFFFD700))
+        "Svizzera" -> listOf(Color(0xFFD52B1E), Color.White, Color(0xFFD52B1E))
+        "Danimarca" -> listOf(Color(0xFFC8102E), Color.White, Color(0xFFC8102E))
+        "Svezia" -> listOf(Color(0xFF006AA7), Color(0xFFFECC00), Color(0xFF006AA7))
+        "Norvegia" -> listOf(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B), Color.White, Color(0xFFBA0C2F))
         else -> listOf(Color.Gray, Color.LightGray, Color.Gray)
     }
     Row(Modifier.width(18.dp).height(12.dp).clip(RoundedCornerShape(2.dp))) {

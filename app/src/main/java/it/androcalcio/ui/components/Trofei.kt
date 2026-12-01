@@ -190,6 +190,17 @@ fun coloriScudetto(nazione: String): Pair<List<Color>, Boolean> = when (nazione)
     "Scozia" -> listOf(Color(0xFF005EB8), Color.White, Color(0xFF005EB8)) to false
     "Turchia" -> listOf(Color(0xFFE30A17), Color.White, Color(0xFFE30A17)) to false
     "Grecia" -> listOf(Color(0xFF0D5EAF), Color.White, Color(0xFF0D5EAF), Color.White, Color(0xFF0D5EAF)) to false
+    // v0.9: campionati nuovi (le croci diventano strisce)
+    "Croazia" -> listOf(Color(0xFFFF0000), Color.White, Color(0xFF171796)) to false
+    "Polonia" -> listOf(Color.White, Color(0xFFDC143C)) to false
+    "Serbia" -> listOf(Color(0xFFC6363C), Color(0xFF0C4076), Color.White) to false
+    "Austria" -> listOf(Color(0xFFED2939), Color.White, Color(0xFFED2939)) to false
+    "Rep. Ceca" -> listOf(Color.White, Color(0xFFD7141A)) to false
+    "Ucraina" -> listOf(Color(0xFF0057B7), Color(0xFFFFD700)) to false
+    "Svizzera" -> listOf(Color(0xFFD52B1E), Color.White, Color(0xFFD52B1E)) to true
+    "Danimarca" -> listOf(Color(0xFFC8102E), Color.White, Color(0xFFC8102E)) to true
+    "Svezia" -> listOf(Color(0xFF006AA7), Color(0xFFFECC00), Color(0xFF006AA7)) to true
+    "Norvegia" -> listOf(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B), Color.White, Color(0xFFBA0C2F)) to true
     else -> listOf(Color(0xFF3F6FD8), Color.White, Color(0xFF3F6FD8)) to true
 }
 

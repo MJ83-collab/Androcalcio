@@ -529,6 +529,13 @@ fun PcIconBadge(icon: ImageVector, color: Color, size: Dp = 34.dp) {
     }
 }
 
+/** Croci nordiche (v0.9): fondo, croce e croce interna (solo Norvegia). */
+private val CROCI_NORDICHE: Map<String, Triple<Color, Color, Color?>> = mapOf(
+    "Danimarca" to Triple(Color(0xFFC8102E), Color.White, null),
+    "Svezia" to Triple(Color(0xFF006AA7), Color(0xFFFECC00), null),
+    "Norvegia" to Triple(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B))
+)
+
 /** Bandierina disegnata (niente emoji): strisce verticali o orizzontali per le nazioni del gioco. */
 @Composable
 fun FlagBox(nazione: String, modifier: Modifier = Modifier) {
@@ -546,6 +553,12 @@ fun FlagBox(nazione: String, modifier: Modifier = Modifier) {
         "Giappone" -> listOf(Color.White, Color(0xFFBC002D), Color.White)
         "Olanda" -> listOf(Color(0xFFAE1C28), Color.White, Color(0xFF21468B))
         "Grecia" -> listOf(Color(0xFF0D5EAF), Color.White, Color(0xFF0D5EAF), Color.White, Color(0xFF0D5EAF))
+        "Croazia" -> listOf(Color(0xFFFF0000), Color.White, Color(0xFF171796))
+        "Polonia" -> listOf(Color.White, Color(0xFFDC143C))
+        "Serbia" -> listOf(Color(0xFFC6363C), Color(0xFF0C4076), Color.White)
+        "Austria" -> listOf(Color(0xFFED2939), Color.White, Color(0xFFED2939))
+        "Rep. Ceca" -> listOf(Color.White, Color(0xFFD7141A))
+        "Ucraina" -> listOf(Color(0xFF0057B7), Color(0xFFFFD700))
         else -> null
     }
     val apriNazione = it.androcalcio.ui.LocalApriNazione.current
@@ -570,6 +583,21 @@ fun FlagBox(nazione: String, modifier: Modifier = Modifier) {
                 drawCircle(Color.White, size.height * 0.30f, Offset(size.width * 0.38f, size.height / 2))
                 drawCircle(Color(0xFFE30A17), size.height * 0.24f, Offset(size.width * 0.43f, size.height / 2))
                 drawCircle(Color.White, size.height * 0.10f, Offset(size.width * 0.62f, size.height / 2))
+            }
+            nazione == "Svizzera" -> {
+                drawRect(Color(0xFFD52B1E))
+                drawRect(Color.White, Offset(size.width * 0.42f, size.height * 0.18f), Size(size.width * 0.16f, size.height * 0.64f))
+                drawRect(Color.White, Offset(size.width * 0.26f, size.height * 0.38f), Size(size.width * 0.48f, size.height * 0.24f))
+            }
+            nazione in CROCI_NORDICHE -> {
+                val (fondo, croce, interna) = CROCI_NORDICHE.getValue(nazione)
+                drawRect(fondo)
+                drawRect(croce, Offset(size.width * 0.28f, 0f), Size(size.width * 0.18f, size.height))
+                drawRect(croce, Offset(0f, size.height * 0.38f), Size(size.width, size.height * 0.24f))
+                if (interna != null) {
+                    drawRect(interna, Offset(size.width * 0.33f, 0f), Size(size.width * 0.08f, size.height))
+                    drawRect(interna, Offset(0f, size.height * 0.45f), Size(size.width, size.height * 0.10f))
+                }
             }
             nazione == "Brasile" -> {
                 drawRect(Color(0xFF009C3B))
