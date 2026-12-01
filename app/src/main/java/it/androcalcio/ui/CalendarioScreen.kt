@@ -147,6 +147,8 @@ fun CalendarioScreen(
                 onAttivita(it.androcalcio.engine.CalendarioGiorni.Attivita.AMICHEVOLE); amichevoliAperte = true
             }) { Text("Scelgo io") } }
         )
+        // Scheda Campionato: solo la classifica, a pieno schermo (niente riquadro del giorno né pulsanti di gioco)
+        if (tab != 1) {
         if (giorno != null) GiornoCard(giorno, { a ->
             if (a == it.androcalcio.engine.CalendarioGiorni.Attivita.AMICHEVOLE && sceltaAmichevoli == null) chiediAmichevoli = true
             else {
@@ -174,6 +176,7 @@ fun CalendarioScreen(
                 if (nextRound <= mercato) PcChip(false, { round = 0; onSimulaFino(mercato) }, { Text("Mercato invernale") })
                 if (derby != null && derby.round > nextRound) PcChip(false, { round = 0; onSimulaFino(derby.round - 1) }, { Text("Vigilia del derby (g. ${derby.round})") })
             }
+        }
         }
 
 

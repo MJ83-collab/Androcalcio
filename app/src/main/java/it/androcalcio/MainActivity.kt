@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import it.androcalcio.ui.AndrocalcioApp
 import it.androcalcio.ui.theme.AC
 import it.androcalcio.ui.theme.AndrocalcioTheme
@@ -17,6 +20,19 @@ class MainActivity : ComponentActivity() {
         vm.setLivePaused(true)
     }
 
+    /** Schermo intero: barre di sistema nascoste (in alto ora e batteria, in basso tasti e icone); si vedono un momento trascinando dal bordo. */
+    private fun schermoIntero() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) schermoIntero()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // v0.7: una volta sola si torna al tema PC Calcio 7; poi la scelta in Opzioni vale (manga resta disponibile)
@@ -24,6 +40,7 @@ class MainActivity : ComponentActivity() {
         if (!pr.getBoolean("tema_v07", false)) pr.edit().putInt("tema_scelto", AC.PREFERENZA_PREDEFINITA).putBoolean("tema_nero", false).putBoolean("tema_v07", true).apply()
         AC.tema = AC.daPreferenza(pr.getInt("tema_scelto", if (pr.getBoolean("tema_nero", false)) 1 else AC.PREFERENZA_PREDEFINITA))
         it.androcalcio.ui.Vista3D.carica(this)
+        schermoIntero()
         setContent {
             AndrocalcioTheme {
                 AndrocalcioApp()
