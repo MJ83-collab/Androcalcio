@@ -94,6 +94,8 @@ object Nazionali {
         "Canada" to ((0xFFD52B1EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFD52B1EL)),
         "Corea del Sud" to ((0xFFCD2E3AL to 0xFF0047A0L) to (0xFFF5F5F5L to 0xFFCD2E3AL)),
         "Australia" to ((0xFFFFCD00L to 0xFF00843DL) to (0xFF00843DL to 0xFFFFCD00L)),
+        "Cina" to ((0xFFDE2910L to 0xFFFFDE00L) to (0xFFF5F5F5L to 0xFFDE2910L)),
+        "Russia" to ((0xFFF5F5F5L to 0xFF0039A6L) to (0xFFD52B1EL to 0xFFF5F5F5L)),
         "Svizzera" to ((0xFFD52B1EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFD52B1EL)),
         "Austria" to ((0xFFED2939L to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFED2939L)),
         "Danimarca" to ((0xFFC8102EL to 0xFFF5F5F5L) to (0xFFF5F5F5L to 0xFFC8102EL)),

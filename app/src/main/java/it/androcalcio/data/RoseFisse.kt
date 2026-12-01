@@ -38,12 +38,14 @@ object RoseFisse {
         "Francia" to "FRA", "Brasile" to "BRA", "Argentina" to "ARG",
         "Portogallo" to "POR", "Olanda" to "OLA", "Belgio" to "BEL", "Croazia" to "CRO",
         "Polonia" to "POL", "Serbia" to "SRB", "Stati Uniti" to "USA", "Giappone" to "GIA", "Marocco" to "MAR",
-        // v0.9: nazioni dei campionati nuovi e nazioni extra (42 in tutto)
+        // v0.9: nazioni dei campionati nuovi e nazioni extra
         "Turchia" to "TUR", "Grecia" to "GRE", "Scozia" to "SCO", "Svizzera" to "SUI", "Austria" to "AUT", "Danimarca" to "DEN",
         "Svezia" to "SVE", "Norvegia" to "NOR", "Rep. Ceca" to "CZE", "Ucraina" to "UKR", "Uruguay" to "URU", "Cile" to "CIL",
         "Colombia" to "COL", "Paraguay" to "PAR", "Perù" to "PER", "Ecuador" to "ECU", "Messico" to "MEX", "Senegal" to "SEN",
         "Nigeria" to "NGA", "Camerun" to "CMR", "Costa d'Avorio" to "CIV", "Ghana" to "GHA", "Egitto" to "EGY", "Algeria" to "ALG",
-        "Corea del Sud" to "KOR", "Australia" to "AUS"
+        "Corea del Sud" to "KOR", "Australia" to "AUS",
+        // v0.9: Cina e Russia (44 in tutto)
+        "Cina" to "CHN", "Russia" to "RUS"
     )
     /** Le 16 nazioni di prima: il generatore le usa ancora, così le rose restano uguali al file congelato. */
     private val CODES_GENERATORE = codes.entries.take(16).associate { it.key to it.value }

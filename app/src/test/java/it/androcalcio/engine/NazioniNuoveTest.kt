@@ -14,8 +14,9 @@ class NazioniNuoveTest {
         assertEquals(0, Nazionali.partecipanti(1, 16))
     }
 
-    @Test fun quarantaDueNazioni() {
-        assertTrue(RoseFisse.codes.size >= 42)
+    @Test fun quarantaQuattroNazioni() {
+        assertEquals(44, RoseFisse.codes.size)
+        assertTrue("Cina" in RoseFisse.codes && "Russia" in RoseFisse.codes)
         assertEquals(RoseFisse.codes.size, RoseFisse.codes.values.toSet().size)   // codici tutti diversi
         assertTrue(Nazionali.EUROPA.size >= 20)
     }

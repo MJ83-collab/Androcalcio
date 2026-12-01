@@ -91,7 +91,9 @@ object Nomi {
         "Egitto" to "Mohamed Ahmed Hassan Ali Mahmoud Ibrahim Mostafa Abdelrahman Saleh Youssef Hamed Gamal Fathy Elsayed Kamal Hegazy Soliman Shawky Zaki Fawzy Nasser Ashraf".split(" "),
         "Algeria" to "Benali Belkacem Bensaid Brahimi Boudiaf Haddad Mansouri Saidi Rahmani Bouzid Cherif Djebbar Hamdi Khelifi Mebarki Slimani Taleb Zerrouki Amrani Bennacer Meziane Ferhat".split(" "),
         "Corea del Sud" to "Kim Lee Park Choi Jung Kang Cho Yoon Jang Lim Han Oh Seo Shin Kwon Hwang Ahn Song Jeon Hong Yoo Ko".split(" "),
-        "Australia" to "Smith Jones Williams Brown Wilson Taylor Johnson White Martin Anderson Thompson Nguyen Thomas Walker Harris Lee Ryan Robinson Kelly King Murphy Mitchell".split(" ")
+        "Australia" to "Smith Jones Williams Brown Wilson Taylor Johnson White Martin Anderson Thompson Nguyen Thomas Walker Harris Lee Ryan Robinson Kelly King Murphy Mitchell".split(" "),
+        "Cina" to "Wang Li Zhang Liu Chen Yang Huang Zhao Wu Zhou Xu Sun Ma Zhu Hu Guo Gao Lin Luo Zheng Liang Xie Song Tang Han Feng Deng Cao Peng Zeng Xiao Tian Dong Yuan Pan Cai Jiang Yu Du Ye Cheng Wei Su Lu Ding Ren Shen Yao".split(" "),
+        "Russia" to "Ivanov Smirnov Kuznetsov Popov Vasiliev Petrov Sokolov Mikhailov Novikov Fedorov Morozov Volkov Alekseev Lebedev Semenov Egorov Pavlov Kozlov Stepanov Nikolaev Orlov Andreev Makarov Zakharov Zaitsev Solovyov Borisov Yakovlev Grigoriev Romanov Vorobyov Sergeev Kuzmin Frolov Dmitriev Korolev Gusev Kiselev Ilyin Maksimov Polyakov Sorokin Vinogradov Kovalev Belov Antonov Tarasov Zhukov".split(" ")
     )
 
     /** Cognomi composti (es. "De Luca") sono scritti con lo spazio: qui si ricompongono quelli spezzati dallo split. */

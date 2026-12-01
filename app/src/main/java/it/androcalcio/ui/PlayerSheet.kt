@@ -48,12 +48,12 @@ fun flagOf(nazione: String): String = when (nazione) {
     "Italia" -> "🇮🇹"; "Spagna" -> "🇪🇸"; "Inghilterra" -> "🏴󠁧󠁢󠁥󠁮󠁧󠁿"; "Germania" -> "🇩🇪"
     "Francia" -> "🇫🇷"; "Brasile" -> "🇧🇷"; "Argentina" -> "🇦🇷"; "Giappone" -> "🇯🇵"
     "Olanda" -> "🇳🇱"; "Portogallo" -> "🇵🇹"; "Belgio" -> "🇧🇪"; "Scozia" -> "🏴󠁧󠁢󠁳󠁣󠁴󠁿"; "Turchia" -> "🇹🇷"; "Grecia" -> "🇬🇷"
-    // v0.9: campionati nuovi e tutte le 42 nazionalità
+    // v0.9: campionati nuovi e tutte le 44 nazionalità
     "Croazia" -> "🇭🇷"; "Polonia" -> "🇵🇱"; "Serbia" -> "🇷🇸"; "Stati Uniti" -> "🇺🇸"; "Marocco" -> "🇲🇦"
     "Svizzera" -> "🇨🇭"; "Austria" -> "🇦🇹"; "Danimarca" -> "🇩🇰"; "Svezia" -> "🇸🇪"; "Norvegia" -> "🇳🇴"; "Rep. Ceca" -> "🇨🇿"; "Ucraina" -> "🇺🇦"
     "Uruguay" -> "🇺🇾"; "Cile" -> "🇨🇱"; "Colombia" -> "🇨🇴"; "Paraguay" -> "🇵🇾"; "Perù" -> "🇵🇪"; "Ecuador" -> "🇪🇨"; "Messico" -> "🇲🇽"
     "Senegal" -> "🇸🇳"; "Nigeria" -> "🇳🇬"; "Camerun" -> "🇨🇲"; "Costa d'Avorio" -> "🇨🇮"; "Ghana" -> "🇬🇭"; "Egitto" -> "🇪🇬"; "Algeria" -> "🇩🇿"
-    "Corea del Sud" -> "🇰🇷"; "Australia" -> "🇦🇺"
+    "Corea del Sud" -> "🇰🇷"; "Australia" -> "🇦🇺"; "Cina" -> "🇨🇳"; "Russia" -> "🇷🇺"
     else -> "⚽"
 }
 

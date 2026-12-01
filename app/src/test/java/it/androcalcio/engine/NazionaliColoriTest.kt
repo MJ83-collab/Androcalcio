@@ -7,7 +7,7 @@ import org.junit.Test
 
 class NazionaliColoriTest {
     private val nazioni = Nazionali.EUROPA + setOf("Brasile", "Argentina", "Stati Uniti", "Giappone", "Marocco",
-        "Nigeria", "Senegal", "Egitto", "Messico", "Canada", "Corea del Sud", "Australia")
+        "Nigeria", "Senegal", "Egitto", "Messico", "Canada", "Corea del Sud", "Australia", "Cina", "Russia")
 
     @Test fun ognunaHaMagliaDaCasaEDaTrasfertaDiverse() {
         nazioni.forEach { n ->
