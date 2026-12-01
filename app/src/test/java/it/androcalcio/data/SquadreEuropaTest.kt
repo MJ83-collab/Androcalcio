@@ -44,7 +44,7 @@ class SquadreEuropaTest {
     @Test fun storicheDeiPaesiNuovi() {
         val nomi = europa2.map { it.squadra }.toSet()
         europa2.map { it.nazione }.distinct().forEach { n ->
-            val st = it.androcalcio.engine.Stili.STORICHE[n]
+            val st = it.androcalcio.engine.StiliAi.STORICHE[n]
             assertEquals(n, 4, st?.size)
             assertTrue(n, st!!.all { it in nomi })
         }
