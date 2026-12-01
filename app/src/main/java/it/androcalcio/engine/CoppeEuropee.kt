@@ -35,11 +35,10 @@ object CoppeEuropee {
     const val STAGE_FINALE = 213
     private const val STEP = 10
 
-    const val KEY_SUD = "SUDAMERICA|CAMPIONI"
-    fun key(c: Coppa) = if (c == Coppa.SUD) KEY_SUD else "EUROPA|${c.sigla}"
-    fun isSudamericana(league: String) = league.startsWith("SUDAMERICA|")
+    /** Dati e posti del Sud America in [CoppaSudamericana]; qui solo la voce SUD per sorteggi, rigori e premi in comune. */
+    fun key(c: Coppa) = if (c == Coppa.SUD) CoppaSudamericana.KEY else "EUROPA|${c.sigla}"
     /** Coppa continentale (europea o sudamericana): stesse regole di supplementari, rigori e sorteggi. */
-    fun isEuropea(league: String) = league.startsWith("EUROPA|") || isSudamericana(league)
+    fun isEuropea(league: String) = league.startsWith("EUROPA|") || CoppaSudamericana.isSudamericana(league)
     /** Coppa di una partita, dalla sua league; null se non è una coppa continentale. */
     fun coppaDi(league: String): Coppa? = Coppa.values().firstOrNull { key(it) == league }
     fun round(stage: Int, leg: Int = 0) = Cup.BASE + stage * STEP + leg
@@ -81,34 +80,6 @@ object CoppeEuropee {
         "Olanda" to 2, "Portogallo" to 2, "Belgio" to 2, "Turchia" to 2, "Scozia" to 1, "Grecia" to 1
     )
 
-    /** Prima divisione dei paesi della Coppa dei Campioni del Sud America (MLS esclusa). */
-    val PRIME_SUD = mapOf(
-        "Brasile" to "Serie A", "Argentina" to "Primera", "Uruguay" to "Liga AUF", "Cile" to "Liga de Primera",
-        "Colombia" to "Liga BetPlay", "Paraguay" to "Division de Honor", "Perù" to "Liga 1", "Ecuador" to "LigaPro"
-    )
-    /** Paesi sudamericani nuovi (v0.9): se ce n'è uno nella carriera la coppa si gioca. */
-    val PAESI_SUD_NUOVI = setOf("Uruguay", "Cile", "Colombia", "Paraguay", "Perù", "Ecuador")
-    /** Posti: Brasile 7, Argentina 7, gli altri 3; 32 in tutto. Solo la classifica, nessun posto per la coppa nazionale. */
-    val POSTI_SUD = mapOf("Brasile" to 7, "Argentina" to 7) + PAESI_SUD_NUOVI.associateWith { 3 }
-
-    /** Qualificate sudamericane di una nazione: le prime della [classifica] (vuota se il paese non partecipa). */
-    fun qualificateSud(nazione: String, classifica: List<Long>): Map<Long, Coppa> =
-        classifica.take(POSTI_SUD[nazione] ?: 0).associateWith { Coppa.SUD }
-
-    /** Coppa si gioca solo nelle carriere con i paesi sudamericani nuovi. */
-    fun conSudamericana(squadre: List<Team>) = squadre.any { it.nazione in PAESI_SUD_NUOVI }
-
-    /** Qualificate della prima stagione: le più forti di ogni prima divisione; vuoto nelle carriere vecchie. */
-    fun qualificateSudIniziali(squadre: List<Team>, forza: Map<Long, Double>): Map<Long, Coppa> {
-        if (!conSudamericana(squadre)) return emptyMap()
-        val out = LinkedHashMap<Long, Coppa>()
-        PRIME_SUD.forEach { (nazione, campionato) ->
-            val classifica = squadre.filter { it.nazione == nazione && it.campionato == campionato }
-                .sortedByDescending { forza[it.id] ?: 0.0 }.map { it.id }
-            out.putAll(qualificateSud(nazione, classifica))
-        }
-        return out
-    }
 
     /**
      * Esito europeo di una nazione. [classifica] = id della prima divisione in ordine di piazzamento;

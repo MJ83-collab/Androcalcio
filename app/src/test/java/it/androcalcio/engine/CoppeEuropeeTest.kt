@@ -218,7 +218,7 @@ class CoppeEuropeeTest {
 
     /** Prime divisioni sudamericane (16 squadre) più la MLS (esclusa); [vecchio] = solo Brasile e Argentina. */
     private fun mondoSud(vecchio: Boolean = false): List<Team> =
-        (CoppeEuropee.PRIME_SUD.filterKeys { !vecchio || it !in CoppeEuropee.PAESI_SUD_NUOVI } +
+        (CoppaSudamericana.PRIME.filterKeys { !vecchio || it !in CoppaSudamericana.PAESI_NUOVI } +
             (if (vecchio) emptyMap() else mapOf("Stati Uniti" to "MLS Est"))).flatMap { (nazione, camp) ->
             List(16) {
                 Team(id = nextId++, name = "$nazione $it", shortName = "T", colorPrimary = 0, colorSecondary = 0, budget = 0,
@@ -228,33 +228,42 @@ class CoppeEuropeeTest {
 
     @Test fun sudPostiEMlsEsclusa() {
         val sq = mondoSud(); val forza = forzaDi(sq, Random(11))
-        val q = CoppeEuropee.qualificateSudIniziali(sq, forza)
+        val q = CoppaSudamericana.qualificateIniziali(sq, forza)
         assertEquals(32, q.size)
         assertTrue(q.values.all { it == Coppa.SUD })
         val naz = sq.associate { it.id to it.nazione }
         val per = q.keys.groupingBy { naz[it] }.eachCount()
         assertEquals(7, per["Brasile"]); assertEquals(7, per["Argentina"])
-        CoppeEuropee.PAESI_SUD_NUOVI.forEach { assertEquals(it, 3, per[it]) }
+        CoppaSudamericana.PAESI_NUOVI.forEach { assertEquals(it, 3, per[it]) }
         assertEquals(null, per["Stati Uniti"])
         // le più forti di ogni paese
         val bra = sq.filter { it.nazione == "Brasile" }.sortedByDescending { forza[it.id] }.take(7).map { it.id }.toSet()
         assertEquals(bra, q.keys.filter { naz[it] == "Brasile" }.toSet())
         // solo la classifica: la coppa nazionale non conta
-        assertEquals(listOf(1L, 2L, 3L), CoppeEuropee.qualificateSud("Cile", (1L..16L).toList()).keys.toList())
-        assertTrue(CoppeEuropee.qualificateSud("Stati Uniti", (1L..16L).toList()).isEmpty())
-        assertTrue(CoppeEuropee.qualificateSud("Italia", (1L..16L).toList()).isEmpty())
+        assertEquals(listOf(1L, 2L, 3L), CoppaSudamericana.qualificate("Cile", (1L..16L).toList()).keys.toList())
+        assertTrue(CoppaSudamericana.qualificate("Stati Uniti", (1L..16L).toList()).isEmpty())
+        assertTrue(CoppaSudamericana.qualificate("Italia", (1L..16L).toList()).isEmpty())
     }
 
     @Test fun sudCarrieraVecchiaNonSiGioca() {
         val sq = mondoSud(vecchio = true)
-        assertTrue(CoppeEuropee.qualificateSudIniziali(sq, forzaDi(sq, Random(12))).isEmpty())
-        assertTrue(!CoppeEuropee.conSudamericana(sq))
+        assertTrue(CoppaSudamericana.qualificateIniziali(sq, forzaDi(sq, Random(12))).isEmpty())
+        assertTrue(!CoppaSudamericana.siGioca(sq))
+    }
+
+    @Test fun sudFineStagioneSoloConPaesiNuovi() {
+        // a fine stagione la carriera si riconosce dalle nazioni delle classifiche
+        assertTrue(CoppaSudamericana.siGiocaNazioni(listOf("Brasile", "Argentina", "Cile")))
+        assertTrue(!CoppaSudamericana.siGiocaNazioni(listOf("Brasile", "Argentina", "Italia", "Stati Uniti")))
+        // 32 posti, MLS esclusa
+        assertEquals(32, CoppaSudamericana.POSTI.values.sum())
+        assertEquals(CoppaSudamericana.PRIME.keys, CoppaSudamericana.POSTI.keys)
     }
 
     @Test fun sudEtichettaSeparataDallEuropa() {
         assertEquals("SUDAMERICA|CAMPIONI", CoppeEuropee.key(Coppa.SUD))
-        assertTrue(CoppeEuropee.isSudamericana(CoppeEuropee.key(Coppa.SUD)))
-        assertTrue(Coppa.values().filter { it != Coppa.SUD }.none { CoppeEuropee.isSudamericana(CoppeEuropee.key(it)) })
+        assertTrue(CoppaSudamericana.isSudamericana(CoppeEuropee.key(Coppa.SUD)))
+        assertTrue(Coppa.values().filter { it != Coppa.SUD }.none { CoppaSudamericana.isSudamericana(CoppeEuropee.key(it)) })
         assertEquals(Coppa.SUD, CoppeEuropee.coppaDi("SUDAMERICA|CAMPIONI"))
         assertEquals(Coppa.CAMPIONI, CoppeEuropee.coppaDi("EUROPA|CAMPIONI"))
         // salvataggio delle qualificate: la quarta coppa si salva e si rilegge; i vecchi testi restano validi
@@ -265,7 +274,7 @@ class CoppeEuropeeTest {
 
     @Test fun sudFinoAlTitoloEPremiAl40() {
         val sq = mondoSud(); val rng = Random(13); val forza = forzaDi(sq, rng)
-        val ids = CoppeEuropee.qualificateSudIniziali(sq, forza).keys.toList()
+        val ids = CoppaSudamericana.qualificateIniziali(sq, forza).keys.toList()
         val p = gioca(Coppa.SUD, ids, sq, forza, rng)
         assertTrue(p.all { it.league == "SUDAMERICA|CAMPIONI" && it.played })
         assertEquals(96, p.count { CoppeEuropee.inGironi(it.round) })

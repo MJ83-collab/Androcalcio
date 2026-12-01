@@ -285,7 +285,7 @@ private fun Trofeo(prossima: MatchResult?, team: Team) {
                 tipo == TipoGara.COPPA && prossima!!.league.startsWith("SUPERCOPPA") -> disegnaTrofeo(TipoTrofeo.SUPERCOPPA)
                 tipo == TipoGara.COPPA && it.androcalcio.engine.CoppeEuropee.isEuropea(prossima!!.league) ->
                     disegnaTrofeo(when (prossima.league) {
-                        "EUROPA|CAMPIONI", it.androcalcio.engine.CoppeEuropee.KEY_SUD -> TipoTrofeo.CAMPIONI   // Sud America: provvisorio
+                        "EUROPA|CAMPIONI", it.androcalcio.engine.CoppaSudamericana.KEY -> TipoTrofeo.CAMPIONI   // Sud America: provvisorio
                         "EUROPA|EUROPA" -> TipoTrofeo.EUROPA
                         else -> TipoTrofeo.COPPE
                     })

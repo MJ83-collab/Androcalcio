@@ -45,7 +45,7 @@ object Turni {
         if (!Cup.isCup(round)) return null
         val stage = Cup.stageOf(round)
         val gamba = (round - Cup.BASE) % 10
-        if (CoppeEuropee.isSudamericana(league)) return sudamericano(stage, gamba)
+        if (CoppaSudamericana.isSudamericana(league)) return sudamericano(stage, gamba)
         return if (CoppeEuropee.isEuropea(league) || stage >= CoppeEuropee.STAGE_GIRONI) europeo(stage, gamba)
         else nazionale(stage, gamba)
     }
@@ -99,7 +99,7 @@ object Turni {
         if (!Cup.isCup(m.round)) return "Giornata" to "${m.round}"
         val stage = Cup.stageOf(m.round)
         return when {
-            stage >= CoppeEuropee.STAGE_GIRONI -> (if (CoppeEuropee.isSudamericana(m.league)) "Sud America" else "Europa") to when (stage) {
+            stage >= CoppeEuropee.STAGE_GIRONI -> (if (CoppaSudamericana.isSudamericana(m.league)) "Sud America" else "Europa") to when (stage) {
                 in CoppeEuropee.STAGE_GIRONI..CoppeEuropee.STAGE_GIRONI + 5 -> "Girone ${stage - CoppeEuropee.STAGE_GIRONI + 1}"
                 CoppeEuropee.STAGE_SEDICESIMI -> "Sedicesimi"
                 CoppeEuropee.STAGE_OTTAVI -> "Ottavi"

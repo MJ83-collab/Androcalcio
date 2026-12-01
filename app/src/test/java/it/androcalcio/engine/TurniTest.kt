@@ -144,7 +144,7 @@ class TurniTest {
                 listOf(CoppeEuropee.round(it, 0), CoppeEuropee.round(it, 1)) } +
             CoppeEuropee.round(CoppeEuropee.STAGE_FINALE)).map { Turni.slot(it, sud)!! }.toSet()
         // Brasile e Argentina: 40 squadre (Serie A + Serie B); paesi nuovi: da 12 a 20; tutti i turni con andata e ritorno
-        for (nazione in CoppeEuropee.PRIME_SUD.keys) for (n in listOf(12, 16, 18, 20, 40)) {
+        for (nazione in CoppaSudamericana.PRIME.keys) for (n in listOf(12, 16, 18, 20, 40)) {
             val target = Integer.highestOneBit(n)
             // come Cup.firstStage: turno preliminare (stadio 0) solo se le squadre non sono una potenza di 2
             var squadre = if (n > target) 2 * (n - target) else n

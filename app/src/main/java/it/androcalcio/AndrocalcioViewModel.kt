@@ -1,6 +1,7 @@
 package it.androcalcio
 
 import it.androcalcio.engine.AvatarGen
+import it.androcalcio.engine.CoppaSudamericana
 import it.androcalcio.engine.CoppeEuropee
 import it.androcalcio.engine.Divisioni
 import it.androcalcio.engine.PianoTattico
@@ -493,7 +494,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val forza = strengthOf()
         var q = dao.stato("eu_q_$s")
         if (q == null) {
-            q = CoppeEuropee.encodeQualificate(CoppeEuropee.qualificateIniziali(teams, forza))
+            // v0.9: le sudamericane (solo carriere nuove) si aggiungono alle europee
+            q = CoppeEuropee.encodeQualificate(CoppeEuropee.qualificateIniziali(teams, forza) +
+                CoppaSudamericana.qualificateIniziali(teams, forza))
             dao.setStato(Stato("eu_q_$s", q))
         }
         val dec = CoppeEuropee.decodeQualificate(q)
@@ -571,7 +574,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         s: String, finals: Map<Pair<String, String>, List<it.androcalcio.engine.StandingRow>>,
         strength: Map<Long, Double>, europei: HashMap<Long, String>
     ) {
-        val primeDivisioni = CoppeEuropee.PRIME_DIVISIONI + mapOf("Brasile" to "Serie A", "Argentina" to "Primera")
+        // v0.9: nelle carriere con i paesi sudamericani nuovi si gioca la Coppa dei Campioni del Sud America
+        val conSud = CoppaSudamericana.siGiocaNazioni(finals.keys.map { it.first })
+        val primeDivisioni = CoppeEuropee.PRIME_DIVISIONI +
+            (if (conSud) CoppaSudamericana.PRIME else mapOf("Brasile" to "Serie A", "Argentina" to "Primera"))
         val euQ = LinkedHashMap<Long, CoppeEuropee.Coppa>()
         primeDivisioni.forEach { (nazione, camp) ->
             val st = finals[nazione to camp] ?: return@forEach
@@ -581,6 +587,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val vinc = fin?.let { Cup.winnerOfTie(listOf(it), strength) }
                 val perso = fin?.let { if (vinc == it.homeTeamId) it.awayTeamId else it.homeTeamId }
                 euQ.putAll(CoppeEuropee.qualificate(nazione, ids, vinc, perso, finals.keys.any { it.first in CoppeEuropee.PAESI_NUOVI }))
+            } else if (conSud) {
+                euQ.putAll(CoppaSudamericana.qualificate(nazione, ids))
             } else {
                 europei.putAll(Sudamericana.assegna(ids))
             }
