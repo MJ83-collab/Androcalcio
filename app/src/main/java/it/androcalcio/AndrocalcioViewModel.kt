@@ -4135,11 +4135,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (label == "Coppa") coppeVinte += w
                 }
             }
-            euPartite.forEach { (c, p) ->
-                CoppeEuropee.finale(p, strength)?.let { (w, _) ->
-                    teamById[w]?.let { alboRows += AlboEntry(season = s, nazione = "Europa", competizione = c.nome, vincitore = it.name) }
-                }
-            }
+            alboRows += CoppeEuropee.albo(s, euPartite, strength, teamById.mapValues { it.value.name })
             dao.deleteAlboSeason(s)
             dao.insertAlbo(alboRows)
             Nazionali.DATE.forEach { giocaDataNazionali(s, it) }

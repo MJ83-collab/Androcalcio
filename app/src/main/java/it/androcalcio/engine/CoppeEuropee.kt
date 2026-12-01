@@ -1,5 +1,6 @@
 package it.androcalcio.engine
 
+import it.androcalcio.data.AlboEntry
 import it.androcalcio.data.MatchResult
 import it.androcalcio.data.Team
 import kotlin.random.Random
@@ -266,6 +267,19 @@ object CoppeEuropee {
         if (inGironi(m.round)) m else Cup.finalize(m, tutte, rng, cinici)
 
     /** Vincitrice e finalista della coppa, a finale giocata. */
+    /**
+     * Albo d'oro delle coppe continentali (spostato fuori da closeSeason, stesso risultato per le coppe europee).
+     * v0.9: zona "Sud America" per la Coppa dei Campioni del Sud America, "Europa" per le altre.
+     */
+    fun albo(stagione: String, partite: Map<Coppa, List<MatchResult>>, forza: Map<Long, Double>,
+             nomi: Map<Long, String>): List<AlboEntry> =
+        partite.mapNotNull { (c, p) ->
+            val w = finale(p, forza)?.first ?: return@mapNotNull null
+            val nome = nomi[w] ?: return@mapNotNull null
+            AlboEntry(season = stagione, nazione = if (c == Coppa.SUD) "Sud America" else "Europa",
+                competizione = c.nome, vincitore = nome)
+        }
+
     fun finale(partite: List<MatchResult>, forza: Map<Long, Double>): Pair<Long, Long>? {
         val f = partite.filter { Cup.stageOf(it.round) == STAGE_FINALE }.singleOrNull()?.takeIf { it.played } ?: return null
         val w = Cup.winnerOfTie(listOf(f), forza)

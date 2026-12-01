@@ -288,4 +288,17 @@ class CoppeEuropeeTest {
             assertEquals(CoppeEuropee.premio(Coppa.CAMPIONI, pe, id, forza) * 4 / 10, CoppeEuropee.premio(Coppa.SUD, p, id, forza))
         }
     }
+
+    @Test fun alboZonaSudAmericaSeparataDallEuropa() {
+        fun finale(c: Coppa, casa: Long, fuori: Long) = listOf(MatchResult(season = "2026/27",
+            round = CoppeEuropee.round(CoppeEuropee.STAGE_FINALE), homeTeamId = casa, awayTeamId = fuori,
+            homeGoals = 2, awayGoals = 0, league = CoppeEuropee.key(c), played = true))
+        val partite = linkedMapOf(Coppa.CAMPIONI to finale(Coppa.CAMPIONI, 1, 2), Coppa.EUROPA to emptyList(),
+            Coppa.SUD to finale(Coppa.SUD, 3, 4))
+        val albo = CoppeEuropee.albo("2026/27", partite, emptyMap(), mapOf(1L to "Alfa", 2L to "Beta", 3L to "Gamma", 4L to "Delta"))
+        assertEquals(2, albo.size)   // coppa senza finale: nessuna riga
+        assertEquals(listOf("Europa", "Sud America"), albo.map { it.nazione })
+        assertEquals(listOf("Alfa", "Gamma"), albo.map { it.vincitore })
+        assertEquals(Coppa.SUD.nome, albo[1].competizione)
+    }
 }
