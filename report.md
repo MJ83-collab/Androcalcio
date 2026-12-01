@@ -4,7 +4,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contien
 Ultimo commit di codice su `feat/psicologo`: `9d36141` (correzioni dopo la prima prova). Build GitHub Actions verde. Database: **versione 25**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Richieste nuove (da decidere)". Ricontrolla la repo (regola 1), poi aspetta le mie risposte alle domande delle richieste nuove. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Piano richieste nuove". Ricontrolla la repo (regola 1), poi parti dal lavoro 1 del "Piano richieste nuove" (stelle), chiedendomi l'ok prima. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Piano campionati e nazionali (sono al 7 di 7: finiti)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -42,13 +42,18 @@ Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Bra
 2. ✔ `9d36141` **Staff**: nome intero e cognome da elenchi propri (`engine/NomiStaff.kt`, 124 nomi x 311 cognomi; nomi dei giocatori e file congelato invariati). Chi è stato nel tuo staff (anche licenziato o sostituito) non ricompare tra candidati e risposte agli annunci: chiave `staff_storico_<squadra>` in `stato` (nomi separati da `|`, non esportata da DataIO), `senzaGiaVisti` nel ViewModel dà un nome nuovo a chi coincide.
 3. ✔ `9be2cf5` **Schermo intero**: barre di sistema nascoste (in alto e in basso), si vedono trascinando dal bordo (`MainActivity.schermoIntero`).
 
-## Richieste nuove (da decidere, nessun codice scritto)
-- Animazioni in stile manga in partita: falli, gol, cartellini, punizioni, rigori, cartello del recupero, monetina testa o croce per il campo, inni nelle finali, esultanze dopo i gol.
-- Suoni e colonna sonora in stile ISS 64 (musica originale, non copiata).
-- Squadre e giocatori "alla Holly e Benji": personaggi e squadre della serie non si possono usare (diritti); proposta: squadre e giocatori giapponesi originali in stile manga.
-- Bilanciamento della forza e del budget di tutti i campionati sulla realtà 2026/27 (es. squadre ricchissime come PSG e Como). Oggi squadre e giocatori hanno nomi inventati (es. "Milano RN"): da decidere se restano inventati.
+## Piano richieste nuove (sono al 0 di 7, nessun codice scritto)
+Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
+1. **Stelle = abilità e potenziale** (piccolo, Sonnet): nelle liste (Mercato `MarketTable` ~325, Rosa, Allenamento) stelle piene = abilità attuale (`overall`), stelle vuote fino al potenziale (`potential`), oltre il potenziale niente. Per i giocatori di altre squadre il potenziale è quello stimato dagli osservatori (da decidere: vero o stimato).
+2. **Osservatori: archivio e ricerche mirate** (medio, Sonnet): ogni giocatore osservato resta in un archivio della squadra (rapporti salvati, non si perdono). Ricerche mirate con filtri: ruolo, età, campionato o nazione, abilità minima, potenziale minimo, prezzo massimo, piede. Archivio filtrabile e ordinabile. File: `engine/Scouting.kt` (`trova`, `Missioni.AREE`), `ui/StaffScreen.kt`. Da verificare: dove si salvano oggi i rapporti (`deleteReport`), se serve database 26 (Opus) o basta `stato`.
+3. **Animazioni manga in partita, 2D e 3D** (grande, Sonnet): riquadri a tutto schermo in stile manga (linee cinetiche, scritte grandi) per gol, falli, cartellini, punizioni, rigori, cartello del recupero, monetina testa o croce con scelta del campo, esultanze dopo i gol; nelle finali e nelle competizioni importanti presentazione con gli inni.
+4. **Suoni e musica** (medio, Sonnet): effetti (fischio, folla, tiro, palo, gol) e colonna sonora originale in stile ISS 64 (chiptune, generata da script). Inni: melodie di pochi secondi in MIDI, solo inni di pubblico dominio (es. Italia, Francia, Inghilterra, Germania, Brasile); per quelli ancora protetti una melodia originale.
+5. **Serie inferiore giapponese in stile manga** (medio, Sonnet): nuova J2 con squadre e giocatori originali (nessun personaggio o nome di Holly e Benji): bomber dal tiro potente, portiere prodigio, capitano geniale, nomi e aspetto inventati. Solo carriere nuove.
+6. **Bilanciamento 2026/27** (grande, Opus): nomi inventati invariati; forza e budget di tutti i campionati tarati sulla realtà 2026/27 (es. la squadra "tipo Como" ricchissima, "tipo PSG" fortissima). Ricerca su più fonti (ranking, valori di mercato, bilanci). Solo carriere nuove; file congelato delle rose da rigenerare solo se Marco lo decide.
+7. **Test e build finali.**
 
 ## Sessione 01/12 (dodicesima parte): cosa è stato fatto
+- Marco ha risposto alle domande sulle richieste nuove (decisioni 91-97, piano richieste nuove).
 - Prima prova di Marco (telefono e tablet). Il tablet ha ancora la v0.8.0 di `main`: lì "Gioca in 2D" da solo, età dell'editor limitata a 15-45 (un 10 diventa 15) e annunci staff vecchi. Nella versione nuova l'età va da 10 a 50 e c'è "GIOCA IN 3D": nessuna correzione necessaria, va installato l'APK nuovo.
 - Lavori 1-3 del "Piano dopo la prova". Build verde (`9d36141`).
 
@@ -303,6 +308,13 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 85. (01/12) Falso 3D anche nella finestra del Calendario e nel replay dei gol.
 86. (01/12) Falso 3D cambiabile durante la partita (tasti Vista 2D/3D); la scelta si ricorda.
 87. (01/12) Il prototipo HTML non c'è: omini e HUD disegnati da Claude.
+91. (01/12) Ordine dei lavori nuovi: stelle, osservatori, animazioni, suoni, J2 manga, bilanciamento (vedi piano).
+92. (01/12) Animazioni manga sia in 2D sia in 3D.
+93. (01/12) Inni di pochi secondi in MIDI (solo pubblico dominio, gli altri melodia originale).
+94. (01/12) Squadre manga giapponesi = nuova serie inferiore giapponese (J2), personaggi originali.
+95. (01/12) Bilanciamento 2026/27 con nomi inventati, forza e budget reali.
+96. (01/12) Osservatori: giocatori osservati salvati in un archivio della squadra; ricerche mirate e filtrabili.
+97. (01/12) Stelle: piene = abilità attuale, vuote = potenziale.
 88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
 89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
 90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
@@ -338,7 +350,8 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
-5. Richieste nuove (animazioni manga, suoni e musica, squadre manga giapponesi, bilanciamento 2026/27): ordine, dettagli e se i nomi restano inventati.
+5. Stelle dei giocatori di altre squadre: potenziale vero o stimato dagli osservatori?
+6. Osservatori: quali filtri esatti servono (proposta nel piano, lavoro 2).
 1. Spostamento automatico delle partite coincidenti (decisione 75): quando farlo e per quali coppe.
 4. Missioni degli osservatori (`Scouting.kt`, `Missioni.AREE`): aggiungere aree per i paesi nuovi (es. Scandinavia, Ucraina e Rep. Ceca in Europa orientale)? Oggi non serve per funzionare.
 2. Quali problemi trovati nella prova correggere (dopo la prova).
