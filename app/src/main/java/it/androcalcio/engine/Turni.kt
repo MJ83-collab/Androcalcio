@@ -14,6 +14,8 @@ import java.time.LocalDate
  * - nessun turno cade dopo le giornate delle nazionali (vedi [Nazionali.DATE]).
  * Una squadra gioca al massimo una coppa europea e la coppa nazionale, quindi non può avere due impegni nello stesso turno.
  * La Supercoppa si gioca a fine stagione, dopo tutto il resto.
+ * v0.9: la Coppa dei Campioni del Sud America ha una tabella sua (gironi in aprile-maggio, eliminazione a giugno-luglio),
+ * anche dopo giornate pari: Brasile e Argentina finiscono la coppa nazionale prima (giornata 26), le nazionali sono evitate.
  */
 object Turni {
     /** Coppa nazionale: giornata dopo cui si gioca lo stadio [k] (andata), il ritorno due giornate dopo. Tutte pari. */
@@ -28,14 +30,22 @@ object Turni {
     private const val EU_SEMI = 31
     private const val EU_FINALE = 37
 
-    /** Oltre questa giornata la data non cresce più: la Supercoppa cade a fine stagione. */
-    private const val GIORNATA_MAX_DATA = 43
+    /** v0.9: Coppa dei Campioni del Sud America. Gironi, poi ottavi, quarti, semifinali (andata; ritorno +1) e finale. */
+    private val SUD_GIRONI = intArrayOf(31, 32, 33, 34, 37, 38)
+    private const val SUD_OTTAVI = 39
+    private const val SUD_QUARTI = 41
+    private const val SUD_SEMI = 43
+    private const val SUD_FINALE = 45
+
+    /** Oltre questa giornata la data non cresce più: la Supercoppa cade a fine stagione, dopo la finale sudamericana (45). */
+    private const val GIORNATA_MAX_DATA = 46
 
     /** Dopo quale giornata di campionato si gioca (a metà settimana) questa partita; null se è di campionato. */
     fun slot(round: Int, league: String): Int? {
         if (!Cup.isCup(round)) return null
         val stage = Cup.stageOf(round)
         val gamba = (round - Cup.BASE) % 10
+        if (CoppeEuropee.isSudamericana(league)) return sudamericano(stage, gamba)
         return if (CoppeEuropee.isEuropea(league) || stage >= CoppeEuropee.STAGE_GIRONI) europeo(stage, gamba)
         else nazionale(stage, gamba)
     }
@@ -55,6 +65,14 @@ object Turni {
         stage == CoppeEuropee.STAGE_QUARTI -> EU_QUARTI + 2 * gamba
         stage == CoppeEuropee.STAGE_SEMI -> EU_SEMI + 2 * gamba
         else -> EU_FINALE
+    }
+
+    private fun sudamericano(stage: Int, gamba: Int): Int = when {
+        stage in CoppeEuropee.STAGE_GIRONI..CoppeEuropee.STAGE_GIRONI + 5 -> SUD_GIRONI[stage - CoppeEuropee.STAGE_GIRONI]
+        stage == CoppeEuropee.STAGE_OTTAVI -> SUD_OTTAVI + gamba
+        stage == CoppeEuropee.STAGE_QUARTI -> SUD_QUARTI + gamba
+        stage == CoppeEuropee.STAGE_SEMI -> SUD_SEMI + gamba
+        else -> SUD_FINALE
     }
 
     /** Chiave di ordine: campionato 2 x giornata, coppa 2 x giornata di riferimento + 1. */
@@ -81,7 +99,7 @@ object Turni {
         if (!Cup.isCup(m.round)) return "Giornata" to "${m.round}"
         val stage = Cup.stageOf(m.round)
         return when {
-            stage >= CoppeEuropee.STAGE_GIRONI -> "Europa" to when (stage) {
+            stage >= CoppeEuropee.STAGE_GIRONI -> (if (CoppeEuropee.isSudamericana(m.league)) "Sud America" else "Europa") to when (stage) {
                 in CoppeEuropee.STAGE_GIRONI..CoppeEuropee.STAGE_GIRONI + 5 -> "Girone ${stage - CoppeEuropee.STAGE_GIRONI + 1}"
                 CoppeEuropee.STAGE_SEDICESIMI -> "Sedicesimi"
                 CoppeEuropee.STAGE_OTTAVI -> "Ottavi"

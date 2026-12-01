@@ -108,4 +108,56 @@ class TurniTest {
         assertTrue(ritorno < Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_OTTAVI, 0), eur)!!)
         assertEquals("Europa" to "Sedicesimi", Turni.banner(m(CoppeEuropee.round(CoppeEuropee.STAGE_SEDICESIMI, 0), eur)))
     }
+
+    @Test
+    fun coppaSudamericanaTabellaFissa() {
+        val sud = CoppeEuropee.key(CoppeEuropee.Coppa.SUD)
+        val gironi = (0..5).map { Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI + it), sud)!! }
+        assertEquals(listOf(31, 32, 33, 34, 37, 38), gironi)
+        fun sl(stage: Int, g: Int) = Turni.slot(CoppeEuropee.round(stage, g), sud)!!
+        assertEquals(listOf(39, 40, 41, 42, 43, 44, 45), listOf(
+            sl(CoppeEuropee.STAGE_OTTAVI, 0), sl(CoppeEuropee.STAGE_OTTAVI, 1), sl(CoppeEuropee.STAGE_QUARTI, 0),
+            sl(CoppeEuropee.STAGE_QUARTI, 1), sl(CoppeEuropee.STAGE_SEMI, 0), sl(CoppeEuropee.STAGE_SEMI, 1),
+            sl(CoppeEuropee.STAGE_FINALE, 0)))
+        val tutte = gironi + (39..45)
+        // nessuna data delle nazionali
+        assertTrue(tutte.none { it in Nazionali.DATE })
+        // date tutte diverse e crescenti: una partita per mercoledì
+        assertEquals(tutte.sorted(), tutte); assertEquals(tutte.size, tutte.toSet().size)
+        // le coppe europee non cambiano
+        assertEquals(37, Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_FINALE), camp))
+        // banner e date: mercoledì; la finale (21 luglio) prima della Supercoppa
+        assertEquals("Sud America" to "Girone 1", Turni.banner(m(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI), sud)))
+        val finale = Turni.data(2026, Turni.chiave(CoppeEuropee.round(CoppeEuropee.STAGE_FINALE), sud))
+        assertEquals(java.time.DayOfWeek.WEDNESDAY, finale.dayOfWeek)
+        assertEquals(java.time.LocalDate.of(2027, 7, 21), finale)
+        val supercoppa = Turni.data(2026, Turni.chiave(Cup.BASE + Cup.SUPER_STAGE * 10, "SUPERCOPPA|Brasile"))
+        assertTrue(supercoppa.isAfter(finale))
+        assertEquals(java.time.LocalDate.of(2027, 4, 14), Turni.data(2026, Turni.chiave(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI), sud)))
+    }
+
+    @Test
+    fun coppeNazionaliSudamericaneNonToccanoLaCoppaSud() {
+        val sud = CoppeEuropee.key(CoppeEuropee.Coppa.SUD)
+        val dateSud = ((0..5).map { CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI + it) } +
+            listOf(CoppeEuropee.STAGE_OTTAVI, CoppeEuropee.STAGE_QUARTI, CoppeEuropee.STAGE_SEMI).flatMap {
+                listOf(CoppeEuropee.round(it, 0), CoppeEuropee.round(it, 1)) } +
+            CoppeEuropee.round(CoppeEuropee.STAGE_FINALE)).map { Turni.slot(it, sud)!! }.toSet()
+        // Brasile e Argentina: 40 squadre (Serie A + Serie B); paesi nuovi: da 12 a 20; tutti i turni con andata e ritorno
+        for (nazione in CoppeEuropee.PRIME_SUD.keys) for (n in listOf(12, 16, 18, 20, 40)) {
+            val target = Integer.highestOneBit(n)
+            // come Cup.firstStage: turno preliminare (stadio 0) solo se le squadre non sono una potenza di 2
+            var squadre = if (n > target) 2 * (n - target) else n
+            var stage = if (n > target) 0 else 1
+            while (squadre >= 2) {
+                val legs = if (Cup.twoLegs(nazione, stage, squadre)) 2 else 1
+                for (g in 0 until legs) {
+                    val s = Turni.slot(Cup.BASE + stage * 10 + g, "COPPA|$nazione")!!
+                    assertFalse("$nazione $n squadre, turno $stage: giornata $s", s in dateSud)
+                }
+                squadre = if (stage == 0 && n > target) target else squadre / 2
+                stage++
+            }
+        }
+    }
 }
