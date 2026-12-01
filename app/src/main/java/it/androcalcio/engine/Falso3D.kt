@@ -55,6 +55,30 @@ object Falso3D {
         ),
     )
 
+    /**
+     * Scritte grandi del falso 3D per un evento (null = nessuna). Non c'è un evento "fallo" a sé:
+     * FALLO compare con i cartellini e con punizioni e rigori.
+     */
+    fun scritta(e: MatchEvent): List<String>? = when (e.type) {
+        EventType.GOAL -> listOf("GOL!")
+        EventType.YELLOW -> listOf("FALLO", "AMMONITO")
+        EventType.RED -> listOf("FALLO", "ESPULSO")
+        EventType.SAVE, EventType.MISS ->
+            if (e.text.startsWith("Punizione") || e.text.startsWith("Rigore")) listOf("FALLO") else null
+        else -> null
+    }
+
+    /** Cartellini fin qui: 1 = ammonito, 2 = espulso (secondo giallo o rosso diretto). */
+    fun cartellini(eventi: List<MatchEvent>): Map<Long, Int> {
+        val m = HashMap<Long, Int>()
+        for (e in eventi) if (e.playerId != 0L) when (e.type) {
+            EventType.YELLOW -> m[e.playerId] = minOf(2, (m[e.playerId] ?: 0) + 1)
+            EventType.RED -> m[e.playerId] = 2
+            else -> {}
+        }
+        return m
+    }
+
     /** Passo da mostrare: cambia ogni [METRI_PASSO] metri percorsi (fermo = sempre lo stesso). */
     const val METRI_PASSO = 1.2f
     fun passo(x: Float, y: Float): Int = (((x * LUNGHEZZA + y * LARGHEZZA) / METRI_PASSO).toInt() and 1)

@@ -78,6 +78,26 @@ class Falso3DTest {
         assertTrue((0..20).map { Falso3D.passo(0.5f + it * 0.005f, 0.5f) }.toSet().size == 2)
     }
 
+    private fun ev(t: EventType, testo: String = "", id: Long = 0) = MatchEvent(10, t, true, testo, 0.5f, 0.5f, id)
+
+    @Test
+    fun scritteInItaliano() {
+        assertEquals(listOf("GOL!"), Falso3D.scritta(ev(EventType.GOAL, "Gol su Punizione! X")))
+        assertEquals(listOf("FALLO", "AMMONITO"), Falso3D.scritta(ev(EventType.YELLOW)))
+        assertEquals(listOf("FALLO", "ESPULSO"), Falso3D.scritta(ev(EventType.RED)))
+        assertEquals(listOf("FALLO"), Falso3D.scritta(ev(EventType.SAVE, "Punizione di X, para il portiere")))
+        assertEquals(listOf("FALLO"), Falso3D.scritta(ev(EventType.MISS, "Rigore di X, fuori")))
+        assertEquals(null, Falso3D.scritta(ev(EventType.MISS, "Calcio d'angolo di X, fuori")))
+        assertEquals(null, Falso3D.scritta(ev(EventType.SAVE, "Tiro di X")))
+    }
+
+    @Test
+    fun cartelliniContati() {
+        val c = Falso3D.cartellini(listOf(ev(EventType.YELLOW, id = 1), ev(EventType.YELLOW, id = 2),
+            ev(EventType.YELLOW, id = 2), ev(EventType.RED, id = 3), ev(EventType.GOAL, id = 4)))
+        assertEquals(mapOf(1L to 1, 2L to 2, 3L to 2), c)
+    }
+
     @Test
     fun palloneAlCentroDellaVista() {
         val t = Falso3D.Telecamera(40f, 25f)

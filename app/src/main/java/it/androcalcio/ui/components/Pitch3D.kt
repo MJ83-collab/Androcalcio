@@ -1,6 +1,29 @@
 package it.androcalcio.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import it.androcalcio.data.Team
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -28,6 +51,18 @@ data class Omino3D(
     val maglia: Color, val numero: Color, val calzoncini: Color,
     val pelle: Color, val capelli: Color,
     val casa: Boolean, val mio: Boolean = false,
+    val id: Long = 0, val nome: String = "", val ruolo: String = "", val num: Int = 0,
+)
+
+/**
+ * Dati delle scritte del falso 3D (passo 3): squadre, punteggio, minuto, icona del tempo,
+ * cartellini (1 giallo, 2 rosso) e ultima scritta grande (numero dell'evento, righe).
+ */
+data class Hud3D(
+    val casa: Team, val ospiti: Team, val golCasa: Int, val golOspiti: Int,
+    val minuto: String, val meteo: String,
+    val cartellini: Map<Long, Int> = emptyMap(),
+    val scritta: Pair<Int, List<String>>? = null,
 )
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
@@ -49,7 +84,8 @@ private val AnelloOspiti = Color(0xFFFF8A1E)
  * Le posizioni arrivano già calcolate dalla partita 2D (stesso motore).
  */
 @Composable
-fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: Float, modifier: Modifier = Modifier) {
+fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: Float, modifier: Modifier = Modifier,
+            hud: Hud3D? = null) {
     val cam = remember { Falso3D.Telecamera(VISTA_METRI, VISTA_METRI / RAPPORTO).also { it.salta(bx, by) } }
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
@@ -61,7 +97,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         }
     }
 
-    Canvas(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
+    Box(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
+    Canvas(Modifier.fillMaxSize()) {
         fotogramma.longValue   // ridisegna a ogni passo della telecamera
         val scala = size.width / VISTA_METRI
         fun s(x: Float, y: Float, q: Float = 0f): Offset {
@@ -91,7 +128,88 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             omino(o, piedi, px)
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, scala)
+        if (hud != null) radar(omini, bx, by)
     }
+    if (hud != null) Scritte3D(hud, omini.minByOrNull { hypot(it.x - bx, it.y - by) })
+    }
+}
+
+private val Pannello = Color(0xFF0B1E4A).copy(alpha = 0.88f)
+private val Bordo = Color(0xFF8FB4FF)
+private val Pixel = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, color = Color.White,
+    shadow = Shadow(Color.Black, Offset(2f, 2f), 0f))
+
+private fun nomeRuolo(r: String) = when (r) {
+    "P" -> "PORTIERE"; "D" -> "DIFENSORE"; "C" -> "CENTROCAMPISTA"; "A" -> "ATTACCANTE"; else -> r
+}
+
+/** Scritte sopra il campo: tabellone in alto, pannello di chi ha la palla, scritte grandi degli eventi. */
+@Composable
+private fun BoxScope.Scritte3D(hud: Hud3D, conPalla: Omino3D?) {
+    // In alto: bandiere, sigle, punteggio; a destra icona del tempo e cronometro
+    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.background(Pannello).border(1.dp, Bordo).padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlagBox(hud.casa.nazione)
+            Text(hud.casa.shortName.uppercase(), style = Pixel, fontSize = 12.sp)
+            Text("${hud.golCasa}-${hud.golOspiti}", style = Pixel.copy(color = Color(0xFFFFE23D)), fontSize = 14.sp)
+            Text(hud.ospiti.shortName.uppercase(), style = Pixel, fontSize = 12.sp)
+            FlagBox(hud.ospiti.nazione)
+        }
+        Row(Modifier.background(Pannello).border(1.dp, Bordo).padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(hud.meteo, fontSize = 12.sp)
+            Text(hud.minuto, style = Pixel, fontSize = 12.sp)
+        }
+    }
+    // In basso a sinistra: numero, nome, ruolo e cartellino di chi è più vicino alla palla
+    if (conPalla != null && conPalla.nome.isNotEmpty()) {
+        Row(Modifier.align(Alignment.BottomStart).padding(6.dp).background(Pannello)
+            .border(1.dp, if (conPalla.casa) Color(0xFF2F6BFF) else Color(0xFFFF8A1E)).padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(conPalla.num.toString(), style = Pixel.copy(color = Color(0xFFFFE23D)), fontSize = 16.sp)
+            Column {
+                Text(conPalla.nome.uppercase(), style = Pixel, fontSize = 11.sp)
+                Text(nomeRuolo(conPalla.ruolo), style = Pixel.copy(color = Bordo), fontSize = 9.sp)
+            }
+            when (hud.cartellini[conPalla.id]) {
+                1 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFFFE23D)))
+                2 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFE53935)))
+                else -> {}
+            }
+        }
+    }
+    // Scritta grande al centro per 2,5 secondi (non all'apertura, solo per gli eventi nuovi)
+    val primo = remember { hud.scritta?.first }
+    var righe by remember { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(hud.scritta?.first) {
+        val s = hud.scritta ?: return@LaunchedEffect
+        if (s.first == primo) return@LaunchedEffect
+        righe = s.second; delay(2500); righe = null
+    }
+    righe?.let { r ->
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            r.forEach { riga ->
+                val col = when (riga) { "GOL!", "AMMONITO" -> Color(0xFFFFE23D); "ESPULSO" -> Color(0xFFFF3B3B); else -> Color.White }
+                Text(riga, style = Pixel.copy(color = col, shadow = Shadow(Color.Black, Offset(4f, 4f), 0f)),
+                    fontSize = if (riga == "GOL!") 44.sp else 30.sp)
+            }
+        }
+    }
+}
+
+/** Radar in basso a destra: campo visto dall'alto, pallini blu (casa) e arancio (ospiti), palla bianca. */
+private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float) {
+    val rw = size.width * 0.24f
+    val rh = rw * Falso3D.LARGHEZZA / Falso3D.LUNGHEZZA
+    val o = Offset(size.width - rw - size.width * 0.015f, size.height - rh - size.width * 0.015f)
+    drawRect(Color(0xFF0B1E4A).copy(alpha = 0.75f), o, Size(rw, rh))
+    drawRect(Color(0xFF8FB4FF), o, Size(rw, rh), style = Stroke(width = 2f))
+    drawLine(Color(0xFF8FB4FF).copy(alpha = 0.6f), Offset(o.x + rw / 2, o.y), Offset(o.x + rw / 2, o.y + rh), 1.5f)
+    val r = rw * 0.022f
+    for (g in omini) drawCircle(if (g.casa) AnelloCasa else AnelloOspiti, r, Offset(o.x + g.x * rw, o.y + g.y * rh))
+    drawCircle(Color.White, r * 1.1f, Offset(o.x + bx * rw, o.y + by * rh))
 }
 
 private typealias Proietta = (Float, Float, Float) -> Offset

@@ -88,7 +88,8 @@ fun MangaPitch(
     ruoliSenzaCasa: Map<Long, String> = emptyMap(),   // ruoli senza palla (piano tattico): ci si sposta lì quando si difende
     ruoliSenzaOspiti: Map<Long, String> = emptyMap(),
     mioCasa: Boolean? = null,           // la squadra dell'utente: true = casa, false = ospiti (alone giallo e etichetta)
-    vista3D: Boolean = false            // falso 3D (lavoro 7): stessi movimenti, disegno di Campo3D
+    vista3D: Boolean = false,           // falso 3D (lavoro 7): stessi movimenti, disegno di Campo3D
+    hud3D: it.androcalcio.ui.components.Hud3D? = null   // scritte del falso 3D (tabellone, pannello, radar)
 ) {
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         meteo == it.androcalcio.engine.Meteo.Tempo.VENTO
@@ -184,12 +185,13 @@ fun MangaPitch(
             val portiere = pl.role == "P"
             val m = if (portiere) (if (casa) Color(0xFFF4D03F) else Color(0xFF7CD957)) else maglia.first
             it.androcalcio.ui.components.Omino3D(n.x, n.y, m, if (portiere) Inchiostro else maglia.second, maglia.second,
-                pelle, capelli, casa, mio = mioCasa == casa)
+                pelle, capelli, casa, mio = mioCasa == casa,
+                id = pl.id, nome = pl.name.substringAfterLast(' '), ruolo = pl.role, num = if (pl.numero > 0) pl.numero else pos)
         }
         it.androcalcio.ui.components.Campo3D(
             omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
             Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
-            bx, by, quota, Modifier.border(3.dp, Inchiostro))
+            bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D)
         return
     }
     Canvas(Modifier.fillMaxWidth().aspectRatio(1.45f).border(3.dp, Inchiostro)) {
