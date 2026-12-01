@@ -1,12 +1,12 @@
-# Androcalcio — report (aggiornato 01/12/2026, ore 18:15)
+# Androcalcio — report (aggiornato 01/12/2026, ore 19:00)
 
 Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contiene anche `feat/profondita-fm27`). `main` = v0.8.0.
 Ultimo commit di codice su `feat/psicologo`: `10b0053` (lavoro 5b finito). Build GitHub Actions verde. Database: **versione 25**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Sono al 6 di 7 lavori: 5b finito, resta il lavoro 6 (test e build finali), poi il lavoro 7 (partita in falso 3D, prima chiudere la decisione aperta 6). Ricontrolla la repo (regola 1), in particolare `10b0053`. Poi mi chiedi l'ok per il lavoro 6. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Sono al 7 di 7 lavori: resta il lavoro 7 (partita in falso 3D; decisione 84 presa). Allego anche `hud_calcio_arcade.html` (il prototipo). Ricontrolla la repo (regola 1). Poi proponimi i passi del lavoro 7 e chiedimi l'ok per il passo 1. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
-## Piano campionati e nazionali (sono al 6 di 7: restano 6 e 7)
+## Piano campionati e nazionali (sono al 7 di 7: resta il 7)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
 2. **Nazioni da 16 a 42** ✔ (resta la prova): `RoseFisse.codes` (26 nuove), cognomi in `Nomi.kt`, maglie in `Nazionali.KIT`, `EUROPA` +7. Mondiali 32, Europei e U21 16 (`Nazionali.partecipanti` = potenza di 2). Il generatore delle rose fisse usa ancora le 16 nazioni di prima (`CODES_GENERATORE`), altrimenti cambia il file congelato (test `rosaCoincideConIlFileCongelato`).
 3. **10 campionati europei** ✔ (resta la prova sul telefono; dettagli nella sessione 01/12): nuovo `squadre_europa2.json`, solo carriere nuove, numero di squadre reale (andata e ritorno): Rep. Ceca 16, Polonia 18, Norvegia 16, Danimarca 12, Svizzera 12, Austria 12, Croazia 10, Svezia 16, Ucraina 16, Serbia 16. Forza secondo il ranking UEFA di novembre 2026: Rep. Ceca 71→59, Polonia 70→59, Norvegia 70→58, Danimarca 70→58, Svizzera 69→58, Austria 69→58, Croazia 68→56 (due grandi), Svezia 67→57, Ucraina 67→56, Serbia 66→55 (due grandi). Scozia 67→57 con due grandi (era 70→60). "Grandi" = prime N squadre +3 sulla scala: Turchia 3, Grecia 4, Croazia 2, Serbia 2, Scozia 2 (parametro per paese). Grecia da 18 a 14 squadre (tolte le 4 più deboli da `squadre_europa.json`, solo carriere nuove), forza 71→61 invariata; Turchia resta 18 squadre, 74→62. Stranieri ~1 su 4 da tutte le 42 nazioni. Aggiungere ovunque la nazione: bandiera (`PlayerSheet.kt` ~50, anche le 26 nazionalità), colori (`CalendarioScreen.kt` ~383, `Trofei.kt` ~190, `Components.kt` ~563), derby (`Stili.kt` ~440), economia (`Economia.kt` ~42), `FATTORE_STADIO`, `COGNOMI` in `SeedData`. `leagueRange` si usa solo alla creazione: la modifica della Scozia non tocca i salvataggi né il file congelato.
@@ -25,12 +25,17 @@ Ultimo commit di codice su `feat/psicologo`: `10b0053` (lavoro 5b finito). Build
    - ✔ Passo 4b `954de0a` (Opus): Albo delle coppe continentali spostato fuori da `closeSeason` in `CoppeEuropee.albo` (5 righe tolte, 1 aggiunta); zona "Sud America" per la coppa sudamericana, "Europa" invariata. Test `alboZonaSudAmericaSeparataDallEuropa`. Build e test verdi.
    - Note del passo 3 (fatte): `assicuraCoppeEuropee` (~494) e `avanzaEuropa`/`simulaEuropa` girano già su tutte le coppe: basta aggiungere `qualificateSudIniziali` a ~496 e, in `qualificateEuropee` (~574), `PRIME_SUD` al posto di Brasile/Argentina (oggi solo loro, con `Sudamericana.assegna`; carriere vecchie invariate). Albo: dentro `closeSeason` (~4132) la zona è fissa "Europa".
    - Passi: 1. Motore ✔. 2. Date ✔. 3. File proprio + collegamento nel ViewModel ✔. 4. Schermata a parte, menu, trofeo ✔. 4b. Albo "Sud America" ✔. 5. Test e build ✔ (`10b0053`).
-6. **Test e build finali.**
-7. **Partita in falso 3D** (nuovo, decisione 83): opzione in più accanto al 2D. Modello: prototipo `hud_calcio_arcade.html` (stile International Superstar Soccer SNES, disegni originali): campo ruotato 40° e schiacciato al 60% (`proj`), telecamera che segue la palla, omini pixel 12x17 ingranditi 3x con ombra e 2 passi, anelli blu/arancio, HUD (bandiere, punteggio, icona del tempo, cronometro), pannelli nome/ruolo/numero con cartellino, radar, scritte FOUL / YELLOW CARD / risultato. Da decidere: dove si sceglie (Opzioni o pulsante in partita), testi in italiano o come l'originale. Porting in Compose Canvas con lo stesso motore di partita. Sonnet basta.
+6. **Test e build finali** ✔: nessun bug certo, nessuna modifica al codice (vedi sessione 01/12 nona parte).
+7. **Partita in falso 3D** (nuovo, decisione 83): opzione in più accanto al 2D. Modello: prototipo `hud_calcio_arcade.html` (stile International Superstar Soccer SNES, disegni originali): campo ruotato 40° e schiacciato al 60% (`proj`), telecamera che segue la palla, omini pixel 12x17 ingranditi 3x con ombra e 2 passi, anelli blu/arancio, HUD (bandiere, punteggio, icona del tempo, cronometro), pannelli nome/ruolo/numero con cartellino, radar, scritte FOUL / YELLOW CARD / risultato. Deciso (84): pulsante "GIOCA IN 3D" accanto a "GIOCA IN 2D" nella schermata Partita (due pulsanti a metà larghezza); scritte in italiano (FALLO, AMMONITO, ESPULSO, GOL). Il prototipo HTML non è nella repo: Marco lo allega. Passi proposti (da confermare): 1. proiezione e telecamera (motore puro + test); 2. campo e omini in Canvas; 3. HUD, pannelli, radar, scritte; 4. pulsante e collegamento alla partita; 5. test e build. Porting in Compose Canvas con lo stesso motore di partita. Sonnet basta.
 
 Icona dell'app fatta (`b8bce6f`): rigorista di spalle in stile manga, adattiva, script in `strumenti/icona/`.
 
 Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Brasile/Argentina 69, Serie B 63, Serie C 55. Generati lineari: Olanda 77→64, Grecia 71→61, Scozia 70→60.
+
+## Sessione 01/12 (nona parte): cosa è stato fatto
+- Ricontrollato `10b0053`: solo un commento, nessun bug.
+- Marco ha chiuso la decisione aperta 6 (decisione 84).
+- Lavoro 6, controllo finale: nessun "provvisorio" o TODO rimasto (solo le note "da tarare" già in Cosa manca); carriere vecchie invariate (coppe europee a 16 con `allargate` falso, "Copa Sudamericana" con `Sudamericana.assegna`, voce del menu nascosta); nessun `"EUROPA|"` scritto a mano fuori da `CoppeEuropee` salvo i trofei di `HomePc` (giusti); qualificate vecchie senza SUD si leggono bene (`decodeQualificate`). Build e test verdi. Nessuna modifica al codice.
 
 ## Sessione 01/12 (ottava parte): cosa è stato fatto
 - Ricontrollati `fb480be`, `5e58be6`, `954de0a`: nessun bug certo (Albo legge la zona dai dati: "Sud America" compare senza altre modifiche).
@@ -266,6 +271,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 81. (01/12) Albo: zona "Sud America" scritta in `closeSeason` (con Opus, passo 4b).
 82. (01/12) Codice della coppa sudamericana in un file suo `CoppaSudamericana.kt` (fatto).
 83. (01/12) Partita in falso 3D come opzione in più (stile delle foto mandate), lavoro 7 dopo il 6.
+84. (01/12) Falso 3D: pulsante "GIOCA IN 3D" accanto a "GIOCA IN 2D"; scritte in italiano.
 75. (01/12) Spostamento automatico delle partite coincidenti alla prima data utile: da fare dopo, come lavoro a parte (database 26).
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
@@ -276,7 +282,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 5. **Nomi squadra protetti nei dati Tifoserie** ✔
 
 ## Cosa manca (oltre al piano)
-- Lavoro 6 (test e build finali), lavoro 7 (falso 3D).
+- Lavoro 7 (falso 3D).
 - Prova sul telefono della coppa sudamericana (carriera nuova): voce "Coppe sudamericane" nel menu, sorteggio di 32 squadre (Brasile 7, Argentina 7, altri 3), gironi da aprile, finale a luglio, banner "Sud America", trofeo oro e verde; in una carriera vecchia la voce non c'è e resta "Copa Sudamericana".
 - Prova sul telefono dei paesi nuovi: Nuova partita con i 7 paesi, MLS Est/Ovest con 15 squadre (a fine stagione nessuna sale o scende, Classifica senza zone), nazionalità miste, bandiere e colori, stadi e premi, icona dell'app. Coppe: in una carriera nuova Coppa Europa e Coppa delle Coppe a 32 con i sedicesimi (metà settimana dopo le giornate 15 e 17, banner "Sedicesimi"); in una vecchia a 16 (la schermata Europa dice 16).
 - Prova sul telefono, nell'ordine:
@@ -297,7 +303,6 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
-6. Falso 3D: si sceglie in Opzioni o con un pulsante in partita? Scritte in italiano (FALLO, AMMONITO) o come l'originale (FOUL, YELLOW CARD)?
 1. Spostamento automatico delle partite coincidenti (decisione 75): quando farlo e per quali coppe.
 4. Missioni degli osservatori (`Scouting.kt`, `Missioni.AREE`): aggiungere aree per i paesi nuovi (es. Scandinavia, Ucraina e Rep. Ceca in Europa orientale)? Oggi non serve per funzionare.
 2. Quali problemi trovati nella prova correggere (dopo la prova).
@@ -313,4 +318,4 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- Prove, grafica, merge, ritocchi, lavoro 6, falso 3D: Sonnet basta. Opus solo o per lo spostamento automatico delle partite (database 26).
+- Prove, grafica, merge, ritocchi, falso 3D: Sonnet basta. Opus solo o per lo spostamento automatico delle partite (database 26).
