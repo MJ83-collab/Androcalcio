@@ -123,6 +123,6 @@ class ArchivioScoutTest {
         val debole = (1L..11L).map { g(it, ov = 52) }
         assertEquals(1.0, Scouting.scala(forte), 0.001)
         assertTrue(Scouting.scala(debole) < 0.5)
-        assertEquals(1.0, Scouting.scala(emptyList()) + 0.0 - Scouting.scala(emptyList()) + 1.0, 0.001)
+        assertEquals(0.375, Scouting.scala(emptyList()), 0.001)   // rosa vuota: media 55
     }
 }
