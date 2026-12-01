@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import it.androcalcio.ui.components.GraficoStorico
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -227,6 +228,8 @@ fun PlayerSheet(
                     if (dettaglio.stagioni.size > 1) Text("Totale: presenze ${dettaglio.stagioni.sumOf { it.presenze }} · gol ${dettaglio.stagioni.sumOf { it.gol }}",
                         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AC.PaperText)
                     dettaglio.minutiPct?.let { Text("Minuti giocati in stagione: $it%", fontSize = 12.sp, color = AC.PaperText) }
+                    Titolo("ANDAMENTO · ABILITÀ E POTENZIALE")
+                    GraficoStorico(it.androcalcio.engine.StoricoValori.punti(dettaglio.storico, p, java.time.LocalDate.now().toEpochDay(), dettaglio.stima?.conoscenza))
                     Titolo("FORMA E PARAMETRI")
                     Text("Forma recente: ${Forma.simbolo(Forma.media(dettaglio.forma))}" +
                         (if (dettaglio.forma.isNotEmpty()) " · ultimi voti ${dettaglio.forma.joinToString(" ") { "%.1f".format(it).replace('.', ',') }}" else ""),

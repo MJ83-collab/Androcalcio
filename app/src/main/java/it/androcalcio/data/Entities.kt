@@ -213,3 +213,12 @@ data class RosaNazionale(
     @PrimaryKey val playerId: Long,
     val nazione: String
 )
+
+/** Storico di un giocatore: abilità e potenziale veri registrati quando cambiano (il grafico mostra il potenziale solo come lo stima il tuo staff). */
+@Entity(tableName = "storico_giocatore", primaryKeys = ["playerId", "giorno"])
+data class StoricoGiocatore(
+    val playerId: Long,
+    val giorno: Long,       // epochDay
+    val overall: Int,
+    val potential: Int
+)

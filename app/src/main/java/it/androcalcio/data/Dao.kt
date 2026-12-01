@@ -218,6 +218,17 @@ interface AndrocalcioDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertStats(list: List<PlayerStat>)
 
+    @Query("SELECT * FROM storico_giocatore WHERE playerId = :id ORDER BY giorno")
+    suspend fun storicoDi(id: Long): List<StoricoGiocatore>
+
+    /** Ultima riga di ogni giocatore, per registrare solo i cambiamenti. */
+    @Query("SELECT s.* FROM storico_giocatore s JOIN (SELECT playerId, MAX(giorno) AS g FROM storico_giocatore GROUP BY playerId) m " +
+        "ON s.playerId = m.playerId AND s.giorno = m.g")
+    suspend fun ultimiStorici(): List<StoricoGiocatore>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertStorico(list: List<StoricoGiocatore>)
+
     @Query("SELECT * FROM player_stats")
     suspend fun allStats(): List<PlayerStat>
 

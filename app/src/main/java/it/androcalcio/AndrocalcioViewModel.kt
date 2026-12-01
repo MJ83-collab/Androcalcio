@@ -2863,6 +2863,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }.toMap(),
             infortuni = StoricoInfortuni.decode(dao.stato(StoricoInfortuni.KEY)).filter { it.playerId == p.id }.map { it.stagione to it.turni },
             minutiPct = if (fresco.teamId == selectedTeam.value?.id) Minutaggio.percentuale(Minutaggio.decode(dao.stato(Minutaggio.KEY))[p.id] ?: 0, dao.statoInt(Minutaggio.KEY_PARTITE)) else null,
+            storico = dao.storicoDi(p.id),
             forma = dao.stato(Forma.key(p.id)).orEmpty().split(",").mapNotNull { it.toIntOrNull()?.let { v -> v / 10.0 } }
         ).let { d ->
             val rosa = if (fresco.teamId == selectedTeam.value?.id) dao.playersOnce(fresco.teamId) else emptyList()
@@ -5018,7 +5019,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStatoInt(CalendarioGiorni.KEY_PREP, prep)
         dao.setStato(Stato(CalendarioGiorni.KEY_DIARIO + s, CalendarioGiorni.scriviDiario(diario)))
         dao.setStato(Stato(CalendarioGiorni.KEY_OGGI + s, nuovoOggi.toEpochDay().toString()))
+        registraStorico(nuovoOggi.toEpochDay())
         capoMensile(nuovoOggi, diario)
+    }
+
+    /** Registra abilità e potenziale dei tuoi giocatori e di quelli osservati, solo se sono cambiati dall'ultima volta. */
+    private suspend fun registraStorico(giorno: Long) {
+        val t = selectedTeam.value ?: return
+        val ultimi = dao.ultimiStorici().associateBy { it.playerId }
+        val osservati = reports.value.mapNotNull { dao.playerById(it.playerId) }
+        val righe = (dao.playersOnce(t.id) + osservati).distinctBy { it.id }.mapNotNull { StoricoValori.nuovaRiga(ultimi[it.id], it, giorno) }
+        if (righe.isNotEmpty()) dao.upsertStorico(righe)
     }
 
     /** Il preparatore capo è attivo: opzione accesa e preparatore generale assunto. Restituisce la sua abilità, o null. */
