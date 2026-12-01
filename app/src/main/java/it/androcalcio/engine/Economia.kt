@@ -74,10 +74,10 @@ object Economia {
         return if (hi > lo) ((forza - lo) / (hi - lo)).coerceIn(0.0, 1.0) else 0.5
     }
 
-    /** Prezzo del biglietto di partenza: scende con la divisione; Brasile e Argentina costano meno. */
+    /** Prezzo del biglietto di partenza: scende con la divisione; i paesi sudamericani (non la MLS) costano meno. */
     fun prezzoBiglietto(nazione: String, divisione: Int): Int {
         val base = (45 - divisione * 8).coerceAtLeast(8)
-        return if (nazione == "Brasile" || nazione == "Argentina") (base * 0.6).toInt().coerceAtLeast(5) else base
+        return if (nazione in it.androcalcio.data.RoseFisse.SUDAMERICA) (base * 0.6).toInt().coerceAtLeast(5) else base
     }
 
     /** Bilancio di una stagione senza sponsor e extra (come per le squadre guidate dall'IA). */
