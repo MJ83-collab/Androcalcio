@@ -1,6 +1,7 @@
 package it.androcalcio.ui
 
 import it.androcalcio.engine.DateGiornate
+import it.androcalcio.engine.Divisioni
 import it.androcalcio.ui.components.PcAction
 import it.androcalcio.ui.components.PcChip
 
@@ -249,9 +250,9 @@ fun CalendarioScreen(
             }
             val league = teams.filter { it.nazione == team.nazione && it.campionato == team.campionato }
             // Divisioni della nazione in ordine: la prima è la massima serie
-            val tiers = teams.filter { it.nazione == team.nazione }.groupBy { it.campionato }
+            val tiers = teams.filter { it.nazione == team.nazione }.groupBy { Divisioni.gruppo(it.campionato) }
                 .entries.sortedBy { e -> e.value.minOf { it.id } }.map { it.key }
-            val tier = tiers.indexOf(team.campionato)
+            val tier = tiers.indexOf(Divisioni.gruppo(team.campionato))
             val kk = minOf(3, league.size / 4)
             var lato by rememberSaveable { mutableStateOf(0) }   // 0 totale, 1 casa, 2 trasferta
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

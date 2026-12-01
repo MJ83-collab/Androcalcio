@@ -2,6 +2,7 @@ package it.androcalcio
 
 import it.androcalcio.engine.AvatarGen
 import it.androcalcio.engine.CoppeEuropee
+import it.androcalcio.engine.Divisioni
 import it.androcalcio.engine.PianoTattico
 import it.androcalcio.engine.PreparatoreCapo
 import it.androcalcio.engine.StileTattico
@@ -861,8 +862,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun divisioneDi(t: Team): Int {
         if (t.campionato.startsWith("Serie C")) return 3
         val catena = dao.allTeams().filter { it.nazione == t.nazione && !it.campionato.startsWith("Serie C") }
-            .groupBy { it.campionato }.entries.sortedBy { e -> e.value.minOf { it.id } }.map { it.key }
-        return catena.indexOf(t.campionato).coerceAtLeast(0)
+            .groupBy { Divisioni.gruppo(it.campionato) }.entries.sortedBy { e -> e.value.minOf { it.id } }.map { it.key }
+        return catena.indexOf(Divisioni.gruppo(t.campionato)).coerceAtLeast(0)
     }
 
     private suspend fun marchioAttuale(): Maglie.Marchio =
@@ -4188,11 +4189,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val puntiPO = finals.values.flatten().associate { it.team.id to it.pts }
             leagues.keys.groupBy { it.first }.forEach { (_, keys) ->
                 // Catena A → B (Serie C esclusa: ha i suoi gironi)
-                val catena = keys.filter { !serieC(it) }.sortedBy { k -> leagues.getValue(k).minOf { it.id } }
+                val catena = Divisioni.catena(keys) { k -> leagues.getValue(k).minOf { it.id } }
                 keys.forEach { k ->
                     val st = finals.getValue(k)
                     val size = st.size
-                    val tier = if (serieC(k)) 3 else catena.indexOf(k)
+                    val tier = Divisioni.livello(k, catena)
                     st.forEachIndexed { pos, row ->
                         val frac = (size - 1 - pos).toDouble() / (size - 1).coerceAtLeast(1)
                         prizes[row.team.id] = Economia.premioStagione(tier, frac, k.first)   // premio di piazzamento + diritti TV
@@ -5783,8 +5784,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val debiti = Mutui.debitoTotale(mutui) + rate
         val ingaggi = dao.playersOnce(meId).sumOf { it.salary } + dao.staffOnce(meId).sumOf { it.salary }
         if (!NuovoProprietario.inCrisi(t.budget, debiti, ingaggi)) return
-        val div = dao.allTeams().filter { it.nazione == t.nazione }.map { it.campionato }.distinct()
-            .let { l -> if (t.campionato.startsWith("Serie C")) 2 else l.indexOf(t.campionato).coerceAtLeast(0) }
+        val div = dao.allTeams().filter { it.nazione == t.nazione }.map { Divisioni.gruppo(it.campionato) }.distinct()
+            .let { l -> if (t.campionato.startsWith("Serie C")) 2 else l.indexOf(Divisioni.gruppo(t.campionato)).coerceAtLeast(0) }
         val capitale = NuovoProprietario.ricapitalizzazione(ingaggi, div)
         val nome = NuovoProprietario.nome(kotlin.random.Random.Default, dao.stato(NuovoProprietario.KEY))
         val nuovo = t.budget.coerceAtLeast(0L) + capitale
