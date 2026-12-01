@@ -1,10 +1,10 @@
-# Androcalcio — report (aggiornato 01/12/2026, ore 21:00)
+# Androcalcio — report (aggiornato 01/12/2026, ore 23:15)
 
 Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contiene anche `feat/profondita-fm27`). `main` = v0.8.0.
-Ultimo commit di codice su `feat/psicologo`: `d65cf1e` (lavoro 7 finito). Build GitHub Actions verde. Database: **versione 25**.
+Ultimo commit di codice su `feat/psicologo`: `9d36141` (correzioni dopo la prima prova). Build GitHub Actions verde. Database: **versione 25**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Sono al 7 di 7 lavori: tutti finiti. Ricontrolla la repo (regola 1), poi aspetta la mia prova sul telefono e i ritocchi che ti chiedo (falso 3D compreso). Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Richieste nuove (da decidere)". Ricontrolla la repo (regola 1), poi aspetta le mie risposte alle domande delle richieste nuove. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Piano campionati e nazionali (sono al 7 di 7: finiti)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -36,6 +36,21 @@ Ultimo commit di codice su `feat/psicologo`: `d65cf1e` (lavoro 7 finito). Build 
 Icona dell'app fatta (`b8bce6f`): rigorista di spalle in stile manga, adattiva, script in `strumenti/icona/`.
 
 Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Brasile/Argentina 69, Serie B 63, Serie C 55. Generati lineari: Olanda 77→64, Grecia 71→61, Scozia 70→60.
+
+## Piano dopo la prova (sono al 3 di 3: finiti)
+1. ✔ `9be2cf5` **Classifica a pieno schermo**: nella scheda Campionato del Calendario non ci sono più il riquadro del giorno ("COSA FAI OGGI?") e i pulsanti di gioco, che schiacciavano la classifica in fondo (sembrava la Home).
+2. ✔ `9d36141` **Staff**: nome intero e cognome da elenchi propri (`engine/NomiStaff.kt`, 124 nomi x 311 cognomi; nomi dei giocatori e file congelato invariati). Chi è stato nel tuo staff (anche licenziato o sostituito) non ricompare tra candidati e risposte agli annunci: chiave `staff_storico_<squadra>` in `stato` (nomi separati da `|`, non esportata da DataIO), `senzaGiaVisti` nel ViewModel dà un nome nuovo a chi coincide.
+3. ✔ `9be2cf5` **Schermo intero**: barre di sistema nascoste (in alto e in basso), si vedono trascinando dal bordo (`MainActivity.schermoIntero`).
+
+## Richieste nuove (da decidere, nessun codice scritto)
+- Animazioni in stile manga in partita: falli, gol, cartellini, punizioni, rigori, cartello del recupero, monetina testa o croce per il campo, inni nelle finali, esultanze dopo i gol.
+- Suoni e colonna sonora in stile ISS 64 (musica originale, non copiata).
+- Squadre e giocatori "alla Holly e Benji": personaggi e squadre della serie non si possono usare (diritti); proposta: squadre e giocatori giapponesi originali in stile manga.
+- Bilanciamento della forza e del budget di tutti i campionati sulla realtà 2026/27 (es. squadre ricchissime come PSG e Como). Oggi squadre e giocatori hanno nomi inventati (es. "Milano RN"): da decidere se restano inventati.
+
+## Sessione 01/12 (dodicesima parte): cosa è stato fatto
+- Prima prova di Marco (telefono e tablet). Il tablet ha ancora la v0.8.0 di `main`: lì "Gioca in 2D" da solo, età dell'editor limitata a 15-45 (un 10 diventa 15) e annunci staff vecchi. Nella versione nuova l'età va da 10 a 50 e c'è "GIOCA IN 3D": nessuna correzione necessaria, va installato l'APK nuovo.
+- Lavori 1-3 del "Piano dopo la prova". Build verde (`9d36141`).
 
 ## Sessione 01/12 (undicesima parte): cosa è stato fatto
 - Ricontrollata la repo: dopo `d65cf1e` solo `ffb4439` (report), nessun commit di codice. Riletti `Falso3D.kt` e `Vista3D.kt`: nessun bug certo. Nota minore: `Telecamera.blocca` ricalcola `limiti()` a ogni fotogramma (spreco piccolo, da correggere solo se il 3D è lento in prova).
@@ -288,6 +303,9 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 85. (01/12) Falso 3D anche nella finestra del Calendario e nel replay dei gol.
 86. (01/12) Falso 3D cambiabile durante la partita (tasti Vista 2D/3D); la scelta si ricorda.
 87. (01/12) Il prototipo HTML non c'è: omini e HUD disegnati da Claude.
+88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
+89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
+90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
 75. (01/12) Spostamento automatico delle partite coincidenti alla prima data utile: da fare dopo, come lavoro a parte (database 26).
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
@@ -298,6 +316,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 5. **Nomi squadra protetti nei dati Tifoserie** ✔
 
 ## Cosa manca (oltre al piano)
+- **Installare sul tablet l'APK nuovo** (Actions → Build APK di `feat/psicologo` → Artifacts; prima esportare i salvataggi). Poi provare: GIOCA IN 3D, età 10 nell'editor, annunci staff con nomi interi, Classifica a pieno schermo, schermo intero.
 - Prova sul telefono del falso 3D: partita in 3D dal pulsante e dal Calendario, cambio 2D/3D in partita, replay, tabellone, pannello, radar, scritte (GOL!, FALLO, AMMONITO, ESPULSO). Tarature possibili (decide Marco): dimensione degli omini, zoom (`VISTA_METRI`) e velocità (`INSEGUIMENTO`) della telecamera.
 - Prova sul telefono della coppa sudamericana (carriera nuova): voce "Coppe sudamericane" nel menu, sorteggio di 32 squadre (Brasile 7, Argentina 7, altri 3), gironi da aprile, finale a luglio, banner "Sud America", trofeo oro e verde; in una carriera vecchia la voce non c'è e resta "Copa Sudamericana".
 - Prova sul telefono dei paesi nuovi: Nuova partita con i 7 paesi, MLS Est/Ovest con 15 squadre (a fine stagione nessuna sale o scende, Classifica senza zone), nazionalità miste, bandiere e colori, stadi e premi, icona dell'app. Coppe: in una carriera nuova Coppa Europa e Coppa delle Coppe a 32 con i sedicesimi (metà settimana dopo le giornate 15 e 17, banner "Sedicesimi"); in una vecchia a 16 (la schermata Europa dice 16).
@@ -319,6 +338,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
+5. Richieste nuove (animazioni manga, suoni e musica, squadre manga giapponesi, bilanciamento 2026/27): ordine, dettagli e se i nomi restano inventati.
 1. Spostamento automatico delle partite coincidenti (decisione 75): quando farlo e per quali coppe.
 4. Missioni degli osservatori (`Scouting.kt`, `Missioni.AREE`): aggiungere aree per i paesi nuovi (es. Scandinavia, Ucraina e Rep. Ceca in Europa orientale)? Oggi non serve per funzionare.
 2. Quali problemi trovati nella prova correggere (dopo la prova).
@@ -334,4 +354,4 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- Prove, grafica, merge, ritocchi, falso 3D: Sonnet basta. Opus solo o per lo spostamento automatico delle partite (database 26).
+- Prove, grafica, merge, ritocchi, falso 3D, animazioni, suoni: Sonnet basta. Opus per lo spostamento automatico delle partite (database 26) e per il bilanciamento 2026/27 (ricerca su molte fonti).
