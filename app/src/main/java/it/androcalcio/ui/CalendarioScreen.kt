@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.CoppeEuropee
 import it.androcalcio.engine.DateGiornate
 import it.androcalcio.engine.Divisioni
 import it.androcalcio.ui.components.PcAction
@@ -184,12 +185,12 @@ fun CalendarioScreen(
                 if (cupMatches.isEmpty()) {
                     Text("Coppa non ancora sorteggiata.", color = AC.Text)
                 }
-                cupMatches.groupBy { it.league.startsWith("EUROPA|") to Cup.stageOf(it.round) }
+                cupMatches.groupBy { m -> CoppeEuropee.isEuropea(m.league) to Cup.stageOf(m.round) }
                     .toSortedMap(compareBy({ it.first }, { it.second })).forEach { (chiave, ms) ->
                     val stage = chiave.second
                     val teamsIn = ms.flatMap { listOf(it.homeTeamId, it.awayTeamId) }.toSet().size
                     SectionTitle(if (chiave.first) {
-                        val c = it.androcalcio.engine.CoppeEuropee.Coppa.values().firstOrNull { c -> "EUROPA|${c.sigla}" == ms.first().league }
+                        val c = CoppeEuropee.coppaDi(ms.first().league)
                         "${c?.nome ?: "Coppa europea"} · ${it.androcalcio.engine.CoppeEuropee.nomeTurno(stage)}"
                     } else Cup.stageName(stage, teamsIn))
                     PaperPanel(Modifier.fillMaxWidth()) {

@@ -213,4 +213,70 @@ class CoppeEuropeeTest {
         assertEquals("Vincitrice", CoppeEuropee.faseRaggiunta(p, vince, forza))
         assertEquals("Finale", CoppeEuropee.faseRaggiunta(p, finalista, forza))
     }
+
+    // ---- Coppa dei Campioni del Sud America (v0.9, lavoro 5b) ----
+
+    /** Prime divisioni sudamericane (16 squadre) più la MLS (esclusa); [vecchio] = solo Brasile e Argentina. */
+    private fun mondoSud(vecchio: Boolean = false): List<Team> =
+        (CoppeEuropee.PRIME_SUD.filterKeys { !vecchio || it !in CoppeEuropee.PAESI_SUD_NUOVI } +
+            (if (vecchio) emptyMap() else mapOf("Stati Uniti" to "MLS Est"))).flatMap { (nazione, camp) ->
+            List(16) {
+                Team(id = nextId++, name = "$nazione $it", shortName = "T", colorPrimary = 0, colorSecondary = 0, budget = 0,
+                    stadiumCapacity = 0, ticketPrice = 0, sponsor = "", nazione = nazione, campionato = camp)
+            }
+        }
+
+    @Test fun sudPostiEMlsEsclusa() {
+        val sq = mondoSud(); val forza = forzaDi(sq, Random(11))
+        val q = CoppeEuropee.qualificateSudIniziali(sq, forza)
+        assertEquals(32, q.size)
+        assertTrue(q.values.all { it == Coppa.SUD })
+        val naz = sq.associate { it.id to it.nazione }
+        val per = q.keys.groupingBy { naz[it] }.eachCount()
+        assertEquals(7, per["Brasile"]); assertEquals(7, per["Argentina"])
+        CoppeEuropee.PAESI_SUD_NUOVI.forEach { assertEquals(it, 3, per[it]) }
+        assertEquals(null, per["Stati Uniti"])
+        // le più forti di ogni paese
+        val bra = sq.filter { it.nazione == "Brasile" }.sortedByDescending { forza[it.id] }.take(7).map { it.id }.toSet()
+        assertEquals(bra, q.keys.filter { naz[it] == "Brasile" }.toSet())
+        // solo la classifica: la coppa nazionale non conta
+        assertEquals(listOf(1L, 2L, 3L), CoppeEuropee.qualificateSud("Cile", (1L..16L).toList()).keys.toList())
+        assertTrue(CoppeEuropee.qualificateSud("Stati Uniti", (1L..16L).toList()).isEmpty())
+        assertTrue(CoppeEuropee.qualificateSud("Italia", (1L..16L).toList()).isEmpty())
+    }
+
+    @Test fun sudCarrieraVecchiaNonSiGioca() {
+        val sq = mondoSud(vecchio = true)
+        assertTrue(CoppeEuropee.qualificateSudIniziali(sq, forzaDi(sq, Random(12))).isEmpty())
+        assertTrue(!CoppeEuropee.conSudamericana(sq))
+    }
+
+    @Test fun sudEtichettaSeparataDallEuropa() {
+        assertEquals("SUDAMERICA|CAMPIONI", CoppeEuropee.key(Coppa.SUD))
+        assertTrue(CoppeEuropee.isSudamericana(CoppeEuropee.key(Coppa.SUD)))
+        assertTrue(Coppa.values().filter { it != Coppa.SUD }.none { CoppeEuropee.isSudamericana(CoppeEuropee.key(it)) })
+        assertEquals(Coppa.SUD, CoppeEuropee.coppaDi("SUDAMERICA|CAMPIONI"))
+        assertEquals(Coppa.CAMPIONI, CoppeEuropee.coppaDi("EUROPA|CAMPIONI"))
+        // salvataggio delle qualificate: la quarta coppa si salva e si rilegge; i vecchi testi restano validi
+        val dec = CoppeEuropee.decodeQualificate(CoppeEuropee.encodeQualificate(mapOf(1L to Coppa.SUD, 2L to Coppa.CAMPIONI)))
+        assertEquals(listOf(1L), dec[Coppa.SUD]); assertEquals(listOf(2L), dec[Coppa.CAMPIONI])
+        assertEquals(emptyList<Long>(), CoppeEuropee.decodeQualificate("CAMPIONI:1;EUROPA:2;COPPE:3")[Coppa.SUD])
+    }
+
+    @Test fun sudFinoAlTitoloEPremiAl40() {
+        val sq = mondoSud(); val rng = Random(13); val forza = forzaDi(sq, rng)
+        val ids = CoppeEuropee.qualificateSudIniziali(sq, forza).keys.toList()
+        val p = gioca(Coppa.SUD, ids, sq, forza, rng)
+        assertTrue(p.all { it.league == "SUDAMERICA|CAMPIONI" && it.played })
+        assertEquals(96, p.count { CoppeEuropee.inGironi(it.round) })
+        assertEquals(16, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_OTTAVI })
+        assertEquals(1, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_FINALE })
+        val (vince, _) = CoppeEuropee.finale(p, forza)!!
+        // stesso percorso: il premio sudamericano è il 40% di quello della Coppa dei Campioni
+        val pe = p.map { it.copy(league = "EUROPA|CAMPIONI") }
+        assertEquals(CoppeEuropee.premio(Coppa.CAMPIONI, pe, vince, forza) * 4 / 10, CoppeEuropee.premio(Coppa.SUD, p, vince, forza))
+        ids.forEach { id ->
+            assertEquals(CoppeEuropee.premio(Coppa.CAMPIONI, pe, id, forza) * 4 / 10, CoppeEuropee.premio(Coppa.SUD, p, id, forza))
+        }
+    }
 }

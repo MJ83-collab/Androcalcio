@@ -275,17 +275,17 @@ private fun Trofeo(prossima: MatchResult?, team: Team) {
         Text(when {
             tipo == TipoGara.AMICHEVOLE -> "Precampionato"
             tipo == TipoGara.COPPA && prossima!!.league.startsWith("SUPERCOPPA") -> "Supercoppa"
-            tipo == TipoGara.COPPA && prossima!!.league.startsWith("EUROPA|") ->
-                it.androcalcio.engine.CoppeEuropee.Coppa.values().firstOrNull { c -> "EUROPA|${c.sigla}" == prossima.league }?.nome ?: "Coppa europea"
+            tipo == TipoGara.COPPA && it.androcalcio.engine.CoppeEuropee.isEuropea(prossima!!.league) ->
+                it.androcalcio.engine.CoppeEuropee.coppaDi(prossima.league)?.nome ?: "Coppa europea"
             tipo == TipoGara.COPPA -> "Coppa nazionale"
             else -> team.campionato
         }, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, textAlign = TextAlign.End)
         Canvas(Modifier.width(70.dp).fillMaxHeight()) {
             when {
                 tipo == TipoGara.COPPA && prossima!!.league.startsWith("SUPERCOPPA") -> disegnaTrofeo(TipoTrofeo.SUPERCOPPA)
-                tipo == TipoGara.COPPA && prossima!!.league.startsWith("EUROPA|") ->
+                tipo == TipoGara.COPPA && it.androcalcio.engine.CoppeEuropee.isEuropea(prossima!!.league) ->
                     disegnaTrofeo(when (prossima.league) {
-                        "EUROPA|CAMPIONI" -> TipoTrofeo.CAMPIONI
+                        "EUROPA|CAMPIONI", it.androcalcio.engine.CoppeEuropee.KEY_SUD -> TipoTrofeo.CAMPIONI   // Sud America: provvisorio
                         "EUROPA|EUROPA" -> TipoTrofeo.EUROPA
                         else -> TipoTrofeo.COPPE
                     })

@@ -12,6 +12,8 @@ import kotlin.random.Random
  * - Coppa Europa: 16 squadre, subito eliminazione diretta (andata e ritorno, finale secca).
  * - Coppa delle Coppe: 16 squadre, le vincitrici delle coppe nazionali e le finaliste dei cinque paesi maggiori.
  * - v0.9, con i dieci paesi nuovi: Coppa Europa e Coppa delle Coppe a 32 squadre, dai sedicesimi.
+ * - v0.9, con i sei paesi sudamericani nuovi: Coppa dei Campioni del Sud America, 32 squadre, 8 gironi da 4
+ *   (league = "SUDAMERICA|CAMPIONI"). Carriere vecchie: non si gioca.
  *
  * Le partite stanno nella tabella `matches` con league = "EUROPA|<sigla>". Il codice turno è quello della coppa
  * nazionale (Cup.BASE + stadio x 10 + gamba) con stadi alti, così si riusano supplementari e rigori di Cup:
@@ -21,7 +23,8 @@ object CoppeEuropee {
     enum class Coppa(val sigla: String, val nome: String, val squadre: Int, val conGironi: Boolean) {
         CAMPIONI("CAMPIONI", "Coppa dei Campioni d'Europa", 32, true),
         EUROPA("EUROPA", "Coppa Europa", 32, false),
-        COPPE("COPPE", "Coppa delle Coppe", 32, false)
+        COPPE("COPPE", "Coppa delle Coppe", 32, false),
+        SUD("SUD", "Coppa dei Campioni del Sud America", 32, true)
     }
 
     const val STAGE_GIRONI = 200      // 200..205: sei giornate dei gironi
@@ -32,8 +35,13 @@ object CoppeEuropee {
     const val STAGE_FINALE = 213
     private const val STEP = 10
 
-    fun key(c: Coppa) = "EUROPA|${c.sigla}"
-    fun isEuropea(league: String) = league.startsWith("EUROPA|")
+    const val KEY_SUD = "SUDAMERICA|CAMPIONI"
+    fun key(c: Coppa) = if (c == Coppa.SUD) KEY_SUD else "EUROPA|${c.sigla}"
+    fun isSudamericana(league: String) = league.startsWith("SUDAMERICA|")
+    /** Coppa continentale (europea o sudamericana): stesse regole di supplementari, rigori e sorteggi. */
+    fun isEuropea(league: String) = league.startsWith("EUROPA|") || isSudamericana(league)
+    /** Coppa di una partita, dalla sua league; null se non è una coppa continentale. */
+    fun coppaDi(league: String): Coppa? = Coppa.values().firstOrNull { key(it) == league }
     fun round(stage: Int, leg: Int = 0) = Cup.BASE + stage * STEP + leg
     fun inGironi(round: Int) = Cup.stageOf(round) in STAGE_GIRONI..STAGE_GIRONI + 5
 
@@ -72,6 +80,35 @@ object CoppeEuropee {
         "Italia" to 4, "Germania" to 4, "Francia" to 4, "Spagna" to 5, "Inghilterra" to 5,
         "Olanda" to 2, "Portogallo" to 2, "Belgio" to 2, "Turchia" to 2, "Scozia" to 1, "Grecia" to 1
     )
+
+    /** Prima divisione dei paesi della Coppa dei Campioni del Sud America (MLS esclusa). */
+    val PRIME_SUD = mapOf(
+        "Brasile" to "Serie A", "Argentina" to "Primera", "Uruguay" to "Liga AUF", "Cile" to "Liga de Primera",
+        "Colombia" to "Liga BetPlay", "Paraguay" to "Division de Honor", "Perù" to "Liga 1", "Ecuador" to "LigaPro"
+    )
+    /** Paesi sudamericani nuovi (v0.9): se ce n'è uno nella carriera la coppa si gioca. */
+    val PAESI_SUD_NUOVI = setOf("Uruguay", "Cile", "Colombia", "Paraguay", "Perù", "Ecuador")
+    /** Posti: Brasile 7, Argentina 7, gli altri 3; 32 in tutto. Solo la classifica, nessun posto per la coppa nazionale. */
+    val POSTI_SUD = mapOf("Brasile" to 7, "Argentina" to 7) + PAESI_SUD_NUOVI.associateWith { 3 }
+
+    /** Qualificate sudamericane di una nazione: le prime della [classifica] (vuota se il paese non partecipa). */
+    fun qualificateSud(nazione: String, classifica: List<Long>): Map<Long, Coppa> =
+        classifica.take(POSTI_SUD[nazione] ?: 0).associateWith { Coppa.SUD }
+
+    /** Coppa si gioca solo nelle carriere con i paesi sudamericani nuovi. */
+    fun conSudamericana(squadre: List<Team>) = squadre.any { it.nazione in PAESI_SUD_NUOVI }
+
+    /** Qualificate della prima stagione: le più forti di ogni prima divisione; vuoto nelle carriere vecchie. */
+    fun qualificateSudIniziali(squadre: List<Team>, forza: Map<Long, Double>): Map<Long, Coppa> {
+        if (!conSudamericana(squadre)) return emptyMap()
+        val out = LinkedHashMap<Long, Coppa>()
+        PRIME_SUD.forEach { (nazione, campionato) ->
+            val classifica = squadre.filter { it.nazione == nazione && it.campionato == campionato }
+                .sortedByDescending { forza[it.id] ?: 0.0 }.map { it.id }
+            out.putAll(qualificateSud(nazione, classifica))
+        }
+        return out
+    }
 
     /**
      * Esito europeo di una nazione. [classifica] = id della prima divisione in ordine di piazzamento;
@@ -277,6 +314,8 @@ object CoppeEuropee {
         Coppa.CAMPIONI -> Premi(3_000_000, 600_000, 200_000, listOf(1_000_000, 1_500_000, 2_500_000, 3_500_000), 6_000_000)
         Coppa.EUROPA -> Premi(1_200_000, 0, 0, listOf(500_000, 800_000, 1_200_000, 2_000_000), 3_500_000)
         Coppa.COPPE -> Premi(800_000, 0, 0, listOf(300_000, 500_000, 800_000, 1_200_000), 2_000_000)
+        // v0.9: 40% della Coppa dei Campioni
+        Coppa.SUD -> Premi(1_200_000, 240_000, 80_000, listOf(400_000, 600_000, 1_000_000, 1_400_000), 2_400_000)
     }
 
     /** Premio di una squadra a fine competizione; 0 se non ha giocato. */

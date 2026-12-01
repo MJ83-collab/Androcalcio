@@ -57,7 +57,11 @@ fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CoppeEuropee.Coppa.values().forEach { c ->
                 PcButton(c.nome.removePrefix("Coppa dei ").removePrefix("Coppa delle ").removePrefix("Coppa ").let {
-                    if (c == CoppeEuropee.Coppa.CAMPIONI) "Campioni" else it
+                    when (c) {
+                        CoppeEuropee.Coppa.CAMPIONI -> "Campioni"
+                        CoppeEuropee.Coppa.SUD -> "Sud America"
+                        else -> it
+                    }
                 }, { scelta = c }, Modifier.weight(1f), main = c == scelta)
             }
         }
@@ -69,6 +73,7 @@ fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long) {
                 CoppeEuropee.Coppa.CAMPIONI -> TipoTrofeo.CAMPIONI
                 CoppeEuropee.Coppa.EUROPA -> TipoTrofeo.EUROPA
                 CoppeEuropee.Coppa.COPPE -> TipoTrofeo.COPPE
+                CoppeEuropee.Coppa.SUD -> TipoTrofeo.CAMPIONI   // provvisorio: trofeo proprio al passo 4 del 5b
             }
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
