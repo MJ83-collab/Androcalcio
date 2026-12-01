@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,13 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.androcalcio.data.Player
+import it.androcalcio.data.ScoutMission
 import it.androcalcio.data.ScoutReport
+import it.androcalcio.data.Staff
 import it.androcalcio.data.Team
 import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Personalita
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.PaperPanel
 import it.androcalcio.ui.components.PaperRow
+import it.androcalcio.ui.components.PcAction
 import it.androcalcio.ui.components.PcChip
 import it.androcalcio.ui.components.StelleGiocatore
 import it.androcalcio.ui.components.money
@@ -46,7 +50,8 @@ import it.androcalcio.ui.theme.AC
 @Composable
 fun ArchivioScreen(
     osservati: List<Player>, reports: List<ScoutReport>, teams: List<Team>, scoutSkill: Int,
-    prestiti: Set<Long>, onIndietro: () -> Unit
+    prestiti: Set<Long>, osservatori: List<Staff>, missioni: List<ScoutMission>,
+    onMirata: (Staff, ArchivioScout.Filtro) -> Unit, onIndietro: () -> Unit
 ) {
     val voci = remember(osservati, reports, teams, scoutSkill, prestiti) {
         val obs = reports.associate { it.playerId to it.observations }
@@ -58,6 +63,7 @@ fun ArchivioScreen(
     var decresc by remember { mutableStateOf(true) }
     var filtriAperti by remember { mutableStateOf(false) }
     var piu by remember { mutableStateOf(false) }
+    var mirata by remember { mutableStateOf(false) }
 
     val lista = remember(voci, f, ordine, decresc) { ArchivioScout.ordina(ArchivioScout.filtra(voci, f), ordine, decresc) }
     val nazioni = remember(voci) { voci.map { it.p.nationality }.distinct().sorted() }
@@ -68,6 +74,26 @@ fun ArchivioScreen(
         f.contrattoMax != z.contrattoMax, f.carattere != z.carattere, f.stipendioMax != z.stipendioMax,
         f.soloSvincolati, f.soloPrestito
     ).count { it } }
+
+    if (mirata) AlertDialog(
+        onDismissRequest = { mirata = false },
+        title = { Text("Ricerca mirata") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (attivi == 0) Text("Apri i filtri e scegline almeno uno: l'osservatore cercherà giocatori nuovi che li rispettano.", color = AC.TextDim)
+                else Text("L'osservatore parte con i filtri scelti e, al rientro, porta da 3 a 5 giocatori nuovi nell'archivio. " +
+                    "Uno bravo trova di più e sceglie tra i migliori. Parte l'osservatore che scegli:", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                if (osservatori.isEmpty()) Text("Non hai osservatori: assumine dallo Staff.", color = AC.Danger)
+                if (attivi > 0) osservatori.forEach { s ->
+                    val occupato = missioni.any { it.staffId == s.id }
+                    PcAction(onClick = { onMirata(s, f); mirata = false }, enabled = !occupato, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (occupato) "${s.name} (in missione)" else "${s.name} · rientro in ${ArchivioScout.durata(s.skill)} giornate")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { mirata = false }) { Text("Chiudi") } }
+    )
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -119,6 +145,9 @@ fun ArchivioScreen(
             }
         }
 
+        item {
+            PcAction(onClick = { mirata = true }, modifier = Modifier.fillMaxWidth()) { Text("Ricerca mirata con questi filtri") }
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

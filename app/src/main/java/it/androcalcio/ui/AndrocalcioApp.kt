@@ -495,7 +495,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val exArc by vm.extra.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaExtra() }
                     val inPrestito = remember(exArc.prestiti) { exArc.prestiti.map { it.playerId }.toSet() }
-                    ArchivioScreen(osservati, rapporti, teamsReali, team?.scoutSkill ?: 0, inPrestito) { screen = Screen.STAFF }
+                    val staffArc by vm.staff.collectAsStateWithLifecycle()
+                    val missioniArc by vm.scoutMissions.collectAsStateWithLifecycle()
+                    ArchivioScreen(osservati, rapporti, teamsReali, team?.scoutSkill ?: 0, inPrestito,
+                        staffArc.filter { st -> st.role == it.androcalcio.engine.Staffing.SCOUT }, missioniArc,
+                        { s, f -> vm.inviaRicercaMirata(s, f) }) { screen = Screen.STAFF }
                 }
                 Screen.SQUADRE -> {   // solo consultazione: la panchina cambia con le offerte
                     var scheda by remember { mutableStateOf<Team?>(null) }

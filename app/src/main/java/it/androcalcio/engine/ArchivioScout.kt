@@ -91,4 +91,68 @@ object ArchivioScout {
         // Sconosciuti sempre in fondo, anche in ordine crescente
         return if (o == Ordine.POTENZIALE) base.partition { it.forbice != null }.let { it.first + it.second } else base
     }
+
+    // ---- Ricerca mirata: il filtro viaggia dentro la missione (stringa `MIRATA|chiave=valore;...`), nessun dato nuovo ----
+
+    const val PREFISSO = "MIRATA|"
+
+    fun eMirata(area: String) = area.startsWith(PREFISSO)
+
+    /** Nome da mostrare al posto del codice della missione. */
+    fun nomeArea(area: String) = if (eMirata(area)) "ricerca mirata" else area
+
+    fun attivo(f: Filtro) = f != Filtro()
+
+    private fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+    private fun dec(v: String) = java.net.URLDecoder.decode(v, "UTF-8")
+
+    fun codifica(f: Filtro): String = PREFISSO + listOfNotNull(
+        f.ruolo?.let { "ruolo=${enc(it)}" }, f.etaMin?.let { "etaMin=$it" }, f.etaMax?.let { "etaMax=$it" },
+        f.nazione?.let { "nazione=${enc(it)}" }, f.campionato?.let { "campionato=${enc(it)}" },
+        if (f.abilitaMin > 0) "abilitaMin=${f.abilitaMin}" else null,
+        if (f.potenzialeMin > 0) "potenzialeMin=${f.potenzialeMin}" else null,
+        f.prezzoMax?.let { "prezzoMax=$it" }, f.piede?.let { "piede=${enc(it)}" }, f.contrattoMax?.let { "contrattoMax=$it" },
+        f.carattere?.let { "carattere=${enc(it)}" }, f.stipendioMax?.let { "stipendioMax=$it" },
+        if (f.soloSvincolati) "svincolati=1" else null, if (f.soloPrestito) "prestito=1" else null
+    ).joinToString(";")
+
+    fun decodifica(area: String): Filtro {
+        if (!eMirata(area)) return Filtro()
+        val m = area.removePrefix(PREFISSO).split(";").mapNotNull {
+            val i = it.indexOf('='); if (i <= 0) null else it.substring(0, i) to dec(it.substring(i + 1))
+        }.toMap()
+        return Filtro(
+            ruolo = m["ruolo"], etaMin = m["etaMin"]?.toIntOrNull(), etaMax = m["etaMax"]?.toIntOrNull(),
+            nazione = m["nazione"], campionato = m["campionato"],
+            abilitaMin = m["abilitaMin"]?.toIntOrNull() ?: 0, potenzialeMin = m["potenzialeMin"]?.toIntOrNull() ?: 0,
+            prezzoMax = m["prezzoMax"]?.toLongOrNull(), piede = m["piede"], contrattoMax = m["contrattoMax"]?.toIntOrNull(),
+            carattere = m["carattere"], stipendioMax = m["stipendioMax"]?.toLongOrNull(),
+            soloSvincolati = m["svincolati"] == "1", soloPrestito = m["prestito"] == "1"
+        )
+    }
+
+    /** Giorni di viaggio: una giornata in più di una missione normale (cerca qualcosa di preciso). */
+    fun durata(skill: Int): Int = Missioni.durata(skill) + 1
+
+    /** Quanti giocatori porta: da 3 a 5, di più con uno scout bravo. */
+    fun quanti(skill: Int, rng: kotlin.random.Random): Int = (3 + skill / 50 + rng.nextInt(0, 2)).coerceIn(3, 5)
+
+    /**
+     * Sceglie i giocatori che rispettano il filtro tra [candidati] (già senza i tuoi e senza quelli già in archivio).
+     * Lo scout vede i valori veri. Più è bravo, più sceglie tra i migliori; uno scarso pesca a caso tra tutti quelli che combaciano.
+     */
+    fun cerca(f: Filtro, skill: Int, candidati: List<Voce>, rng: kotlin.random.Random): List<Player> {
+        val buoni = candidati.filter { passa(it, f) }.sortedByDescending { it.p.overall }
+        if (buoni.isEmpty()) return emptyList()
+        val n = quanti(skill, rng).coerceAtMost(buoni.size)
+        val finestra = (buoni.size * (130 - skill.coerceIn(0, 100)) / 100).coerceIn(n, buoni.size)
+        return buoni.take(finestra).shuffled(rng).take(n).map { it.p }
+    }
+
+    /** Voce con i valori veri (conoscenza 100), usata solo dalla ricerca. */
+    fun voceVera(p: Player, squadra: Team?, prestiti: Set<Long>) = Voce(
+        p, squadra, 0, 100, p.potential..p.potential, Personalita.tipo(p).nome,
+        if (p.teamId == Market.SVINCOLATO_ID) 0L else Market.value(p), p.id in prestiti
+    )
 }
+

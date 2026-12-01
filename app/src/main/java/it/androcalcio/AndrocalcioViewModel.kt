@@ -26,6 +26,7 @@ import it.androcalcio.engine.Finestre
 import it.androcalcio.engine.Giovanili
 import it.androcalcio.engine.ScoutingGiovani
 import it.androcalcio.engine.Disciplina
+import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Personalita
 import it.androcalcio.engine.Scambi
 import it.androcalcio.engine.FairPlay
@@ -2645,6 +2646,33 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Ricerca mirata: l'osservatore parte con i filtri dell'archivio e porta giocatori veri che li rispettano. */
+    fun inviaRicercaMirata(s: Staff, filtro: ArchivioScout.Filtro) {
+        viewModelScope.launch {
+            val me = selectedTeam.value ?: return@launch
+            if (!ArchivioScout.attivo(filtro)) { _notice.value = "Scegli almeno un filtro prima di mandare l'osservatore."; return@launch }
+            if (dao.missionsOnce().any { it.staffId == s.id }) { _notice.value = "${s.name} è già in missione."; return@launch }
+            val giornate = ArchivioScout.durata(s.skill)
+            dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = ArchivioScout.codifica(filtro), giornate = giornate)))
+            _notice.value = "${s.name} parte per una ricerca mirata: rientro tra $giornate ${if (giornate == 1) "giornata" else "giornate"}."
+        }
+    }
+
+    /** Al rientro: cerca tra i giocatori degli altri club (e gli svincolati) e li mette nell'archivio con una osservazione. */
+    private suspend fun rientroMirata(m: ScoutMission, scout: Staff, rng: kotlin.random.Random) {
+        val filtro = ArchivioScout.decodifica(m.area)
+        val prestiti = Prestiti.decode(dao.stato("prestiti")).map { it.playerId }.toSet()
+        val club = dao.allTeams().filter { !AllStar.isAllStar(it) }.associateBy { it.id }
+        val candidati = dao.allPlayersRaw()
+            .filter { it.teamId != m.teamId && (it.teamId == Market.SVINCOLATO_ID || it.teamId in club) }
+            .filter { dao.report(m.teamId, it.id) == null }
+            .map { ArchivioScout.voceVera(it, club[it.teamId], prestiti) }
+        val trovati = ArchivioScout.cerca(filtro, scout.skill, candidati, rng)
+        if (trovati.isNotEmpty()) dao.upsertReports(trovati.map { ScoutReport(m.teamId, it.id, 1) })
+        _notice.value = if (trovati.isEmpty()) "${scout.name} rientra dalla ricerca mirata senza trovare nessuno nuovo."
+            else "${scout.name} rientra dalla ricerca mirata: ${trovati.size} giocatori nuovi nell'archivio."
+    }
+
     /** Ogni giornata le missioni avanzano; al rientro gli osservatori portano giocatori svincolati. */
     private suspend fun processaMissioni(rng: kotlin.random.Random) {
         val staff = dao.allStaff().associateBy { it.id }
@@ -2653,6 +2681,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (restanti > 0) { dao.saveMissions(listOf(m.copy(giornate = restanti))); continue }
             dao.deleteMissions(listOf(m))
             val sc = staff[m.staffId] ?: continue
+            if (ArchivioScout.eMirata(m.area)) { rientroMirata(m, sc, rng); continue }
             val trovati = Missioni.trova(m.area, sc.skill, rng)
             if (trovati.isNotEmpty()) dao.insertPlayers(trovati)
             _notice.value = if (trovati.isEmpty()) "${sc.name} rientra da ${m.area} senza giocatori interessanti."

@@ -41,6 +41,7 @@ import it.androcalcio.data.ScoutMission
 import it.androcalcio.data.Staff
 import it.androcalcio.data.Team
 import it.androcalcio.engine.Annunci
+import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Missioni
 import it.androcalcio.engine.Staffing
 import it.androcalcio.engine.Stile
@@ -201,7 +202,7 @@ fun StaffScreen(
                     Text("Osservatore · ${s.name}", style = MaterialTheme.typography.titleSmall)
                     Stelle(Staffing.mezzeStelle(s.skill), 14.sp)
                     Text(
-                        if (m == null) "Disponibile" else "In missione in ${m.area}: rientro tra ${m.giornate} giornate",
+                        if (m == null) "Disponibile" else "In missione in ${ArchivioScout.nomeArea(m.area)}: rientro tra ${m.giornate} giornate",
                         color = if (m == null) AC.Ok else AC.TextDim, style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -296,7 +297,7 @@ private fun DettaglioStaff(
                 if (s.role == Staffing.SCOUT && !candidato) {
                     Text("Missione", style = MaterialTheme.typography.titleSmall)
                     if (missione != null) {
-                        Text("In missione in ${missione.area}: rientro tra ${missione.giornate} giornate", color = AC.Accent)
+                        Text("In missione in ${ArchivioScout.nomeArea(missione.area)}: rientro tra ${missione.giornate} giornate", color = AC.Accent)
                     } else {
                         Text("Scegli un'area del mondo:", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
                         Missioni.AREE.forEach { area ->

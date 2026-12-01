@@ -72,4 +72,39 @@ class ArchivioScoutTest {
         assertEquals(4L, ArchivioScout.ordina(l, ArchivioScout.Ordine.POTENZIALE).last().p.id)
         assertEquals(4L, ArchivioScout.ordina(l, ArchivioScout.Ordine.POTENZIALE, false).last().p.id)
     }
+
+    @Test
+    fun codificaERitornaUguale() {
+        val f = ArchivioScout.Filtro(ruolo = "A", etaMax = 21, nazione = "Côte d'Ivoire; test=1", campionato = "Serie A", abilitaMin = 65,
+            potenzialeMin = 80, prezzoMax = 5_000_000L, piede = "S", contrattoMax = 1, carattere = "Leader",
+            stipendioMax = 1_000_000L, soloSvincolati = true, soloPrestito = false)
+        val s = ArchivioScout.codifica(f)
+        assertTrue(ArchivioScout.eMirata(s))
+        assertEquals(f, ArchivioScout.decodifica(s))
+        assertEquals(ArchivioScout.Filtro(), ArchivioScout.decodifica("Africa"))
+        assertEquals("ricerca mirata", ArchivioScout.nomeArea(s))
+        assertEquals("Africa", ArchivioScout.nomeArea("Africa"))
+    }
+
+    @Test
+    fun ricercaMiratatrovaSoloChiCombacia() {
+        val cand = (1L..40L).map { ArchivioScout.voceVera(g(it, ov = 50 + it.toInt(), eta = 18 + (it % 10).toInt(), ruolo = if (it % 2 == 0L) "A" else "D"), squadra, emptySet()) }
+        val f = ArchivioScout.Filtro(ruolo = "A", abilitaMin = 70)
+        val rng = kotlin.random.Random(1)
+        val r = ArchivioScout.cerca(f, 55, cand, rng)
+        assertTrue(r.size in 3..5)
+        assertTrue(r.all { it.role == "A" && it.overall >= 70 })
+        assertEquals(r.size, r.map { it.id }.distinct().size)
+        // Nessuno combacia: lista vuota
+        assertTrue(ArchivioScout.cerca(ArchivioScout.Filtro(abilitaMin = 99), 55, cand, rng).isEmpty())
+    }
+
+    @Test
+    fun scoutBravoPescaTraIMigliori() {
+        val cand = (1L..60L).map { ArchivioScout.voceVera(g(it, ov = 40 + it.toInt()), squadra, emptySet()) }
+        val f = ArchivioScout.Filtro(abilitaMin = 41)
+        val bravo = (1..30).flatMap { ArchivioScout.cerca(f, 100, cand, kotlin.random.Random(it)) }.map { it.overall }.average()
+        val scarso = (1..30).flatMap { ArchivioScout.cerca(f, 0, cand, kotlin.random.Random(it)) }.map { it.overall }.average()
+        assertTrue("bravo $bravo scarso $scarso", bravo > scarso)
+    }
 }
