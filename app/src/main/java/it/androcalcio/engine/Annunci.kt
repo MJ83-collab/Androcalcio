@@ -55,7 +55,7 @@ object Annunci {
             val sk = (rng.nextInt(30, 56) + (fascino * 0.45).toInt() + rng.nextInt(-6, 7)).coerceIn(30, 92)
             lista += Staff(
                 teamId = 0, role = a.role, specialita = a.specialita,
-                name = Nomi.genera(rng),
+                name = NomiStaff.genera(rng),
                 skill = sk, salary = Staffing.wage(sk, scala), contract = rng.nextInt(1, 4),
                 stile = Stile.values()[rng.nextInt(Stile.values().size)].name
             )

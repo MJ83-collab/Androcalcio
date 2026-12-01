@@ -622,7 +622,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val livPsi = dao.statoInt("psicologo")
         if (livPsi > 0 && dao.staffOnce(meId).none { it.role == Staffing.PSICOLOGO }) {
             val sk = intArrayOf(0, 45, 65, 85)[livPsi.coerceIn(0, 3)]
-            dao.insertStaffs(listOf(Staff(teamId = meId, role = Staffing.PSICOLOGO, name = Nomi.genera(kotlin.random.Random.Default, "Italia"),
+            dao.insertStaffs(listOf(Staff(teamId = meId, role = Staffing.PSICOLOGO, name = it.androcalcio.engine.NomiStaff.genera(kotlin.random.Random.Default),
                 skill = sk, salary = Relazioni.costoPsicologo(livPsi), contract = 2)))
             dao.setStatoInt("psicologo", 0, 0, 3)
         }
@@ -3583,9 +3583,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun nuoviCandidati(me: Team) {
         val sc = scalaDi(me)
-        _candidates.value = Staffing.candidates(kotlin.random.Random.Default, 2, sc) +
+        _candidates.value = senzaGiaVisti(me.id, Staffing.candidates(kotlin.random.Random.Default, 2, sc) +
             Staffing.candidatiOsservatori(kotlin.random.Random.Default, 3, sc) +
-            Staffing.candidatiFondamentali(kotlin.random.Random.Default, 2, sc)
+            Staffing.candidatiFondamentali(kotlin.random.Random.Default, 2, sc))
     }
 
     fun refreshCandidates() {
@@ -3635,10 +3635,28 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0
         val f = Annunci.fascino(media, me.budget)
         val sc = scalaDi(me)
-        val mioStaff = dao.staffOnce(me.id).map { it.name }.toSet()
-        return lista.flatMap { a ->
+        return senzaGiaVisti(me.id, lista.flatMap { a ->
             if (nuove) Annunci.risposte(me.id, a, mese, f, sc, kotlin.random.Random.Default) else Annunci.risposte(me.id, a, mese, f, sc)
-        }.filter { it.name !in mioStaff }
+        })
+    }
+
+    /** Chi è stato nel tuo staff (anche licenziato o sostituito): chiave `staff_storico_<squadra>`, nomi separati da `|`. */
+    private suspend fun storicoStaff(teamId: Long): Set<String> =
+        dao.stato("staff_storico_$teamId")?.split('|')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+
+    private suspend fun ricordaStaff(teamId: Long, nomi: List<String>) {
+        val tutti = storicoStaff(teamId) + nomi.filter { it.isNotBlank() }
+        dao.setStato(Stato("staff_storico_$teamId", tutti.joinToString("|")))
+    }
+
+    /** Candidati con nomi mai visti nel tuo staff (attuale o passato) né ripetuti tra loro: chi coincide prende un nome nuovo. */
+    private suspend fun senzaGiaVisti(teamId: Long, lista: List<Staff>): List<Staff> {
+        val esclusi = (storicoStaff(teamId) + dao.staffOnce(teamId).map { it.name }).toMutableSet()
+        return lista.map { c ->
+            val n = if (c.name in esclusi) it.androcalcio.engine.NomiStaff.nuovo(kotlin.random.Random.Default, esclusi) else c.name
+            esclusi += n
+            if (n == c.name) c else c.copy(name = n)
+        }
     }
 
     /** Pubblica un annuncio per un posto: costa poco e le risposte arrivano subito. */
@@ -3715,6 +3733,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 dao.addStaff(c.copy(id = 0, teamId = me.id))
+                ricordaStaff(me.id, listOf(c.name))
                 syncScoutSkill(me.id)
                 consumaCandidato(me, c)
                 _candidates.value = _candidates.value - c
@@ -3724,6 +3743,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val old = dao.staffOnce(me.id).filter { it.role == c.role && it.specialita == c.specialita }
             if (old.isNotEmpty()) dao.deleteStaffs(old)
             dao.addStaff(c.copy(id = 0, teamId = me.id))
+            ricordaStaff(me.id, old.map { it.name } + c.name)
             syncTeamSkill(me.id, c.role, c.skill)
             consumaCandidato(me, c)
             _candidates.value = _candidates.value - c
@@ -3736,6 +3756,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun fire(s: Staff) {
         viewModelScope.launch {
             dao.deleteStaffs(listOf(s))
+            ricordaStaff(s.teamId, listOf(s.name))
             dao.deleteMissions(dao.missionsOnce().filter { it.staffId == s.id })
             syncTeamSkill(s.teamId, s.role, Staffing.VUOTO)
             _notice.value = "${s.name} è stato licenziato."
