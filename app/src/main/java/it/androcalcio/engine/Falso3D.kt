@@ -19,6 +19,46 @@ object Falso3D {
 
     data class Punto(val x: Float, val y: Float)
 
+    /** Omino pixel 12 x 17 (disegno originale). H capelli, S pelle, M maglia, N numero, C calzoncini, K calzettoni, B scarpe. */
+    const val PIXEL_LARGO = 12
+    const val PIXEL_ALTO = 17
+    private val BUSTO = listOf(
+        "....HHHH....",
+        "...HHHHHH...",
+        "...HSSSSH...",
+        "...SSSSSS...",
+        "....SSSS....",
+        "..MMMMMMMM..",
+        ".MMMMNNMMMM.",
+        ".SMMMNNMMMS.",
+        ".SMMMMMMMMS.",
+        "..MMMMMMMM..",
+        "...CCCCCC...",
+    )
+    /** Due passi: gambe unite e gambe aperte. */
+    val PASSI: List<List<String>> = listOf(
+        BUSTO + listOf(
+            "...CCCCCC...",
+            "...CC..CC...",
+            "...SS..SS...",
+            "...KK..KK...",
+            "...KK..KK...",
+            "..BBB..BBB..",
+        ),
+        BUSTO + listOf(
+            "..CCC..CCC..",
+            "..SS....SS..",
+            "..KK....KK..",
+            ".KK......KK.",
+            ".KK......KK.",
+            "BBB......BBB",
+        ),
+    )
+
+    /** Passo da mostrare: cambia ogni [METRI_PASSO] metri percorsi (fermo = sempre lo stesso). */
+    const val METRI_PASSO = 1.2f
+    fun passo(x: Float, y: Float): Int = (((x * LUNGHEZZA + y * LARGHEZZA) / METRI_PASSO).toInt() and 1)
+
     private val rad = Math.toRadians(ANGOLO.toDouble())
     private val c = cos(rad).toFloat()
     private val s = sin(rad).toFloat()

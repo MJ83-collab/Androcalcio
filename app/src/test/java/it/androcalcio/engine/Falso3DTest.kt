@@ -63,6 +63,22 @@ class Falso3DTest {
     }
 
     @Test
+    fun ominiDodiciPerDiciassette() {
+        assertEquals(2, Falso3D.PASSI.size)
+        Falso3D.PASSI.forEach { f ->
+            assertEquals(Falso3D.PIXEL_ALTO, f.size)
+            f.forEach { r -> assertEquals(r, Falso3D.PIXEL_LARGO, r.length); assertTrue(r.all { it in ".HSMNCKB" }) }
+        }
+    }
+
+    @Test
+    fun passoCambiaCamminando() {
+        val a = Falso3D.passo(0.5f, 0.5f)
+        assertTrue(a in 0..1)
+        assertTrue((0..20).map { Falso3D.passo(0.5f + it * 0.005f, 0.5f) }.toSet().size == 2)
+    }
+
+    @Test
     fun palloneAlCentroDellaVista() {
         val t = Falso3D.Telecamera(40f, 25f)
         t.salta(0.5f, 0.5f)

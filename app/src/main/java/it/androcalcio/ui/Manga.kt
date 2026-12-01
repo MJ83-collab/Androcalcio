@@ -87,7 +87,8 @@ fun MangaPitch(
     sim: PallonePista? = null,          // se presente, la palla è simulata sui giocatori (portata e passata) invece di essere disegnata dove dice bx,by
     ruoliSenzaCasa: Map<Long, String> = emptyMap(),   // ruoli senza palla (piano tattico): ci si sposta lì quando si difende
     ruoliSenzaOspiti: Map<Long, String> = emptyMap(),
-    mioCasa: Boolean? = null            // la squadra dell'utente: true = casa, false = ospiti (alone giallo e etichetta)
+    mioCasa: Boolean? = null,           // la squadra dell'utente: true = casa, false = ospiti (alone giallo e etichetta)
+    vista3D: Boolean = false            // falso 3D (lavoro 7): stessi movimenti, disegno di Campo3D
 ) {
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         meteo == it.androcalcio.engine.Meteo.Tempo.VENTO
@@ -176,6 +177,21 @@ fun MangaPitch(
         }
     }
 
+    if (vista3D) {
+        fun omini(nums: List<Pair<Int, Player>>, maglia: Pair<Color, Color>, casa: Boolean, base: Int) = nums.mapNotNull { (pos, pl) ->
+            val n = posiz.getOrNull(base + pos - 1) ?: return@mapNotNull null
+            val (capelli, pelle) = colori[pl.id] ?: (Color(0xFF3A2A1A) to Color(0xFFF1C9A0))
+            val portiere = pl.role == "P"
+            val m = if (portiere) (if (casa) Color(0xFFF4D03F) else Color(0xFF7CD957)) else maglia.first
+            it.androcalcio.ui.components.Omino3D(n.x, n.y, m, if (portiere) Inchiostro else maglia.second, maglia.second,
+                pelle, capelli, casa, mio = mioCasa == casa)
+        }
+        it.androcalcio.ui.components.Campo3D(
+            omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
+            Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
+            bx, by, quota, Modifier.border(3.dp, Inchiostro))
+        return
+    }
     Canvas(Modifier.fillMaxWidth().aspectRatio(1.45f).border(3.dp, Inchiostro)) {
         val w = size.width; val h = size.height
         val top = h * 0.10f; val bottom = h * 0.90f; val ph = bottom - top
