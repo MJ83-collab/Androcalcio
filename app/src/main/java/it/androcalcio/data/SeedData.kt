@@ -95,13 +95,15 @@ object SeedData {
         val tierOf = RoseFisse.livelli(squadre)
         val sizes = squadre.map { it.nazione + "|" + it.campionato }.groupingBy { it }.eachCount()
         val posSeen = mutableMapOf<String, Int>()
-        val teams = oggetti.map { o ->
+        val teams = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
             val n = o.getString("nazione"); val camp = o.getString("campionato"); val name = o.getString("squadra")
             val tier = tierOf[n + "|" + camp] ?: 0
             val rng = Random(name.hashCode())
             val key = n + "|" + camp
             val pos = posSeen.getOrDefault(key, 0).also { posSeen[key] = it + 1 }
-            val forza = RoseFisse.forzaBase(n, tier, pos, sizes.getValue(key))   // "grandi" in testa comprese
+            val (top, bottom) = RoseFisse.leagueRange(n, tier)
+            val forza = top - (top - bottom) * pos / (sizes.getValue(key) - 1).coerceAtLeast(1)
             val budget = (3.0 * Market.valueAt(forza)).toLong()
             Team(
                 name = name, shortName = o.getString("sigla"),
@@ -117,7 +119,7 @@ object SeedData {
         }
         val ids = dao.insertTeams(teams)
         val idPerSquadra = teams.mapIndexed { i, t -> t.name to ids[i] }.toMap()
-        val giocatori = RoseFisse.genera(squadre, RoseFisse.codes.keys).filter { it.squadra.isNotEmpty() }.map { r ->
+        val giocatori = RoseFisse.genera(squadre).filter { it.squadra.isNotEmpty() }.map { r ->
             val h = (r.giocatore.name + r.squadra).hashCode()
             val nome = "${INIZIALI_GIAPPONE[Math.floorMod(h, INIZIALI_GIAPPONE.length)]}. " +
                 COGNOMI_GIAPPONE[Math.floorMod(h / 7, COGNOMI_GIAPPONE.size)]
