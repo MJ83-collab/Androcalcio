@@ -45,7 +45,12 @@ object Economia {
         "Svizzera" to (1_600_000L to 11_000_000L), "Austria" to (1_600_000L to 11_000_000L),
         "Rep. Ceca" to (1_600_000L to 10_000_000L), "Norvegia" to (1_600_000L to 10_000_000L),
         "Svezia" to (1_600_000L to 10_000_000L), "Ucraina" to (1_600_000L to 10_000_000L),
-        "Serbia" to (1_600_000L to 10_000_000L), "Polonia" to (1_600_000L to 9_000_000L)
+        "Serbia" to (1_600_000L to 10_000_000L), "Polonia" to (1_600_000L to 9_000_000L),
+        // v0.9: Sud America e MLS (stima, da tarare dopo la prova)
+        "Colombia" to (1_600_000L to 9_000_000L), "Stati Uniti" to (1_600_000L to 9_000_000L),
+        "Ecuador" to (1_600_000L to 8_000_000L), "Cile" to (1_600_000L to 8_000_000L),
+        "Perù" to (1_600_000L to 7_000_000L), "Paraguay" to (1_600_000L to 7_000_000L),
+        "Uruguay" to (1_600_000L to 7_000_000L)
     )
 
     fun diritti(divisione: Int, nazione: String = ""): Long =

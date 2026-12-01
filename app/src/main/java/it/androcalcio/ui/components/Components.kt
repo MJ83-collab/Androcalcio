@@ -544,6 +544,7 @@ fun FlagBox(nazione: String, modifier: Modifier = Modifier) {
         "Francia" -> listOf(Color(0xFF0055A4), Color.White, Color(0xFFEF4135))
         "Portogallo" -> listOf(Color(0xFF006600), Color(0xFF006600), Color(0xFFFF0000), Color(0xFFFF0000), Color(0xFFFF0000))
         "Belgio" -> listOf(Color.Black, Color(0xFFFAE042), Color(0xFFED2939))
+        "Perù" -> listOf(Color(0xFFD91023), Color.White, Color(0xFFD91023))
         else -> null
     }
     val h: List<Color>? = when (nazione) {
@@ -559,6 +560,13 @@ fun FlagBox(nazione: String, modifier: Modifier = Modifier) {
         "Austria" -> listOf(Color(0xFFED2939), Color.White, Color(0xFFED2939))
         "Rep. Ceca" -> listOf(Color.White, Color(0xFFD7141A))
         "Ucraina" -> listOf(Color(0xFF0057B7), Color(0xFFFFD700))
+        // v0.9: Sud America e MLS (Stati Uniti semplificata a tre fasce)
+        "Uruguay" -> listOf(Color.White, Color(0xFF7BAFDE), Color.White, Color(0xFF7BAFDE), Color.White)
+        "Cile" -> listOf(Color.White, Color(0xFFD52B1E))
+        "Colombia" -> listOf(Color(0xFFFCD116), Color(0xFFFCD116), Color(0xFF003893), Color(0xFFCE1126))
+        "Paraguay" -> listOf(Color(0xFFD52B1E), Color.White, Color(0xFF0038A8))
+        "Ecuador" -> listOf(Color(0xFFFFDD00), Color(0xFFFFDD00), Color(0xFF034EA2), Color(0xFFED1C24))
+        "Stati Uniti" -> listOf(Color(0xFFB22234), Color.White, Color(0xFF3C3B6E))
         else -> null
     }
     val apriNazione = it.androcalcio.ui.LocalApriNazione.current

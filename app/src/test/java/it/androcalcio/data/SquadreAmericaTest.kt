@@ -41,6 +41,24 @@ class SquadreAmericaTest {
         assertTrue(america.none { it.sigla in sigleAltre })
     }
 
+    /** v0.9: le 4 squadre storiche dei 7 paesi esistono nel file, nel loro paese. */
+    @Test fun storicheDeiPaesiNuovi() {
+        america.map { it.nazione }.distinct().forEach { n ->
+            val st = it.androcalcio.engine.StiliAi.STORICHE[n]
+            assertEquals(n, 4, st?.size)
+            val dellaNazione = america.filter { it.nazione == n }.map { it.squadra }.toSet()
+            assertTrue(n, st!!.all { it in dellaNazione })
+        }
+    }
+
+    /** v0.9: ogni paese ha i premi della prima (stima) e la bandiera. */
+    @Test fun premiEBandiere() {
+        america.map { it.nazione }.distinct().forEach { n ->
+            assertTrue(n, n in it.androcalcio.engine.Economia.PREMI_ESTERI)
+            assertTrue(n, it.androcalcio.ui.flagOf(n) != "⚽")
+        }
+    }
+
     @Test fun coloriESigleValidi() {
         val hex = Regex("#[0-9A-Fa-f]{6}")
         assertTrue(america.all { hex.matches(it.c1) && hex.matches(it.c2) })

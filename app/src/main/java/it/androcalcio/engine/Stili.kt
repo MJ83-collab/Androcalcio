@@ -451,7 +451,15 @@ object StiliAi {
         "Croazia" to listOf("Zagabria Cometa", "Spalato Vela", "Fiume Onda", "Osijek Drava"),
         "Svezia" to listOf("Malmo Cielo", "Stoccolma Corona", "Goteborg Porto", "Solna Aquila"),
         "Ucraina" to listOf("Kiev Castagno", "Donetsk Minatore", "Kiev Steppa", "Leopoli Leone"),
-        "Serbia" to listOf("Belgrado Stella", "Belgrado Bianconero", "Backa Palude", "Novi Sad Ponte")
+        "Serbia" to listOf("Belgrado Stella", "Belgrado Bianconero", "Backa Palude", "Novi Sad Ponte"),
+        // v0.9: Sud America e MLS (prime 4 del file; MLS: le prime 2 di ogni Conference)
+        "Uruguay" to listOf("Montevideo Sole", "Montevideo Tricolore", "Montevideo Rambla", "Montevideo Viola"),
+        "Cile" to listOf("Santiago Cacicco", "Santiago Gufo", "Santiago Croce", "Coquimbo Pirata"),
+        "Colombia" to listOf("Medellin Verde", "Bogota Blu", "Barranquilla Carnevale", "Bogota Leone"),
+        "Paraguay" to listOf("Asuncion Arpa", "Asuncion Tempesta", "Luque Fortino", "Itaugua Pizzo"),
+        "Perù" to listOf("Lima Ateneo", "Lima Barrio", "Lima Celeste", "Cusco Inca"),
+        "Ecuador" to listOf("Quito Bianco", "Sangolqui Valle", "Guayaquil Malecon", "Guayaquil Faro"),
+        "Stati Uniti" to listOf("Miami Fenicottero", "Nashville Chitarra", "Los Angeles Stella", "Vancouver Orca")
     )
 
     /**

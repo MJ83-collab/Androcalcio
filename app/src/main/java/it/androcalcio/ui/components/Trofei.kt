@@ -201,6 +201,14 @@ fun coloriScudetto(nazione: String): Pair<List<Color>, Boolean> = when (nazione)
     "Danimarca" -> listOf(Color(0xFFC8102E), Color.White, Color(0xFFC8102E)) to true
     "Svezia" -> listOf(Color(0xFF006AA7), Color(0xFFFECC00), Color(0xFF006AA7)) to true
     "Norvegia" -> listOf(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B), Color.White, Color(0xFFBA0C2F)) to true
+    // v0.9: Sud America e MLS
+    "Uruguay" -> listOf(Color(0xFF7BAFDE), Color.White, Color(0xFF7BAFDE)) to false
+    "Cile" -> listOf(Color(0xFF0039A6), Color.White, Color(0xFFD52B1E)) to false
+    "Colombia" -> listOf(Color(0xFFFCD116), Color(0xFF003893), Color(0xFFCE1126)) to false
+    "Paraguay" -> listOf(Color(0xFFD52B1E), Color.White, Color(0xFF0038A8)) to false
+    "Perù" -> listOf(Color(0xFFD91023), Color.White, Color(0xFFD91023)) to true
+    "Ecuador" -> listOf(Color(0xFFFFDD00), Color(0xFF034EA2), Color(0xFFED1C24)) to false
+    "Stati Uniti" -> listOf(Color(0xFFB22234), Color.White, Color(0xFF3C3B6E)) to false
     else -> listOf(Color(0xFF3F6FD8), Color.White, Color(0xFF3F6FD8)) to true
 }
 
