@@ -95,15 +95,13 @@ object SeedData {
         val tierOf = RoseFisse.livelli(squadre)
         val sizes = squadre.map { it.nazione + "|" + it.campionato }.groupingBy { it }.eachCount()
         val posSeen = mutableMapOf<String, Int>()
-        val teams = (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
+        val teams = oggetti.map { o ->
             val n = o.getString("nazione"); val camp = o.getString("campionato"); val name = o.getString("squadra")
             val tier = tierOf[n + "|" + camp] ?: 0
             val rng = Random(name.hashCode())
             val key = n + "|" + camp
             val pos = posSeen.getOrDefault(key, 0).also { posSeen[key] = it + 1 }
-            val (top, bottom) = RoseFisse.leagueRange(n, tier)
-            val forza = top - (top - bottom) * pos / (sizes.getValue(key) - 1).coerceAtLeast(1)
+            val forza = RoseFisse.forzaBase(n, tier, pos, sizes.getValue(key))   // "grandi" in testa comprese
             val budget = (3.0 * Market.valueAt(forza)).toLong()
             Team(
                 name = name, shortName = o.getString("sigla"),
@@ -119,7 +117,7 @@ object SeedData {
         }
         val ids = dao.insertTeams(teams)
         val idPerSquadra = teams.mapIndexed { i, t -> t.name to ids[i] }.toMap()
-        val giocatori = RoseFisse.genera(squadre).filter { it.squadra.isNotEmpty() }.map { r ->
+        val giocatori = RoseFisse.genera(squadre, RoseFisse.codes.keys).filter { it.squadra.isNotEmpty() }.map { r ->
             val h = (r.giocatore.name + r.squadra).hashCode()
             val nome = "${INIZIALI_GIAPPONE[Math.floorMod(h, INIZIALI_GIAPPONE.length)]}. " +
                 COGNOMI_GIAPPONE[Math.floorMod(h / 7, COGNOMI_GIAPPONE.size)]
@@ -149,29 +147,35 @@ object SeedData {
 
     /** Fattore sulla capienza degli stadi per i campionati nuovi: paesi più piccoli, stadi più piccoli. */
     private val FATTORE_STADIO = mapOf("Olanda" to 0.80, "Portogallo" to 0.75, "Belgio" to 0.65,
-        "Scozia" to 0.60, "Turchia" to 0.85, "Grecia" to 0.65)
+        "Scozia" to 0.60, "Turchia" to 0.85, "Grecia" to 0.65,
+        // v0.9: dieci campionati europei nuovi
+        "Polonia" to 0.70, "Ucraina" to 0.65, "Rep. Ceca" to 0.55, "Svizzera" to 0.55, "Austria" to 0.55, "Svezia" to 0.55,
+        "Danimarca" to 0.55, "Serbia" to 0.55, "Croazia" to 0.50, "Norvegia" to 0.50)
+
+    /** File dei campionati generati: v0.7 (6 campionati) e v0.9 (10 campionati). */
+    private val FILE_EUROPA = listOf("squadre_europa.json", "squadre_europa2.json")
 
     /**
-     * Campionati europei nuovi (v0.7): Olanda, Portogallo, Belgio, Scozia, Turchia e Grecia, solo massima serie,
+     * Campionati europei nuovi (v0.7): Olanda, Portogallo, Belgio, Scozia, Turchia e Grecia; v0.9: altri dieci
+     * (Rep. Ceca, Polonia, Norvegia, Danimarca, Svizzera, Austria, Croazia, Svezia, Ucraina, Serbia). Solo massima serie,
      * squadre inventate e giocatori generati. Solo per le carriere nuove: i salvataggi esistenti non li ricevono.
      */
     suspend fun insertEuropa(context: Context, dao: AndrocalcioDao) {
-        val arr = JSONArray(context.assets.open("squadre_europa.json").bufferedReader().use { it.readText() })
-        val squadre = (0 until arr.length()).map { i ->
-            arr.getJSONObject(i).let { o -> RoseFisse.Squadra(o.getString("nazione"), o.getString("campionato"), o.getString("squadra")) }
+        val oggetti = FILE_EUROPA.flatMap { f ->
+            val a = JSONArray(context.assets.open(f).bufferedReader().use { it.readText() })
+            (0 until a.length()).map { a.getJSONObject(it) }
         }
+        val squadre = oggetti.map { o -> RoseFisse.Squadra(o.getString("nazione"), o.getString("campionato"), o.getString("squadra")) }
         val tierOf = RoseFisse.livelli(squadre)
         val sizes = squadre.map { it.nazione + "|" + it.campionato }.groupingBy { it }.eachCount()
         val posSeen = mutableMapOf<String, Int>()
-        val teams = (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
+        val teams = oggetti.map { o ->
             val n = o.getString("nazione"); val camp = o.getString("campionato"); val name = o.getString("squadra")
             val tier = tierOf[n + "|" + camp] ?: 0
             val rng = Random(name.hashCode())
             val key = n + "|" + camp
             val pos = posSeen.getOrDefault(key, 0).also { posSeen[key] = it + 1 }
-            val (top, bottom) = RoseFisse.leagueRange(n, tier)
-            val forza = top - (top - bottom) * pos / (sizes.getValue(key) - 1).coerceAtLeast(1)
+            val forza = RoseFisse.forzaBase(n, tier, pos, sizes.getValue(key))   // "grandi" in testa comprese
             val budget = (3.0 * Market.valueAt(forza)).toLong()
             val capienza = ((50_000 - tier * 9_000).coerceAtLeast(3_000) * (FATTORE_STADIO[n] ?: 1.0)).toInt() + rng.nextInt(0, 3_000)
             Team(
@@ -187,7 +191,7 @@ object SeedData {
         }
         val ids = dao.insertTeams(teams)
         val idPerSquadra = teams.mapIndexed { i, t -> t.name to ids[i] }.toMap()
-        val giocatori = RoseFisse.genera(squadre).filter { it.squadra.isNotEmpty() }.map { r ->
+        val giocatori = RoseFisse.genera(squadre, RoseFisse.codes.keys).filter { it.squadra.isNotEmpty() }.map { r ->
             val g = r.giocatore
             // La nazionalità è già scelta dal generatore (circa 3 su 4 del paese del club): il nome segue la nazionalità
             val cognomi = COGNOMI_NUOVI[g.nationality]
