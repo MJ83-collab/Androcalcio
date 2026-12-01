@@ -72,7 +72,8 @@ fun StaffScreen(
     focus: Staffing.Posto? = null,
     onFocusUsato: () -> Unit = {},
     scala: Double = 1.0,
-    onCorso: (Staff) -> Unit = {}
+    onCorso: (Staff) -> Unit = {},
+    onArchivio: () -> Unit = {}
 ) {
     if (team == null) return
     var aperto by remember { mutableStateOf<Staff?>(null) }
@@ -186,6 +187,9 @@ fun StaffScreen(
                 "Mandali in un'area del mondo: al rientro portano giocatori svincolati, disponibili nel Mercato.",
                 style = MaterialTheme.typography.bodySmall, color = AC.TextDim
             )
+        }
+        item {
+            it.androcalcio.ui.components.PcAction(onClick = onArchivio) { Text("Archivio osservatori") }
         }
         if (osservatori.isEmpty()) item { Text("Nessun osservatore: assumine dai candidati.", color = AC.TextDim) }
         items(osservatori) { s ->

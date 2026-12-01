@@ -160,7 +160,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     ANALISTA("Analista video", Icons.Filled.Search, "Ultima partita e avversario", Color(0xFFC9A227)),
     PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B)),
     TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E)),
-    ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E))
+    ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E)),
+    ARCHIVIO("Archivio osservatori", Icons.Filled.Search, "Giocatori osservati, filtri", Color(0xFF8E5BC8))
 }
 
 private val bottomTabs = listOf(
@@ -488,6 +489,14 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         vm.fondamentali.collectAsStateWithLifecycle().value, { p, s -> vm.setFondamentale(p, s) },
                         { screen = Screen.ROSA }, { screen = Screen.STAFF })
                 }
+                Screen.ARCHIVIO -> {
+                    val osservati by vm.scouted.collectAsStateWithLifecycle()
+                    val rapporti by vm.reports.collectAsStateWithLifecycle()
+                    val exArc by vm.extra.collectAsStateWithLifecycle()
+                    LaunchedEffect(team?.id) { vm.aggiornaExtra() }
+                    val inPrestito = remember(exArc.prestiti) { exArc.prestiti.map { it.playerId }.toSet() }
+                    ArchivioScreen(osservati, rapporti, teamsReali, team?.scoutSkill ?: 0, inPrestito) { screen = Screen.STAFF }
+                }
                 Screen.SQUADRE -> {   // solo consultazione: la panchina cambia con le offerte
                     var scheda by remember { mutableStateOf<Team?>(null) }
                     TeamList(teamsReali, team?.id) { scheda = it }
@@ -627,7 +636,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         focus = vm.staffFocus.collectAsStateWithLifecycle().value,
                         onFocusUsato = { vm.staffFocus.value = null },
                         scala = vm.scalaStipendi.collectAsStateWithLifecycle().value,
-                        onCorso = { vm.faiCorso(it) }
+                        onCorso = { vm.faiCorso(it) },
+                        onArchivio = { screen = Screen.ARCHIVIO }
                     )
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.aggiornaCandidatiStaff() }
                 }
