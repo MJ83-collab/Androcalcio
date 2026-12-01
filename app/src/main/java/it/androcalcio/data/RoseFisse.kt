@@ -80,11 +80,24 @@ object RoseFisse {
         "Svezia" -> 67 to 57
         "Ucraina" -> 67 to 56
         "Serbia" -> 66 to 55
+        // v0.9: Sud America e MLS, forza secondo gli Opta Power Rankings di novembre 2026
+        "Stati Uniti", "Colombia" -> 70 to 58   // MLS (Est e Ovest)
+        "Ecuador" -> 69 to 57
+        "Paraguay" -> 68 to 56
+        "Cile" -> 66 to 55
+        "Perù", "Uruguay" -> 65 to 54
         else -> if (tier == 0) 72 to 62 else 62 to 54
     }
 
     /** "Grandi" in testa al campionato (v0.9): le prime N squadre di ogni paese hanno +[BONUS_GRANDI] sulla scala. */
-    internal val GRANDI = mapOf("Turchia" to 3, "Grecia" to 4, "Croazia" to 2, "Serbia" to 2, "Scozia" to 2)
+    internal val GRANDI = mapOf("Turchia" to 3, "Grecia" to 4, "Croazia" to 2, "Serbia" to 2, "Scozia" to 2,
+        "Paraguay" to 2, "Cile" to 2, "Perù" to 3, "Uruguay" to 2)
+
+    /** Paesi con le regole sudamericane: titolare da esportazione, più talenti, nessuna stella europea. */
+    internal val SUDAMERICA = setOf("Brasile", "Argentina", "Uruguay", "Cile", "Colombia", "Paraguay", "Perù", "Ecuador")
+
+    /** Paesi con nazionalità miste: nessuna quota di giocatori di casa (v0.9: la MLS). */
+    internal val NAZIONALITA_MISTE = setOf("Stati Uniti")
     internal const val BONUS_GRANDI = 3
 
     /**
@@ -104,11 +117,16 @@ object RoseFisse {
      */
     fun livelli(squadre: List<Squadra>): Map<String, Int> {
         val tierOf = mutableMapOf<String, Int>()
-        val serie = mutableMapOf<String, Int>()    // "nazione|serie" -> livello
+        val serieLivello = mutableMapOf<String, Int>()    // "nazione|serie" -> livello
         val perNation = mutableMapOf<String, Int>()
         for (s in squadre) {
-            val serieKey = s.nazione + "|" + (if (s.campionato.startsWith("Serie C")) "Serie C" else s.campionato)
-            val livello = serie.getOrPut(serieKey) {
+            val serie = when {
+                s.campionato.startsWith("Serie C") -> "Serie C"
+                s.campionato.startsWith("MLS") -> "MLS"            // MLS Est e MLS Ovest: stesso livello
+                else -> s.campionato
+            }
+            val serieKey = s.nazione + "|" + serie
+            val livello = serieLivello.getOrPut(serieKey) {
                 perNation.getOrDefault(s.nazione, 0).also { perNation[s.nazione] = it + 1 }
             }
             tierOf[s.nazione + "|" + s.campionato] = livello
@@ -134,7 +152,8 @@ object RoseFisse {
         val righe = mutableListOf<Riga>()
         squadre.forEachIndexed { idx, team ->
             val rng = Random(team.nome.hashCode() + 7)
-            val southAm = team.nazione == "Brasile" || team.nazione == "Argentina"
+            val southAm = team.nazione in SUDAMERICA
+            val mista = team.nazione in NAZIONALITA_MISTE
             val n = leagueSize.getValue(leagueKey[idx])
             // forza della squadra (scala FC): prima del campionato = top, ultima = bottom, "grandi" in testa +3
             val strength = forzaBase(team.nazione, tiers[idx], rank[idx], n) + rng.nextInt(-1, 2)
@@ -190,7 +209,7 @@ object RoseFisse {
                     overall = ov,
                     morale = rng.nextInt(50, 91),
                     salary = Market.wageAt(ov, age),
-                    nationality = if (rng.nextInt(100) < 75) nat else poolStranieri.random(rng),
+                    nationality = if (rng.nextInt(100) < 75 && !mista) nat else poolStranieri.random(rng),
                     potential = pot.coerceIn(ov, 99),
                     contract = rng.nextInt(1, 5)
                 ), rng)

@@ -20,7 +20,7 @@ object Nazionali {
     const val MIN_ROSA = 11
     val EUROPA = setOf("Italia", "Spagna", "Inghilterra", "Germania", "Francia", "Portogallo", "Olanda",
         "Belgio", "Croazia", "Polonia", "Serbia", "Scozia", "Turchia", "Grecia",
-        "Svizzera", "Austria", "Danimarca", "Svezia", "Norvegia", "Rep. Ceca", "Ucraina")
+        "Svizzera", "Austria", "Danimarca", "Svezia", "Norvegia", "Rep. Ceca", "Ucraina", "Russia")
 
     /** Squadre ai Mondiali, agli Europei e all'Europeo Under 21 (v0.9: 32, 16, 16). */
     const val SQUADRE_MONDIALI = 32
