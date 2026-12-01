@@ -4,7 +4,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contien
 Ultimo commit di codice su `feat/psicologo`: `9d36141` (correzioni dopo la prima prova). Build GitHub Actions verde. Database: **versione 25**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Piano richieste nuove". Ricontrolla la repo (regola 1), poi rispondi alle decisioni aperte 5-7 con me, poi parti dal lavoro 1 del "Piano richieste nuove" (stelle), chiedendomi l'ok prima. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Piano richieste nuove". Ricontrolla la repo (regola 1), poi parti dal lavoro 1 del "Piano richieste nuove" (stelle), chiedendomi l'ok prima. Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Piano campionati e nazionali (sono al 7 di 7: finiti)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -44,17 +44,17 @@ Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Bra
 
 ## Piano richieste nuove (sono al 0 di 8, nessun codice scritto)
 Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
-1. **Stelle = abilità e potenziale** (piccolo, Sonnet): nelle liste (Mercato `MarketTable` ~325, Rosa, Allenamento) stelle piene = abilità attuale (`overall`), stelle vuote fino al potenziale, oltre niente. **Il potenziale è nascosto**: si vede solo quello stimato dagli osservatori (decisione 98); senza rapporto niente stelle vuote (o "?"). Da decidere: i tuoi giocatori mostrano il potenziale stimato dal tuo staff o quello vero.
-2. **Osservatori: archivio e ricerche mirate** (medio, Sonnet): ogni giocatore osservato resta in un archivio della squadra (rapporti salvati, non si perdono). Ricerche mirate con filtri: ruolo, età, campionato o nazione, abilità minima, potenziale minimo, prezzo massimo, piede; Marco ne vuole altri (elenco da chiedere: decisione aperta 6). Archivio filtrabile e ordinabile. File: `engine/Scouting.kt` (`trova`, `Missioni.AREE`), `ui/StaffScreen.kt`. Da verificare: dove si salvano oggi i rapporti (`deleteReport`), se serve database 26 (Opus) o basta `stato`.
+1. **Stelle = abilità e potenziale** (piccolo, Sonnet): nelle liste (Mercato `MarketTable` ~325, Rosa, Allenamento) stelle piene = abilità attuale (`overall`), stelle vuote fino al potenziale, oltre niente. **Il potenziale è nascosto**: si vede solo quello stimato dagli osservatori (decisione 98); senza rapporto niente stelle vuote (o "?"). Anche i tuoi giocatori mostrano il potenziale stimato dal tuo staff (decisione 102). Nella scheda giocatore: **grafico con lo storico** di abilità e potenziale stimato nel tempo (serve salvare i valori a ogni cambiamento: chiave in `stato` o database 26, da valutare).
+2. **Osservatori: archivio e ricerche mirate** (medio, Sonnet): ogni giocatore osservato resta in un archivio della squadra (rapporti salvati, non si perdono). Ricerche mirate con filtri: ruolo, età, campionato o nazione, abilità minima, potenziale minimo, prezzo massimo, piede; in più (decisione 103): scadenza del contratto, altezza, carattere, stipendio massimo, solo svincolati, solo in prestito. Archivio filtrabile e ordinabile. File: `engine/Scouting.kt` (`trova`, `Missioni.AREE`), `ui/StaffScreen.kt`. Da verificare: dove si salvano oggi i rapporti (`deleteReport`), se serve database 26 (Opus) o basta `stato`.
 3. **Animazioni manga in partita, 2D e 3D** (grande, Sonnet): riquadri a tutto schermo in stile manga (linee cinetiche, scritte grandi) per gol, falli, cartellini, punizioni, rigori, cartello del recupero, monetina testa o croce con scelta del campo, esultanze dopo i gol; nelle finali e nelle competizioni importanti presentazione con gli inni. **Pubblico visibile**: spalti animati, "olé", bandiere, coreografie divertenti e molto varie (decisione 100; collegare a umore `ultras` e `coreo_storico` delle Tifoserie).
 4. **Suoni e musica** (medio, Sonnet): effetti (fischio, folla, tiro, palo, gol) e colonna sonora originale in stile ISS 64 (chiptune, generata da script). Inni: melodie di pochi secondi in MIDI, solo inni di pubblico dominio (es. Italia, Francia, Inghilterra, Germania, Brasile); per quelli ancora protetti una melodia originale.
 5. **Serie inferiore giapponese in stile manga** (medio, Sonnet): nuova J2 con squadre e giocatori originali (nessun personaggio o nome di Holly e Benji): bomber dal tiro potente, portiere prodigio, capitano geniale, nomi e aspetto inventati. Solo carriere nuove.
 6. **Bilanciamento 2026/27** (grande, Opus): nomi inventati invariati; forza e budget di tutti i campionati tarati sulla realtà 2026/27 (es. la squadra "tipo Como" ricchissima, "tipo PSG" fortissima). Ricerca su più fonti (ranking, valori di mercato, bilanci). Solo carriere nuove; file congelato delle rose da rigenerare solo se Marco lo decide.
-7. **Dirigenza / proprietà** (medio, Sonnet; Opus se tocca `closeSeason`): ogni società ha una proprietà con un tipo e vari parametri, modificabili dall'editor (decisione 99). Tipi proposti: sugar daddy (soldi a fondo perduto, pretende risultati subito), fuffaguru (promesse grandi, soldi incerti, annunci), fondo d'investimento (budget stabile, vuole bilanci in ordine e plusvalenze), famiglia storica, azionariato popolare, imprenditore locale. Parametri proposti: ricchezza, pazienza, ambizione, attenzione ai conti, spinta sul vivaio, affidabilità dei pagamenti. Oggi c'è solo `NuovoProprietario.kt` (salvataggio dalla bancarotta, chiave `proprietario`): da collegare.
+7. **Dirigenza / proprietà** (medio, Sonnet; Opus se tocca `closeSeason`): ogni società ha una proprietà con un tipo e vari parametri, modificabili dall'editor (decisione 99). Tipi proposti: sugar daddy (soldi a fondo perduto, pretende risultati subito), fuffaguru (promesse grandi, soldi incerti, annunci), fondo d'investimento (budget stabile, vuole bilanci in ordine e plusvalenze), famiglia storica, azionariato popolare, imprenditore locale. Parametri proposti: ricchezza, pazienza, ambizione, attenzione ai conti, spinta sul vivaio, affidabilità dei pagamenti. Effetti nel gioco (decisione 104): budget per il mercato, esonero dell'allenatore, obiettivi della stagione. Oggi c'è solo `NuovoProprietario.kt` (salvataggio dalla bancarotta, chiave `proprietario`): da collegare.
 8. **Test e build finali.**
 
 ## Sessione 01/12 (dodicesima parte): cosa è stato fatto
-- Marco ha risposto alle domande sulle richieste nuove (decisioni 91-97, piano richieste nuove).
+- Marco ha risposto alle domande sulle richieste nuove (decisioni 91-104, piano richieste nuove).
 - Prima prova di Marco (telefono e tablet). Il tablet ha ancora la v0.8.0 di `main`: lì "Gioca in 2D" da solo, età dell'editor limitata a 15-45 (un 10 diventa 15) e annunci staff vecchi. Nella versione nuova l'età va da 10 a 50 e c'è "GIOCA IN 3D": nessuna correzione necessaria, va installato l'APK nuovo.
 - Lavori 1-3 del "Piano dopo la prova". Build verde (`9d36141`).
 
@@ -320,6 +320,9 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 99. (01/12) Dirigenza con un tipo (sugar daddy, fuffaguru, fondo d'investimento, ecc.) e parametri modificabili dall'editor.
 100. (01/12) In partita anche pubblico, olé, bandiere e coreografie divertenti e varie.
 101. (01/12) Osservatori: servono più filtri di quelli proposti.
+102. (01/12) Tuoi giocatori: potenziale stimato dal tuo staff; grafico con lo storico dei cambiamenti.
+103. (01/12) Filtri osservatori in più: scadenza contratto, altezza, carattere, stipendio massimo, solo svincolati, solo in prestito.
+104. (01/12) Dirigenza: tipi e parametri proposti confermati; effetti su budget del mercato, esonero, obiettivi.
 88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
 89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
 90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
@@ -355,9 +358,6 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
-5. Stelle dei tuoi giocatori: potenziale stimato dal tuo staff o vero?
-6. Osservatori: quali filtri in più (oltre a ruolo, età, campionato/nazione, abilità, potenziale, prezzo, piede)?
-7. Dirigenza: tipi e parametri proposti nel piano (lavoro 7) vanno bene? Effetti su budget, esonero, obiettivi?
 1. Spostamento automatico delle partite coincidenti (decisione 75): quando farlo e per quali coppe.
 4. Missioni degli osservatori (`Scouting.kt`, `Missioni.AREE`): aggiungere aree per i paesi nuovi (es. Scandinavia, Ucraina e Rep. Ceca in Europa orientale)? Oggi non serve per funzionare.
 2. Quali problemi trovati nella prova correggere (dopo la prova).
