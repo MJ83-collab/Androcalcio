@@ -2652,9 +2652,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val me = selectedTeam.value ?: return@launch
             if (!ArchivioScout.attivo(filtro)) { _notice.value = "Scegli almeno un filtro prima di mandare l'osservatore."; return@launch }
             if (dao.missionsOnce().any { it.staffId == s.id }) { _notice.value = "${s.name} è già in missione."; return@launch }
+            val costo = Scouting.cost(s.skill, Scouting.scala(dao.playersOnce(me.id)))
+            if (costo > me.budget) { _notice.value = "Budget insufficiente (servono ${money(costo)})."; return@launch }
             val giornate = ArchivioScout.durata(s.skill)
             dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = ArchivioScout.codifica(filtro), giornate = giornate)))
-            _notice.value = "${s.name} parte per una ricerca mirata: rientro tra $giornate ${if (giornate == 1) "giornata" else "giornate"}."
+            dao.updateTeam(me.copy(budget = me.budget - costo))
+            registra(me.id, "Ricerca mirata (${s.name})", -costo, me.budget - costo)
+            _notice.value = "${s.name} parte per una ricerca mirata (${money(costo)}): rientro tra $giornate ${if (giornate == 1) "giornata" else "giornate"}."
         }
     }
 
@@ -2969,7 +2973,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun sendScout(nazione: String, campionato: String) {
         viewModelScope.launch {
             val me = selectedTeam.value ?: return@launch
-            val cost = Scouting.cost(me.scoutSkill)
+            val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id)))
             if (cost > me.budget) {
                 _notice.value = "Budget insufficiente (servono ${money(cost)})."
                 return@launch
@@ -2992,7 +2996,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun sendScoutGiovani(nazione: String, campionato: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val me = selectedTeam.value ?: return@launch
-            val cost = Scouting.cost(me.scoutSkill)
+            val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id)))
             if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
             val rng = kotlin.random.Random.Default
             val club = dao.clubsOfLeague(nazione, campionato, me.id)
@@ -3232,7 +3236,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun sendScoutVivaio(clubId: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             val me = selectedTeam.value ?: return@launch
-            val cost = Scouting.cost(me.scoutSkill) / 2
+            val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id))) / 2
             if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
             val c = dao.team(clubId)
             val s = _season.value
@@ -3265,11 +3269,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun followGiovane(y: Youth) {
         viewModelScope.launch(Dispatchers.IO) {
             val me = selectedTeam.value ?: return@launch
-            if (Scouting.FOLLOW_COST > me.budget) { _notice.value = "Budget insufficiente."; return@launch }
+            val costo = Scouting.followCost(Scouting.scala(dao.playersOnce(me.id)))
+            if (costo > me.budget) { _notice.value = "Budget insufficiente."; return@launch }
             val k = ScoutingGiovani.chiave(y)
             dao.upsertReports(listOf(ScoutReport(me.id, k, (dao.report(me.id, k)?.observations ?: 0) + 1)))
-            dao.updateTeam(me.copy(budget = me.budget - Scouting.FOLLOW_COST))
-            registra(me.id, "Osservazione ${y.name} (vivaio)", -Scouting.FOLLOW_COST, me.budget - Scouting.FOLLOW_COST)
+            dao.updateTeam(me.copy(budget = me.budget - costo))
+            registra(me.id, "Osservazione ${y.name} (vivaio)", -costo, me.budget - costo)
         }
     }
 
@@ -3293,14 +3298,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun followPlayer(p: Player) {
         viewModelScope.launch {
             val me = selectedTeam.value ?: return@launch
-            if (Scouting.FOLLOW_COST > me.budget) {
+            val costo = Scouting.followCost(Scouting.scala(dao.playersOnce(me.id)))
+            if (costo > me.budget) {
                 _notice.value = "Budget insufficiente."
                 return@launch
             }
             val obs = (dao.report(me.id, p.id)?.observations ?: 0) + 1
             dao.upsertReports(listOf(ScoutReport(me.id, p.id, obs)))
-            dao.updateTeam(me.copy(budget = me.budget - Scouting.FOLLOW_COST))
-            registra(me.id, "Osservazione ${p.name}", -Scouting.FOLLOW_COST, me.budget - Scouting.FOLLOW_COST)
+            dao.updateTeam(me.copy(budget = me.budget - costo))
+            registra(me.id, "Osservazione ${p.name}", -costo, me.budget - costo)
         }
     }
 

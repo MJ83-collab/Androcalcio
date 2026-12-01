@@ -194,7 +194,7 @@ fun VivaioScreen(
                 onClick = { val (n, c) = active.split("|"); onScoutGiovani(n, c) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
-            ) { Text("Missione in tutti i vivai del campionato (${money(Scouting.cost(team.scoutSkill))})") }
+            ) { Text("Missione in tutti i vivai del campionato (${money(Scouting.cost(team.scoutSkill, LocalScalaScouting.current))})") }
             val clubLega = teams.filter { "${it.nazione}|${it.campionato}" == active && it.id != team.id }
             val idLega = clubLega.map { it.id }.toSet()
             var mostraClub by rememberSaveable { mutableStateOf(true) }
@@ -211,7 +211,7 @@ fun VivaioScreen(
                                     Text("  ${VivaioClub.specialita(c).nome}", color = AC.TextDim, fontSize = 11.sp, maxLines = 1)
                                 }
                             }
-                            PcAction(onClick = { onScoutClub(c.id) }) { Text("Osserva ${money(Scouting.cost(team.scoutSkill) / 2)}", fontSize = 11.sp) }
+                            PcAction(onClick = { onScoutClub(c.id) }) { Text("Osserva ${money(Scouting.cost(team.scoutSkill, LocalScalaScouting.current) / 2)}", fontSize = 11.sp) }
                         }
                     }
                 }
@@ -252,7 +252,7 @@ fun VivaioScreen(
                                 color = Color(0xFFFFC24B), fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = { onFollowGiovane(y) }) {
-                                    Text("Osserva ancora (${money(Scouting.FOLLOW_COST)})", fontSize = 12.sp)
+                                    Text("Osserva ancora (${money(Scouting.followCost(LocalScalaScouting.current))})", fontSize = 12.sp)
                                 }
                                 PcAction(onClick = { onIngaggia(y) }) {
                                     Text("Ingaggia (${money(ScoutingGiovani.prezzo(y))})", fontSize = 12.sp)
@@ -275,7 +275,7 @@ fun VivaioScreen(
                 onClick = { val (n, c) = active.split("|"); onScout(n, c) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
-            ) { Text("Invia scout (${money(Scouting.cost(team.scoutSkill))})") }
+            ) { Text("Invia scout (${money(Scouting.cost(team.scoutSkill, LocalScalaScouting.current))})") }
             FiltroRuolo(ruolo) { ruolo = it }
             val obs = reports.associate { it.playerId to it.observations }
             LazyColumn(
@@ -319,7 +319,7 @@ fun VivaioScreen(
                                 ParerePsi(p.name, p.nationality, p.age, conosc, psicologo)
                             } else Text("Carattere: da scoprire (serve conoscenza ${Conoscenza.MIN_CARATTERE}%)", fontSize = 11.sp, color = AC.TextDim)
                             TextButton(onClick = { onFollow(p) }) {
-                                Text("Osserva ancora (${money(Scouting.FOLLOW_COST)})")
+                                Text("Osserva ancora (${money(Scouting.followCost(LocalScalaScouting.current))})")
                             }
                         }
                     }

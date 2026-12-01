@@ -7,8 +7,19 @@ import it.androcalcio.data.Youth
 import kotlin.random.Random
 
 object Scouting {
-    fun cost(skill: Int): Long = (150_000L - skill * 1_000L).coerceAtLeast(40_000L)
+    /**
+     * Costo di una missione. [scala] = categoria del club (vedi [scala]): nelle serie minori gli scout viaggiano con
+     * alberghi, ristoranti e mezzi più economici, quindi costa meno. Massima serie = 1, nessuno sconto.
+     */
+    fun cost(skill: Int, scala: Double = 1.0): Long =
+        ((150_000L - skill * 1_000L).coerceAtLeast(40_000L) * scala).toLong() / 1_000L * 1_000L
     const val FOLLOW_COST = 20_000L
+    /** Costo di una osservazione in più, in proporzione alla categoria. */
+    fun followCost(scala: Double = 1.0): Long = (FOLLOW_COST * scala).toLong() / 1_000L * 1_000L
+
+    /** Scala di costo del club dalla forza media della rosa (la stessa degli stipendi dello staff): 0,3 .. 1. */
+    fun scala(rosa: List<Player>): Double =
+        Staffing.scalaCategoria(rosa.map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0)
 
     /** Stima del livello: più larga con scout scarso, si stringe a ogni osservazione. */
     fun range(p: Player, skill: Int, observations: Int): IntRange {

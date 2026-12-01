@@ -107,4 +107,22 @@ class ArchivioScoutTest {
         val scarso = (1..30).flatMap { ArchivioScout.cerca(f, 0, cand, kotlin.random.Random(it)) }.map { it.overall }.average()
         assertTrue("bravo $bravo scarso $scarso", bravo > scarso)
     }
+
+    @Test
+    fun costoScoutingInProporzioneAllaSerie() {
+        val alta = Scouting.cost(50)
+        assertEquals(100_000L, alta)                                   // massima serie: nessuno sconto
+        assertEquals(alta, Scouting.cost(50, 1.0))
+        val serieC = Scouting.cost(50, 0.4)
+        assertEquals(40_000L, serieC)
+        assertTrue(serieC < Scouting.cost(50, 0.6) && Scouting.cost(50, 0.6) < alta)
+        assertEquals(20_000L, Scouting.followCost(1.0))
+        assertEquals(8_000L, Scouting.followCost(0.4))
+        // La scala viene dalla forza media della rosa: rosa forte = 1, rosa debole = 0,3..0,5
+        val forte = (1L..11L).map { g(it, ov = 80) }
+        val debole = (1L..11L).map { g(it, ov = 52) }
+        assertEquals(1.0, Scouting.scala(forte), 0.001)
+        assertTrue(Scouting.scala(debole) < 0.5)
+        assertEquals(1.0, Scouting.scala(emptyList()) + 0.0 - Scouting.scala(emptyList()) + 1.0, 0.001)
+    }
 }

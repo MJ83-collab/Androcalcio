@@ -276,7 +276,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         ({ p: Player -> if (me == null) null else it.androcalcio.engine.Conoscenza.potenzialeMezze(p, p.teamId == me.id, vice, me.scoutSkill, obs[p.id] ?: 0) })
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalPotenzialeStimato provides potenzialeStimato) {
+    val scalaScouting = remember(players) { it.androcalcio.engine.Scouting.scala(players) }
+    androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalPotenzialeStimato provides potenzialeStimato,
+        LocalScalaScouting provides scalaScouting) {
     Scaffold(
         containerColor = AC.Bg,
         bottomBar = {

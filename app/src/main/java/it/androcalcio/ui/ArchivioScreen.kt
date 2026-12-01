@@ -43,6 +43,9 @@ import it.androcalcio.ui.components.StelleGiocatore
 import it.androcalcio.ui.components.money
 import it.androcalcio.ui.theme.AC
 
+/** Scala di costo dello scouting per la categoria del club (1 = massima serie, meno nelle serie minori). */
+val LocalScalaScouting = androidx.compose.runtime.compositionLocalOf { 1.0 }
+
 /**
  * Archivio degli osservatori: tutti i giocatori che hai osservato, con i rapporti salvati.
  * Filtri a scomparsa e ordinamento; tocca un giocatore per la scheda. Potenziale e carattere sono quelli stimati dallo staff.
@@ -64,6 +67,7 @@ fun ArchivioScreen(
     var filtriAperti by remember { mutableStateOf(false) }
     var piu by remember { mutableStateOf(false) }
     var mirata by remember { mutableStateOf(false) }
+    val scala = LocalScalaScouting.current
 
     val lista = remember(voci, f, ordine, decresc) { ArchivioScout.ordina(ArchivioScout.filtra(voci, f), ordine, decresc) }
     val nazioni = remember(voci) { voci.map { it.p.nationality }.distinct().sorted() }
@@ -87,7 +91,8 @@ fun ArchivioScreen(
                 if (attivi > 0) osservatori.forEach { s ->
                     val occupato = missioni.any { it.staffId == s.id }
                     PcAction(onClick = { onMirata(s, f); mirata = false }, enabled = !occupato, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (occupato) "${s.name} (in missione)" else "${s.name} · rientro in ${ArchivioScout.durata(s.skill)} giornate")
+                        Text(if (occupato) "${s.name} (in missione)"
+                            else "${s.name} · ${money(it.androcalcio.engine.Scouting.cost(s.skill, scala))} · rientro in ${ArchivioScout.durata(s.skill)} giornate")
                     }
                 }
             }
