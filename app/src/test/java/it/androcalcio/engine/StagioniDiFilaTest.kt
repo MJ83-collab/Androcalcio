@@ -104,7 +104,7 @@ class StagioniDiFilaTest {
             }
 
             // ---- coppe europee: gironi e turni, sorteggiati man mano
-            Coppa.values().forEach { c ->
+            Coppa.values().filter { it != Coppa.SUD }.forEach { c ->   // solo coppe europee: qui non ci sono squadre sudamericane
                 val ids = qualificate.filterValues { it == c }.keys.toList()
                 val key = CoppeEuropee.key(c)
                 val gironi = if (c.conGironi) CoppeEuropee.sorteggiaGironi(ids, naz, forza, rng) else emptyList()
