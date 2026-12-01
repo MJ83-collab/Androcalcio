@@ -18,7 +18,10 @@ class StagioniDiFilaTest {
     private var nextTeam = 1L
     private var nextMatch = 1L
 
-    private fun mondo(): List<Team> = CoppeEuropee.PRIME_DIVISIONI.flatMap { (nazione, camp) ->
+    /** Carriera vecchia: solo le nazioni di prima dei paesi nuovi (v0.9), coppe europee a 32/16/16. */
+    private val VECCHIE = CoppeEuropee.PRIME_DIVISIONI.filterKeys { it !in CoppeEuropee.PAESI_NUOVI }
+
+    private fun mondo(): List<Team> = VECCHIE.flatMap { (nazione, camp) ->
         List(if (nazione == "Scozia") 10 else 18) {
             Team(id = nextTeam++, name = "$nazione $it", shortName = "T", colorPrimary = 0, colorSecondary = 0, budget = 0,
                 stadiumCapacity = 0, ticketPrice = 0, sponsor = "", nazione = nazione, campionato = camp)
@@ -75,7 +78,7 @@ class StagioniDiFilaTest {
             val nuoveQualificate = LinkedHashMap<Long, Coppa>()
 
             // ---- ogni nazione: campionato, coppa nazionale, Supercoppa
-            CoppeEuropee.PRIME_DIVISIONI.forEach { (nazione, camp) ->
+            VECCHIE.forEach { (nazione, camp) ->
                 val squadre = sq.filter { it.nazione == nazione && it.campionato == camp }
                 val ids = squadre.map { it.id }
                 val lega = Fixtures.generate(ids, s, "$nazione|$camp")
