@@ -580,7 +580,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val fin = Cup.finalMatch(dao.matchesOnce(Cup.key(nazione), s))
                 val vinc = fin?.let { Cup.winnerOfTie(listOf(it), strength) }
                 val perso = fin?.let { if (vinc == it.homeTeamId) it.awayTeamId else it.homeTeamId }
-                euQ.putAll(CoppeEuropee.qualificate(nazione, ids, vinc, perso))
+                euQ.putAll(CoppeEuropee.qualificate(nazione, ids, vinc, perso, finals.keys.any { it.first in CoppeEuropee.PAESI_NUOVI }))
             } else {
                 europei.putAll(Sudamericana.assegna(ids))
             }

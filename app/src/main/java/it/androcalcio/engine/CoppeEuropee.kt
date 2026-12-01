@@ -11,6 +11,7 @@ import kotlin.random.Random
  *   con andata e ritorno e finale secca.
  * - Coppa Europa: 16 squadre, subito eliminazione diretta (andata e ritorno, finale secca).
  * - Coppa delle Coppe: 16 squadre, le vincitrici delle coppe nazionali e le finaliste dei cinque paesi maggiori.
+ * - v0.9, con i dieci paesi nuovi: Coppa Europa e Coppa delle Coppe a 32 squadre, dai sedicesimi.
  *
  * Le partite stanno nella tabella `matches` con league = "EUROPA|<sigla>". Il codice turno è quello della coppa
  * nazionale (Cup.BASE + stadio x 10 + gamba) con stadi alti, così si riusano supplementari e rigori di Cup:
@@ -19,11 +20,12 @@ import kotlin.random.Random
 object CoppeEuropee {
     enum class Coppa(val sigla: String, val nome: String, val squadre: Int, val conGironi: Boolean) {
         CAMPIONI("CAMPIONI", "Coppa dei Campioni d'Europa", 32, true),
-        EUROPA("EUROPA", "Coppa Europa", 16, false),
-        COPPE("COPPE", "Coppa delle Coppe", 16, false)
+        EUROPA("EUROPA", "Coppa Europa", 32, false),
+        COPPE("COPPE", "Coppa delle Coppe", 32, false)
     }
 
     const val STAGE_GIRONI = 200      // 200..205: sei giornate dei gironi
+    const val STAGE_SEDICESIMI = 209  // v0.9: Coppa Europa e Coppa delle Coppe a 32 squadre
     const val STAGE_OTTAVI = 210
     const val STAGE_QUARTI = 211
     const val STAGE_SEMI = 212
@@ -38,6 +40,7 @@ object CoppeEuropee {
     /** Nome del turno per le schermate. */
     fun nomeTurno(stage: Int): String = when (stage) {
         in STAGE_GIRONI..STAGE_GIRONI + 5 -> "Girone, giornata ${stage - STAGE_GIRONI + 1}"
+        STAGE_SEDICESIMI -> "Sedicesimi di finale"
         STAGE_OTTAVI -> "Ottavi di finale"
         STAGE_QUARTI -> "Quarti di finale"
         STAGE_SEMI -> "Semifinali"
@@ -53,8 +56,15 @@ object CoppeEuropee {
     val PRIME_DIVISIONI = mapOf(
         "Italia" to "Serie A", "Spagna" to "Primera", "Inghilterra" to "Premier", "Germania" to "Bundesliga",
         "Francia" to "Ligue 1", "Olanda" to "Eredivisie", "Portogallo" to "Primeira Liga", "Belgio" to "Pro League",
-        "Turchia" to "Super Lig", "Scozia" to "Premiership", "Grecia" to "Super League"
+        "Turchia" to "Super Lig", "Scozia" to "Premiership", "Grecia" to "Super League",
+        // v0.9: dieci paesi nuovi (solo carriere nuove)
+        "Rep. Ceca" to "Chance Liga", "Polonia" to "Ekstraklasa", "Norvegia" to "Eliteserien", "Danimarca" to "Superliga",
+        "Svizzera" to "Super League", "Austria" to "Bundesliga", "Croazia" to "HNL", "Svezia" to "Allsvenskan",
+        "Ucraina" to "Premier Liha", "Serbia" to "SuperLiga"
     )
+    /** Paesi nuovi (v0.9): nessun posto in Coppa dei Campioni, uno in Coppa Europa e uno in Coppa delle Coppe. */
+    val PAESI_NUOVI = setOf("Rep. Ceca", "Polonia", "Norvegia", "Danimarca", "Svizzera", "Austria", "Croazia",
+        "Svezia", "Ucraina", "Serbia")
     val GRANDI = setOf("Italia", "Spagna", "Inghilterra", "Germania", "Francia")
 
     /** Posti in Coppa dei Campioni: 22 dai cinque paesi maggiori e 10 dagli altri, 32 in tutto. */
@@ -69,10 +79,14 @@ object CoppeEuropee {
      * Campioni ai primi in classifica; Coppa delle Coppe a vincitrice e finalista (due posti nei paesi maggiori,
      * uno negli altri); Coppa Europa ai successivi (due posti nei paesi maggiori, uno negli altri).
      * Una squadra gioca una sola coppa: i posti non presi da vincitrice e finalista scendono in classifica.
+     * [allargate] (v0.9, carriere con i paesi nuovi): coppe a 32, due posti anche agli altri paesi di prima,
+     * uno ai paesi nuovi (la vincitrice della coppa in Coppa delle Coppe, la prima libera in Coppa Europa).
      */
-    fun qualificate(nazione: String, classifica: List<Long>, vincitrice: Long?, finalista: Long?): Map<Long, Coppa> {
-        val posti = POSTI_CAMPIONI[nazione] ?: return emptyMap()
-        val grande = nazione in GRANDI
+    fun qualificate(nazione: String, classifica: List<Long>, vincitrice: Long?, finalista: Long?,
+                    allargate: Boolean = false): Map<Long, Coppa> {
+        val nuovo = nazione in PAESI_NUOVI
+        val posti = POSTI_CAMPIONI[nazione] ?: if (nuovo) 0 else return emptyMap()
+        val grande = nazione in GRANDI || (allargate && !nuovo)
         val out = LinkedHashMap<Long, Coppa>()
         classifica.take(posti).forEach { out[it] = Coppa.CAMPIONI }
         val slotCoppe = if (grande) 2 else 1
@@ -88,10 +102,11 @@ object CoppeEuropee {
     /** Qualificate della prima stagione (nessuna classifica precedente): le più forti di ogni prima divisione. */
     fun qualificateIniziali(squadre: List<Team>, forza: Map<Long, Double>): Map<Long, Coppa> {
         val out = LinkedHashMap<Long, Coppa>()
+        val allargate = squadre.any { it.nazione in PAESI_NUOVI }
         PRIME_DIVISIONI.forEach { (nazione, campionato) ->
             val classifica = squadre.filter { it.nazione == nazione && it.campionato == campionato }
                 .sortedByDescending { forza[it.id] ?: 0.0 }.map { it.id }
-            out.putAll(qualificate(nazione, classifica, null, null))
+            out.putAll(qualificate(nazione, classifica, null, null, allargate))
         }
         return out
     }
@@ -175,14 +190,17 @@ object CoppeEuropee {
                 homeGoals = 0, awayGoals = 0, league = key))
         }
 
-    /** Primo turno delle coppe senza gironi: 16 squadre agli ottavi, abbinate a caso (le più forti non si incontrano subito). */
+    /**
+     * Primo turno delle coppe senza gironi: 16 squadre agli ottavi (v0.9: 32 ai sedicesimi), abbinate a caso
+     * (le più forti non si incontrano subito). Se le squadre non sono 4, 8, 16 o 32 restano le più forti.
+     */
     fun primoTurno(ids: List<Long>, forza: Map<Long, Double>, season: String, key: String, rng: Random): List<MatchResult> {
-        val tutte = multiplo(ids, forza, 2)
-        if (tutte.size < 4) return emptyList()
-        val ordinate = tutte.sortedByDescending { forza[it] ?: 0.0 }
-        val teste = ordinate.take(tutte.size / 2).shuffled(rng)
-        val altre = ordinate.drop(tutte.size / 2).shuffled(rng)
-        val stage = when (tutte.size) { 2 -> STAGE_FINALE; in 3..4 -> STAGE_SEMI; in 5..8 -> STAGE_QUARTI; else -> STAGE_OTTAVI }
+        val n = Integer.highestOneBit(ids.size).coerceAtMost(32)
+        if (n < 4) return emptyList()
+        val ordinate = ids.sortedByDescending { forza[it] ?: 0.0 }.take(n)
+        val teste = ordinate.take(n / 2).shuffled(rng)
+        val altre = ordinate.drop(n / 2).shuffled(rng)
+        val stage = when (n) { 4 -> STAGE_SEMI; 8 -> STAGE_QUARTI; 16 -> STAGE_OTTAVI; else -> STAGE_SEDICESIMI }
         return confronti(teste.zip(altre), stage, season, key)
     }
 
@@ -224,7 +242,7 @@ object CoppeEuropee {
                 }
                 confronti(ottaviDaGironi(prime, seconde, nazione, rng), STAGE_OTTAVI, season, key)
             }
-            STAGE_OTTAVI, STAGE_QUARTI, STAGE_SEMI -> {
+            STAGE_SEDICESIMI, STAGE_OTTAVI, STAGE_QUARTI, STAGE_SEMI -> {
                 val v = vincitori(partite, ultimo, forza).shuffled(rng)
                 confronti(v.chunked(2).filter { it.size == 2 }.map { it[0] to it[1] }, ultimo + 1, season, key)
             }
@@ -237,7 +255,7 @@ object CoppeEuropee {
      * Restituisce la partita invariata se non serve nulla.
      */
     fun finalizza(m: MatchResult, tutte: List<MatchResult>, rng: Random, cinici: Map<Long, Int> = emptyMap()): MatchResult =
-        if (Cup.stageOf(m.round) < STAGE_OTTAVI) m else Cup.finalize(m, tutte, rng, cinici)
+        if (inGironi(m.round)) m else Cup.finalize(m, tutte, rng, cinici)
 
     /** Vincitrice e finalista della coppa, a finale giocata. */
     fun finale(partite: List<MatchResult>, forza: Map<Long, Double>): Pair<Long, Long>? {
@@ -285,6 +303,6 @@ object CoppeEuropee {
         if (mie.isEmpty()) return ""
         if (finale(partite, forza)?.first == squadra) return "Vincitrice"
         val massimo = mie.maxOf { Cup.stageOf(it.round) }
-        return if (massimo < STAGE_OTTAVI) "Fase a gironi" else nomeTurno(massimo)
+        return if (massimo <= STAGE_GIRONI + 5) "Fase a gironi" else nomeTurno(massimo)
     }
 }

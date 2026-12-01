@@ -12,8 +12,12 @@ import org.junit.Test
 class CoppeEuropeeTest {
     private var nextId = 1L
 
-    /** Un campionato di prima divisione per ognuna delle undici nazioni europee, con 18 squadre (10 la Scozia). */
-    private fun mondo(): List<Team> = CoppeEuropee.PRIME_DIVISIONI.flatMap { (nazione, camp) ->
+    /**
+     * Un campionato di prima divisione per ogni nazione europea, con 18 squadre (10 la Scozia).
+     * [vecchio] = carriera senza i dieci paesi nuovi (v0.9).
+     */
+    private fun mondo(vecchio: Boolean = false): List<Team> =
+        CoppeEuropee.PRIME_DIVISIONI.filterKeys { !vecchio || it !in CoppeEuropee.PAESI_NUOVI }.flatMap { (nazione, camp) ->
         List(if (nazione == "Scozia") 10 else 18) {
             Team(id = nextId++, name = "$nazione $it", shortName = "T", colorPrimary = 0, colorSecondary = 0, budget = 0,
                 stadiumCapacity = 0, ticketPrice = 0, sponsor = "", nazione = nazione, campionato = camp)
@@ -27,8 +31,20 @@ class CoppeEuropeeTest {
         val q = CoppeEuropee.qualificateIniziali(sq, forzaDi(sq, Random(1)))
         val per = q.values.groupingBy { it }.eachCount()
         assertEquals(32, per[Coppa.CAMPIONI])
-        assertEquals(16, per[Coppa.EUROPA])
-        assertEquals(16, per[Coppa.COPPE])
+        assertEquals(32, per[Coppa.EUROPA])
+        assertEquals(32, per[Coppa.COPPE])
+        // ogni paese nuovo: nessuna in Campioni, una in Coppa Europa e una in Coppa delle Coppe
+        val naz = sq.associate { it.id to it.nazione }
+        CoppeEuropee.PAESI_NUOVI.forEach { n ->
+            val mie = q.filterKeys { naz[it] == n }.values
+            assertEquals(n, listOf(Coppa.EUROPA, Coppa.COPPE), mie.sortedBy { it.ordinal })
+        }
+        // carriera vecchia (senza paesi nuovi): come prima
+        val vecchio = mondo(vecchio = true)
+        val pv = CoppeEuropee.qualificateIniziali(vecchio, forzaDi(vecchio, Random(1))).values.groupingBy { it }.eachCount()
+        assertEquals(32, pv[Coppa.CAMPIONI])
+        assertEquals(16, pv[Coppa.EUROPA])
+        assertEquals(16, pv[Coppa.COPPE])
         assertEquals(q.size, q.keys.toSet().size)   // una squadra gioca una sola coppa
     }
 
@@ -155,11 +171,34 @@ class CoppeEuropeeTest {
         listOf(Coppa.EUROPA, Coppa.COPPE).forEach { c ->
             val ids = q.filterValues { it == c }.keys.toList()
             val p = gioca(c, ids, sq, forza, rng)
+            assertEquals(32, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_SEDICESIMI }) // 16 confronti x 2 gambe
             assertEquals(16, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_OTTAVI })   // 8 confronti x 2 gambe
             assertEquals(1, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_FINALE })
             assertTrue(p.none { CoppeEuropee.inGironi(it.round) })
             assertNotNull(CoppeEuropee.finale(p, forza))
+            // sedicesimi: andata e ritorno, con supplementari e rigori se serve (il ritorno ha sempre un vincitore)
+            assertEquals(16, CoppeEuropee.vincitori(p, CoppeEuropee.STAGE_SEDICESIMI, forza).toSet().size)
         }
+    }
+
+    @Test fun carrieraVecchiaCoppeA16() {
+        val sq = mondo(vecchio = true); val rng = Random(7); val forza = forzaDi(sq, rng)
+        val q = CoppeEuropee.qualificateIniziali(sq, forza)
+        listOf(Coppa.EUROPA, Coppa.COPPE).forEach { c ->
+            val p = gioca(c, q.filterValues { it == c }.keys.toList(), sq, forza, rng)
+            assertEquals(0, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_SEDICESIMI })
+            assertEquals(16, p.count { Cup.stageOf(it.round) == CoppeEuropee.STAGE_OTTAVI })
+        }
+    }
+
+    @Test fun primoTurnoTieneLePiuForti() {
+        val sq = mondo(vecchio = true); val rng = Random(8); val forza = forzaDi(sq, rng)
+        val ids = sq.take(22).map { it.id }
+        val p = CoppeEuropee.primoTurno(ids, forza, "2026/27", "EUROPA|EUROPA", rng)
+        val dentro = p.flatMap { listOf(it.homeTeamId, it.awayTeamId) }.toSet()
+        assertEquals(ids.sortedByDescending { forza[it] }.take(16).toSet(), dentro)
+        assertTrue(p.all { Cup.stageOf(it.round) == CoppeEuropee.STAGE_OTTAVI })
+        assertEquals("Sedicesimi di finale", CoppeEuropee.nomeTurno(CoppeEuropee.STAGE_SEDICESIMI))
     }
 
     @Test fun premiCrescono() {
