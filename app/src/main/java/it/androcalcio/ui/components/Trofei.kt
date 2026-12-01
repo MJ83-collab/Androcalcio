@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,13 +21,15 @@ import androidx.compose.ui.unit.dp
 enum class TipoTrofeo(val nome: String) {
     SCUDETTO("Campionato"), COPPA_NAZIONALE("Coppa nazionale"), SUPERCOPPA("Supercoppa"),
     CAMPIONI("Coppa dei Campioni d'Europa"), EUROPA("Coppa Europa"), COPPE("Coppa delle Coppe"),
-    MONDIALE("Mondiali"), EUROPEO("Europei"), AMICHEVOLE("Amichevole")
+    MONDIALE("Mondiali"), EUROPEO("Europei"), AMICHEVOLE("Amichevole"),
+    SUD("Coppa dei Campioni del Sud America")
 }
 
 /** Trofeo dal nome della competizione scritto nell'albo d'oro. */
 fun trofeoDa(competizione: String): TipoTrofeo = when {
     competizione.startsWith("Campionato") || competizione.startsWith("Playoff") -> TipoTrofeo.SCUDETTO
     competizione == "Supercoppa" -> TipoTrofeo.SUPERCOPPA
+    competizione.startsWith("Coppa dei Campioni del Sud America") -> TipoTrofeo.SUD
     competizione.startsWith("Coppa dei Campioni") -> TipoTrofeo.CAMPIONI
     competizione == "Coppa Europa" -> TipoTrofeo.EUROPA
     competizione == "Coppa delle Coppe" -> TipoTrofeo.COPPE
@@ -46,6 +49,7 @@ fun DrawScope.disegnaTrofeo(tipo: TipoTrofeo, nazione: String = "", manica: Colo
     TipoTrofeo.COPPA_NAZIONALE -> disegnaCoppa()
     TipoTrofeo.SUPERCOPPA -> disegnaSupercoppa()
     TipoTrofeo.CAMPIONI -> disegnaCampioni()
+    TipoTrofeo.SUD -> disegnaCampioni(ORO, VERDE)
     TipoTrofeo.EUROPA -> disegnaCoppaEuropa()
     TipoTrofeo.COPPE -> disegnaCoppaCoppe()
     TipoTrofeo.MONDIALE -> disegnaMondiale()
@@ -56,6 +60,8 @@ fun DrawScope.disegnaTrofeo(tipo: TipoTrofeo, nazione: String = "", manica: Colo
 private val ARGENTO = listOf(Color(0xFF8E9AA8), Color(0xFFF2F5F8), Color(0xFFA9B3BF), Color(0xFF6E7884))
 private val ORO = listOf(Color(0xFF9C7A1E), Color(0xFFFFE89A), Color(0xFFD4AF37), Color(0xFF8A6A12))
 private val BORDO = Color(0xFF2B3440)
+/** Anse della Coppa dei Campioni del Sud America. */
+private val VERDE = Color(0xFF2E9E4F)
 
 private fun DrawScope.piedistallo(brush: Brush, y: Float, larg: Float, alt: Float) {
     val w = size.width; val h = size.height
@@ -90,20 +96,21 @@ fun DrawScope.disegnaSupercoppa() {
 }
 
 /** Coppa dei Campioni: argento, grande, con anse larghe che scendono fino alla base. */
-fun DrawScope.disegnaCampioni() {
+fun DrawScope.disegnaCampioni(metallo: List<Color> = ARGENTO, anse: Color = Color(0xFFB7C0CB)) {
     val w = size.width; val h = size.height
-    val arg = Brush.horizontalGradient(ARGENTO)
+    val arg = Brush.horizontalGradient(metallo)
     val corpo = Path().apply { moveTo(w * 0.30f, h * 0.06f); lineTo(w * 0.70f, h * 0.06f)
         quadraticBezierTo(w * 0.70f, h * 0.50f, w * 0.54f, h * 0.58f); lineTo(w * 0.56f, h * 0.80f); lineTo(w * 0.44f, h * 0.80f)
         lineTo(w * 0.46f, h * 0.58f); quadraticBezierTo(w * 0.30f, h * 0.50f, w * 0.30f, h * 0.06f); close() }
     // Anse "a orecchie": dal bordo fino al piede
     val ansaSx = Path().apply { moveTo(w * 0.31f, h * 0.12f); cubicTo(w * 0.0f, h * 0.05f, w * 0.0f, h * 0.70f, w * 0.44f, h * 0.70f) }
     val ansaDx = Path().apply { moveTo(w * 0.69f, h * 0.12f); cubicTo(w * 1.0f, h * 0.05f, w * 1.0f, h * 0.70f, w * 0.56f, h * 0.70f) }
-    drawPath(ansaSx, Color(0xFFB7C0CB), style = Stroke(width = w * 0.07f))
-    drawPath(ansaDx, Color(0xFFB7C0CB), style = Stroke(width = w * 0.07f))
+    drawPath(ansaSx, anse, style = Stroke(width = w * 0.07f))
+    drawPath(ansaDx, anse, style = Stroke(width = w * 0.07f))
     drawPath(ansaSx, BORDO, style = Stroke(width = 1.2f)); drawPath(ansaDx, BORDO, style = Stroke(width = 1.2f))
     drawPath(corpo, arg); drawPath(corpo, BORDO, style = Stroke(width = 2f))
-    piedistallo(arg, 0.80f, 0.42f, 0.15f)
+    // Sud America: piedistallo verde (anse verdi, corpo d'oro)
+    piedistallo(if (metallo == ARGENTO) arg else SolidColor(anse), 0.80f, 0.42f, 0.15f)
 }
 
 /** Coppa Europa: vaso slanciato d'argento su un alto piedistallo dorato. */

@@ -145,6 +145,7 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     STADIO("Stadio", Icons.Filled.Home, "Nome, settori, prezzi, atmosfera", Color(0xFF00695C)),
     MAGLIE("Maglie", Icons.Filled.Star, "Divise, sponsor tecnico, vendite", Color(0xFFC62828)),
     EUROPA("Coppe europee", Icons.Filled.Star, "Sorteggi, gironi, tabellone", Color(0xFF283593)),
+    SUDAMERICA("Coppe sudamericane", Icons.Filled.Star, "Sorteggi, gironi, tabellone", Color(0xFF2E7D32)),
     RELAZIONI("Stampa", Icons.Filled.Person, "Conferenze, colloqui, psicologo", Color(0xFFAD1457)),
     COMMERCIALE("Marketing", Icons.Filled.ShoppingCart, "Sponsor e marketing", Color(0xFFEF6C00)),
     OBIETTIVI("Obiettivi", Icons.Filled.Done, "Dirigenza, premi, trofei", Color(0xFF6A1B9A)),
@@ -352,6 +353,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val eu by vm.europa.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id, matches.size, cupMatches.size) { vm.aggiornaEuropa() }
                     EuropaScreen(eu, teams, team?.id ?: 0L)
+                }
+                Screen.SUDAMERICA -> {
+                    val eu by vm.europa.collectAsStateWithLifecycle()
+                    LaunchedEffect(team?.id, matches.size, cupMatches.size) { vm.aggiornaEuropa() }
+                    EuropaScreen(eu, teams, team?.id ?: 0L, sud = true)
                 }
                 Screen.STADIO -> {
                     val sta by vm.stadio.collectAsStateWithLifecycle()
@@ -685,9 +691,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         }
         }
         // Menu laterale a scomparsa: chiuso resta solo una linguetta, così le schermate hanno tutto lo spazio
-        if (larga) SideMenu(screen) { screen = it } else {
+        // v0.9: le coppe sudamericane compaiono solo nelle carriere con i paesi sudamericani nuovi
+        val nascoste = if (it.androcalcio.engine.CoppaSudamericana.siGioca(teamsReali)) emptySet() else setOf(Screen.SUDAMERICA)
+        if (larga) SideMenu(screen, nascoste) { screen = it } else {
             MenuLinguetta(menuAperto) { menuAperto = !menuAperto }
-            if (menuAperto) SideMenu(screen) { screen = it; menuAperto = false }
+            if (menuAperto) SideMenu(screen, nascoste) { screen = it; menuAperto = false }
         }
         }
         }
@@ -791,7 +799,7 @@ private fun MenuLinguetta(aperto: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun SideMenu(current: Screen, onSelect: (Screen) -> Unit) {
+fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Screen) -> Unit) {
     if (AC.pc7) {
         Column(
             Modifier.width(104.dp).fillMaxHeight()
@@ -800,7 +808,7 @@ fun SideMenu(current: Screen, onSelect: (Screen) -> Unit) {
                 .verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Screen.values().forEach { sc ->
+            Screen.values().filter { it !in nascoste }.forEach { sc ->
                 val on = sc == current
                 val shape = RoundedCornerShape(2.dp)
                 Row(
@@ -830,7 +838,7 @@ fun SideMenu(current: Screen, onSelect: (Screen) -> Unit) {
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Screen.values().forEach { sc ->
+        Screen.values().filter { it !in nascoste }.forEach { sc ->
             val on = sc == current
             Text(
                 sc.label,

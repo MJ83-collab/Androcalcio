@@ -44,24 +44,27 @@ import it.androcalcio.ui.components.TrofeoIcona
 import it.androcalcio.ui.components.TipoTrofeo
 import it.androcalcio.ui.theme.AC
 
-/** Coppe europee: urna del sorteggio, gironi con maglie e bandiere, tabellone a eliminazione. */
+/**
+ * Coppe europee: urna del sorteggio, gironi con maglie e bandiere, tabellone a eliminazione.
+ * v0.9: con [sud] = true mostra la Coppa dei Campioni del Sud America (schermata a parte, Europa e Sud America divise).
+ */
 @Composable
-fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long) {
-    var scelta by remember(st.mia) { mutableStateOf(st.mia ?: CoppeEuropee.Coppa.CAMPIONI) }
+fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long, sud: Boolean = false) {
+    val elenco = CoppeEuropee.Coppa.values().filter { (it == CoppeEuropee.Coppa.SUD) == sud }
+    val mia = st.mia?.takeIf { it in elenco }
+    var scelta by remember(mia, sud) { mutableStateOf(mia ?: elenco.first()) }
     val byId = remember(teams) { teams.associateBy { it.id } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Coppe europee ${st.stagione}", color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-        Text(if (st.mia != null) "La tua squadra gioca: ${st.mia.nome}." else "La tua squadra quest'anno non gioca in Europa.",
+        Text("${if (sud) "Coppe sudamericane" else "Coppe europee"} ${st.stagione}", color = AC.Accent,
+            fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        Text(if (mia != null) "La tua squadra gioca: ${mia.nome}."
+            else "La tua squadra quest'anno non gioca in ${if (sud) "Sud America" else "Europa"}.",
             color = AC.TextDim, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CoppeEuropee.Coppa.values().forEach { c ->
+        if (elenco.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            elenco.forEach { c ->
                 PcButton(c.nome.removePrefix("Coppa dei ").removePrefix("Coppa delle ").removePrefix("Coppa ").let {
-                    when (c) {
-                        CoppeEuropee.Coppa.CAMPIONI -> "Campioni"
-                        CoppeEuropee.Coppa.SUD -> "Sud America"
-                        else -> it
-                    }
+                    if (c == CoppeEuropee.Coppa.CAMPIONI) "Campioni" else it
                 }, { scelta = c }, Modifier.weight(1f), main = c == scelta)
             }
         }
@@ -73,7 +76,7 @@ fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long) {
                 CoppeEuropee.Coppa.CAMPIONI -> TipoTrofeo.CAMPIONI
                 CoppeEuropee.Coppa.EUROPA -> TipoTrofeo.EUROPA
                 CoppeEuropee.Coppa.COPPE -> TipoTrofeo.COPPE
-                CoppeEuropee.Coppa.SUD -> TipoTrofeo.CAMPIONI   // provvisorio: trofeo proprio al passo 4 del 5b
+                CoppeEuropee.Coppa.SUD -> TipoTrofeo.SUD
             }
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
