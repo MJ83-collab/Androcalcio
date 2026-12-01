@@ -95,4 +95,17 @@ class TurniTest {
         assertEquals("Europa" to "Girone 2", Turni.banner(m(CoppeEuropee.round(201), camp)))
         assertEquals("Giornata" to "5", Turni.banner(m(5, "Serie A")))
     }
+
+    @Test
+    fun sedicesimiNelleGiornateDeiGironiPrimaDegliOttavi() {
+        val coppe = CoppeEuropee.key(CoppeEuropee.Coppa.COPPE)
+        val andata = Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_SEDICESIMI, 0), eur)!!
+        val ritorno = Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_SEDICESIMI, 1), coppe)!!
+        assertEquals(15, andata)
+        assertEquals(17, ritorno)
+        assertEquals(1, andata % 2)
+        assertFalse(andata in Nazionali.DATE || ritorno in Nazionali.DATE)
+        assertTrue(ritorno < Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_OTTAVI, 0), eur)!!)
+        assertEquals("Europa" to "Sedicesimi", Turni.banner(m(CoppeEuropee.round(CoppeEuropee.STAGE_SEDICESIMI, 0), eur)))
+    }
 }

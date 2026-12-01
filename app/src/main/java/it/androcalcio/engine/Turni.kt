@@ -21,6 +21,8 @@ object Turni {
 
     /** Coppe europee: sei giornate dei gironi, poi ottavi, quarti, semifinali (andata; ritorno +2) e finale. Tutte dispari. */
     private val GIRONI = intArrayOf(3, 7, 9, 13, 15, 17)
+    /** v0.9: sedicesimi di Coppa Europa e Coppa delle Coppe (senza gironi) nelle giornate 15 e 17 dei gironi. */
+    private const val EU_SEDICESIMI = 15
     private const val EU_OTTAVI = 21
     private const val EU_QUARTI = 25
     private const val EU_SEMI = 31
@@ -48,6 +50,7 @@ object Turni {
 
     private fun europeo(stage: Int, gamba: Int): Int = when {
         stage in CoppeEuropee.STAGE_GIRONI..CoppeEuropee.STAGE_GIRONI + 5 -> GIRONI[stage - CoppeEuropee.STAGE_GIRONI]
+        stage == CoppeEuropee.STAGE_SEDICESIMI -> EU_SEDICESIMI + 2 * gamba
         stage == CoppeEuropee.STAGE_OTTAVI -> EU_OTTAVI + 2 * gamba
         stage == CoppeEuropee.STAGE_QUARTI -> EU_QUARTI + 2 * gamba
         stage == CoppeEuropee.STAGE_SEMI -> EU_SEMI + 2 * gamba
@@ -80,6 +83,7 @@ object Turni {
         return when {
             stage >= CoppeEuropee.STAGE_GIRONI -> "Europa" to when (stage) {
                 in CoppeEuropee.STAGE_GIRONI..CoppeEuropee.STAGE_GIRONI + 5 -> "Girone ${stage - CoppeEuropee.STAGE_GIRONI + 1}"
+                CoppeEuropee.STAGE_SEDICESIMI -> "Sedicesimi"
                 CoppeEuropee.STAGE_OTTAVI -> "Ottavi"
                 CoppeEuropee.STAGE_QUARTI -> "Quarti"
                 CoppeEuropee.STAGE_SEMI -> "Semifinale"

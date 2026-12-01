@@ -75,9 +75,11 @@ fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Urna(Modifier.size(78.dp))
                     Column(Modifier.weight(1f)) {
+                        // Squadre vere della coppa: 16 nelle carriere vecchie, 32 in quelle con i paesi nuovi
+                        val n = coppa.partite.flatMap { listOf(it.homeTeamId, it.awayTeamId) }.toSet().size
                         Text("Sorteggio · ${scelta.nome}", color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(if (scelta.conGironi) "${scelta.squadre} squadre, 8 gironi da 4, poi eliminazione diretta."
-                            else "${scelta.squadre} squadre, eliminazione diretta andata e ritorno.",
+                        Text(if (scelta.conGironi) "$n squadre, 8 gironi da 4, poi eliminazione diretta."
+                            else "$n squadre, eliminazione diretta andata e ritorno.",
                             color = AC.TextDim, fontSize = 12.sp)
                     }
                     TrofeoIcona(tipo, lato = 52.dp)
