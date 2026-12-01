@@ -129,16 +129,20 @@ fun ProssimaPartitaScreen(
                     items(Formation.values().toList()) { f -> Choice(f.label, f == formation) { onFormation(f) } }
                 }
                 MentalityPicker(mentality, onMentality)
-                Azione("Gioca in 2D", onPlay)
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Azione("GIOCA IN 2D", { Vista3D.imposta(ctx, false); onPlay() }, Modifier.weight(1f))
+                    Azione("GIOCA IN 3D", { Vista3D.imposta(ctx, true); onPlay() }, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Azione(testo: String, onClick: () -> Unit) {
-    if (AC.pc7) PcButton(testo, onClick, Modifier.fillMaxWidth(), main = true)
-    else PcAction(onClick = onClick, modifier = Modifier.fillMaxWidth(),
+private fun Azione(testo: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+    if (AC.pc7) PcButton(testo, onClick, modifier, main = true)
+    else PcAction(onClick = onClick, modifier = modifier,
         colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)) { Text(testo) }
 }
 

@@ -54,7 +54,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
         modifier = Modifier.fillMaxWidth(0.97f),
         title = { Text("Replay · ${etichettaMinuto(e.minute)}' ${e.text}", fontSize = 14.sp, maxLines = 2) },
         text = {
-            MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f)
+            MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f, vista3D = Vista3D.attiva)
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Chiudi") } },
         dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }

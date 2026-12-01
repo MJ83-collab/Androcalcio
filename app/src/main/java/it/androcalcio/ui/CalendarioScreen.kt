@@ -97,8 +97,14 @@ fun CalendarioScreen(
     if (askNext) AlertDialog(
         onDismissRequest = { askNext = false },
         title = { Text("La tua partita") },
-        text = { Text("Vuoi giocare la tua partita in 2D (pausa, cambi, mentalità) o simularla?") },
-        confirmButton = { PcAction(onClick = { askNext = false; onNextLive() }) { Text("Gioca in 2D") } },
+        text = { Text("Vuoi giocare la tua partita in 2D o in 3D (pausa, cambi, mentalità) o simularla?") },
+        confirmButton = {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, false); onNextLive() }) { Text("2D") }
+                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, true); onNextLive() }) { Text("3D") }
+            }
+        },
         dismissButton = { TextButton(onClick = { askNext = false; onNext() }) { Text("Simula") } }
     )
     if (team == null) return

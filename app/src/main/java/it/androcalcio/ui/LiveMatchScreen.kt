@@ -152,7 +152,23 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 info.tempo, info.prato, m.lineH, m.lineA, palla.sim,
-                m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome) }
+                m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
+                vista3D = Vista3D.attiva,
+                hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
+                    m.home, m.away,
+                    if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
+                    if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
+                    "${it.androcalcio.engine.etichettaMinuto(m.minute)}'", info.tempo?.icona ?: "",
+                    it.androcalcio.engine.Falso3D.cartellini(events),
+                    events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
+                        ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! })) }
+            item {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("Vista 2D") })
+                    PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("Vista 3D") })
+                }
+            }
             item {
                 val mia = if (info.userHome) m.home else m.away
                 Text("● La tua squadra: ${mia.name} (alone giallo) · attacca verso ${if (info.userHome) "destra →" else "← sinistra"}",
