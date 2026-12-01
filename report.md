@@ -37,6 +37,10 @@ Icona dell'app fatta (`b8bce6f`): rigorista di spalle in stile manga, adattiva, 
 
 Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Brasile/Argentina 69, Serie B 63, Serie C 55. Generati lineari: Olanda 77→64, Grecia 71→61, Scozia 70→60.
 
+## Sessione 01/12 (undicesima parte): cosa è stato fatto
+- Ricontrollata la repo: dopo `d65cf1e` solo `ffb4439` (report), nessun commit di codice. Riletti `Falso3D.kt` e `Vista3D.kt`: nessun bug certo. Nota minore: `Telecamera.blocca` ricalcola `limiti()` a ogni fotogramma (spreco piccolo, da correggere solo se il 3D è lento in prova).
+- Nessuna modifica al codice. Si aspetta la prova di Marco sul telefono (falso 3D compreso).
+
 ## Sessione 01/12 (decima parte): cosa è stato fatto
 - Ricontrollata la repo: nessun commit di codice nuovo dopo `10b0053`, nessun bug.
 - Lavoro 7 falso 3D, passi 1-5 (vedi piano). Build e test verdi a ogni passo. Marco ha deciso: 3D anche nel Calendario, replay in 3D, cambio 2D/3D in partita (decisioni 85-87).
