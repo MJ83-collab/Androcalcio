@@ -152,10 +152,13 @@ object SeedData {
         "Scozia" to 0.60, "Turchia" to 0.85, "Grecia" to 0.65,
         // v0.9: dieci campionati europei nuovi
         "Polonia" to 0.70, "Ucraina" to 0.65, "Rep. Ceca" to 0.55, "Svizzera" to 0.55, "Austria" to 0.55, "Svezia" to 0.55,
-        "Danimarca" to 0.55, "Serbia" to 0.55, "Croazia" to 0.50, "Norvegia" to 0.50)
+        "Danimarca" to 0.55, "Serbia" to 0.55, "Croazia" to 0.50, "Norvegia" to 0.50,
+        // v0.9: Sud America e MLS
+        "Stati Uniti" to 0.50, "Colombia" to 0.60, "Cile" to 0.55, "Perù" to 0.55, "Ecuador" to 0.50,
+        "Uruguay" to 0.45, "Paraguay" to 0.45)
 
-    /** File dei campionati generati: v0.7 (6 campionati) e v0.9 (10 campionati). */
-    private val FILE_EUROPA = listOf("squadre_europa.json", "squadre_europa2.json")
+    /** File dei campionati generati: v0.7 (6 campionati), v0.9 (10 europei, poi Sud America e MLS). */
+    private val FILE_EUROPA = listOf("squadre_europa.json", "squadre_europa2.json", "squadre_america.json")
 
     /**
      * Campionati europei nuovi (v0.7): Olanda, Portogallo, Belgio, Scozia, Turchia e Grecia; v0.9: altri dieci
