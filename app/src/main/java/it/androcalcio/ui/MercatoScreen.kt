@@ -322,7 +322,6 @@ private fun MarketTable(
         }
         LazyColumn(Modifier.fillMaxWidth()) {
             itemsIndexed(ps, key = { _, p -> p.id }) { _, p ->
-                val n = (p.overall / 10).coerceIn(0, 10)   // mezze stelle
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp, horizontal = 4.dp)
                         .clip(RoundedCornerShape(10.dp))
@@ -334,7 +333,7 @@ private fun MarketTable(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         it.androcalcio.ui.components.Avatar(p.name, 26.dp, Modifier.padding(end = 6.dp))
                         Text(p.name, Modifier.weight(1f).apriScheda(p), maxLines = 1, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = AC.PaperText)
-                        Stelle(n, 12.sp, Color(0xFFE0A800))
+                        it.androcalcio.ui.components.StelleGiocatore(p, 12.sp, Color(0xFFE0A800))
                         Text("${p.overall}", Modifier.width(30.dp), textAlign = TextAlign.End, fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold, color = AC.ColOrange)
                         it.androcalcio.ui.components.MiniCampoRuolo(p, Modifier.padding(start = 6.dp))

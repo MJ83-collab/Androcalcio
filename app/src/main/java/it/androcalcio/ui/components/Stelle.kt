@@ -15,13 +15,15 @@ import it.androcalcio.ui.theme.AC
 
 /**
  * Da 1 a 5 stelle con la mezza stella. [mezze] va da 0 a 10 (2 = una stella intera, 1 = mezza stella):
- * stelle piene piene, la mezza riempita solo a sinistra, le altre vuote.
+ * stelle piene piene, la mezza riempita solo a sinistra, le altre vuote fino a [vuoteFino] (di default tutte e 5).
  */
 @Composable
-fun Stelle(mezze: Int, dimensione: TextUnit = 14.sp, colore: Color = AC.Accent, modifier: Modifier = Modifier) {
+fun Stelle(mezze: Int, dimensione: TextUnit = 14.sp, colore: Color = AC.Accent, modifier: Modifier = Modifier, vuoteFino: Int = 10) {
     val m = mezze.coerceIn(0, 10)
+    val limite = maxOf(m, vuoteFino.coerceIn(0, 10))   // oltre il limite non si disegna niente
     Row(modifier) {
         for (i in 0 until 5) {
+            if (2 * i >= limite) continue
             Box {
                 Text("☆", fontSize = dimensione, color = colore)
                 when {

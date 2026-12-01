@@ -37,6 +37,16 @@ object Conoscenza {
         return (c - half).coerceAtLeast(livello).coerceAtMost(99)..(c + half).coerceIn(livello, 99)
     }
 
+    /**
+     * Mezze stelle del potenziale stimato dal tuo staff (null = nessuna stima). I tuoi li valuta il vice
+     * ([viceSkill], null = nessun vice), gli altri gli scout ([osservazioni] del rapporto e [scoutSkill]).
+     */
+    fun potenzialeMezze(p: Player, mio: Boolean, viceSkill: Int?, scoutSkill: Int, osservazioni: Int): Int? {
+        val c = if (mio) viceSkill?.let { daStaff(it) } else daScout(osservazioni, scoutSkill)
+        val f = c?.let { forbice(p.potential, p.overall, it, p.id) } ?: return null
+        return (((f.first + f.last) / 2) / 10).coerceIn(0, 10)
+    }
+
     fun stima(p: Player, chi: String, conoscenza: Int): Stima = Stima(
         chi, conoscenza, forbice(p.potential, p.overall, conoscenza, p.id),
         if (conoscenza >= MIN_CARATTERE) Personalita.tipo(p).nome else null

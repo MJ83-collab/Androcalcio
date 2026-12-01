@@ -95,7 +95,7 @@ fun AllenamentoScreen(
                             .then(if (scelto == p.id) Modifier.background(Color(0x332B57C9)) else Modifier)) {
                             Text(p.name, Modifier.weight(1f), color = AC.PaperText, fontSize = 13.sp,
                                 fontWeight = if (scelto == p.id) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1)
-                            Stelle(Staffing.mezzeStelle(p.overall), 11.sp, Color(0xFFC27A00), Modifier.width(78.dp))
+                            it.androcalcio.ui.components.StelleGiocatore(p, 11.sp, Color(0xFFC27A00), Modifier.width(78.dp))
                             Text("${p.fo}", Modifier.width(30.dp), color = colore(p.fo), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("${p.morale}", Modifier.width(30.dp), color = colore(p.morale), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text(ga, Modifier.width(30.dp), color = if (ga == "–") AC.PaperDim else Color(0xFF1565C0),

@@ -265,6 +265,17 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
     val giornoGlobale by vm.giorno.collectAsStateWithLifecycle()
     val inDiretta by vm.live.collectAsStateWithLifecycle()
 
+    // Potenziale stimato dal tuo staff (vice per i tuoi, scout per gli altri): serve alle stelle vuote delle liste
+    val rapportiStelle by vm.reports.collectAsStateWithLifecycle()
+    val staffStelle by vm.staff.collectAsStateWithLifecycle()
+    val potenzialeStimato: (Player) -> Int? = remember(rapportiStelle, staffStelle, team) {
+        val obs = rapportiStelle.associate { it.playerId to it.observations }
+        val vice = staffStelle.firstOrNull { s -> s.role == it.androcalcio.engine.Staffing.ASSISTENTE }?.skill
+        val me = team
+        ({ p: Player -> if (me == null) null else it.androcalcio.engine.Conoscenza.potenzialeMezze(p, p.teamId == me.id, vice, me.scoutSkill, obs[p.id] ?: 0) })
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalPotenzialeStimato provides potenzialeStimato) {
     Scaffold(
         containerColor = AC.Bg,
         bottomBar = {
@@ -699,6 +710,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         }
         }
         }
+    }
     }
 }
 
@@ -1235,7 +1247,7 @@ private fun RosaTable(
                     Text(it.androcalcio.engine.Forma.icona(forme[p.id]) + p.name + if (p.injuredRounds > 0) " ✚" else "", Modifier.width(88.dp), maxLines = 1,
                         color = if (p.injuredRounds > 0) AC.ColEn else AC.PaperText,
                         fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Stelle((p.overall / 10).coerceIn(0, 10), 11.sp, Color(0xFFE0A800), Modifier.width(62.dp))
+                    it.androcalcio.ui.components.StelleGiocatore(p, 11.sp, Color(0xFFE0A800), Modifier.width(62.dp))
                     val values = listOf(p.condition, p.ve, p.re, p.ag, p.qu, p.fo, p.morale, p.overall)
                     values.forEachIndexed { k, v ->
                         Text("$v", Modifier.width(30.dp), textAlign = TextAlign.Center, fontSize = 12.sp,
