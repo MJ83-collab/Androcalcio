@@ -266,7 +266,6 @@ object CoppeEuropee {
     fun finalizza(m: MatchResult, tutte: List<MatchResult>, rng: Random, cinici: Map<Long, Int> = emptyMap()): MatchResult =
         if (inGironi(m.round)) m else Cup.finalize(m, tutte, rng, cinici)
 
-    /** Vincitrice e finalista della coppa, a finale giocata. */
     /**
      * Albo d'oro delle coppe continentali (spostato fuori da closeSeason, stesso risultato per le coppe europee).
      * v0.9: zona "Sud America" per la Coppa dei Campioni del Sud America, "Europa" per le altre.
@@ -280,6 +279,7 @@ object CoppeEuropee {
                 competizione = c.nome, vincitore = nome)
         }
 
+    /** Vincitrice e finalista della coppa, a finale giocata. */
     fun finale(partite: List<MatchResult>, forza: Map<Long, Double>): Pair<Long, Long>? {
         val f = partite.filter { Cup.stageOf(it.round) == STAGE_FINALE }.singleOrNull()?.takeIf { it.played } ?: return null
         val w = Cup.winnerOfTie(listOf(f), forza)
