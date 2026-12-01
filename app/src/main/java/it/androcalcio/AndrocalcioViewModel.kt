@@ -1,5 +1,6 @@
 package it.androcalcio
 
+import it.androcalcio.engine.StoricoValori
 import it.androcalcio.engine.AvatarGen
 import it.androcalcio.engine.CoppaSudamericana
 import it.androcalcio.engine.CoppeEuropee
