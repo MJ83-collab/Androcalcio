@@ -30,7 +30,7 @@ object Giovanili {
         val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team)
         return List(n) { i ->
             val eta = rng.nextInt(etaMin, etaMax + 1)
-            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 25)).coerceIn(45, 95)
+            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 17)).coerceIn(45, 92)
             val nazY = if (rng.nextInt(100) >= spec.estero) nat else SeedData.codes.keys.random(rng)
             Youth(
                 teamId = team.id, season = season,

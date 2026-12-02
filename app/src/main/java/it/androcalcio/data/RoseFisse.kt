@@ -56,6 +56,10 @@ object RoseFisse {
     /** Posti in rosa dove può comparire un wonderkid (riserve di centrocampo e attacco). */
     private val WK_SLOTS = listOf(12, 13, 16, 17)
 
+    /** Tetti alla FM: chi non è una stella o un wonderkid non supera 87 di valore né 88 di potenziale. */
+    internal const val OV_MAX_NORMALE = 87
+    internal const val POT_MAX_NORMALE = 88
+
     /** Forza (scala FC) della prima e dell'ultima squadra di ogni campionato. */
     internal fun leagueRange(nazione: String, tier: Int): Pair<Int, Int> = when (nazione) {
         "Inghilterra" -> if (tier == 0) 83 to 72 else 69 to 62
@@ -183,9 +187,10 @@ object RoseFisse {
             // stelle 86-91: poche, solo nelle europee di vertice
             val starSlots = mutableSetOf<Int>()
             if (!southAm && tiers[idx] == 0) {
-                val stars = when {                  // al massimo una stella per squadra
-                    strength >= 81 -> 1
-                    strength >= 79 -> if (rng.nextInt(100) < 35) 1 else 0
+                val stars = when {                  // al massimo una stella per squadra (alla FM sono rare)
+                    strength >= 83 -> if (rng.nextInt(100) < 70) 1 else 0
+                    strength >= 81 -> if (rng.nextInt(100) < 35) 1 else 0
+                    strength >= 79 -> if (rng.nextInt(100) < 10) 1 else 0
                     else -> 0
                 }
                 repeat(stars) { starSlots += STARTERS.random(rng) }
@@ -193,7 +198,7 @@ object RoseFisse {
             // Sudamerica: ogni tanto un titolare da esportazione (78-84)
             val exportSlot = if (southAm && tiers[idx] == 0 && rng.nextInt(100) < 30) STARTERS.random(rng) else -1
             // wonderkid alla FM: giovane con potenziale altissimo, più frequente in Sudamerica
-            val wkSlot = if (rng.nextInt(100) < (if (southAm) 35 else 20)) WK_SLOTS.random(rng) else -1
+            val wkSlot = if (rng.nextInt(100) < (if (southAm) 20 else 10)) WK_SLOTS.random(rng) else -1
 
             roles.forEachIndexed { slot, role ->
                 var age = rng.nextInt(17, 37)
@@ -204,23 +209,26 @@ object RoseFisse {
                 when (slot) {
                     in starSlots -> {
                         age = rng.nextInt(23, 33)
-                        ov = when (rng.nextInt(100)) {   // scala FC: 91 è il massimo
-                            in 0..49 -> rng.nextInt(86, 88)
-                            in 50..84 -> rng.nextInt(88, 90)
-                            in 85..96 -> 90
+                        ov = when (rng.nextInt(100)) {   // scala FC: 91 è il massimo, 90+ quasi mai
+                            in 0..59 -> rng.nextInt(85, 88)
+                            in 60..91 -> rng.nextInt(88, 90)
+                            in 92..98 -> 90
                             else -> 91
                         }
                         pot = ov + rng.nextInt(0, 3)
                     }
                     exportSlot -> { age = rng.nextInt(21, 30); ov = rng.nextInt(78, 85); pot = ov + rng.nextInt(0, 5) }
-                    wkSlot -> { age = rng.nextInt(17, 21); ov = rng.nextInt(65, 76); pot = rng.nextInt(86, 95) }
-                    else -> pot = ov + when {               // potenziale alla FM (PA rispetto alla CA)
-                        age < 21 -> rng.nextInt(8, 17)
-                        age < 24 -> rng.nextInt(4, 11)
-                        else -> rng.nextInt(0, 4)
+                    wkSlot -> {   // wonderkid alla FM: potenziale quasi sempre 82-88, oltre è eccezionale
+                        age = rng.nextInt(17, 21); ov = rng.nextInt(62, 74)
+                        pot = when (rng.nextInt(100)) { in 0..69 -> rng.nextInt(82, 86); in 70..94 -> rng.nextInt(86, 89); else -> rng.nextInt(89, 92) }
                     }
+                    else -> pot = ov + when {               // potenziale alla FM (PA rispetto alla CA)
+                        age < 21 -> rng.nextInt(5, 13)
+                        age < 24 -> rng.nextInt(3, 9)
+                        else -> rng.nextInt(0, 4)
+                    }.let { it.coerceAtMost((POT_MAX_NORMALE - ov).coerceAtLeast(0)) }
                 }
-                ov = ov.coerceIn(40, 91)
+                ov = ov.coerceIn(40, if (slot in starSlots) 91 else OV_MAX_NORMALE)
                 val nome = "${initials[rng.nextInt(initials.length)]}. ${surnames[rng.nextInt(surnames.size)]}"
                 val giocatore = Attr.fill(Player(
                     teamId = 0L,

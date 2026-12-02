@@ -57,4 +57,22 @@ class RoseFisseTest {
         }
         assertTrue(csv.lines().size > 500)
     }
+
+    /** Bilanciamento alla FM: pochi fenomeni, pochissimi con potenziale 90+, nessun "tutti fortissimi". */
+    @Test
+    fun talentiEStelleSonoRari() {
+        val righe = RoseFisse.genera(squadre)
+        val g = righe.map { it.giocatore }
+        val n = g.size.toDouble()
+        val pot90 = g.count { it.potential >= 90 }
+        val ov88 = g.count { it.overall >= 88 }
+        val ov90 = g.count { it.overall >= 90 }
+        val pot85 = g.count { it.potential >= 85 && it.age < 22 }
+        println("BILANCIO giocatori=${g.size} ov>=88:$ov88 ov>=90:$ov90 pot>=90:$pot90 giovani pot>=85:$pot85")
+        assertTrue("pot>=90: $pot90", pot90 / n < 0.01)
+        assertTrue("ov>=90: $ov90", ov90 <= 8)
+        assertTrue("ov>=88: $ov88", ov88 <= 40)
+        assertTrue("giovani pot>=85: $pot85", pot85 / n < 0.02)
+        assertTrue("nessuno sopra 87 che non sia una stella", g.none { it.overall > 87 && it.age < 23 })
+    }
 }

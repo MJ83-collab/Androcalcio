@@ -51,7 +51,7 @@ object Youths {
         return roles.map { role ->
             // Allenatore delle giovanili: abilità alta = potenziale più alto (da -4 a +4 circa); più la qualità del vivaio
             val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team)
-            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 25)).coerceIn(45, 95)
+            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 17)).coerceIn(45, 92)
             val ov = (pot - rng.nextInt(15, 36)).coerceIn(30, 80)
             val nazY = if (rng.nextInt(100) >= spec.estero) nat else SeedData.codes.keys.random(rng)
             Youth(
@@ -103,7 +103,7 @@ object Missioni {
         val n = skill / 40 + rng.nextInt(0, 3)
         return List(n) {
             val ovr = (rng.nextInt(a.min, a.max + 1) + (skill - 50) / 10).coerceIn(40, 90)
-            val pot = if (a.giovani) (rng.nextInt(72, 90) + (skill - 50) / 8).coerceIn(65, 96) else (ovr + rng.nextInt(0, 9)).coerceAtMost(95)
+            val pot = if (a.giovani) (rng.nextInt(68, 86) + (skill - 50) / 8).coerceIn(60, 92) else (ovr + rng.nextInt(0, 9)).coerceAtMost(95)
             val nazA = a.nazioni[rng.nextInt(a.nazioni.size)]
             Player(
                 teamId = Market.SVINCOLATO_ID,
