@@ -1,10 +1,12 @@
-# Androcalcio — report (aggiornato 02/12/2026, lavoro 7 finito)
+# Androcalcio — report (aggiornato 02/12/2026, ore 17:00, lavoro 9 al passo 2 di 6)
 
 Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contiene anche `feat/profondita-fm27`). `main` = v0.8.0.
-Ultimo commit di codice su `feat/psicologo`: `386361e` (lavoro 7, dirigenza / proprietà). Build GitHub Actions verde. Database: **versione 26** (tabella `storico_giocatore`).
+Ultimo commit di codice su `feat/psicologo`: `37d2071` (lavoro 9, passo 2: giornale). Build di `0f3a2e5` verde; **build di `37d2071` da controllare** (era in corso). Database: **versione 26** (tabella `storico_giocatore`).
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano campionati e nazionali" (in particolare il 5b), "Decisioni prese" e "Decisioni aperte". Leggi anche "Piano dopo la prova" e "Piano richieste nuove". Ricontrolla la repo (regola 1), poi parti dal lavoro 9 del "Piano richieste nuove" (schermate dalle foto di FCM26/FM26: prima chiedimi i dettagli da decidere), chiedendomi l'ok prima (lavori 1-7 finiti; il lavoro 8, test e build finali, si fa dopo il 9). Chiedimi l'ok a ogni passo prima di modificare il codice. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (serve accesso in scrittura per il push). Leggi "Piano richieste nuove" (lavoro 9 in corso), "Decisioni prese" (115-122) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se la build di `37d2071` su GitHub Actions è verde; se è rossa correggi l'errore. Poi continua il lavoro 9 dal passo 3 (presidente e Home più ricca), chiedendomi l'ok prima di ogni passo. Se hai dubbi chiedi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+
+**Modello consigliato:** Sonnet per i passi 3-6 del lavoro 9 e per il lavoro 8 (grafica e schermate, nessuna modifica a `closeSeason` né al database). Opus solo se serve toccare `closeSeason`, fare il database 27 (altezza) o lo spostamento automatico delle partite.
 
 ## Piano campionati e nazionali (sono al 7 di 7: finiti)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -42,7 +44,7 @@ Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Bra
 2. ✔ `9d36141` **Staff**: nome intero e cognome da elenchi propri (`engine/NomiStaff.kt`, 124 nomi x 311 cognomi; nomi dei giocatori e file congelato invariati). Chi è stato nel tuo staff (anche licenziato o sostituito) non ricompare tra candidati e risposte agli annunci: chiave `staff_storico_<squadra>` in `stato` (nomi separati da `|`, non esportata da DataIO), `senzaGiaVisti` nel ViewModel dà un nome nuovo a chi coincide.
 3. ✔ `9be2cf5` **Schermo intero**: barre di sistema nascoste (in alto e in basso), si vedono trascinando dal bordo (`MainActivity.schermoIntero`).
 
-## Piano richieste nuove (sono al 7 di 9: lavori 1-7 finiti)
+## Piano richieste nuove (sono al 7 di 9: lavori 1-7 finiti, lavoro 9 al passo 2 di 6)
 Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
 1. ✔ **Stelle = abilità e potenziale** (resta la prova sul telefono). Fatto: `f137a83` stelle nelle liste Mercato, Rosa, Allenamento (`StelleGiocatore`, `LocalPotenzialeStimato` fornito dalla radice, `Conoscenza.potenzialeMezze`; senza stima solo stelle piene; scala unica abilità ÷ 10, anche in Allenamento). `3a83a1a` + import: database 26, tabella `storico_giocatore` (playerId, giorno, abilità, potenziale veri), registrata in `salvaGiorni` (`registraStorico`: tuoi e osservati, solo se cambiano); grafico `GraficoStorico` nella scheda (sezione ANDAMENTO) col potenziale solo come stimato dallo staff; test `StoricoValoriTest`. Non esportato da DataIO (si perde con l'import). Dopo la chiusura stagione il cambio si registra al primo giorno vissuto. Testo originale: nelle liste (Mercato `MarketTable` ~325, Rosa, Allenamento) stelle piene = abilità attuale (`overall`), stelle vuote fino al potenziale, oltre niente. **Il potenziale è nascosto**: si vede solo quello stimato dagli osservatori (decisione 98); senza rapporto niente stelle vuote (o "?"). Anche i tuoi giocatori mostrano il potenziale stimato dal tuo staff (decisione 102). Nella scheda giocatore: **grafico con lo storico** di abilità e potenziale stimato nel tempo (serve salvare i valori a ogni cambiamento: chiave in `stato` o database 26, da valutare).
 2. ✔ **Osservatori: archivio e ricerche mirate** (resta la prova sul telefono). Fatto, build verde:
@@ -79,7 +81,19 @@ Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
    - Passo 6: controllo bug, nessun bug certo. Note: conti e vivaio salvati ma senza effetto ("non ancora attivo" nella finestra); le squadre del computer hanno la proprietà ma nessun effetto.
    Testo originale: ogni società ha una proprietà con un tipo e vari parametri, modificabili dall'editor (decisione 99); effetti su budget, esonero, obiettivi (decisione 104).
 8. **Test e build finali.**
-9. **Schermate dalle foto di FCM26 e FM26 (mobile)** (grande, Sonnet, dopo il lavoro 2; decisione 105): grafica nostra, **pixel in HD per tutto** (omini e personaggi più dettagliati dei 12x17 di oggi), senza loghi né marchi. Elementi scelti da Marco: (a) **giornale**: prima pagina con titolo grosso, notizia con foto, mini classifica, pulsante Condividi; (b) **fine partita**: schermata VITTORIA/PAREGGIO/SCONFITTA con tabellone, titolo, migliore in campo, giudizio di tifosi e consiglio; (c) **conferenza stampa**: allenatore con commento dopo la partita; (d) **presidente** che accoglie + **Home** più ricca (prossima partita, forma ultime 5, centro medico, classifica corta, ultimi risultati); (e) **Tattiche e istruzioni ai giocatori in campo** (formazione con ruoli sul campo, lista rosa con ruolo attuale, come FM); (f) **scheda giocatore** (stelle, dati, campo posizioni, attributi in colonne). Da decidere i dettagli prima di scrivere codice.
+9. **Schermate dalle foto di FCM26 e FM26 (mobile)** (in corso, sono al passo 2 di 6; Sonnet). Grafica nostra, senza loghi né marchi. Dettagli decisi da Marco (decisioni 115-122). Ordine:
+   1. ✔ `0f3a2e5` **Fine partita + conferenza stampa** (build verde): `engine/FinePartita.kt` (`esito`, `giudizioTifosi` da risultato, derby e umore curva, `consiglio` del vice da tiri/possesso/gol subiti/reparto peggiore, `repartoPeggiore`, `domande` della conferenza: 2-3 domande con 3 risposte, `effetto` limitato a -5..+5); test `FinePartitaTest`. In `FinePartitaScreen` riquadro `EsitoPanel` in alto: VITTORIA/PAREGGIO/SCONFITTA colorato, titolo del giornale, migliore in campo, giudizio dei tifosi, consiglio, pulsante "Conferenza stampa" (attivo dopo il salvataggio, una volta per partita, si può saltare). `vm.applicaConferenza`: morale di tutta la rosa e umore della curva (`ultras`), frase scelta salvata in `conferenza` (fuori da `closeSeason`). Le pagelle c'erano già. Nota: resta anche la "domanda del giorno" della stampa (Relazioni, chiave `conf_g`), separata.
+   2. ✔ `37d2071` **Giornale** (build da controllare): `ui/PrimaPagina.kt` al posto del riquadro del giornale in `GiornaleScreen`: testata inventata "IL CORRIERE DEL PALLONE", titolo grosso, foto disegnata (stadio di sera con i colori della squadra, porta, palla in rete, giocatore che esulta), sommario, frase della conferenza, pagelle, mini classifica (prime 5 + tua posizione). Pulsante "Condividi la prima pagina": immagine PNG (`rememberGraphicsLayer`) mandata con `FileProvider` (manifest, `res/xml/file_paths.xml`, autorità `<pacchetto>.files`). `ExtraStato.conferenza`; la frase si azzera a ogni nuova partita. Esce dopo ogni tua partita.
+   3. **Presidente e Home più ricca**: presidente (disegno in pixel HD) che compare solo nei momenti chiave (inizio stagione con l'obiettivo, mercato, fiducia bassa, trofei), con un messaggio legato alla Proprietà (lavoro 7); Home con prossima partita, forma ultime 5, centro medico (infortunati), classifica corta, ultimi risultati. File: `ui/HomePc.kt`, `ui/HomeExtra.kt`.
+   4. **Scheda giocatore**: stelle, dati, campo posizioni (c'è già `CampoRuoli`), attributi in colonne come FM. File: `ui/PlayerSheet.kt`.
+   5. **Tattiche e istruzioni ai giocatori**: formazione con ruoli sul campo, lista rosa con ruolo attuale; istruzioni per giocatore: base (più offensivo/difensivo, inserimenti, tiri da lontano, pressing alto), marcatura a uomo (un avversario preciso), posizione libera (spostare il giocatore sul campo). Da collegare al motore della partita (`LiveMatch`). Dati in `stato` (es. chiave `istruzioni_<squadra>`), nessun database. File: `ui/TatticaScreen.kt`, `ui/TatticaFm.kt`.
+   6. **Pixel HD 24x34**: omini del falso 3D e personaggi (presidente, allenatore, giornale) a 24x34 invece di 12x17 (`Falso3D.PASSI`, `Pitch3D.kt`). Controllare che la partita 3D resti fluida.
+   Poi lavoro 8 (test e build finali).
+
+## Sessione 02/12 (terza parte): cosa è stato fatto
+- Ricontrollata la repo: dopo `285095b` nessun commit; build verdi.
+- Marco ha deciso i dettagli del lavoro 9 (decisioni 115-122) e il lavoro 9 prima della prova sul telefono.
+- Lavoro 9, passi 1 e 2 (vedi piano). Build del passo 1 verde; quella del passo 2 (`37d2071`) era ancora in corso: controllarla alla ripartenza.
 
 ## Sessione 02/12 (seconda parte): cosa è stato fatto
 - Il report allegato in chat era vecchio (diceva 0 di 8): la repo era già al lavoro 6 finito. Si è ripartiti dalla repo, lavoro 7.
@@ -377,6 +391,14 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 111. (02/12) Nessuna opzione per le scene: a velocità x20 restano nascoste.
 108. (02/12) Ricerca mirata a pagamento; tutti i costi di scouting in proporzione alla serie del club (alberghi, ristoranti e mezzi più economici nelle serie minori).
 109. (02/12) Ricerca mirata: l'osservatore porta 3-5 giocatori veri nuovi (altri club o svincolati) nell'archivio; dura 1 giornata più di una missione normale.
+115. (02/12) Lavoro 9 prima della prova sul telefono; ordine: fine partita + conferenza, giornale, Home e presidente, scheda giocatore, Tattiche.
+116. (02/12) Conferenza stampa: scegli tra 3 risposte, effetto piccolo su morale e curva.
+117. (02/12) Presidente solo nei momenti chiave (inizio stagione, mercato, fiducia bassa, trofei).
+118. (02/12) Istruzioni ai giocatori: base, marcatura a uomo, posizione libera.
+119. (02/12) Pixel HD: omini e personaggi 24x34 (doppio di oggi).
+120. (02/12) Giornale: Condividi manda l'immagine della pagina.
+121. (02/12) Giornale: prima pagina nuova dopo ogni tua partita.
+122. (02/12) Fine partita con pagelle di tutti i giocatori (c'erano già).
 88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
 89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
 90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
@@ -438,4 +460,4 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- Prove, grafica, merge, ritocchi, falso 3D, animazioni, suoni, schermate del lavoro 9: Sonnet basta. Opus per l'altezza dei giocatori (database 27), per lo spostamento automatico delle partite (database 26) e per il bilanciamento 2026/27 (ricerca su molte fonti).
+- Lavoro 9 (passi 3-6), lavoro 8, prove, grafica, merge e ritocchi: **Sonnet**. **Opus** solo per `closeSeason`, altezza dei giocatori (database 27) e spostamento automatico delle partite (database nuovo).
