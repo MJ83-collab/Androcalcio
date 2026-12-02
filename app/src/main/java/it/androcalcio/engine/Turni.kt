@@ -91,7 +91,7 @@ object Turni {
      * La partita che giocherai per prima, tra campionato, coppa nazionale e coppe continentali.
      * [esclusa] = chiave della Supercoppa, che non si gioca dal vivo da qui.
      */
-    fun prossima(partite: List<MatchResult>, teamId: Long, esclusa: String = ""): MatchResult? = partite
+    fun prossima(partite: List<MatchResult>, teamId: Long, esclusa: String? = null): MatchResult? = partite
         .filter { !it.played && it.league != esclusa && (it.homeTeamId == teamId || it.awayTeamId == teamId) }
         .minByOrNull { chiave(it) }
 
