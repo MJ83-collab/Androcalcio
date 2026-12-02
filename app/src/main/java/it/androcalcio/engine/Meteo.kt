@@ -1,5 +1,6 @@
 package it.androcalcio.engine
 
+import it.androcalcio.data.Player
 import kotlin.random.Random
 
 /** Meteo e campo: cambiano la voglia di segnare, la fatica e il rischio di brutte partite. */
@@ -179,4 +180,38 @@ object Meteo {
     }
 
     fun effetti(c: Condizioni, minuto: Int = 0): Effetti = alMinuto(c, minuto).let { (t, k) -> effetti(t, k) }
+
+    /** Peso del meteo su una squadra in partita: [centrocampo], [attacco], [portiere], [fatica], [infortuni]. */
+    data class Peso(
+        val centrocampo: Double = 1.0, val attacco: Double = 1.0, val portiere: Double = 1.0,
+        val fatica: Double = 1.0, val infortuni: Double = 1.0
+    )
+
+    /**
+     * Il meteo è uguale per le due squadre, ma pesa di più su chi gioca di dribbling (dr), tira da lontano (ti)
+     * o va sulle fasce (cross). Ogni valore resta entro ±[MAX_EFFETTO].
+     */
+    fun peso(e: Effetti, xi: List<Player>, fasce: Fasce): Peso {
+        if (e == Effetti()) return Peso()
+        val campo = xi.filter { it.role != "P" }
+        fun media(f: (Player) -> Int) = if (campo.isEmpty()) 60.0 else campo.map(f).average()
+        val wDr = (media { it.dr } / 60.0).coerceIn(0.6, 1.4)
+        val wTi = (media { it.ti } / 60.0).coerceIn(0.6, 1.4)
+        val wCr = when (fasce) { Fasce.LATERALE -> 1.4; Fasce.CENTRALE -> 0.6; Fasce.MISTO -> 1.0 }
+        val mid = (e.passaggi - 1) + (e.dribbling - 1) * 0.5 * wDr
+        val atk = (e.tiriLontani - 1) * 0.6 * wTi + (e.cross - 1) * 0.6 * wCr + (e.dribbling - 1) * 0.4 * wDr
+        fun t(v: Double) = 1.0 + v.coerceIn(-MAX_EFFETTO, MAX_EFFETTO)
+        return Peso(t(mid), t(atk), e.portiere, e.fatica, e.infortuni)
+    }
+
+    /** Testo della telecronaca quando il tempo cambia (comincia con "Meteo:", come "Recupero:"). */
+    fun testoCambio(c: Cambio): String = "Meteo: " + when (c.tempo) {
+        Tempo.PIOGGIA -> "comincia a piovere, il campo si appesantisce"
+        Tempo.NEVE -> "comincia a nevicare"
+        Tempo.NUVOLOSO -> "il cielo si copre, il tempo si calma"
+        Tempo.SOLE -> "esce il sole"
+        Tempo.VENTO -> "si alza il vento"
+        Tempo.NEBBIA -> "scende la nebbia"
+        Tempo.CALDO -> "il caldo si fa pesante"
+    }
 }

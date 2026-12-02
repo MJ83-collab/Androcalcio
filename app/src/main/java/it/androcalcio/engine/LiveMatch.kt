@@ -52,7 +52,9 @@ class LiveMatch(
     private val awayIntesa: Map<Pair<Long, Long>, Int> = emptyMap(),
     /** Marcatura a uomo e posizione libera (vuote = nessun effetto). */
     private val homeIstr: Istruzioni.Dati = Istruzioni.Dati(),
-    private val awayIstr: Istruzioni.Dati = Istruzioni.Dati()
+    private val awayIstr: Istruzioni.Dati = Istruzioni.Dati(),
+    /** Meteo della partita (null = nessun effetto oltre a [meteoGol]): pesa su gioco, portieri, fatica e infortuni. */
+    val meteo: Meteo.Condizioni? = null
 ) {
     private val campo = if (immersivo) Atmosfera.fattore(atmosfera) else 1.0
     val extraH = StatExtra()
@@ -160,8 +162,16 @@ class LiveMatch(
     private fun conIstr(r: MatchEngine.Ratings, mio: Istruzioni.Effetto, suo: Istruzioni.Effetto) =
         if (mio == Istruzioni.Effetto() && suo == Istruzioni.Effetto()) r
         else MatchEngine.Ratings(r.atk * Istruzioni.attacco(mio, suo), r.mid, r.def * mio.difesa, r.gk, r.stamina, r.players)
-    private var h = conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach), 1.0, fxH, intH), istH, istA)
-    private var a = conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach), 1.0, fxA, intA), istA, istH)
+    // Meteo (tetto 8%): ricalcolato a ogni cambio e quando il tempo cambia
+    private fun pesoMeteo(xi: List<Player>, fasce: Fasce, min: Int) =
+        meteo?.let { Meteo.peso(Meteo.effetti(it, min), xi, fasce) } ?: Meteo.Peso()
+    private var meteoH = pesoMeteo(xiH, homeFasce, 0)
+    private var meteoA = pesoMeteo(xiA, awayFasce, 0)
+    private fun conMeteo(r: MatchEngine.Ratings, m: Meteo.Peso) =
+        if (m == Meteo.Peso()) r
+        else MatchEngine.Ratings(r.atk * m.attacco, r.mid * m.centrocampo, r.def, r.gk * m.portiere, r.stamina, r.players)
+    private var h = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach), 1.0, fxH, intH), istH, istA), meteoH)
+    private var a = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach), 1.0, fxA, intA), istA, istH), meteoA)
     private val pHome = h.mid * MatchEngine.HOME_BONUS / (h.mid * MatchEngine.HOME_BONUS + a.mid)
 
     val events = mutableListOf(MatchEvent(0, EventType.KICKOFF, true, "Calcio d'inizio", 0.5f, 0.5f))
@@ -303,8 +313,9 @@ class LiveMatch(
         fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
         intH = bonusIntesa(xiH, homeIntesa); intA = bonusIntesa(xiA, awayIntesa)
         istH = Istruzioni.effetto(homeIstr, xiH, xiA); istA = Istruzioni.effetto(awayIstr, xiA, xiH)
-        h = conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach, energy), ritmoH.attacco, fxH, intH), istH, istA)
-        a = conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach, energy), ritmoA.attacco, fxA, intA), istA, istH)
+        meteoH = pesoMeteo(xiH, homeFasce, minute); meteoA = pesoMeteo(xiA, awayFasce, minute)
+        h = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach, energy), ritmoH.attacco, fxH, intH), istH, istA), meteoH)
+        a = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach, energy), ritmoA.attacco, fxA, intA), istA, istH), meteoA)
     }
 
     private fun doSub(homeSide: Boolean, out: Player, inP: Player) {
@@ -360,8 +371,13 @@ class LiveMatch(
         val prima = events.size
         minute++
         // Fatica minuto per minuto, per tutte le squadre: resistenza, forma, età, pressing, ritmo e stile
-        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain).coerceAtLeast(0.40) }
-        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain).coerceAtLeast(0.40) }
+        // Il tempo cambia: avviso in telecronaca e nuovi effetti da subito
+        meteo?.cambio?.takeIf { it.minuto == minute }?.let { c ->
+            events += MatchEvent(minute, EventType.COMMENTO, true, Meteo.testoCambio(c), 0.5f, 0.5f)
+            refresh()
+        }
+        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica).coerceAtLeast(0.40) }
+        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica).coerceAtLeast(0.40) }
         // Intervallo: un po' di recupero
         if (minute == 46) (xiH + xiA).forEach { p -> energy[p.id] = (energyOf(p) + 0.04 + p.re / 2500.0).coerceAtMost(1.0) }
         if (minute % 5 == 0) refresh()
@@ -470,7 +486,7 @@ class LiveMatch(
                 if (varAttivo) "VAR: tocco di mano in area, rigore per $sq!" else "Rigore concesso a $sq per un contatto dubbio", 0.5f, 0.5f)
             setPiece(penalty = true, forzaCasa = casa)
         }
-        if (rng.nextDouble() < 0.0006) infortunio(rng.nextBoolean())
+        if (rng.nextDouble() < 0.0006 * meteoH.infortuni) infortunio(rng.nextBoolean())
         if (minute == 45) events += MatchEvent(45, EventType.HALFTIME, true, "Fine primo tempo", 0.5f, 0.5f)
         if (minute == 90 && immersivo && fine == 90) {
             // Recupero: cambi, infortuni e controlli VAR fanno allungare la partita

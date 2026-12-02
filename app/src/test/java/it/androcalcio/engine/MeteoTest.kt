@@ -1,5 +1,6 @@
 package it.androcalcio.engine
 
+import it.androcalcio.data.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -85,4 +86,30 @@ class MeteoTest {
         assertTrue(Meteo.usura(Meteo.Campo.PESSIMO, Meteo.Tempo.PIOGGIA, 90) > Meteo.usura(Meteo.Campo.BUONO, Meteo.Tempo.SOLE, 90))
         assertNotNull(Meteo.usura(Meteo.Campo.PESSIMO, Meteo.Tempo.PIOGGIA, 120))
     }
+
+    private fun g(id: Long, dr: Int = 60, ti: Int = 60, role: String = "C") =
+        Player(id = id, teamId = 1, name = "G$id", role = role, age = 25, overall = 70, morale = 70,
+            salary = 1000, nationality = "IT", dr = dr, ti = ti)
+
+    @Test fun pesoPiuForteSuChiDribblaEVaSulleFasce() {
+        val e = Meteo.effetti(Meteo.Tempo.PIOGGIA, Meteo.Campo.PESANTE)
+        val dribblatori = (1L..10L).map { g(it, dr = 90) }
+        val passatori = (1L..10L).map { g(it, dr = 40) }
+        assertTrue(Meteo.peso(e, dribblatori, Fasce.MISTO).centrocampo < Meteo.peso(e, passatori, Fasce.MISTO).centrocampo)
+        val v = Meteo.effetti(Meteo.Tempo.VENTO, Meteo.Campo.BUONO)
+        assertTrue(Meteo.peso(v, passatori, Fasce.LATERALE).attacco < Meteo.peso(v, passatori, Fasce.CENTRALE).attacco)
+    }
+
+    @Test fun pesoMaiOltreIlTettoENeutroColBelTempo() {
+        val xi = (1L..10L).map { g(it, dr = 99, ti = 99) } + g(11, role = "P")
+        val max = Meteo.MAX_EFFETTO + 1e-9
+        Meteo.Tempo.values().forEach { t -> Meteo.Campo.values().forEach { k -> Fasce.values().forEach { f ->
+            val p = Meteo.peso(Meteo.effetti(t, k), xi, f)
+            listOf(p.centrocampo, p.attacco, p.portiere, p.fatica, p.infortuni).forEach { assertTrue("$t $k $f", kotlin.math.abs(it - 1) <= max) }
+        } } }
+        assertEquals(Meteo.Peso(), Meteo.peso(Meteo.effetti(Meteo.Tempo.SOLE, Meteo.Campo.BUONO), xi, Fasce.LATERALE))
+    }
+
+    @Test fun testoDelCambioComeIlRecupero() =
+        assertTrue(Meteo.testoCambio(Meteo.Cambio(50, Meteo.Tempo.NEVE, Meteo.Campo.PESANTE)).startsWith("Meteo:"))
 }
