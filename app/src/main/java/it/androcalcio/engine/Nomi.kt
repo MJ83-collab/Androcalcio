@@ -97,9 +97,10 @@ object Nomi {
     )
 
     /** Cognomi composti (es. "De Luca") sono scritti con lo spazio: qui si ricompongono quelli spezzati dallo split. */
-    private val UNIRE = setOf("De", "Di", "Dal", "Del", "La", "Lo", "Van", "El", "Ait", "Den", "Der")
+    private val UNIRE = setOf("De", "Di", "Dal", "Del", "La", "Lo", "Van", "El", "Ait", "Den", "Der", "Da", "Dos", "Do", "Von", "Le", "Las", "Los")
 
-    private val elenco: Map<String, List<String>> = COGNOMI.mapValues { (_, l) ->
+    private val elenco: Map<String, List<String>> = COGNOMI.mapValues { (naz, base) ->
+        val l = base + (NomiExtra.EXTRA[naz] ?: emptyList())
         val out = mutableListOf<String>(); var i = 0
         while (i < l.size) {
             var c = l[i]
@@ -108,6 +109,9 @@ object Nomi {
         }
         out.distinct()
     }
+
+    /** Quanti cognomi ha una nazione (serve ai test). */
+    internal fun numeroCognomi(nazionalita: String): Int = (elenco[nazionalita] ?: tutti).size
 
     private const val INIZIALI = "ABCDEFGHILMNOPRSTV"
     private val INIZIALI_PER = mapOf("Giappone" to "AHKMNRSTY", "Marocco" to "ABHIKMNOSY", "Inghilterra" to "ABCDEGHJKLMNPRST")
