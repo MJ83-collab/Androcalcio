@@ -123,11 +123,27 @@ internal fun Titolo(testo: String, colore: Color, inclina: Float, dimensione: In
  * Si chiude toccando il pulsante o da sola dopo qualche secondo.
  */
 @Composable
-fun PresentazioneScena(info: it.androcalcio.engine.Presentazione.Info, casa: Team, ospiti: Team, onFine: () -> Unit) {
+fun PresentazioneScena(info: it.androcalcio.engine.Presentazione.Info, casa: Team, ospiti: Team, suoni: Boolean = true, onFine: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "inni")
     val fase by t.animateFloat(0f, 6.2832f,
         androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "f")
-    LaunchedEffect(Unit) { delay(7000); onFine() }
+    // Inno della squadra di casa, poi quello degli ospiti (solo audio generato, nessun file esterno)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        var player: android.media.MediaPlayer? = null
+        val coda = listOf(casa.nazione, ospiti.nazione).map { n -> it.androcalcio.engine.Presentazione.innoDi(n) }
+        fun avvia(i: Int) {
+            if (!suoni || i >= coda.size) return
+            val id = ctx.resources.getIdentifier(coda[i], "raw", ctx.packageName)
+            if (id == 0) return
+            player = try {
+                android.media.MediaPlayer.create(ctx, id)?.apply { setOnCompletionListener { release(); avvia(i + 1) }; start() }
+            } catch (e: RuntimeException) { null }
+        }
+        avvia(0)
+        onDispose { try { player?.release() } catch (e: IllegalStateException) {} }
+    }
+    LaunchedEffect(Unit) { delay(12000); onFine() }
     Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(16.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Titolo(info.turno.uppercase(), Color(0xFFFFD600), -3f, 36)

@@ -119,7 +119,7 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
                   profilo: Difficolta.Profilo = Difficolta.PROFILI[Difficolta.NORMALE], onProfilo: (Difficolta.Profilo) -> Unit = {},
                   testoPct: Int = 100, onTesto: (Int) -> Unit = {}, onTutorial: () -> Unit = {},
                   risparmio: Boolean = false, onRisparmio: (Boolean) -> Unit = {},
-                  temaNero: Int = 0, onTemaNero: (Int) -> Unit = {}) {
+                  temaNero: Int = 0, onTemaNero: (Int) -> Unit = {}, onSuoni: (Boolean) -> Unit = {}) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -142,6 +142,11 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
         SectionTitle("Velocità partita dal vivo")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text("×$x") }) }
+        }
+        SectionTitle("Suoni e musica in partita")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PcChip(selected = op.suoni, onClick = { onSuoni(true) }, label = { Text("Accesi") })
+            PcChip(selected = !op.suoni, onClick = { onSuoni(false) }, label = { Text("Spenti") })
         }
         SectionTitle("Dimensione del testo")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

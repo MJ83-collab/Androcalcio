@@ -398,7 +398,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     OpzioniScreen(op, { vm.setDifficolta(it) }, { vm.setVelocita(it) }, prof, { vm.setProfilo(it) },
                         testo, { vm.setTesto(it) }, { vm.apriTutorial() },
                         vm.risparmio.collectAsStateWithLifecycle().value, { vm.setRisparmio(it) },
-                        vm.temaNero.collectAsStateWithLifecycle().value, { vm.setTemaNero(it) })
+                        vm.temaNero.collectAsStateWithLifecycle().value, { vm.setTemaNero(it) }, { vm.setSuoni(it) })
                 }
                 Screen.RELAZIONI -> {
                     val ex by vm.extra.collectAsStateWithLifecycle()

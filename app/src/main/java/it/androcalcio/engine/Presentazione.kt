@@ -28,4 +28,11 @@ object Presentazione {
             return Info("Coppa ${m.league.removePrefix("COPPA|")}", "Finale")
         return null
     }
+
+    /** Nome del file audio (senza estensione) dell'inno per una nazione: solo quelli di pubblico dominio, gli altri generico. */
+    fun innoDi(nazione: String): String = when (nazione.trim().lowercase()) {
+        "inghilterra" -> "inno_inghilterra"
+        "francia" -> "inno_francia"
+        else -> "inno_generico"
+    }
 }

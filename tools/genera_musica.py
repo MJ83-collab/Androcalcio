@@ -77,9 +77,29 @@ def folla():
         buf.append(y * (0.6 + 0.4 * math.sin(2 * math.pi * i / n * 2)))
     return buf
 
+def inno(spartito, bpm, vol=0.3):
+    """Spartito = lista (nota MIDI o None, durata in quarti). Suono pieno: melodia + basso triangolo."""
+    q = 60 / bpm; tot = sum(d for _, d in spartito) * q + 0.4
+    buf = [0.0] * int(tot * SR); t = 0.0
+    for m, d in spartito:
+        if m is not None:
+            nota(buf, t, d * q * 0.95, m, vol, "quadra")
+            nota(buf, t, d * q * 0.95, m - 12, vol * 0.7, "triangolo")
+        t += d * q
+    return buf
+
+# Melodie di pubblico dominio (semplificate, prime frasi). In Do maggiore. 60 = Do centrale.
+GOD_SAVE = [(60,1),(60,1),(62,1),(59,1.5),(60,.5),(62,1),(64,1),(64,1),(65,1),(64,1.5),(62,.5),(60,1),(62,1),(60,1),(59,1),(60,3)]
+MARSIGLIESE = [(62,.5),(67,1.5),(67,.5),(67,1),(71,1),(72,1.5),(72,.5),(72,1),(69,1),(71,1.5),(71,.5),(71,1),(67,1),(67,3)]
+# Inno originale generico (fanfara) per tutte le altre squadre
+FANFARA = [(60,.5),(64,.5),(67,1),(67,.5),(72,.5),(71,1),(67,1),(64,1),(65,.5),(69,.5),(72,1),(71,1),(67,1),(72,3)]
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     random.seed(1)
     salva("musica_partita", colonna_partita())
     salva("folla_loop", folla())
+    salva("inno_inghilterra", inno(GOD_SAVE, 140))
+    salva("inno_francia", inno(MARSIGLIESE, 150))
+    salva("inno_generico", inno(FANFARA, 140))
     print("fatto")

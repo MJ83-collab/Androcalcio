@@ -27,4 +27,12 @@ class PresentazioneTest {
         assertEquals("Semifinale", Presentazione.info(m(Cup.SUPER_ROUND, Cup.superKey("Spagna")), 2)!!.turno)
         assertEquals("Finale", Presentazione.info(m(Cup.SUPER_ROUND, Cup.superKey("Italia")), 1)!!.turno)   // Supercoppa secca
     }
+
+    @Test
+    fun innoPerNazione() {
+        assertEquals("inno_inghilterra", Presentazione.innoDi("Inghilterra"))
+        assertEquals("inno_francia", Presentazione.innoDi(" francia "))
+        assertEquals("inno_generico", Presentazione.innoDi("Brasile"))
+        assertEquals("inno_generico", Presentazione.innoDi(""))
+    }
 }

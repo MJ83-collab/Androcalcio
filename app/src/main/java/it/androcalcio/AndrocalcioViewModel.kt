@@ -1485,11 +1485,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- Opzioni (schermata Opzioni): salvate nelle preferenze ----
-    data class Opzioni(val difficolta: Int = Difficolta.NORMALE, val velocita: Int = 1)
+    data class Opzioni(val difficolta: Int = Difficolta.NORMALE, val velocita: Int = 1, val suoni: Boolean = true)
     private val _opzioni = MutableStateFlow(Opzioni(
         prefs.getInt("difficolta5", if (prefs.contains("difficolta")) Difficolta.daVecchio(prefs.getInt("difficolta", 1)) else Difficolta.NORMALE),
-        prefs.getInt("velocita_live", 1)))
+        prefs.getInt("velocita_live", 1), prefs.getBoolean("suoni_on", true)))
     val opzioni: StateFlow<Opzioni> = _opzioni
+    fun setSuoni(on: Boolean) {
+        prefs.edit().putBoolean("suoni_on", on).apply(); _opzioni.value = _opzioni.value.copy(suoni = on)
+    }
     fun setDifficolta(d: Int) {
         prefs.edit().putInt("difficolta5", d).apply(); _opzioni.value = _opzioni.value.copy(difficolta = d)
     }

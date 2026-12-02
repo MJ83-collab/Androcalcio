@@ -135,10 +135,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val datiPub by androidx.compose.runtime.produceState(AndrocalcioViewModel.DatiPubblico(60, null, false), m) {
         value = vm.datiPubblico(m.home, m.away, info.userHome)
     }
-    androidx.compose.runtime.LaunchedEffect(info.speed, datiPub) {
-        if (info.speed < 20) suoni.avviaSottofondo(it.androcalcio.engine.Suoni.volumeFolla(datiPub.umore, datiPub.derby)) else suoni.pausaSottofondo(true)
+    val suoniOn = vm.opzioni.collectAsState().value.suoni
+    androidx.compose.runtime.LaunchedEffect(info.speed, datiPub, suoniOn) {
+        if (info.speed < 20 && suoniOn) { suoni.avviaSottofondo(it.androcalcio.engine.Suoni.volumeFolla(datiPub.umore, datiPub.derby)); suoni.pausaSottofondo(info.paused || m.finished) } else suoni.pausaSottofondo(true)
     }
-    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished) { if (info.speed < 20) suoni.pausaSottofondo(info.paused || m.finished) }
+    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, suoniOn) { if (info.speed < 20 && suoniOn) suoni.pausaSottofondo(info.paused || m.finished) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
 
@@ -150,7 +151,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
             visti = events.size
-            if (info.speed < 20) nuovi.forEach { e -> it.androcalcio.engine.Suoni.perEvento(e.type).forEach { ef -> suoni.suona(ef) } }
+            if (info.speed < 20 && suoniOn) nuovi.forEach { e -> it.androcalcio.engine.Suoni.perEvento(e.type).forEach { ef -> suoni.suona(ef) } }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
@@ -347,7 +348,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {
-        PresentazioneScena(presDaMostrare, m.home, m.away) { presInfo = null }
+        PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }
     } else if (preMonetina && presControllata) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
         preMonetina = false; vm.setLivePaused(false)
     }
