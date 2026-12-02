@@ -32,9 +32,10 @@ class EconomiaV06Test {
         val a = saldi("Serie A", 0).sorted(); val b = saldi("Serie B", 1).sorted()
         val c = listOf("Serie C Girone A", "Serie C Girone B", "Serie C Girone C").flatMap { saldi(it, 3) }.sorted()
         println("SALDI A med=${a[a.size / 2]} min=${a.first()} max=${a.last()} | B med=${b[b.size / 2]} min=${b.first()} | C med=${c[c.size / 2]} min=${c.first()}")
+        // Ritaratura 02/12/2026 (lavoro 6): con meno stelle gli ingaggi scendono, A mediana circa +8,0 M, B circa +6,2 M, C circa +1,8 M
         // Taratura 24/11/2026: A mediana circa +5,6 M, B circa +4,2 M, C circa +1,5 M e nessuna squadra di C in passivo
-        assertTrue("Serie A mediana ${a[a.size / 2]}", a[a.size / 2] in 4_000_000L..7_500_000L)
-        assertTrue("Serie B mediana ${b[b.size / 2]}", b[b.size / 2] in 3_000_000L..5_500_000L)
+        assertTrue("Serie A mediana ${a[a.size / 2]}", a[a.size / 2] in 4_500_000L..9_000_000L)
+        assertTrue("Serie B mediana ${b[b.size / 2]}", b[b.size / 2] in 3_000_000L..7_000_000L)
         assertTrue("Nessuna di A perde più di 8 M: ${a.first()}", a.first() > -8_000_000L)
         assertTrue("Serie C mediana ${c[c.size / 2]}", c[c.size / 2] in 800_000L..2_500_000L)
         assertTrue("Nessuna di C in passivo: ${c.first()}", c.first() > 0L)
