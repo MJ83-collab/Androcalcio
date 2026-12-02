@@ -110,6 +110,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Fischio finale: prima voti e statistiche di ogni giocatore, poi si passa alla partita successiva
     if (m.finished) { FinePartitaScreen(info, vm, onProssima); return }
 
+    // Prima del fischio d'inizio: monetina (solo scena). La partita resta ferma finché non finisce.
+    var preMonetina by remember(m) { mutableStateOf(m.minute <= 1 && info.speed < 20) }
+    androidx.compose.runtime.LaunchedEffect(m) { if (preMonetina) vm.setLivePaused(true) }
+
     // Scene a tutto schermo (engine/Scene): gol, rigori, cartellini, VAR, recupero... (non a velocità ×20)
     var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
@@ -277,6 +281,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     replay?.let { ev ->
         it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
+    }
+    if (preMonetina) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
+        preMonetina = false; vm.setLivePaused(false)
     }
     momento?.let { (ev, scena) ->
         val tutti = m.xiH + m.xiA + m.benchH + m.benchA

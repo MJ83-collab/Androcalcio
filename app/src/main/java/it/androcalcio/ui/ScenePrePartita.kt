@@ -1,0 +1,117 @@
+package it.androcalcio.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import it.androcalcio.data.Team
+import it.androcalcio.ui.components.PcAction
+import it.androcalcio.ui.theme.PcTitle
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.cos
+
+private val Ink = Color(0xFF111111)
+
+/**
+ * Scene prima del fischio d'inizio, in stile fumetto. Solo scena: non cambiano il gioco.
+ * Monetina: scegli testa o croce, la moneta gira; chi vince decide calcio d'inizio o lato del campo.
+ */
+@Composable
+fun MonetinaScena(mia: Team, avversaria: Team, onFine: () -> Unit) {
+    var fase by remember { mutableStateOf(0) }            // 0 scelta, 1 lancio, 2 esito, 3 conclusione
+    var miaTesta by remember { mutableStateOf(true) }
+    val esitoTesta = remember { kotlin.random.Random.Default.nextBoolean() }
+    val vinto = miaTesta == esitoTesta
+    var frase by remember { mutableStateOf("") }
+    val giro = remember { Animatable(0f) }
+    val avversariaScegliePrima = remember { kotlin.random.Random.Default.nextBoolean() }
+
+    LaunchedEffect(fase) {
+        when (fase) {
+            1 -> { giro.animateTo(1f, tween(1800, easing = FastOutSlowInEasing)); fase = 2 }
+            3 -> { delay(1400); onFine() }
+        }
+    }
+    // Tre giri interi finiscono su testa, tre e mezzo su croce
+    val angolo = Math.toRadians((giro.value * (if (esitoTesta) 1080.0 else 1260.0)))
+    val faccia = if (cos(angolo) >= 0) "TESTA" else "CROCE"
+    val c1 = Color(mia.colorPrimary)
+
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+        Column(Modifier.align(Alignment.Center).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Titolo("SORTEGGIO", Color(0xFFFFE23D), -4f)
+            Text("${mia.name} – ${avversaria.name}", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Box(
+                Modifier.size(130.dp).graphicsLayer { scaleY = (abs(cos(angolo)).toFloat()).coerceAtLeast(0.06f) }
+                    .background(Color(0xFFFFC107), CircleShape).border(6.dp, Ink, CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Text(faccia, color = Ink, fontFamily = PcTitle, fontSize = 22.sp) }
+
+            when (fase) {
+                0 -> {
+                    Text("Scegli: testa o croce?", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PcAction(onClick = { miaTesta = true; fase = 1 }) { Text("TESTA") }
+                        PcAction(onClick = { miaTesta = false; fase = 1 }) { Text("CROCE") }
+                    }
+                }
+                1 -> Text("La moneta gira...", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                2 -> {
+                    Text("È uscita ${if (esitoTesta) "TESTA" else "CROCE"}!", color = c1, fontFamily = PcTitle, fontSize = 26.sp)
+                    if (vinto) {
+                        Text("Hai vinto il sorteggio! Cosa scegli?", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PcAction(onClick = { frase = "${mia.name} batte il calcio d'inizio"; fase = 3 }) { Text("CALCIO D'INIZIO") }
+                            PcAction(onClick = { frase = "${mia.name} sceglie il lato: ${avversaria.name} batte il calcio d'inizio"; fase = 3 }) { Text("LATO") }
+                        }
+                    } else {
+                        val scelta = if (avversariaScegliePrima) "il calcio d'inizio" else "il lato del campo"
+                        Text("Ha vinto ${avversaria.name}: sceglie $scelta.", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                        PcAction(onClick = {
+                            frase = if (avversariaScegliePrima) "${avversaria.name} batte il calcio d'inizio" else "${avversaria.name} sceglie il lato: ${mia.name} batte il calcio d'inizio"
+                            fase = 3
+                        }) { Text("OK") }
+                    }
+                }
+                else -> Text(frase, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** Titolo con il contorno nero, leggermente inclinato come nei fumetti. */
+@Composable
+internal fun Titolo(testo: String, colore: Color, inclina: Float, dimensione: Int = 44) {
+    Box(Modifier.graphicsLayer { rotationZ = inclina }) {
+        val base = TextStyle(fontFamily = PcTitle, fontSize = dimensione.sp, textAlign = TextAlign.Center)
+        Text(testo, style = base.copy(color = Ink, drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 14f)))
+        Text(testo, style = base.copy(color = colore))
+    }
+}
