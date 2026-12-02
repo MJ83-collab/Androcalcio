@@ -4798,12 +4798,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                          val richieste: Set<String>, val esonero: Boolean,
                          val offerte: List<ClubOffer> = emptyList(),
                          val sponsor: List<SponsorDeal> = emptyList(), val sponsorOfferte: List<SponsorDeal> = emptyList(),
-                         val stipendioAllenatore: Long = 0L, val livAllenamento: Int = 1, val livVivaio: Int = 1)
+                         val stipendioAllenatore: Long = 0L, val livAllenamento: Int = 1, val livVivaio: Int = 1,
+                         val proprieta: Proprieta.Dati? = null, val proprietario: String = "", val obiettivoTesto: String = "")
     private val _club = MutableStateFlow(ClubState(60, 60, 30, 60, emptySet(), false))
     val club: StateFlow<ClubState> = _club
 
     private suspend fun refreshClub() {
-        selectedTeam.value?.let { applicaProprieta(proprieta(dao.team(it.id))) }
+        val prop = selectedTeam.value?.let { proprieta(dao.team(it.id)).also(::applicaProprieta) }
         _mutui.value = Mutui.decode(dao.stato("mutui"))
         _debitoRate.value = dao.stato("rate_mercato")?.toLongOrNull() ?: 0L
         val year = prefs.getInt("season_year", 2026).toString()
@@ -4813,7 +4814,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             ClubRequests.TIPI.filter { dao.stato(StatoKeys.RICHIESTA + it) == year }.toSet(),
             dao.stato("esonero") == "1", ClubOffer.decode(dao.stato("offerte")),
             SponsorDeal.decode(dao.stato("sponsor")), SponsorDeal.decode(dao.stato("sponsor_offerte")),
-            coachSalary(), dao.statoInt(Strutture.ALLENAMENTO), dao.statoInt(Strutture.VIVAIO))
+            coachSalary(), dao.statoInt(Strutture.ALLENAMENTO), dao.statoInt(Strutture.VIVAIO),
+            prop, dao.stato(NuovoProprietario.KEY).orEmpty(),
+            Obiettivi.decode(dao.stato("obiettivo"))?.let { "${it.tipo.nome}: entro il ${it.posizioneMax}º posto" }.orEmpty())
     }
 
     private fun avvio5() {

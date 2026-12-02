@@ -1,6 +1,9 @@
 package it.androcalcio.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +30,7 @@ import it.androcalcio.engine.Club
 import it.androcalcio.engine.ClubOffer
 import it.androcalcio.engine.ClubOffers
 import it.androcalcio.engine.ClubRequests
+import it.androcalcio.engine.Proprieta
 import it.androcalcio.engine.SponsorDeal
 import it.androcalcio.engine.Sponsors
 import it.androcalcio.ui.components.GlassCard
@@ -58,6 +62,7 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                 dismissButton = { TextButton(onClick = { confermaDimissioni = false }) { Text("Annulla") } }
             )
         }
+        c.proprieta?.let { SchedaProprieta(it, c) }
         PaperPanel(Modifier.fillMaxWidth()) {
             listOf(
                 "Fiducia della dirigenza" to "${c.fiducia}/100 · ${Club.fiduciaLabel(c.fiducia)}",
@@ -139,6 +144,35 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                         color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
                 }
             }
+        }
+    }
+}
+
+/** Scheda "Proprietà" (sola lettura): tipo, parametri e che cosa chiede il proprietario. Si modifica dall'editor. */
+@Composable
+private fun SchedaProprieta(p: Proprieta.Dati, c: ClubState) {
+    PaperPanel(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionTitle("Proprietà")
+            Text(p.tipo.nome + if (c.proprietario.isNotEmpty()) " · ${c.proprietario}" else "",
+                color = AC.PaperText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+            Text(p.tipo.descrizione, color = AC.PaperText, fontSize = 12.sp)
+            listOf("Ricchezza" to p.ricchezza, "Pazienza" to p.pazienza, "Ambizione" to p.ambizione,
+                "Attenzione ai conti" to p.conti, "Spinta sul vivaio" to p.vivaio, "Affidabilità pagamenti" to p.affidabilita
+            ).forEach { (nome, v) ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(nome, Modifier.weight(1.2f), color = AC.PaperText, fontSize = 11.sp)
+                    Box(Modifier.weight(1f).height(6.dp).background(AC.PaperAlt)) {
+                        Box(Modifier.fillMaxWidth(v / 100f).height(6.dp).background(AC.ColBlue))
+                    }
+                    Text("$v", Modifier.weight(0.3f).padding(start = 6.dp), color = AC.ColBlue, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Text("Cosa chiede", color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("Obiettivo: " + c.obiettivoTesto.ifEmpty { "fissato a inizio stagione" }, color = AC.PaperText, fontSize = 12.sp)
+            Text("Esonero sotto fiducia ${Club.sogliaEsonero} (ora ${c.fiducia})", color = AC.PaperText, fontSize = 12.sp)
+            Text("Fondi: massimo ora ${money(Club.maxFunds(c.fiducia))}, ne versa il ${(Club.quotaFondi * 100).toInt()}%",
+                color = AC.PaperText, fontSize = 12.sp)
         }
     }
 }
