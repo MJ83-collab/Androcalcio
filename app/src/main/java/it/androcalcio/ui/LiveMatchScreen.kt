@@ -32,6 +32,7 @@ import it.androcalcio.ui.components.PaperPanel
 import it.androcalcio.ui.components.PaperRow
 import androidx.compose.animation.core.animateFloatAsState
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,6 +121,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var contaGol by remember { mutableStateOf(0) }
     val scopeEsultanza = androidx.compose.runtime.rememberCoroutineScope()
 
+    // Pubblico sugli spalti (ui/Spalti): umore della curva e coreografia dalle Tifoserie, reazioni agli eventi
+    val datiPub by androidx.compose.runtime.produceState(AndrocalcioViewModel.DatiPubblico(60, null, false), m) {
+        value = vm.datiPubblico(m.home, m.away, info.userHome)
+    }
+    var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
+    androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
+
     // Scene a tutto schermo (engine/Scene): gol, rigori, cartellini, VAR, recupero... (non a velocità ×20)
     var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
@@ -128,6 +136,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
             visti = events.size
+            it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
                 val scelta = it.androcalcio.engine.Scene.scegli(nuovi, ultimaMinore)
@@ -182,6 +191,14 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
         }
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+            item {
+                val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
+                val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
+                Spalti(ch, Color(m.home.colorSecondary), if (simile) Color(m.away.colorSecondary) else oc, if (simile) oc else Color(m.away.colorSecondary),
+                    it.androcalcio.engine.Pubblico.densita(it.androcalcio.engine.Pubblico.valoreAtmosfera(info.atmosfera), datiPub.umore), datiPub.umore,
+                    it.androcalcio.engine.Pubblico.inCorso(m.minute, m.home.id * 1000L + m.away.id, datiPub.umore, datiPub.derby, datiPub.preferita),
+                    reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id))
+            }
             item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 info.tempo, info.prato, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,

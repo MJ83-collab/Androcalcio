@@ -28,6 +28,7 @@ import it.androcalcio.engine.ScoutingGiovani
 import it.androcalcio.engine.Disciplina
 import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Personalita
+import it.androcalcio.engine.Pubblico
 import it.androcalcio.engine.Scambi
 import it.androcalcio.engine.FairPlay
 import it.androcalcio.engine.Storia
@@ -2630,6 +2631,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val t = dao.team(teamId)
         val migliore = dao.staffOnce(teamId).filter { it.role == Staffing.SCOUT }.maxOfOrNull { it.skill }
         dao.updateTeam(t.copy(scoutSkill = migliore ?: Staffing.VUOTO))
+    }
+
+    /** Dati per il pubblico visibile: umore della curva di casa, ultima coreografia, derby. Solo lettura. */
+    data class DatiPubblico(val umore: Int, val preferita: Pubblico.Coreo?, val derby: Boolean)
+
+    suspend fun datiPubblico(home: Team, away: Team, userHome: Boolean): DatiPubblico {
+        val umore = if (userHome) dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: 60
+            else Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_SQUADRE))[home.name] ?: 60
+        val ultima = if (userHome) Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_STORICO)).lastOrNull()?.testo else null
+        return DatiPubblico(umore.coerceIn(0, 100), Pubblico.daTesto(ultima), Rivalita.isDerby(home.name, away.name))
     }
 
     /** Manda un osservatore a cercare in un'area del mondo: rientra dopo alcune giornate. */

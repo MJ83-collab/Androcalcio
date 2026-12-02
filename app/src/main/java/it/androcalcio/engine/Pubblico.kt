@@ -1,0 +1,94 @@
+package it.androcalcio.engine
+
+import kotlin.random.Random
+
+/**
+ * Il pubblico che si vede sugli spalti: quale coreografia fa la curva, come reagisce agli eventi, quanti posti sono pieni.
+ * Solo logica: il disegno sta in ui/Spalti.kt. Legato alle Tifoserie: umore della curva (chiave `ultras`) e ultima
+ * coreografia della curva di casa (chiave `coreo_storico`).
+ */
+object Pubblico {
+    enum class Coreo(val nome: String) {
+        ONDA("Ola"),
+        BANDIERE("Bandieroni"),
+        MOSAICO("Mosaico coi colori sociali"),
+        FUMOGENI("Fumogeni colorati"),
+        STRISCIONE("Striscione"),
+        TORCE("Torce dei telefoni"),
+        PALLONI("Palloni gonfiabili"),
+        SALTI("Chi non salta..."),
+        SCIARPE("Sciarpata")
+    }
+
+    enum class Reazione(val grido: String) {
+        FESTA("OLÉ OLÉ OLÉ!"),          // gol della squadra di casa: tutta la curva salta
+        FESTA_OSPITI("OLÉ!"),           // gol degli ospiti: salta solo il settore ospiti, la casa ammutolisce
+        FISCHI("FISCHI!"),
+        OOOH("OOOH!")
+    }
+
+    /** Striscioni scherzosi: nomi e fatti inventati, nessun club o persona reale. */
+    val STRISCIONI = listOf(
+        "IL MISTER HA UN PIANO. NOI UN PANINO",
+        "SIAMO QUI. PURTROPPO ANCHE IL PARCHEGGIO",
+        "IL VAR C'È. LA VISTA DELL'ARBITRO ANCORA NO",
+        "SE PERDIAMO TORNIAMO LO STESSO (MA IN RITARDO)",
+        "FORZA RAGAZZI, CHE LA BIRRA SI SCALDA",
+        "PER NOI SIETE FUORICLASSE. ANCHE IL PORTIERE",
+        "DIFESA ASSENTE GIUSTIFICATA, TIFO PRESENTE",
+        "OLÉ OLÉ! (SOLO SE SEGNIAMO)",
+        "UN CAPITANO, UNA BANDIERA, ZERO PREVISIONI",
+        "IL SECONDO TEMPO È SEMPRE PIÙ BELLO DEL PRIMO",
+        "NON CAPIAMO IL FUORIGIOCO MA LO AMIAMO",
+        "ABBIAMO PIÙ CORI CHE TIRI IN PORTA"
+    )
+
+    fun striscione(seme: Long): String = STRISCIONI[Math.floorMod(seme, STRISCIONI.size.toLong()).toInt()]
+
+    /** La coreografia che la curva ha preparato (testo dello storico delle Tifoserie) → quella da disegnare. */
+    fun daTesto(testo: String?): Coreo? {
+        val t = testo?.lowercase() ?: return null
+        return when {
+            "pirotecnica" in t -> Coreo.FUMOGENI
+            "torce" in t -> Coreo.TORCE
+            "bandieroni" in t -> Coreo.BANDIERE
+            "colori sociali" in t -> Coreo.MOSAICO
+            "striscion" in t -> Coreo.STRISCIONE
+            "coro" in t -> Coreo.SALTI
+            else -> null
+        }
+    }
+
+    /** Coreografia a caso adatta all'umore (0..100): curva calda = più spettacolo, curva fredda = poco. */
+    fun scegli(umore: Int, derby: Boolean, rng: Random): Coreo {
+        val lista = when {
+            umore >= 70 -> listOf(Coreo.FUMOGENI, Coreo.TORCE, Coreo.MOSAICO, Coreo.BANDIERE, Coreo.STRISCIONE, Coreo.SALTI, Coreo.PALLONI, Coreo.SCIARPE)
+            umore >= 40 -> listOf(Coreo.BANDIERE, Coreo.ONDA, Coreo.STRISCIONE, Coreo.SCIARPE, Coreo.PALLONI, Coreo.SALTI)
+            else -> listOf(Coreo.ONDA, Coreo.STRISCIONE, Coreo.SCIARPE)
+        }
+        return if (derby && rng.nextInt(100) < 50) Coreo.FUMOGENI else lista[rng.nextInt(lista.size)]
+    }
+
+    /** Ogni 15 minuti di gioco la curva fa qualcosa per 5 minuti (0-4, 15-19, 30-34...). La preferita apre la partita. */
+    fun inCorso(minuto: Int, seme: Long, umore: Int, derby: Boolean, preferita: Coreo?): Coreo? {
+        if (minuto % 15 >= 5) return null
+        val blocco = minuto / 15
+        if (blocco == 0 && preferita != null) return preferita
+        return scegli(umore, derby, Random(seme * 31 + blocco))
+    }
+
+    /** Reazione del pubblico agli eventi appena arrivati: gol > espulsione > ammonizione > rigore o occasione. */
+    fun reazione(nuovi: List<MatchEvent>): Reazione? {
+        nuovi.lastOrNull { it.type == EventType.GOAL }?.let { return if (it.home) Reazione.FESTA else Reazione.FESTA_OSPITI }
+        if (nuovi.any { it.type == EventType.RED || it.type == EventType.YELLOW }) return Reazione.FISCHI
+        if (nuovi.any { (it.type == EventType.SAVE || it.type == EventType.MISS) && it.text.contains("rigore", true) }) return Reazione.OOOH
+        return null
+    }
+
+    /** Valore % da "Infuocata (78%)" (testo dell'atmosfera), 60 se non si legge. */
+    fun valoreAtmosfera(testo: String): Int =
+        Regex("\\((\\d+)%\\)").find(testo)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 100) ?: 60
+
+    /** Quota di posti occupati: mai stadio del tutto vuoto, mai tutto pieno a basso umore. */
+    fun densita(atmosfera: Int, umore: Int): Float = (0.30f + 0.50f * atmosfera / 100f + 0.20f * umore / 100f).coerceIn(0.30f, 1f)
+}
