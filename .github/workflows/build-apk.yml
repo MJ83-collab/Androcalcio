@@ -35,6 +35,13 @@ jobs:
           path: app/build/rose_fisse.csv
           if-no-files-found: ignore
 
+      - name: Stampa il CSV delle rose nel registro (compresso, per rigenerare il file)
+        if: always()
+        run: |
+          if [ -f app/build/rose_fisse.csv ]; then
+            echo "CSV_INIZIO"; gzip -9 -c app/build/rose_fisse.csv | base64 -w 180; echo "CSV_FINE"
+          fi
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
