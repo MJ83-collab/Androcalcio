@@ -1,6 +1,6 @@
 # Androcalcio — report (aggiornato 02/12/2026, ore 17:30, lavoro 9 al passo 4 di 6)
 
-Repo: https://github.com/MJ83-collab/Androcalcio, ramo `feat/psicologo` (contiene anche `feat/profondita-fm27`). `main` = v0.8.0.
+Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Ultimo commit di codice su `feat/psicologo`: `82c1777` (lavoro 9, passo 4). Build di `37d2071`, `639344d` e `82c1777` verdi. Database: **versione 26** (tabella `storico_giocatore`).
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
@@ -89,6 +89,14 @@ Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
    5. **Tattiche e istruzioni ai giocatori**: formazione con ruoli sul campo, lista rosa con ruolo attuale; istruzioni per giocatore: base (più offensivo/difensivo, inserimenti, tiri da lontano, pressing alto), marcatura a uomo (un avversario preciso), posizione libera (spostare il giocatore sul campo). Da collegare al motore della partita (`LiveMatch`). Dati in `stato` (es. chiave `istruzioni_<squadra>`), nessun database. File: `ui/TatticaScreen.kt`, `ui/TatticaFm.kt`.
    6. **Pixel HD 24x34**: omini del falso 3D e personaggi (presidente, allenatore, giornale) a 24x34 invece di 12x17 (`Falso3D.PASSI`, `Pitch3D.kt`). Controllare che la partita 3D resti fluida.
    Poi lavoro 8 (test e build finali).
+
+## Sessione 02/12 (quarta parte): cosa è stato fatto
+- Lavoro 9, passi 3 e 4 (vedi piano). Build verdi.
+- `169a69b` **Versione 0.9.0 e aggiornamento con un clic**: `engine/Aggiornamento.kt` (confronto versioni, lettura di `releases/latest`; test `AggiornamentoTest`), `ui/Aggiornamento.kt` (controllo all'avvio ogni 12 ore e in Opzioni "Versione e aggiornamenti", scarica l'APK nella cache e apre l'installazione; permessi INTERNET e REQUEST_INSTALL_PACKAGES, cartella `aggiornamenti/` in `file_paths.xml`). Funziona solo con release su `main` più nuove di quella installata.
+- **Merge su `main`** (fast-forward, decisione 123): release v0.9.0 creata. Il secondo giro della Release (`e987e4d`) è fallito solo perché il tag esisteva già (due push ravvicinati): nessun problema nel codice. Per la prossima release alzare `versionName` (0.9.1) e `versionCode` (10).
+- Controllo bug: `e987e4d` il presidente non ricompare se si rientra subito nella Home (momenti chiusi tenuti anche in memoria).
+- `92646eb` **Intro all'avvio** (decisione 124): `engine/Intro.kt` (azione scritta a mano: passaggio, dribbling, cross, tiro al volo, gol ed esultanza; titolo da 7 s, annuncio a 7,6 s, 10 s in tutto; test `IntroTest`), `ui/IntroScena.kt` (campo `Campo3D`, maglie blu e rosse, scritta GOL!, titolo ANDROCALCIO inclinato oro→rosso con bordo blu e fasce tricolori, "TOCCA PER GIOCARE", voce del telefono "Androcalcio!" con `TextToSpeech` in italiano). Musica `res/raw/intro.wav` da `python3 tools/genera_musica.py intro` (tema originale, fischio, tocchi, tiro, boato, accordo finale; gli altri .wav non rigenerati). Un tocco salta; a ogni avvio (non dopo una rotazione); suono e voce solo con "Suoni e musica" acceso. Collegata in cima a `AndrocalcioApp`.
+- Lavoro 9 passo 5 iniziato: `engine/Istruzioni.kt` (marcatura a uomo, posizione libera, chiave `istruzioni_<squadra>`) scritto ma **non ancora nel repo** (era solo nella cartella locale: da riscrivere alla ripartenza). Decisioni: due commit (dati e schermata, poi motore), effetto massimo ±5%.
 
 ## Sessione 02/12 (terza parte): cosa è stato fatto
 - Ricontrollata la repo: dopo `285095b` nessun commit; build verdi.
@@ -398,6 +406,9 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 119. (02/12) Pixel HD: omini e personaggi 24x34 (doppio di oggi).
 120. (02/12) Giornale: Condividi manda l'immagine della pagina.
 121. (02/12) Giornale: prima pagina nuova dopo ogni tua partita.
+123. (02/12) Merge su `main` subito, prima della prova; versione 0.9.0; aggiornamento con un clic dalle release di GitHub.
+124. (02/12) Intro a ogni avvio, 10 s, saltabile; tema chiptune nuovo; azione scritta a mano in falso 3D; titolo stile ISS64 con annuncio a voce del nome.
+125. (02/12) Passo 5 Tattiche: due commit; istruzioni con effetto massimo ±5%.
 122. (02/12) Fine partita con pagelle di tutti i giocatori (c'erano già).
 88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
 89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
@@ -418,6 +429,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Prova sul telefono delle animazioni (lavoro 3): giocare una partita a velocità normale: monetina, scene di giallo, rosso, VAR, recupero, esultanza dopo il gol (2D e 3D), spalti con coreografie e reazioni, derby; una finale di coppa o la Supercoppa per la presentazione. A x20 non deve comparire nulla. Taratura possibile: frequenza scene minori (10 minuti), durata esultanza (4,5 s), densità del pubblico.
 - Mondiali ed Europei: oggi simulati senza partita dal vivo, quindi senza presentazione né scene (andrebbe fatto un lavoro a parte).
 - Prova sul telefono degli osservatori: Staff → "Archivio osservatori" (osservare qualche giocatore dal Mercato prima), filtri e ordine, scheda al tocco, "Ricerca mirata con questi filtri" (costo diverso per una squadra forte e per una di Serie C; dopo 2-3 giornate l'osservatore rientra e compaiono 3-5 giocatori nuovi); costi di "Osserva ancora", "Invia scout" e missione vivaio in proporzione alla serie. Missione normale invariata e gratis.
+- **Installare la v0.9.0 dalla release di GitHub** (una volta a mano, poi l'aggiornamento con un clic). Provare l'intro (musica, voce, salto con un tocco) e "Controlla aggiornamenti" in Opzioni.
 - **Installare sul tablet l'APK nuovo** (Actions → Build APK di `feat/psicologo` → Artifacts; prima esportare i salvataggi). Poi provare: GIOCA IN 3D, età 10 nell'editor, annunci staff con nomi interi, Classifica a pieno schermo, schermo intero.
 - Prova sul telefono delle stelle (Mercato, Rosa, Allenamento) e del grafico ANDAMENTO nella scheda giocatore (servono alcuni giorni di gioco per avere 2 punti). Migrazione 25→26: aprire un salvataggio vecchio e controllare che i giocatori ci siano.
 - Prova sul telefono del falso 3D: partita in 3D dal pulsante e dal Calendario, cambio 2D/3D in partita, replay, tabellone, pannello, radar, scritte (GOL!, FALLO, AMMONITO, ESPULSO). Tarature possibili (decide Marco): dimensione degli omini, zoom (`VISTA_METRI`) e velocità (`INSEGUIMENTO`) della telecamera.
@@ -456,7 +468,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 3. Aggiornare Marco con lo stato dei compiti ("sono al N di M"), sia durante il lavoro sia nel report.
 4. Italiano educato e preciso, poche parole; dire se basta un modello più piccolo.
 5. Dopo 5 domande su un argomento: nuovo report.md e nuova chat. Il report deve sempre avere: comando di ripartenza, cosa manca, decisioni aperte.
-6. Il merge su `main` e la release solo dopo la prova di Marco sul telefono (prima esportare i salvataggi, disinstallare la vecchia versione una volta).
+6. Merge su `main` e release: Marco ha scelto di farli già il 02/12 (decisione 123). D'ora in poi si lavora su `main`; prima di installare esportare i salvataggi. Ogni nuova release richiede di alzare la versione.
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
