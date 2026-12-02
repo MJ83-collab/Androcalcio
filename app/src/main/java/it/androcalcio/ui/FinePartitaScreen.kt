@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import it.androcalcio.data.Player
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
         LazyColumn(
             Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item { EsitoPanel(rep, info.userHome, m.tiriCasa, m.tiriOspiti, m.possessoCasa, vm) }
             item { Scoreboard(m.home, m.away, m.hg, m.ag, "Finale") }
             item { StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA) }
             item { Titolo("Analisi e statistiche") }
@@ -151,4 +153,83 @@ private fun dettagli(gol: Int, assist: Int, ammonito: Boolean, espulso: Boolean,
         v += "condizione ${e.condizione}%"
     }
     return v.joinToString(" · ")
+}
+
+/**
+ * Lavoro 9b: in alto VITTORIA / PAREGGIO / SCONFITTA con il titolo del giornale, il migliore in campo,
+ * il giudizio dei tifosi, il consiglio del vice e il pulsante della conferenza stampa (una volta per partita).
+ */
+@Composable
+private fun EsitoPanel(rep: MatchReport, userHome: Boolean, tiriCasa: Int, tiriOspiti: Int, possessoCasa: Int, vm: AndrocalcioViewModel) {
+    val mia = if (userHome) rep.home else rep.away
+    val altra = if (userHome) rep.away else rep.home
+    val gf = if (userHome) rep.homeGoals else rep.awayGoals
+    val gs = if (userHome) rep.awayGoals else rep.homeGoals
+    val derby = remember(mia.name, altra.name) { it.androcalcio.engine.Rivalita.isDerby(mia.name, altra.name) }
+    val umore = vm.extra.collectAsState().value.ultras
+    val esito = it.androcalcio.engine.FinePartita.esito(gf, gs)
+    val miei = if (userHome) rep.homePlayed else rep.awayPlayed
+    val mvp = rep.playedPlayers.maxByOrNull { rep.playerRatings[it.id] ?: 6.0 }
+    val mioMigliore = rep.playedPlayers.filter { it.id in miei }.maxByOrNull { rep.playerRatings[it.id] ?: 6.0 }
+    val reparto = it.androcalcio.engine.FinePartita.repartoPeggiore(
+        rep.playedPlayers.filter { it.id in miei }.map { it.role to (rep.playerRatings[it.id] ?: 6.0) })
+    val tiriF = if (userHome) tiriCasa else tiriOspiti
+    val tiriS = if (userHome) tiriOspiti else tiriCasa
+    val poss = if (userHome) possessoCasa else 100 - possessoCasa
+    val colore = when (esito) {
+        it.androcalcio.engine.FinePartita.Esito.VITTORIA -> Verde
+        it.androcalcio.engine.FinePartita.Esito.PAREGGIO -> AC.ColBlue
+        else -> Rosso
+    }
+    var conferenza by remember { mutableStateOf(false) }
+    var fatta by remember(rep) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().background(Color(0xEE0B1530)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(esito.scritta, Modifier.fillMaxWidth().background(colore).padding(vertical = 6.dp), color = Color.White,
+            fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, letterSpacing = 4.sp)
+        Text(it.androcalcio.engine.Giornale.titolo(mia.name, altra.name, gf, gs, derby), color = Color.White,
+            fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        mvp?.let { p ->
+            val squadra = if (p.id in rep.homePlayed) rep.home.shortName else rep.away.shortName
+            Text("⭐ Migliore in campo: ${p.name} ($squadra) · ${"%.1f".format(rep.playerRatings[p.id] ?: 6.0)}",
+                color = Color(0xFFFFD54F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("📣 Tifosi: " + it.androcalcio.engine.FinePartita.giudizioTifosi(gf, gs, derby, umore), color = Color.White, fontSize = 12.sp)
+        Text("💬 Il vice: " + it.androcalcio.engine.FinePartita.consiglio(gf, gs, tiriF, tiriS, poss, reparto), color = Color.White, fontSize = 12.sp)
+        PcAction(onClick = { conferenza = true }, modifier = Modifier.fillMaxWidth(), enabled = !fatta,
+            colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)) {
+            Text(if (fatta) "Conferenza stampa fatta" else "🎤 Conferenza stampa")
+        }
+    }
+    if (conferenza) ConferenzaDialog(
+        it.androcalcio.engine.FinePartita.domande(mia.name, altra.name, gf, gs, derby, mioMigliore?.name),
+        onFine = { scelte -> conferenza = false; fatta = true; vm.applicaConferenza(scelte) },
+        onSalta = { conferenza = false })
+}
+
+/** Lavoro 9c: una domanda alla volta, tre risposte; alla fine si applica l'effetto. */
+@Composable
+private fun ConferenzaDialog(
+    domande: List<it.androcalcio.engine.FinePartita.Domanda>,
+    onFine: (List<it.androcalcio.engine.FinePartita.Risposta>) -> Unit, onSalta: () -> Unit
+) {
+    var i by remember { mutableStateOf(0) }
+    val scelte = remember { mutableListOf<it.androcalcio.engine.FinePartita.Risposta>() }
+    val d = domande[i]
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onSalta,
+        title = { Text("🎤 ${d.giornalista} · domanda ${i + 1} di ${domande.size}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(d.testo, fontWeight = FontWeight.Bold)
+                d.risposte.forEach { r ->
+                    PcAction(onClick = {
+                        scelte += r
+                        if (i + 1 < domande.size) i++ else onFine(scelte.toList())
+                    }, modifier = Modifier.fillMaxWidth()) { Text(r.testo, textAlign = TextAlign.Center) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onSalta) { Text("Salta") } }
+    )
 }

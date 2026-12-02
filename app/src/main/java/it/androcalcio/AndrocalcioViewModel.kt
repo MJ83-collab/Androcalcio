@@ -2396,6 +2396,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Umore della curva (0..100), salvato nella chiave "ultras". */
     private suspend fun umoreCurva(): Int = dao.stato(Tifoserie.KEY_UMORE)?.toIntOrNull() ?: Tifoserie.UMORE_INIZIALE
 
+    /**
+     * Conferenza stampa (lavoro 9c): morale di tutta la tua rosa e umore della curva cambiano di poco;
+     * la frase scelta va nel giornale (chiave `conferenza`).
+     */
+    fun applicaConferenza(scelte: List<it.androcalcio.engine.FinePartita.Risposta>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val me = selectedTeam.value ?: return@launch
+            val (m, t) = it.androcalcio.engine.FinePartita.effetto(scelte)
+            if (m != 0) dao.updatePlayers(dao.playersOnce(me.id).map { p -> p.copy(morale = (p.morale + m).coerceIn(0, 100)) })
+            if (t != 0) dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + t).coerceIn(0, 100).toString()))
+            dao.setStato(Stato("conferenza", scelte.firstOrNull()?.testo.orEmpty()))
+            _notice.value = "Conferenza stampa: morale squadra ${if (m >= 0) "+" else ""}$m, umore curva ${if (t >= 0) "+" else ""}$t."
+        }
+    }
+
     /** Cessione: se parte un leader, un amico di qualcuno o un campione (84+), lo spogliatoio ne risente. */
     private suspend fun effettiPartenza(p: Player, me: Team) {
         val rosa = dao.playersOnce(me.id).filter { it.id != p.id }
