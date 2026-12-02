@@ -125,6 +125,9 @@ interface AndrocalcioDao {
 
     @Query("DELETE FROM stato") suspend fun clearStato()
 
+    @Query("SELECT * FROM stato WHERE chiave LIKE 'forma\\_%' ESCAPE '\\'")
+    suspend fun formeSalvate(): List<Stato>
+
     /** Trattative in attesa di risposta del club (chiave "pend_<id giocatore>", valore = prezzo proposto). */
     @Query("SELECT * FROM stato WHERE chiave LIKE 'pend\\_%' ESCAPE '\\'")
     suspend fun pendingClubOffers(): List<Stato>

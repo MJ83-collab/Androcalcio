@@ -33,10 +33,33 @@ object Market {
      *  60 ≈ 0,6 M · 70 ≈ 4 M · 75 ≈ 10 M · 80 ≈ 25 M · 85 ≈ 62 M · 90 ≈ 153 M (+20% per punto). */
     fun valueAt(level: Int): Double = 4_000_000.0 * Math.pow(1.2, (level - 70).toDouble())
 
-    /** Valore di mercato alla FM: livello attuale, per i giovani conta metà del potenziale, poi l'età. */
-    fun value(p: Player): Long {
+    /** Media dei voti recenti (ultimi 5) per giocatore, riempita dal gioco: chi non ha voti non ha correzione. */
+    val formaMedia = java.util.concurrent.ConcurrentHashMap<Long, Double>()
+
+    /** Correzione del prezzo per le prestazioni: da -20% (media 5,5 o meno) a +20% (media 7,0 o più), lineare in mezzo. */
+    fun fattoreForma(media: Double?): Double =
+        if (media == null) 1.0 else 0.8 + 0.4 * ((media - 5.5) / 1.5).coerceIn(0.0, 1.0)
+
+    /** Correzione per contratto in scadenza: 1 anno -35%, 2 anni -15%. */
+    fun fattoreContratto(anni: Int): Double = when {
+        anni <= 1 -> 0.65
+        anni == 2 -> 0.85
+        else -> 1.0
+    }
+
+    /** Correzione per infortunio in corso: -25%. */
+    fun fattoreInfortunio(p: Player): Double = if (p.injuredRounds > 0) 0.75 else 1.0
+
+    /** Valore base: livello attuale, per i giovani conta metà del potenziale, poi l'età (senza correzioni). */
+    fun valoreBase(p: Player): Long {
         val level = if (p.age < 24) p.overall + (p.potential - p.overall).coerceAtLeast(0) / 2 else p.overall
-        val v = (valueAt(level) * ageFactor(p.age)).toLong().coerceAtLeast(50_000L)
+        return (valueAt(level) * ageFactor(p.age)).toLong()
+    }
+
+    /** Valore di mercato alla FM: valore base per livello ed età, poi voti recenti, contratto e infortunio. */
+    fun value(p: Player): Long {
+        val f = fattoreForma(formaMedia[p.id]) * fattoreContratto(p.contract) * fattoreInfortunio(p)
+        val v = (valoreBase(p) * f).toLong().coerceAtLeast(50_000L)
         return if (v >= 1_000_000L) v / 100_000L * 100_000L else v / 10_000L * 10_000L
     }
 

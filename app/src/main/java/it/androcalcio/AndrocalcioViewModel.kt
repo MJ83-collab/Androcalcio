@@ -230,6 +230,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (dao.allTeams().none { it.nazione == "Giappone" }) SeedData.insertGiappone(ctx, dao)
             if (primoAvvio) SeedData.insertEuropa(ctx, dao)   // v0.7: solo carriere nuove, non i salvataggi esistenti
             withContext(Dispatchers.IO) { assicuraAllStar() }
+            caricaFormaPrezzi()
+        }
+    }
+
+    /** Rimette in memoria la media voti recenti di ogni giocatore, usata dal prezzo di mercato. */
+    private suspend fun caricaFormaPrezzi() {
+        Market.formaMedia.clear()
+        for (s in dao.formeSalvate()) {
+            val id = s.chiave.removePrefix("forma_").toLongOrNull() ?: continue
+            Forma.media(Forma.leggi(s.valore))?.let { Market.formaMedia[id] = it }
         }
     }
 
@@ -1713,7 +1723,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             // Forma: si aggiungono i voti dei giocatori della tua squadra (ultimi cinque)
             if (t != null) for (p in r.playedPlayers) if (p.id in (if (i.userHome) r.homePlayed else r.awayPlayed)) {
                 val k = Forma.key(p.id)
-                dao.setStato(Stato(k, Forma.aggiungi(dao.stato(k), r.playerRatings[p.id] ?: 6.0)))
+                val nuova = Forma.aggiungi(dao.stato(k), r.playerRatings[p.id] ?: 6.0)
+                dao.setStato(Stato(k, nuova))
+                Forma.media(Forma.leggi(nuova))?.let { Market.formaMedia[p.id] = it }
             }
             val lg = mr.league
             dao.updateMatch(mr.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
