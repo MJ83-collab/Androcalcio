@@ -2,15 +2,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Milano RN",
-    "sigla": "MR",
-    "colore1": "#AC1E22",
-    "colore2": "#000000",
-    "sponsor": "Doha Airways"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
     "squadra": "Inter NA",
     "sigla": "IN",
     "colore1": "#0E1E5B",
@@ -29,11 +20,20 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Partenope AZ",
-    "sigla": "PA",
-    "colore1": "#1E88C7",
+    "squadra": "Como",
+    "sigla": "CO",
+    "colore1": "#1E4D9C",
     "colore2": "#FFFFFF",
-    "sponsor": "Adidos"
+    "sponsor": "Quick Eat"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Milano RN",
+    "sigla": "MR",
+    "colore1": "#AC1E22",
+    "colore2": "#000000",
+    "sponsor": "Doha Airways"
   },
   {
     "nazione": "Italia",
@@ -43,6 +43,24 @@
     "colore1": "#8E1F2F",
     "colore2": "#F2C230",
     "sponsor": "Puna"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Bergamo DA",
+    "sigla": "BD",
+    "colore1": "#1E3A5F",
+    "colore2": "#111111",
+    "sponsor": "Unibest"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Partenope AZ",
+    "sigla": "PA",
+    "colore1": "#1E88C7",
+    "colore2": "#FFFFFF",
+    "sponsor": "Adidos"
   },
   {
     "nazione": "Italia",
@@ -65,11 +83,20 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Bergamo DA",
-    "sigla": "BD",
-    "colore1": "#1E3A5F",
+    "squadra": "Bologna RB",
+    "sigla": "BR",
+    "colore1": "#8E1B2B",
+    "colore2": "#1C3B6E",
+    "sponsor": "Lufthansia"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Sassuolo NV",
+    "sigla": "SAS",
+    "colore1": "#00A651",
     "colore2": "#111111",
-    "sponsor": "Unibest"
+    "sponsor": "Ceramiche Verdi"
   },
   {
     "nazione": "Italia",
@@ -83,38 +110,11 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Bologna RB",
-    "sigla": "BR",
-    "colore1": "#8E1B2B",
-    "colore2": "#1C3B6E",
-    "sponsor": "Lufthansia"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
     "squadra": "Genova GF",
     "sigla": "GG",
     "colore1": "#B3121B",
     "colore2": "#1C1C1C",
     "sponsor": "Alliansa"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
-    "squadra": "Genova BL",
-    "sigla": "GB",
-    "colore1": "#2E6FB5",
-    "colore2": "#F2C230",
-    "sponsor": "TeleView"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
-    "squadra": "Verona GB",
-    "sigla": "VG",
-    "colore1": "#F2C230",
-    "colore2": "#1C3B6E",
-    "sponsor": "Quick Eat"
   },
   {
     "nazione": "Italia",
@@ -128,15 +128,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Cagliari IS",
-    "sigla": "CI",
-    "colore1": "#8E1B2B",
-    "colore2": "#1C3B6E",
-    "sponsor": "Trivoyage"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
     "squadra": "Parma CR",
     "sigla": "PC",
     "colore1": "#F2C230",
@@ -146,11 +137,29 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Lecce SA",
-    "sigla": "LS",
-    "colore1": "#F2C230",
-    "colore2": "#B3121B",
-    "sponsor": "Soundify"
+    "squadra": "Cagliari IS",
+    "sigla": "CI",
+    "colore1": "#8E1B2B",
+    "colore2": "#1C3B6E",
+    "sponsor": "Trivoyage"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Venezia AN",
+    "sigla": "VA",
+    "colore1": "#F2A51E",
+    "colore2": "#1C1C1C",
+    "sponsor": "Carabau"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie A",
+    "squadra": "Frosinone CI",
+    "sigla": "FRO",
+    "colore1": "#FFD200",
+    "colore2": "#0057B8",
+    "sponsor": "Ciociaria Energia"
   },
   {
     "nazione": "Italia",
@@ -164,20 +173,11 @@
   {
     "nazione": "Italia",
     "campionato": "Serie A",
-    "squadra": "Empoli CE",
-    "sigla": "EC",
-    "colore1": "#2E6FB5",
-    "colore2": "#FFFFFF",
-    "sponsor": "Clinch"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie A",
-    "squadra": "Como",
-    "sigla": "CO",
-    "colore1": "#1E4D9C",
-    "colore2": "#FFFFFF",
-    "sponsor": "Quick Eat"
+    "squadra": "Lecce SA",
+    "sigla": "LS",
+    "colore1": "#F2C230",
+    "colore2": "#B3121B",
+    "sponsor": "Soundify"
   },
   {
     "nazione": "Italia",
@@ -191,20 +191,11 @@
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Bari BR2",
-    "sigla": "BB",
-    "colore1": "#B3121B",
-    "colore2": "#FFFFFF",
-    "sponsor": "OPVO"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Brescia BC2",
-    "sigla": "BB",
-    "colore1": "#2E6FB5",
-    "colore2": "#FFFFFF",
-    "sponsor": "Konama"
+    "squadra": "Pisa NA2",
+    "sigla": "PN",
+    "colore1": "#1C1C1C",
+    "colore2": "#2E6FB5",
+    "sponsor": "Betsona"
   },
   {
     "nazione": "Italia",
@@ -218,20 +209,29 @@
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Catanzaro GR3",
-    "sigla": "CG",
+    "squadra": "Verona GB",
+    "sigla": "VG",
     "colore1": "#F2C230",
-    "colore2": "#B3121B",
-    "sponsor": "Doha National Bank"
+    "colore2": "#1C3B6E",
+    "sponsor": "Quick Eat"
   },
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Cosenza RB2",
-    "sigla": "CR",
-    "colore1": "#8E1B2B",
-    "colore2": "#1C3B6E",
-    "sponsor": "Expedio"
+    "squadra": "Genova BL",
+    "sigla": "GB",
+    "colore1": "#2E6FB5",
+    "colore2": "#F2C230",
+    "sponsor": "TeleView"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Empoli CE",
+    "sigla": "EC",
+    "colore1": "#2E6FB5",
+    "colore2": "#FFFFFF",
+    "sponsor": "Clinch"
   },
   {
     "nazione": "Italia",
@@ -245,74 +245,38 @@
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Pisa NA2",
-    "sigla": "PN",
-    "colore1": "#1C1C1C",
-    "colore2": "#2E6FB5",
-    "sponsor": "Betsona"
+    "squadra": "Catanzaro GR3",
+    "sigla": "CG",
+    "colore1": "#F2C230",
+    "colore2": "#B3121B",
+    "sponsor": "Doha National Bank"
   },
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Reggio EM",
-    "sigla": "RE",
-    "colore1": "#8E1B2B",
-    "colore2": "#F2C230",
-    "sponsor": "777 Casino"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Spezia AQ",
-    "sigla": "SA",
+    "squadra": "Mantova VG",
+    "sigla": "MAN",
     "colore1": "#FFFFFF",
-    "colore2": "#1C3B6E",
-    "sponsor": "Stakz.com"
+    "colore2": "#C8102E",
+    "sponsor": "Laghi Mantovani"
   },
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Venezia AN",
-    "sigla": "VA",
-    "colore1": "#F2A51E",
-    "colore2": "#1C1C1C",
+    "squadra": "Cesena",
+    "sigla": "CE",
+    "colore1": "#1E4D9C",
+    "colore2": "#000000",
+    "sponsor": "TeleView"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Padova",
+    "sigla": "PA",
+    "colore1": "#795548",
+    "colore2": "#AC1E22",
     "sponsor": "Carabau"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Terni RV",
-    "sigla": "TR",
-    "colore1": "#8E1B2B",
-    "colore2": "#F2C230",
-    "sponsor": "Sky Wager"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Ascoli BN2",
-    "sigla": "AB",
-    "colore1": "#FFFFFF",
-    "colore2": "#1C1C1C",
-    "sponsor": "Hyundo"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Perugia GR4",
-    "sigla": "PG",
-    "colore1": "#8E1B2B",
-    "colore2": "#1C3B6E",
-    "sponsor": "Hubloc"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Salerno GR5",
-    "sigla": "SG",
-    "colore1": "#8E1B2B",
-    "colore2": "#8A2BE2",
-    "sponsor": "Bowin"
   },
   {
     "nazione": "Italia",
@@ -326,38 +290,74 @@
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Citta VB",
-    "sigla": "CV",
-    "colore1": "#F2A51E",
-    "colore2": "#1C3B6E",
-    "sponsor": "GameStation"
+    "squadra": "Stabia VS",
+    "sigla": "JST",
+    "colore1": "#FFD200",
+    "colore2": "#0B2A6F",
+    "sponsor": "Golfo Acque"
   },
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Salo FS",
-    "sigla": "SF",
-    "colore1": "#2E8B57",
-    "colore2": "#F2C230",
-    "sponsor": "Volkswagon"
+    "squadra": "Carrara MA",
+    "sigla": "CAR",
+    "colore1": "#FFD200",
+    "colore2": "#0057B8",
+    "sponsor": "Marmo Bianco"
   },
   {
     "nazione": "Italia",
     "campionato": "Serie B",
-    "squadra": "Lecco BC3",
-    "sigla": "LB",
-    "colore1": "#1C3B6E",
-    "colore2": "#2E6FB5",
-    "sponsor": "Panasonix"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie B",
-    "squadra": "Vigevano",
-    "sigla": "VG",
-    "colore1": "#2E6FB5",
+    "squadra": "Avellino",
+    "sigla": "AV",
+    "colore1": "#F2C230",
     "colore2": "#FFFFFF",
+    "sponsor": "Quick Eat"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Vicenza",
+    "sigla": "VI",
+    "colore1": "#1E4D9C",
+    "colore2": "#000000",
+    "sponsor": "Rakumo"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Chiavari EN",
+    "sigla": "ENT",
+    "colore1": "#ffffff",
+    "colore2": "#0B5FA5",
+    "sponsor": "Riviera Vela"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Benevento",
+    "sigla": "BE",
+    "colore1": "#2E7D32",
+    "colore2": "#1E4D9C",
     "sponsor": "Castoro"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Arezzo",
+    "sigla": "AR",
+    "colore1": "#795548",
+    "colore2": "#AC1E22",
+    "sponsor": "DHS Express"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie B",
+    "squadra": "Ascoli BN2",
+    "sigla": "AB",
+    "colore1": "#FFFFFF",
+    "colore2": "#1C1C1C",
+    "sponsor": "Hyundo"
   },
   {
     "nazione": "Spagna",
@@ -2468,15 +2468,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone A",
-    "squadra": "Lecco",
-    "sigla": "LE",
-    "colore1": "#2E7D32",
-    "colore2": "#1E4D9C",
-    "sponsor": "TeleView"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone A",
     "squadra": "Ravenna",
     "sigla": "RA",
     "colore1": "#F2C230",
@@ -2491,15 +2482,6 @@
     "colore1": "#000000",
     "colore2": "#6A1B9A",
     "sponsor": "Carabau"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone A",
-    "squadra": "Cremona",
-    "sigla": "CR",
-    "colore1": "#FFFFFF",
-    "colore2": "#795548",
-    "sponsor": "Expedio"
   },
   {
     "nazione": "Italia",
@@ -2621,20 +2603,29 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone A",
-    "squadra": "Padova",
-    "sigla": "PA",
-    "colore1": "#795548",
-    "colore2": "#AC1E22",
-    "sponsor": "Carabau"
+    "squadra": "Brescia BC2",
+    "sigla": "BB",
+    "colore1": "#2E6FB5",
+    "colore2": "#FFFFFF",
+    "sponsor": "Konama"
   },
   {
     "nazione": "Italia",
-    "campionato": "Serie C Girone B",
-    "squadra": "Vicenza",
-    "sigla": "VI",
-    "colore1": "#1E4D9C",
-    "colore2": "#000000",
-    "sponsor": "Rakumo"
+    "campionato": "Serie C Girone A",
+    "squadra": "Lecco BC3",
+    "sigla": "LB",
+    "colore1": "#1C3B6E",
+    "colore2": "#2E6FB5",
+    "sponsor": "Panasonix"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone A",
+    "squadra": "Vigevano",
+    "sigla": "VG",
+    "colore1": "#2E6FB5",
+    "colore2": "#FFFFFF",
+    "sponsor": "Castoro"
   },
   {
     "nazione": "Italia",
@@ -2693,15 +2684,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone B",
-    "squadra": "Reggio",
-    "sigla": "RE",
-    "colore1": "#E65100",
-    "colore2": "#FFFFFF",
-    "sponsor": "Mastercharge"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone B",
     "squadra": "Modena",
     "sigla": "MO",
     "colore1": "#00838F",
@@ -2716,15 +2698,6 @@
     "colore1": "#795548",
     "colore2": "#AC1E22",
     "sponsor": "OPVO"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone B",
-    "squadra": "Cesena",
-    "sigla": "CE",
-    "colore1": "#1E4D9C",
-    "colore2": "#000000",
-    "sponsor": "TeleView"
   },
   {
     "nazione": "Italia",
@@ -2774,24 +2747,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone B",
-    "squadra": "Perugia",
-    "sigla": "PE",
-    "colore1": "#6A1B9A",
-    "colore2": "#2E7D32",
-    "sponsor": "Hyundo"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone B",
-    "squadra": "Terni",
-    "sigla": "TE",
-    "colore1": "#E65100",
-    "colore2": "#FFFFFF",
-    "sponsor": "Hyundo"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone B",
     "squadra": "Siena",
     "sigla": "SI",
     "colore1": "#00838F",
@@ -2801,11 +2756,56 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone B",
-    "squadra": "Arezzo",
-    "sigla": "AR",
-    "colore1": "#795548",
-    "colore2": "#AC1E22",
-    "sponsor": "DHS Express"
+    "squadra": "Spezia AQ",
+    "sigla": "SA",
+    "colore1": "#FFFFFF",
+    "colore2": "#1C3B6E",
+    "sponsor": "Stakz.com"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone B",
+    "squadra": "Terni RV",
+    "sigla": "TR",
+    "colore1": "#8E1B2B",
+    "colore2": "#F2C230",
+    "sponsor": "Sky Wager"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone B",
+    "squadra": "Perugia GR4",
+    "sigla": "PG",
+    "colore1": "#8E1B2B",
+    "colore2": "#1C3B6E",
+    "sponsor": "Hubloc"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone B",
+    "squadra": "Reggio EM",
+    "sigla": "RE",
+    "colore1": "#8E1B2B",
+    "colore2": "#F2C230",
+    "sponsor": "777 Casino"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone B",
+    "squadra": "Citta VB",
+    "sigla": "CV",
+    "colore1": "#F2A51E",
+    "colore2": "#1C3B6E",
+    "sponsor": "GameStation"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone B",
+    "squadra": "Salo FS",
+    "sigla": "SF",
+    "colore1": "#2E8B57",
+    "colore2": "#F2C230",
+    "sponsor": "Volkswagon"
   },
   {
     "nazione": "Italia",
@@ -2918,33 +2918,6 @@
   {
     "nazione": "Italia",
     "campionato": "Serie C Girone C",
-    "squadra": "Benevento",
-    "sigla": "BE",
-    "colore1": "#2E7D32",
-    "colore2": "#1E4D9C",
-    "sponsor": "Castoro"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone C",
-    "squadra": "Avellino",
-    "sigla": "AV",
-    "colore1": "#F2C230",
-    "colore2": "#FFFFFF",
-    "sponsor": "Quick Eat"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone C",
-    "squadra": "Salerno",
-    "sigla": "SA",
-    "colore1": "#000000",
-    "colore2": "#6A1B9A",
-    "sponsor": "TeleView"
-  },
-  {
-    "nazione": "Italia",
-    "campionato": "Serie C Girone C",
     "squadra": "Potenza",
     "sigla": "PO",
     "colore1": "#FFFFFF",
@@ -2986,5 +2959,32 @@
     "colore1": "#795548",
     "colore2": "#AC1E22",
     "sponsor": "GameStation"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone C",
+    "squadra": "Bari BR2",
+    "sigla": "BB",
+    "colore1": "#B3121B",
+    "colore2": "#FFFFFF",
+    "sponsor": "OPVO"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone C",
+    "squadra": "Cosenza RB2",
+    "sigla": "CR",
+    "colore1": "#8E1B2B",
+    "colore2": "#1C3B6E",
+    "sponsor": "Expedio"
+  },
+  {
+    "nazione": "Italia",
+    "campionato": "Serie C Girone C",
+    "squadra": "Salerno GR5",
+    "sigla": "SG",
+    "colore1": "#8E1B2B",
+    "colore2": "#8A2BE2",
+    "sponsor": "Bowin"
   }
 ]

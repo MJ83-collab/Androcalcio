@@ -9,7 +9,7 @@ object Rivalita {
         "Genova GF" to "Genova BL",
         "Torino GT" to "Piemonte BN",
         "Varese" to "Valceresio",
-        "Lecco" to "Ravenna",
+        "Lecco BC3" to "Ravenna",
         "Bari" to "Taranto"
     )
 

@@ -43,7 +43,7 @@ object SeedData {
             val pos = posSeen.getOrDefault(key, 0).also { posSeen[key] = it + 1 }
             val (top, bottom) = RoseFisse.leagueRange(n, tier)
             val baseStrength = top - (top - bottom) * pos / (sizes.getValue(key) - 1).coerceAtLeast(1)
-            val rich = if (name in RICH_CLUBS) 1.5 else 1.0   // club ricchi: moltiplicatore su mercato e ingaggi
+            val rich = RoseFisse.ricchezza(name)   // ricchezza della proprietà (0,6..2,0): moltiplicatore su mercato e ingaggi
             val budget = (3.0 * rich * Market.valueAt(baseStrength)).toLong()
             teams += Team(
                 name = name,
@@ -76,7 +76,7 @@ object SeedData {
         // Budget ingaggi: 1,2 x stipendi della rosa (x1,5 per i club ricchi)
         val wages = giocatori.groupBy { it.teamId }.mapValues { e -> e.value.sumOf { it.salary } }
         dao.updateTeams(teams.mapIndexed { i, t ->
-            val rich = if (t.name in RICH_CLUBS) 1.5 else 1.0
+            val rich = RoseFisse.ricchezza(t.name)
             t.copy(id = ids[i], wageBudget = (1.2 * rich * (wages[ids[i]] ?: 0L)).toLong())
         })
     }
@@ -216,8 +216,5 @@ object SeedData {
         dao.updateTeams(teams.mapIndexed { i, t -> t.copy(id = ids[i], wageBudget = (1.2 * (wages[ids[i]] ?: 0L)).toLong()) })
     }
 
-    private val RICH_CLUBS = setOf(
-        "Como", "Parigi SG", "Manchester Citt SB", "Chelsfield BL", "Newcastel MG", "Royal Madril",
-        "Baviera MO", "Lipsia RB2", "Aston Villan VL", "Flamengo MG", "Botafogo FG"
-    )
+    // v1.0: la ricchezza dei club sta in RoseFisse.RICCHEZZA (scala 0,6..2,0, lavoro 6)
 }

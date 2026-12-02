@@ -89,6 +89,23 @@ object RoseFisse {
         else -> if (tier == 0) 72 to 62 else 62 to 54
     }
 
+    /**
+     * Ricchezza della proprietà (lavoro 6, stagione 2026/27): moltiplica budget di mercato e budget ingaggi.
+     * Scala 0,6 (club poverissimo) .. 2,0 (proprietà ricchissima, "tipo Como"); chi non è in elenco = 1,0.
+     */
+    internal val RICCHEZZA: Map<String, Double> = mapOf(
+        // Italia
+        "Como" to 2.0, "Inter NA" to 1.4, "Piemonte BN" to 1.4, "Milano RN" to 1.4, "Roma GR" to 1.2, "Partenope AZ" to 1.2,
+        "Bergamo DA" to 1.1, "Firenze VI" to 1.1, "Lazio BC" to 0.9, "Bologna RB" to 0.9, "Sassuolo NV" to 0.9, "Torino GT" to 0.9,
+        "Genova GF" to 0.9, "Udine ZB" to 0.9, "Parma CR" to 0.9, "Cagliari IS" to 0.9,
+        "Venezia AN" to 0.7, "Frosinone CI" to 0.7, "Monza BR" to 0.7, "Lecce SA" to 0.6, "Palermo RN2" to 1.4,
+        // Altri paesi (da rifinire nel passo 2)
+        "Parigi SG" to 1.9, "Manchester Citt SB" to 1.8, "Royal Madril" to 1.7, "Chelsfield BL" to 1.6, "Newcastel MG" to 1.6,
+        "Baviera MO" to 1.6, "Aston Villan VL" to 1.3, "Lipsia RB2" to 1.2, "Flamengo MG" to 1.5, "Botafogo FG" to 1.3
+    )
+
+    fun ricchezza(squadra: String): Double = RICCHEZZA[squadra] ?: 1.0
+
     /** "Grandi" in testa al campionato (v0.9): le prime N squadre di ogni paese hanno +[BONUS_GRANDI] sulla scala. */
     internal val GRANDI = mapOf("Turchia" to 3, "Grecia" to 4, "Croazia" to 2, "Serbia" to 2, "Scozia" to 2,
         "Paraguay" to 2, "Cile" to 2, "Perù" to 3, "Uruguay" to 2)
