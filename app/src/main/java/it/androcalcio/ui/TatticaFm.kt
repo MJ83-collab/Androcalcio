@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +53,7 @@ import it.androcalcio.engine.Fasce
 import it.androcalcio.engine.Formation
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
+import it.androcalcio.engine.Istruzioni
 import it.androcalcio.engine.PostoRuolo
 import it.androcalcio.engine.Lineup
 import it.androcalcio.engine.Passaggi
@@ -135,7 +137,11 @@ fun TatticaFmScreen(
     onIstr: (Player, IstrGiocatore) -> Unit = { _, _ -> },
     onScambia: (List<Long>, Player, Player) -> Unit = { _, _, _ -> },
     onScambiaPosti: (Player, Player) -> Unit = { _, _ -> },
-    intesa: Map<Pair<Long, Long>, Int> = emptyMap()
+    intesa: Map<Pair<Long, Long>, Int> = emptyMap(),
+    istruzioni: Istruzioni.Dati = Istruzioni.Dati(),
+    avversari: List<Player> = emptyList(),
+    onMarca: (Player, Long?) -> Unit = { _, _ -> },
+    onLibera: (Player, Int, Int) -> Unit = { _, _, _ -> }
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
@@ -151,6 +157,7 @@ fun TatticaFmScreen(
                 p, piano, if (fase == FaseVista.SENZA) 1 else 0,
                 onChiudi = { giocatoreId = null },
                 onRoleConPalla = onRoleConPalla, onRoleSenzaPalla = onRoleSenzaPalla, onCompito = onCompito, onIstr = onIstr,
+                istruzioni = istruzioni, avversari = avversari, onMarca = onMarca, onLibera = onLibera,
                 alternative = players.filter { q -> q.id != p.id && q.injuredRounds == 0 && xi.none { it.id == q.id } },
                 onScambia = { entra -> onScambia(xi.map { it.id }, p, entra); giocatoreId = null }
             )
@@ -202,7 +209,7 @@ fun TatticaFmScreen(
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item { CampoFm(xi, formation, piano, line, fase, { giocatoreId = it.id }, onScambiaPosti) }
+            item { CampoFm(xi, formation, piano, line, fase, istruzioni, { giocatoreId = it.id }, onScambiaPosti) }
             item {
                 Text(
                     when (fase) {
@@ -366,7 +373,7 @@ private fun ValutazioneStaff(st: StileTattico) {
 
 @Composable
 private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico, line: DefLine, fase: FaseVista,
-                    onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit) {
+                    istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
     val calo = when (line) { DefLine.BASSA -> 0.09f; DefLine.MEDIA -> 0.05f; DefLine.ALTA -> 0.02f }
@@ -382,6 +389,10 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
         if (fase == FaseVista.SENZA && senza != conPalla) {
             val (dd, dw) = PostoRuolo.spostamento(conPalla, senza)
             yf = (yf - dd * 0.8f).coerceIn(0.06f, 0.82f); xf = (xf + dw * 0.8f).coerceIn(0.08f, 0.92f)
+        }
+        // Posizione libera: il pallino si sposta di 0,08 in altezza e 0,12 in larghezza per passo
+        istruzioni.libera[p.id]?.let { (dy, dx) ->
+            yf = (yf - dy * 0.08f).coerceIn(0.06f, 0.86f); xf = (xf + dx * 0.12f).coerceIn(0.08f, 0.92f)
         }
         Triple(p, xf, yf)
     }
@@ -406,9 +417,12 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
         punti.forEach { (p, xf, yf) ->
             val conPalla = TacticalRoles.assigned(p)
             val senza = piano.ruoliNonPoss[p.id] ?: conPalla
-            val conIstr = piano.istrGioc[p.id].orEmpty().isNotEmpty()
+            val conIstr = piano.istrGioc[p.id].orEmpty().isNotEmpty() || istruzioni.haIstruzioni(p.id)
+            val segno = (if (p.id in istruzioni.marca) "M" else "") +
+                when { (istruzioni.libera[p.id]?.first ?: 0) > 0 -> "▲"; (istruzioni.libera[p.id]?.first ?: 0) < 0 -> "▼"; else -> "" }
             val mostrato = if (fase == FaseVista.SENZA) senza else conPalla
-            val etichetta = if (fase == FaseVista.COMBINATA && senza != conPalla) "$conPalla/$senza" else mostrato
+            val etichetta = (if (fase == FaseVista.COMBINATA && senza != conPalla) "$conPalla/$senza" else mostrato) +
+                if (segno.isNotEmpty()) " $segno" else ""
             val inTrascino = trascinato == p.id
             Box(
                 Modifier.offset(x = w * xf - 31.dp, y = h * yf - 24.dp).width(62.dp).zIndex(if (inTrascino) 1f else 0f)
@@ -474,6 +488,10 @@ private fun DialogRuolo(
     onRoleSenzaPalla: (Player, String) -> Unit,
     onCompito: (Player, String) -> Unit,
     onIstr: (Player, IstrGiocatore) -> Unit,
+    istruzioni: Istruzioni.Dati = Istruzioni.Dati(),
+    avversari: List<Player> = emptyList(),
+    onMarca: (Player, Long?) -> Unit = { _, _ -> },
+    onLibera: (Player, Int, Int) -> Unit = { _, _, _ -> },
     alternative: List<Player> = emptyList(),
     onScambia: (Player) -> Unit = {}
 ) {
@@ -583,6 +601,56 @@ private fun DialogRuolo(
                 }
             }
             mie.forEach { Text("•  ${it.label}: ${it.descrizione}", color = Fm.Dim, fontSize = 11.sp) }
+            if (p.role != "P") {
+                // Marcatura a uomo: un avversario preciso (al massimo 2 marcatori)
+                Text("MARCATURA A UOMO", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val marcato = istruzioni.marca[p.id]
+                if (avversari.isEmpty()) Text("Nessun avversario in vista: il prossimo incontro di campionato non è ancora noto.", color = Fm.Dim, fontSize = 12.sp)
+                else {
+                    val pieno = marcato == null && istruzioni.marca.size >= Istruzioni.MAX_MARCATORI
+                    if (pieno) Text("Hai già ${Istruzioni.MAX_MARCATORI} marcatori: togline uno per sceglierne un altro.", color = Fm.Rosso, fontSize = 12.sp)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Nessuno", Modifier.clip(RoundedCornerShape(6.dp)).background(if (marcato == null) Fm.Viola else Fm.Carta)
+                                .border(1.dp, if (marcato == null) Fm.Viola else Fm.Bordo, RoundedCornerShape(6.dp))
+                                .clickable { onMarca(p, null) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                            color = Fm.Testo, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                        )
+                        avversari.forEach { a ->
+                            val on = marcato == a.id
+                            Text(
+                                "${a.role} ${a.name.substringAfterLast(' ')} ${a.overall}",
+                                Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) Fm.Viola else Fm.Carta)
+                                    .border(1.dp, if (on) Fm.Viola else Fm.Bordo, RoundedCornerShape(6.dp))
+                                    .clickable(enabled = !pieno) { onMarca(p, a.id) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                color = if (pieno) Fm.Dim else Fm.Testo, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                            )
+                        }
+                    }
+                    if (marcato != null) Text("Segue ${avversari.firstOrNull { it.id == marcato }?.name ?: "l'avversario scelto"} per tutta la partita: lui rende un po' meno, tu meno in attacco.", color = Fm.Dim, fontSize = 11.sp)
+                }
+                // Posizione libera: griglia avanti/indietro e sinistra/destra
+                Text("POSIZIONE LIBERA (tocca la casella; quella al centro = posizione del modulo)", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val (cy, cx) = istruzioni.libera[p.id] ?: (0 to 0)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (dy in Istruzioni.DY_MAX downTo -Istruzioni.DY_MAX) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(when (dy) { Istruzioni.DY_MAX -> "Avanti"; -Istruzioni.DY_MAX -> "Indietro"; else -> "" }, Modifier.width(54.dp).align(Alignment.CenterVertically), color = Fm.Dim, fontSize = 10.sp)
+                            for (dx in -Istruzioni.DX_MAX..Istruzioni.DX_MAX) {
+                                val on = dy == cy && dx == cx
+                                Text(
+                                    when { dy == 0 && dx == 0 -> "●"; on -> "✔"; else -> "" },
+                                    Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(if (on) Fm.Viola else Fm.Carta)
+                                        .border(1.dp, if (on) Fm.Viola else Fm.Bordo, RoundedCornerShape(6.dp))
+                                        .clickable { onLibera(p, dy, dx) }.padding(vertical = 8.dp),
+                                    color = Fm.Testo, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                    Row { Spacer(Modifier.width(54.dp)); Text("Sinistra", Modifier.weight(1f), color = Fm.Dim, fontSize = 10.sp); Text("Destra", Modifier.weight(1f), color = Fm.Dim, fontSize = 10.sp, textAlign = TextAlign.End) }
+                }
+            }
             Pulsante("Chiudi", viola = true, modifier = Modifier.fillMaxWidth(), onClick = onChiudi)
         }
     }

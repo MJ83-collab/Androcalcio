@@ -667,7 +667,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     var stileFm by remember { mutableStateOf(true) }
                     val piano by vm.piano.collectAsStateWithLifecycle()
                     val intesa by vm.intesaMia.collectAsStateWithLifecycle()
-                    androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa() }
+                    val istruzioni by vm.istruzioni.collectAsStateWithLifecycle()
+                    val avversariIstr by vm.avversariIstr.collectAsStateWithLifecycle()
+                    androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa(); vm.caricaIstruzioni() }
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PcChip(stileFm, { stileFm = true }, { Text("Stile FM") })
@@ -687,7 +689,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     { p, i -> vm.setIstrGiocatore(p, i) },
                                     { xiIds, esce, entra -> vm.scambiaTitolare(xiIds, esce, entra) },
                                     { a, b -> vm.scambiaPosti(a, b) },
-                                    intesa
+                                    intesa, istruzioni, avversariIstr,
+                                    { p, a -> vm.setMarcatura(p, a) }, { p, y, x -> vm.setLibera(p, y, x) }
                                 )
                             } else {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },

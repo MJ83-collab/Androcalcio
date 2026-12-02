@@ -106,6 +106,7 @@ import it.androcalcio.engine.Fixtures
 import it.androcalcio.engine.Cup
 import it.androcalcio.engine.Turni
 import it.androcalcio.engine.Intesa
+import it.androcalcio.engine.Istruzioni
 import it.androcalcio.engine.DateGiornate
 import it.androcalcio.engine.Friendlies
 import it.androcalcio.data.AlboEntry
@@ -1186,6 +1187,37 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             _intesaMia.value = intesaOggi(t.id, oggiEpoch())
         }
     }
+
+    private val _istruzioni = MutableStateFlow(Istruzioni.Dati())
+    /** Marcatura a uomo e posizione libera della tua squadra (lavoro 9, passo 5). */
+    val istruzioni: StateFlow<Istruzioni.Dati> = _istruzioni
+    private val _avversariIstr = MutableStateFlow<List<Player>>(emptyList())
+    /** I migliori 11 del prossimo avversario di campionato, per scegliere chi marcare. */
+    val avversariIstr: StateFlow<List<Player>> = _avversariIstr
+    fun caricaIstruzioni() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val t = selectedTeam.value ?: return@launch
+            val rosa = dao.playersOnce(t.id)
+            val d = Istruzioni.pulisci(Istruzioni.decodifica(dao.stato(Istruzioni.chiave(t.id))), rosa.map { it.id }.toSet())
+            _istruzioni.value = d
+            val prossima = dao.matchesOnce(key(t), _season.value)
+                .filter { !Cup.isCup(it.round) && !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }
+                .minByOrNull { it.round }
+            _avversariIstr.value = prossima?.let { m ->
+                dao.playersOnce(if (m.homeTeamId == t.id) m.awayTeamId else m.homeTeamId)
+                    .filter { it.injuredRounds == 0 }.sortedByDescending { it.overall }.take(11)
+            }.orEmpty()
+        }
+    }
+    private fun salvaIstruzioni(d: Istruzioni.Dati) {
+        _istruzioni.value = d
+        val t = selectedTeam.value ?: return
+        viewModelScope.launch(Dispatchers.IO) { dao.setStato(Stato(Istruzioni.chiave(t.id), Istruzioni.codifica(d))) }
+    }
+    /** Marcatura a uomo: [avversario] null = toglie (al massimo 2 marcatori). */
+    fun setMarcatura(p: Player, avversario: Long?) { salvaIstruzioni(Istruzioni.conMarcatura(_istruzioni.value, p.id, avversario)) }
+    /** Posizione libera: (0, 0) toglie lo spostamento. */
+    fun setLibera(p: Player, dy: Int, dx: Int) { salvaIstruzioni(Istruzioni.conLibera(_istruzioni.value, p.id, dy, dx)) }
 
     private suspend fun intesaOggi(teamId: Long, oggi: Long): Map<Pair<Long, Long>, Int> =
         Intesa.valori(Intesa.decode(dao.stato(Intesa.chiave(teamId))), oggi)
