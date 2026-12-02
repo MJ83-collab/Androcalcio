@@ -128,9 +128,10 @@ fun PlayerSheet(
                     fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
                     color = if (p.injuredRounds > 0) AC.ColEn else AC.ColGreen)
                 Row(Modifier.fillMaxWidth().background(AC.PaperAlt).padding(6.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Param("VELOCITÀ", p.ve); Param("RESISTENZA", p.re); Param("AGGRESSIVITÀ", p.ag)
-                        Param("QUALITÀ", p.qu); Param("STATO DI FORMA", p.fo); Param("MORALE", p.morale); Param("CARISMA", it.androcalcio.engine.Leadership.carisma(p))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("ABILITÀ E POTENZIALE", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = AC.ColBlue)
+                        it.androcalcio.ui.components.StelleGiocatore(p, 20.sp, Color(0xFFC27A00))
+                        Text("Stelle piene: abilità attuale. Vuote: potenziale stimato dal tuo staff.", fontSize = 9.sp, color = AC.PaperDim)
                     }
                     Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("MEDIA", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = AC.ColBlue)
@@ -143,17 +144,7 @@ fun PlayerSheet(
                         if (ultimo != null) Text(ultimo.key, fontSize = 9.sp, color = AC.PaperDim)
                     }
                 }
-                Column(Modifier.fillMaxWidth().background(Color(0xFF0B0B10)).padding(6.dp)) {
-                    listOf("PORTIERE" to p.gm, "PASSAGGIO" to p.pa, "DRIBBLING" to p.dr,
-                        "FINALIZZAZIONE" to p.fi, "ENTRATE" to p.en, "TIRO" to p.ti, "RIGORI" to p.ri).forEach { (l, v) ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(l, Modifier.weight(1f), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Stelle((v / 10).coerceIn(0, 10), 12.sp, Color(0xFFFFE23D))
-                            Text("$v", Modifier.width(30.dp), color = Color(0xFFFFE23D), fontSize = 12.sp,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                }
+                AttributiFm(p)
                 Titolo("POSIZIONI")
                 it.androcalcio.ui.components.CampoRuoliScheda(p)
                 dettaglio?.stima?.let { st ->
@@ -297,5 +288,34 @@ private fun Bar(label: String, v: Int) {
             color = if (v >= 75) AC.Accent else if (v >= 50) AC.Text else AC.Danger, trackColor = AC.SurfaceHi
         )
         Text("$v", Modifier.width(30.dp).padding(start = 6.dp), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Colore del valore di un attributo, come nelle schede di Football Manager: più alto = più verde. */
+private fun coloreAttributo(v: Int): Color = when {
+    v >= 80 -> Color(0xFF1FA84F); v >= 65 -> Color(0xFF7CC243); v >= 50 -> Color(0xFFE0B400)
+    v >= 35 -> Color(0xFFE67E22); else -> Color(0xFFD64541)
+}
+
+/** Attributi in tre colonne (tecnici, fisici, mentali) con il valore in un riquadro colorato, come FM. */
+@Composable
+private fun AttributiFm(p: Player) {
+    val tecnici = listOf("Portiere" to p.gm, "Passaggio" to p.pa, "Dribbling" to p.dr, "Finalizz." to p.fi,
+        "Entrate" to p.en, "Tiro" to p.ti, "Rigori" to p.ri)
+    val fisici = listOf("Velocità" to p.ve, "Resistenza" to p.re, "Aggressiv." to p.ag, "Forma" to p.fo)
+    val mentali = listOf("Qualità" to p.qu, "Morale" to p.morale, "Carisma" to it.androcalcio.engine.Leadership.carisma(p))
+    Row(Modifier.fillMaxWidth().background(Color(0xFF0B0B10)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("TECNICI" to tecnici, "FISICI" to fisici, "MENTALI" to mentali).forEach { (titolo, voci) ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(titolo, color = Color(0xFFFFE23D), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                voci.forEach { (l, v) ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(l, Modifier.weight(1f), color = Color.White, fontSize = 10.sp, maxLines = 1)
+                        Text("$v", Modifier.width(24.dp).background(coloreAttributo(v)).padding(vertical = 1.dp), color = Color.White, fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+        }
     }
 }
