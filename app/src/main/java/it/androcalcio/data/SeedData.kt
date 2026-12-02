@@ -124,6 +124,11 @@ object SeedData {
             val nome = "${INIZIALI_GIAPPONE[Math.floorMod(h, INIZIALI_GIAPPONE.length)]}. " +
                 COGNOMI_GIAPPONE[Math.floorMod(h / 7, COGNOMI_GIAPPONE.size)]
             r.giocatore.copy(teamId = idPerSquadra.getValue(r.squadra), name = nome, nationality = "Giappone")
+        }.let { tutti ->
+            // Squadra manga della J2: tre giocatori-simbolo inventati (engine/StelleManga)
+            val manga = idPerSquadra[it.androcalcio.engine.StelleManga.SQUADRA]
+            if (manga == null) tutti else tutti.filter { g -> g.teamId != manga } +
+                it.androcalcio.engine.StelleManga.applica(tutti.filter { g -> g.teamId == manga })
         }
         dao.insertPlayers(giocatori)
         val wages = giocatori.groupBy { it.teamId }.mapValues { e -> e.value.sumOf { it.salary } }

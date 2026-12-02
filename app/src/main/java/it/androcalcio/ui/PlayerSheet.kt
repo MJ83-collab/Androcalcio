@@ -116,6 +116,12 @@ fun PlayerSheet(
                     Tag(Attr.FOOT_NAMES[p.foot] ?: "Destro", AC.ColOrange)
                     if (it.androcalcio.engine.Tratti.cinico(p)) Tag("Cinico", AC.ColEn)
                 }
+                it.androcalcio.engine.StelleManga.di(p.name)?.let { st ->
+                    Column(Modifier.fillMaxWidth().background(Color(0xFFFFC107)).padding(6.dp)) {
+                        Text("★ ${st.titolo.uppercase()}", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Color(0xFF111111))
+                        Text(st.storia, fontSize = 11.sp, color = Color(0xFF111111))
+                    }
+                }
                 val squadra = dettaglio?.squadra ?: team?.name
                 if (squadra != null) Text(squadra, Modifier.apriSquadraNome(squadra), fontSize = 12.sp, color = AC.ColBlue, fontWeight = FontWeight.Bold)
                 Text(if (p.injuredRounds > 0) "INFORTUNATO: ${p.injuredRounds} turni" else "NON INFORTUNATO",
