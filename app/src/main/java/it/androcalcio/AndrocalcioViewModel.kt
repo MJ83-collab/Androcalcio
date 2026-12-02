@@ -4840,6 +4840,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Presidente (lavoro 9, passo 3): finestra nei momenti chiave, testo dalla Proprietà ----
     private val _momentoPresidente = MutableStateFlow<PresidenteMomenti.Messaggio?>(null)
     val momentoPresidente: StateFlow<PresidenteMomenti.Messaggio?> = _momentoPresidente
+    /** Momenti chiusi in questa sessione: evita che ricompaiano prima che il salvataggio sia scritto. */
+    private val presidenteChiusi = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     /** Chiamata dalla Home: se c'è un momento chiave non ancora visto prepara il messaggio. */
     fun controllaMomentoPresidente() {
@@ -4853,7 +4855,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val ob = ex.obiettivo?.let { "${it.tipo.nome}: entro il ${it.posizioneMax}º posto" }.orEmpty()
             val c = PresidenteMomenti.Contesto(_season.value, ex.giornata, ex.finestra == Finestre.Stato.INVERNALE,
                 dao.statoInt(StatoKeys.FIDUCIA), Club.sogliaEsonero, trofeo, ob)
-            val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI))
+            val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI)) + presidenteChiusi.toSet()
             if (_momentoPresidente.value == null) _momentoPresidente.value = PresidenteMomenti.messaggio(c, proprieta(dao.team(t.id)), visti)
         }
     }
@@ -4862,6 +4864,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun chiudiMomentoPresidente() {
         val m = _momentoPresidente.value ?: return
         _momentoPresidente.value = null
+        presidenteChiusi += m.chiave
         viewModelScope.launch(Dispatchers.IO) {
             val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI)) + m.chiave
             dao.setStato(Stato(PresidenteMomenti.KEY_VISTI, PresidenteMomenti.codificaVisti(visti.toList().takeLast(40).toSet())))
