@@ -214,4 +214,41 @@ object Meteo {
         Tempo.NEBBIA -> "scende la nebbia"
         Tempo.CALDO -> "il caldo si fa pesante"
     }
+
+    // ------------------------------------------------------------------ previsioni e consiglio del vice
+
+    /** Riga principale della previsione: tempo, campo, giorno o sera. */
+    fun titoloPrevisione(c: Condizioni): String =
+        "${c.tempo.icona} ${c.tempo.nome} · campo ${c.campo.nome.lowercase()} · ${if (c.sera) "di sera, luci accese" else "di giorno"}"
+
+    /** Possibile cambio durante la partita, oppure null. */
+    fun previsioneCambio(c: Condizioni): String? = c.cambio?.let {
+        "Possibile cambio nel ${if (it.minuto <= 45) "primo" else "secondo"} tempo: ${it.tempo.icona} ${it.tempo.nome.lowercase()}" +
+            if (it.campo != c.campo) ", campo ${it.campo.nome.lowercase()}" else ""
+    }
+
+    /** Effetti in parole, solo quelli presenti (es. "Passaggi −4%"). */
+    fun effettiInBreve(e: Effetti): List<String> = listOf(
+        "Passaggi" to e.passaggi, "Dribbling" to e.dribbling, "Tiri da lontano" to e.tiriLontani, "Cross" to e.cross,
+        "Portieri" to e.portiere, "Fatica" to e.fatica, "Infortuni" to e.infortuni
+    ).mapNotNull { (n, v) ->
+        val p = kotlin.math.round((v - 1) * 100).toInt()
+        if (p == 0) null else "$n ${if (p > 0) "+" else "−"}${kotlin.math.abs(p)}%"
+    }
+
+    /** Consiglio del vice per la partita (tattica adatta al tempo e al campo). */
+    fun consiglio(c: Condizioni): String {
+        val base = when {
+            c.tempo == Tempo.NEVE -> "Passaggi corti e cambi presto: la neve rallenta tutto e stanca."
+            c.tempo == Tempo.PIOGGIA || c.campo == Campo.PESANTE || c.campo == Campo.PESSIMO ->
+                "Palla a terra e passaggi sicuri, meno dribbling: il campo frena la palla."
+            c.tempo == Tempo.VENTO -> "Meno tiri da lontano e meno cross: meglio giocare per vie centrali."
+            c.tempo == Tempo.NEBBIA -> "Tira spesso in porta: con la nebbia i portieri vedono male."
+            c.tempo == Tempo.CALDO -> "Pressing più basso e cambi presto: il caldo stanca molto."
+            else -> "Tempo buono: nessuna precauzione, gioca il tuo calcio."
+        }
+        val cambio = c.cambio?.takeIf { it.tempo != Tempo.SOLE && it.tempo != Tempo.NUVOLOSO }
+            ?.let { " Attento: nel ${if (it.minuto <= 45) "primo" else "secondo"} tempo può cambiare." } ?: ""
+        return base + cambio
+    }
 }

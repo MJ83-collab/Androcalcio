@@ -112,4 +112,16 @@ class MeteoTest {
 
     @Test fun testoDelCambioComeIlRecupero() =
         assertTrue(Meteo.testoCambio(Meteo.Cambio(50, Meteo.Tempo.NEVE, Meteo.Campo.PESANTE)).startsWith("Meteo:"))
+
+    @Test fun previsioniEConsiglio() {
+        val c = Meteo.Condizioni(Meteo.Tempo.VENTO, Meteo.Campo.BUONO, sera = true, cambio = Meteo.Cambio(70, Meteo.Tempo.PIOGGIA, Meteo.Campo.DISCRETO))
+        assertTrue(Meteo.titoloPrevisione(c).contains("di sera"))
+        assertTrue(Meteo.previsioneCambio(c)!!.contains("secondo tempo"))
+        assertTrue(Meteo.consiglio(c).contains("vie centrali") && Meteo.consiglio(c).contains("secondo tempo"))
+        assertTrue(Meteo.effettiInBreve(Meteo.effetti(c.tempo, c.campo)).contains("Tiri da lontano −6%"))
+        val bello = Meteo.Condizioni(Meteo.Tempo.SOLE, Meteo.Campo.BUONO)
+        assertEquals(null, Meteo.previsioneCambio(bello))
+        assertTrue(Meteo.effettiInBreve(Meteo.effetti(bello.tempo, bello.campo)).isEmpty())
+        assertTrue(Meteo.consiglio(bello).startsWith("Tempo buono"))
+    }
 }

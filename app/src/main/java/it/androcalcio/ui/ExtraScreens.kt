@@ -250,9 +250,12 @@ fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: (
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp)) {
                 val m = ex.meteo
-                Text(m?.descrizione() ?: "Nessuna partita in programma.", color = AC.Text, fontWeight = FontWeight.Bold)
-                if (m != null) Text("Pioggia, neve o campo pesante riducono le occasioni da gol; il manto ibrido e il riscaldamento aiutano.",
-                    color = AC.TextDim, fontSize = 11.sp)
+                if (m == null) Text("Nessuna partita in programma.", color = AC.Text, fontWeight = FontWeight.Bold)
+                else {
+                    PrevisioniMeteo(m)
+                    Text("Il manto ibrido e il riscaldamento (migliorie) tengono meglio il campo con pioggia e neve.",
+                        color = AC.TextDim, fontSize = 11.sp)
+                }
             }
         }
 
