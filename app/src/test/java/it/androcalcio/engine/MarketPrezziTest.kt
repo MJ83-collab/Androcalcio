@@ -11,7 +11,7 @@ class MarketPrezziTest {
         Player(id = id, teamId = 1, name = "X", role = "C", age = 27, overall = 78, morale = 70, salary = 1_000_000,
             nationality = "Italia", potential = 78, contract = contratto, injuredRounds = inf)
 
-    @After fun pulisci() = Market.formaMedia.clear()
+    @After fun pulisci() { Market.formaMedia.clear(); Market.formaVoti.clear() }
 
     @Test fun formaAlzaEAbbassaIlPrezzo() {
         val base = Market.value(p())
@@ -32,5 +32,11 @@ class MarketPrezziTest {
 
     @Test fun senzaVotiNessunaCorrezione() {
         assertEquals(Market.valoreBase(p()) / 100_000L * 100_000L, Market.value(p()))
+    }
+
+    @Test fun registraVotoTieneGliUltimiCinqueEAggiornaLaMedia() {
+        repeat(7) { Market.registraVoto(9, 7.0 + it * 0.1) }
+        assertEquals(5, Market.formaVoti[9]!!.split(",").size)
+        assertEquals(7.4, Market.formaMedia[9]!!, 0.01)
     }
 }
