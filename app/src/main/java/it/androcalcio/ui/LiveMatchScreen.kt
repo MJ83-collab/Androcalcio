@@ -113,7 +113,14 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
 
     // Prima del fischio d'inizio: monetina (solo scena). La partita resta ferma finché non finisce.
     var preMonetina by remember(m) { mutableStateOf(m.minute <= 1 && info.speed < 20) }
-    androidx.compose.runtime.LaunchedEffect(m) { if (preMonetina) vm.setLivePaused(true) }
+    // Partite importanti (finali di coppa, Supercoppa): prima la presentazione con gli inni, poi la monetina
+    var presInfo by remember(m) { mutableStateOf<it.androcalcio.engine.Presentazione.Info?>(null) }
+    var presControllata by remember(m) { mutableStateOf(!preMonetina) }
+    androidx.compose.runtime.LaunchedEffect(m) {
+        if (preMonetina) vm.setLivePaused(true)
+        if (preMonetina) presInfo = vm.presentazione(info.league)
+        presControllata = true
+    }
 
     // Esultanza dopo il gol: parte quando la scena del gol si chiude, la partita resta ferma 4-5 secondi
     var esultanza by remember { mutableStateOf<it.androcalcio.engine.Esultanza.Attiva?>(null) }
@@ -330,7 +337,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     replay?.let { ev ->
         it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
     }
-    if (preMonetina) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
+    val presDaMostrare = presInfo
+    if (preMonetina && presDaMostrare != null) {
+        PresentazioneScena(presDaMostrare, m.home, m.away) { presInfo = null }
+    } else if (preMonetina && presControllata) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
         preMonetina = false; vm.setLivePaused(false)
     }
     momento?.let { (ev, scena) ->

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -113,5 +115,45 @@ internal fun Titolo(testo: String, colore: Color, inclina: Float, dimensione: In
         val base = TextStyle(fontFamily = PcTitle, fontSize = dimensione.sp, textAlign = TextAlign.Center)
         Text(testo, style = base.copy(color = Ink, drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(width = 14f)))
         Text(testo, style = base.copy(color = colore))
+    }
+}
+
+/**
+ * Presentazione delle partite importanti: pannelli squadra, bandiere, titolo e "inni" (onde sonore disegnate, nessun audio).
+ * Si chiude toccando il pulsante o da sola dopo qualche secondo.
+ */
+@Composable
+fun PresentazioneScena(info: it.androcalcio.engine.Presentazione.Info, casa: Team, ospiti: Team, onFine: () -> Unit) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "inni")
+    val fase by t.animateFloat(0f, 6.2832f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "f")
+    LaunchedEffect(Unit) { delay(7000); onFine() }
+    Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Titolo(info.turno.uppercase(), Color(0xFFFFD600), -3f, 36)
+            Text(info.competizione, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                style = TextStyle(fontSize = 16.sp))
+            PannelloSquadra(casa, fase, 0f)
+            Text("VS", color = Color.White, fontWeight = FontWeight.Black, style = TextStyle(fontSize = 22.sp))
+            PannelloSquadra(ospiti, fase, 1.5f)
+            Text("Inni delle squadre", color = Color(0xFFBBBBBB), style = TextStyle(fontSize = 12.sp))
+            PcAction(onClick = onFine) { Text("AVANTI") }
+        }
+    }
+}
+
+@Composable
+private fun PannelloSquadra(t: Team, fase: Float, sfasa: Float) {
+    val c1 = Color(t.colorPrimary.toInt())
+    val c2 = Color(t.colorSecondary.toInt())
+    Column(Modifier.fillMaxWidth().background(c1).border(3.dp, Ink).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("${flagOf(t.nazione)} ${t.name}".trim(), color = c2, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+            style = TextStyle(fontSize = 20.sp))
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0 until 16) {
+                val h = 6f + 16f * abs(kotlin.math.sin(fase + sfasa + i * 0.5f))
+                Box(Modifier.size(width = 5.dp, height = h.dp).background(c2))
+            }
+        }
     }
 }

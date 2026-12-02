@@ -2643,6 +2643,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         return DatiPubblico(umore.coerceIn(0, 100), Pubblico.daTesto(ultima), Rivalita.isDerby(home.name, away.name))
     }
 
+    /** Presentazione con inni (solo visiva) per finali di coppa e Supercoppa; null = partita normale. */
+    suspend fun presentazione(m: MatchResult?): it.androcalcio.engine.Presentazione.Info? {
+        if (m == null || !it.androcalcio.engine.Cup.isCup(m.round)) return null
+        val stage = it.androcalcio.engine.Cup.stageOf(m.round)
+        val quante = dao.matchesOnce(m.league, m.season).count { x -> it.androcalcio.engine.Cup.stageOf(x.round) == stage }
+        return it.androcalcio.engine.Presentazione.info(m, quante)
+    }
+
     /** Manda un osservatore a cercare in un'area del mondo: rientra dopo alcune giornate. */
     fun inviaOsservatore(s: Staff, area: String) {
         viewModelScope.launch {
