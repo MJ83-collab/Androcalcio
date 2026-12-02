@@ -27,6 +27,14 @@ jobs:
       - name: Test motore (taratura)
         run: gradle testDebugUnitTest --no-daemon
 
+      - name: Rose congelate generate (serve a rigenerare assets/rose_fisse.csv)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rose_fisse-csv
+          path: app/build/rose_fisse.csv
+          if-no-files-found: ignore
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
