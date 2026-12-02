@@ -18,7 +18,11 @@ object Meteo {
         OTTIMO("Ottimo", 1.03), BUONO("Buono", 1.0), DISCRETO("Discreto", 0.98), PESANTE("Pesante", 0.94), PESSIMO("Pessimo", 0.90)
     }
 
-    data class Condizioni(val tempo: Tempo, val campo: Campo) {
+    /**
+     * Condizioni di una partita. [sera]: partita serale (solo grafica). [cambio]: il tempo cambia durante la partita
+     * (es. comincia a piovere nel secondo tempo); null = resta uguale.
+     */
+    data class Condizioni(val tempo: Tempo, val campo: Campo, val sera: Boolean = false, val cambio: Cambio? = null) {
         /** Moltiplicatore sui gol attesi. */
         fun fattoreGol() = tempo.gol * campo.gol
         fun descrizione() = "${tempo.icona} ${tempo.nome} · campo ${campo.nome.lowercase()}"
@@ -59,4 +63,120 @@ object Meteo {
         val idx = ((giornata - 1) * 10 / totali.coerceAtLeast(1)).coerceIn(0, 9)
         return intArrayOf(8, 9, 10, 11, 12, 1, 2, 3, 4, 5)[idx]
     }
+
+    // ------------------------------------------------------------------ clima per zona (meteo stile FM)
+
+    /** Zone di clima: cambiano quanto spesso piove, nevica o fa caldo. [SUD] ha le stagioni rovesciate. */
+    enum class Zona { MEDITERRANEA, TEMPERATA, ATLANTICA, FREDDA, SUD, TROPICALE }
+
+    fun zona(nazione: String): Zona = when (nazione) {
+        "Italia", "Spagna", "Portogallo", "Grecia", "Turchia" -> Zona.MEDITERRANEA
+        "Inghilterra", "Scozia", "Olanda", "Belgio" -> Zona.ATLANTICA
+        "Norvegia", "Svezia", "Danimarca", "Polonia", "Ucraina", "Russia" -> Zona.FREDDA
+        "Argentina", "Uruguay", "Cile", "Paraguay" -> Zona.SUD
+        "Brasile", "Colombia", "Ecuador", "Perù" -> Zona.TROPICALE
+        else -> Zona.TEMPERATA   // Francia, Germania, Svizzera, Austria, Rep. Ceca, Croazia, Serbia, Giappone, Stati Uniti...
+    }
+
+    // Pesi nell'ordine di Tempo: SOLE, NUVOLOSO, PIOGGIA, NEBBIA, VENTO, NEVE, CALDO (estate, inverno, mezze stagioni)
+    private val PESI: Map<Zona, Triple<IntArray, IntArray, IntArray>> = mapOf(
+        Zona.MEDITERRANEA to Triple(intArrayOf(45, 10, 5, 0, 5, 0, 35), intArrayOf(30, 25, 25, 8, 7, 5, 0), intArrayOf(40, 25, 20, 5, 8, 0, 2)),
+        Zona.TEMPERATA to Triple(intArrayOf(45, 12, 10, 0, 5, 0, 28), intArrayOf(20, 25, 25, 15, 5, 10, 0), intArrayOf(25, 25, 30, 10, 10, 0, 0)),
+        Zona.ATLANTICA to Triple(intArrayOf(35, 30, 20, 2, 10, 0, 3), intArrayOf(10, 25, 35, 10, 15, 5, 0), intArrayOf(15, 30, 35, 5, 15, 0, 0)),
+        Zona.FREDDA to Triple(intArrayOf(45, 20, 15, 0, 8, 0, 12), intArrayOf(10, 20, 10, 10, 10, 40, 0), intArrayOf(20, 25, 25, 10, 10, 10, 0)),
+        Zona.SUD to Triple(intArrayOf(50, 10, 10, 0, 5, 0, 25), intArrayOf(25, 25, 25, 12, 8, 5, 0), intArrayOf(35, 25, 25, 5, 10, 0, 0)),
+        Zona.TROPICALE to Triple(intArrayOf(30, 15, 35, 0, 5, 0, 15), intArrayOf(30, 15, 35, 0, 5, 0, 15), intArrayOf(30, 15, 35, 0, 5, 0, 15))
+    )
+
+    /** Tempo per mese (1..12) e zona. Nell'emisfero sud ([Zona.SUD]) l'estate è a dicembre-febbraio. */
+    fun tempo(mese: Int, zona: Zona, rng: Random): Tempo {
+        val m = if (zona == Zona.SUD) (mese + 5) % 12 + 1 else mese
+        val (estate, inverno, mezze) = PESI.getValue(zona)
+        val pesi = when (m) { 6, 7, 8 -> estate; 12, 1, 2 -> inverno; else -> mezze }
+        var r = rng.nextInt(pesi.sum())
+        Tempo.values().forEachIndexed { i, t -> r -= pesi[i]; if (r < 0) return t }
+        return Tempo.NUVOLOSO
+    }
+
+    // ------------------------------------------------------------------ tempo che cambia in partita
+
+    /** Il tempo cambia al [minuto]: da quel momento valgono [tempo] e [campo]. */
+    data class Cambio(val minuto: Int, val tempo: Tempo, val campo: Campo)
+
+    /** Probabilità che il tempo cambi durante una partita. */
+    const val PROB_CAMBIO = 0.20
+
+    /** Come può cambiare ogni tempo (es. il caldo finisce in un temporale, la nebbia si alza). */
+    private val CAMBI: Map<Tempo, List<Tempo>> = mapOf(
+        Tempo.SOLE to listOf(Tempo.NUVOLOSO, Tempo.VENTO),
+        Tempo.NUVOLOSO to listOf(Tempo.PIOGGIA, Tempo.PIOGGIA, Tempo.SOLE, Tempo.VENTO),
+        Tempo.PIOGGIA to listOf(Tempo.NUVOLOSO, Tempo.VENTO),
+        Tempo.NEBBIA to listOf(Tempo.NUVOLOSO),
+        Tempo.VENTO to listOf(Tempo.PIOGGIA, Tempo.NUVOLOSO),
+        Tempo.NEVE to listOf(Tempo.NUVOLOSO),
+        Tempo.CALDO to listOf(Tempo.PIOGGIA)
+    )
+
+    /** Cambio di tempo tra il 25' e l'80' (o null). Pioggia e neve nuove peggiorano il campo di un gradino. */
+    fun cambio(tempo: Tempo, campo: Campo, rng: Random): Cambio? {
+        if (rng.nextDouble() >= PROB_CAMBIO) return null
+        val nuovo = CAMBI.getValue(tempo).let { it[rng.nextInt(it.size)] }
+        val c = if (nuovo == Tempo.PIOGGIA || nuovo == Tempo.NEVE) peggiore(campo) else campo
+        return Cambio(25 + rng.nextInt(56), nuovo, c)
+    }
+
+    fun peggiore(c: Campo): Campo = Campo.values()[(c.ordinal + 1).coerceAtMost(Campo.values().size - 1)]
+
+    /** Tempo e campo validi a un certo minuto. */
+    fun alMinuto(c: Condizioni, minuto: Int): Pair<Tempo, Campo> =
+        c.cambio?.takeIf { minuto >= it.minuto }?.let { it.tempo to it.campo } ?: (c.tempo to c.campo)
+
+    /** Usura del prato 0..1 durante la partita (per la grafica): cresce col tempo, più in fretta con pioggia, neve e campo cattivo. */
+    fun usura(campo: Campo, tempo: Tempo, minuto: Int): Float {
+        val base = 0.15f + 0.12f * campo.ordinal + when (tempo) { Tempo.PIOGGIA -> 0.25f; Tempo.NEVE -> 0.20f; else -> 0f }
+        return (base * minuto.coerceIn(0, 120) / 90f).coerceIn(0f, 1f)
+    }
+
+    // ------------------------------------------------------------------ partite di sera
+
+    /** Coppe continentali sempre di sera; le altre partite una su tre, sempre la stessa per quella giornata e quel campo. */
+    fun sera(stagione: String, giornata: Int, casaId: Long, coppaContinentale: Boolean): Boolean =
+        coppaContinentale || Math.floorMod((stagione.hashCode() * 31 + giornata) * 17 + casaId.toInt(), 3) == 0
+
+    // ------------------------------------------------------------------ effetti in partita (tetto 8%)
+
+    /** Peso massimo del meteo su ogni aspetto del gioco. */
+    const val MAX_EFFETTO = 0.08
+
+    /**
+     * Moltiplicatori in partita (1.0 = nessun effetto), ognuno entro ±[MAX_EFFETTO].
+     * [passaggi] e [dribbling]: precisione; [tiriLontani] e [cross]: palle alte e lunghe; [portiere]: sicurezza tra i pali;
+     * [fatica]: quanto in fretta cala la condizione; [infortuni]: rischio di farsi male.
+     */
+    data class Effetti(
+        val passaggi: Double = 1.0, val dribbling: Double = 1.0, val tiriLontani: Double = 1.0, val cross: Double = 1.0,
+        val portiere: Double = 1.0, val fatica: Double = 1.0, val infortuni: Double = 1.0
+    )
+
+    fun effetti(tempo: Tempo, campo: Campo): Effetti {
+        var pa = 0.0; var dr = 0.0; var tl = 0.0; var cr = 0.0; var gk = 0.0; var fa = 0.0; var inf = 0.0
+        when (tempo) {
+            Tempo.PIOGGIA -> { pa -= 0.04; dr -= 0.04; gk -= 0.02; fa += 0.03 }
+            Tempo.NEVE -> { pa -= 0.05; dr -= 0.05; cr -= 0.02; fa += 0.06; inf += 0.03 }
+            Tempo.VENTO -> { tl -= 0.06; cr -= 0.05; pa -= 0.01 }
+            Tempo.NEBBIA -> { gk -= 0.05; cr -= 0.02 }
+            Tempo.CALDO -> { fa += 0.08; pa -= 0.01 }
+            Tempo.SOLE, Tempo.NUVOLOSO -> Unit
+        }
+        when (campo) {
+            Campo.OTTIMO -> { pa += 0.01; dr += 0.01 }
+            Campo.BUONO, Campo.DISCRETO -> Unit
+            Campo.PESANTE -> { pa -= 0.02; dr -= 0.03; fa += 0.03; inf += 0.02 }
+            Campo.PESSIMO -> { pa -= 0.04; dr -= 0.05; fa += 0.05; inf += 0.06 }
+        }
+        fun t(v: Double) = 1.0 + v.coerceIn(-MAX_EFFETTO, MAX_EFFETTO)
+        return Effetti(t(pa), t(dr), t(tl), t(cr), t(gk), t(fa), t(inf))
+    }
+
+    fun effetti(c: Condizioni, minuto: Int = 0): Effetti = alMinuto(c, minuto).let { (t, k) -> effetti(t, k) }
 }

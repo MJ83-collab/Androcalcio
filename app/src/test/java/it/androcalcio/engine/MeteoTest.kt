@@ -1,0 +1,88 @@
+package it.androcalcio.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+/** Meteo stile FM: clima per zona, cambio in partita, sera, effetti entro il tetto. */
+class MeteoTest {
+
+    private fun conta(mese: Int, zona: Meteo.Zona, t: Meteo.Tempo): Int {
+        val rng = Random(7)
+        return (1..4000).count { Meteo.tempo(mese, zona, rng) == t }
+    }
+
+    @Test fun zoneDelleNazioni() {
+        assertEquals(Meteo.Zona.MEDITERRANEA, Meteo.zona("Italia"))
+        assertEquals(Meteo.Zona.ATLANTICA, Meteo.zona("Inghilterra"))
+        assertEquals(Meteo.Zona.FREDDA, Meteo.zona("Norvegia"))
+        assertEquals(Meteo.Zona.SUD, Meteo.zona("Argentina"))
+        assertEquals(Meteo.Zona.TROPICALE, Meteo.zona("Perù"))
+        assertEquals(Meteo.Zona.TEMPERATA, Meteo.zona("Germania"))
+    }
+
+    @Test fun neveSoprattuttoAlNordDInverno() {
+        assertTrue(conta(1, Meteo.Zona.FREDDA, Meteo.Tempo.NEVE) > 3 * conta(1, Meteo.Zona.MEDITERRANEA, Meteo.Tempo.NEVE))
+        assertEquals(0, conta(1, Meteo.Zona.TROPICALE, Meteo.Tempo.NEVE))
+        assertEquals(0, conta(7, Meteo.Zona.FREDDA, Meteo.Tempo.NEVE))
+    }
+
+    @Test fun emisferoSudHaLeStagioniRovesciate() {
+        // a gennaio in Argentina fa caldo, a luglio no
+        assertTrue(conta(1, Meteo.Zona.SUD, Meteo.Tempo.CALDO) > 500)
+        assertEquals(0, conta(7, Meteo.Zona.SUD, Meteo.Tempo.CALDO))
+    }
+
+    @Test fun cambioInPartitaCirca20PerCentoTra25e80() {
+        val rng = Random(3)
+        val cambi = (1..5000).mapNotNull { Meteo.cambio(Meteo.Tempo.NUVOLOSO, Meteo.Campo.BUONO, rng) }
+        assertTrue(cambi.size in 850..1150)
+        assertTrue(cambi.all { it.minuto in 25..80 && it.tempo != Meteo.Tempo.NUVOLOSO })
+        // con la pioggia nuova il campo peggiora di un gradino
+        cambi.filter { it.tempo == Meteo.Tempo.PIOGGIA }.forEach { assertEquals(Meteo.Campo.DISCRETO, it.campo) }
+    }
+
+    @Test fun alMinutoUsaIlTempoNuovoDopoIlCambio() {
+        val c = Meteo.Condizioni(Meteo.Tempo.SOLE, Meteo.Campo.BUONO, cambio = Meteo.Cambio(60, Meteo.Tempo.PIOGGIA, Meteo.Campo.DISCRETO))
+        assertEquals(Meteo.Tempo.SOLE, Meteo.alMinuto(c, 59).first)
+        assertEquals(Meteo.Tempo.PIOGGIA to Meteo.Campo.DISCRETO, Meteo.alMinuto(c, 60))
+    }
+
+    @Test fun peggioreSiFermaAPessimo() = assertEquals(Meteo.Campo.PESSIMO, Meteo.peggiore(Meteo.Campo.PESSIMO))
+
+    @Test fun seraCoppeSempreAltreUnaSuTre() {
+        assertTrue(Meteo.sera("2026/27", 5, 12, coppaContinentale = true))
+        val sere = (1..38).flatMap { g -> (1L..20L).map { Meteo.sera("2026/27", g, it, false) } }.count { it }
+        assertTrue(sere in 200..306)   // circa 1 su 3 di 760
+        assertEquals(Meteo.sera("2026/27", 9, 4, false), Meteo.sera("2026/27", 9, 4, false))
+    }
+
+    @Test fun effettiMaiOltreIlTetto() {
+        val max = Meteo.MAX_EFFETTO + 1e-9
+        Meteo.Tempo.values().forEach { t -> Meteo.Campo.values().forEach { k ->
+            val e = Meteo.effetti(t, k)
+            listOf(e.passaggi, e.dribbling, e.tiriLontani, e.cross, e.portiere, e.fatica, e.infortuni)
+                .forEach { assertTrue("$t $k", kotlin.math.abs(it - 1) <= max) }
+        } }
+        assertEquals(Meteo.Effetti(), Meteo.effetti(Meteo.Tempo.SOLE, Meteo.Campo.BUONO))
+    }
+
+    @Test fun effettiGiusti() {
+        assertTrue(Meteo.effetti(Meteo.Tempo.VENTO, Meteo.Campo.BUONO).tiriLontani < 1.0)
+        assertTrue(Meteo.effetti(Meteo.Tempo.NEBBIA, Meteo.Campo.BUONO).portiere < 1.0)
+        assertTrue(Meteo.effetti(Meteo.Tempo.CALDO, Meteo.Campo.BUONO).fatica > 1.0)
+        val neve = Meteo.effetti(Meteo.Tempo.NEVE, Meteo.Campo.PESSIMO)
+        assertEquals(1 - Meteo.MAX_EFFETTO, neve.passaggi, 1e-9)
+        assertEquals(1 + Meteo.MAX_EFFETTO, neve.fatica, 1e-9)
+        assertFalse(neve.infortuni <= 1.0)
+    }
+
+    @Test fun usuraCresceColTempoENelFango() {
+        assertEquals(0f, Meteo.usura(Meteo.Campo.BUONO, Meteo.Tempo.SOLE, 0), 0f)
+        assertTrue(Meteo.usura(Meteo.Campo.PESSIMO, Meteo.Tempo.PIOGGIA, 90) > Meteo.usura(Meteo.Campo.BUONO, Meteo.Tempo.SOLE, 90))
+        assertNotNull(Meteo.usura(Meteo.Campo.PESSIMO, Meteo.Tempo.PIOGGIA, 120))
+    }
+}
