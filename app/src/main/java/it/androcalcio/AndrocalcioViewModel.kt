@@ -254,6 +254,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (teamId == selectedTeam.value?.id) applicaProprieta(d)
     }
 
+    /** Salvataggio dall'editor (finestra Proprietà), senza bloccare la schermata. */
+    fun salvaProprietaEd(teamId: Long, d: Proprieta.Dati) {
+        viewModelScope.launch(Dispatchers.IO) { salvaProprieta(teamId, d) }
+    }
+
     /** Porta le regole della proprietà della tua squadra in `Club` (soglia di esonero, fondi). */
     private fun applicaProprieta(d: Proprieta.Dati) {
         Club.sogliaEsonero = Proprieta.sogliaEsonero(d.pazienza)

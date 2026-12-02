@@ -133,6 +133,7 @@ fun EditorScreen(
     var scout by remember(team) { mutableStateOf(team.scoutSkill.toString()) }
     var editing by remember { mutableStateOf<Player?>(null) }
     var societaAperta by remember { mutableStateOf(false) }
+    var proprietaAperta by remember { mutableStateOf(false) }
     val menteCorrente by vm.menteDelta.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
 
@@ -196,6 +197,7 @@ fun EditorScreen(
                         scoutSkill = (scout.toIntOrNull() ?: team.scoutSkill).coerceIn(1, 99)
                     ))
                 }) { Text("Salva squadra") }
+                PcAction(onClick = { proprietaAperta = true }) { Text("Proprietà") }
             }
         }
         item { SectionTitle("Giocatori (tocca per modificare)") }
@@ -214,6 +216,7 @@ fun EditorScreen(
         }
     }
 
+    if (proprietaAperta) ProprietaEditDialog(team, vm) { proprietaAperta = false }
     editing?.let { pl -> PlayerEditDialog(pl, vm, menteCorrente) { editing = null } }
 
     if (confirmReset) {

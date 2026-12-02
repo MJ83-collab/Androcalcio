@@ -53,6 +53,7 @@ fun EditorSocieta(vm: AndrocalcioViewModel, onBack: () -> Unit) {
     var editTeam by remember { mutableStateOf<Team?>(null) }
     var editStaff by remember { mutableStateOf<Staff?>(null) }
     var editPlayer by remember { mutableStateOf<Player?>(null) }
+    var editProp by remember { mutableStateOf<Team?>(null) }
 
     LaunchedEffect(sceltaId) { vm.apriSquadraEd(sceltaId) }
     DisposableEffect(Unit) { onDispose { vm.apriSquadraEd(null) } }
@@ -89,6 +90,7 @@ fun EditorSocieta(vm: AndrocalcioViewModel, onBack: () -> Unit) {
             item {
                 Text(scelta.name, style = MaterialTheme.typography.headlineSmall)
                 PcAction(onClick = { editTeam = scelta }, modifier = Modifier.fillMaxWidth()) { Text("Modifica società") }
+                PcAction(onClick = { editProp = scelta }, modifier = Modifier.fillMaxWidth()) { Text("Proprietà") }
             }
             item { SectionTitle("Staff (${sq.staff.size})") }
             items(sq.staff.sortedBy { it.role }, key = { "s${it.id}" }) { s ->
@@ -112,6 +114,7 @@ fun EditorSocieta(vm: AndrocalcioViewModel, onBack: () -> Unit) {
         }
     }
 
+    editProp?.let { t -> ProprietaEditDialog(t, vm) { editProp = null } }
     editTeam?.let { t -> TeamEditDialog(t, onSave = { vm.saveTeam(it); editTeam = null }, onClose = { editTeam = null }) }
     editStaff?.let { s ->
         StaffEditDialog(s, onSave = { vm.salvaStaffEd(it); editStaff = null },
