@@ -740,7 +740,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val hL = if (h.id == t.id) Lineup.resolve(hpD, _formation.value) else null
                 val aL = if (a.id == t.id) Lineup.resolve(apD, _formation.value) else null
                 lineupNotes += hL?.notes.orEmpty() + aL?.notes.orEmpty()
-                val condMeteo = condizioni(m.round, totaliLega, h, h.id == t.id, fatteMie, CoppeEuropee.isEuropea(m.league))
+                val condMeteo = condizioni(m.round, totaliLega, h, h.id == t.id, fatteMie, m.league)
                 val r = MatchEngine.simulate(
                     h, hL?.xi ?: Medical.available(hpD), a, aL?.xi ?: Medical.available(apD),
                     if (hL != null) _formation.value else schemaInPartita(h.id, kotlin.random.Random.Default),
@@ -1064,7 +1064,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val trofei: Set<String> = emptySet(), val avanzate: Avanzate.Totali = Avanzate.Totali(),
         val finestra: Finestre.Stato = Finestre.Stato.ESTIVA, val ultimoGiorno: Boolean = false,
         val prestiti: List<Prestiti.Prestito> = emptyList(),
-        val meteo: Meteo.Condizioni? = null, val budget: Long = 0L, val giornata: Int = 1,
+        val meteo: Meteo.Condizioni? = null, val meteoPartita: String = "", val budget: Long = 0L, val giornata: Int = 1,
         val inPrima: Set<Long> = emptySet(),
         val analista: Int = -1, val squadraB: Map<Long, Int> = emptyMap(), val risultatiB: List<String> = emptyList(), val inviti: List<Long> = emptyList(), val ultras: Int = 60, val coreo: Boolean = false, val prepAuto: Boolean = true, val prepAssunto: Boolean = false, val prepReport: List<String> = emptyList()
     )
@@ -1076,12 +1076,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private fun segno(v: Int) = if (v > 0) "+$v" else "$v"
 
     /** Meteo e campo di una giornata: stessi per previsione e partita (seme fisso). */
-    private fun condizioni(round: Int, totali: Int, casa: Team, mio: Boolean, fatte: Set<String>, continentale: Boolean = false): Meteo.Condizioni {
+    private fun condizioni(round: Int, totali: Int, casa: Team, mio: Boolean, fatte: Set<String>, league: String = ""): Meteo.Condizioni {
         val rng = kotlin.random.Random(_season.value.hashCode() * 31 + round * 131 + casa.id.toInt())
         // Clima della nazione della squadra di casa (meteo stile FM)
-        val tempo = Meteo.tempo(Meteo.meseDellaGiornata(round, totali), Meteo.zona(casa.nazione), rng)
+        val tempo = Meteo.tempo(Meteo.meseDellaGiornata(Turni.giornataMeteo(round, league, totali), totali), Meteo.zona(casa.nazione), rng)
         val campo = Meteo.campo(tempo, mio && "ibrido" in fatte, mio && "riscaldamento" in fatte, 1, rng)
-        return Meteo.Condizioni(tempo, campo, Meteo.sera(_season.value, round, casa.id, continentale), Meteo.cambio(tempo, campo, rng))
+        return Meteo.Condizioni(tempo, campo, Meteo.sera(_season.value, round, casa.id, CoppeEuropee.isEuropea(league)), Meteo.cambio(tempo, campo, rng))
     }
 
     private suspend fun fissaObiettivo(t: Team) {
@@ -1109,8 +1109,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val rosa = dao.playersOnce(t.id)
         val fatte = Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
         if (dao.stato("obiettivo_s") != s) fissaObiettivo(t)
-        val prox = ms.firstOrNull { !it.played && it.round == prossima && (it.homeTeamId == t.id || it.awayTeamId == t.id) }
-        val meteo = prox?.let { m0 -> dao.team(m0.homeTeamId).let { condizioni(m0.round, totali, it, it.id == t.id, fatte) } }
+        // Previsioni sulla stessa partita che giocherai: campionato, coppa nazionale o coppa continentale
+        val prox = (ms + dao.matchesOnce(Cup.key(t.nazione), s) + europaMia(t, s))
+            .filter { !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }
+            .minByOrNull { Turni.chiave(it) }
+        val meteo = prox?.let { m0 -> dao.team(m0.homeTeamId).let { condizioni(m0.round, totali, it, it.id == t.id, fatte, m0.league) } }
+        val meteoPartita = prox?.let { m0 ->
+            val avv = dao.team(if (m0.homeTeamId == t.id) m0.awayTeamId else m0.homeTeamId)
+            "${Turni.etichetta(m0)} · contro ${avv.name}"
+        } ?: ""
         val prezzi = Abbonamenti.decode(dao.stato("prezzi"))
         _extra.value = ExtraStato(
             psicologo = dao.statoInt("psicologo"), marketing = dao.statoInt("marketing"),
@@ -1124,7 +1131,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             sfideOfferte = Sfide.decodeOfferte(dao.stato("sfide_offerte")), sfideSerie = dao.statoInt("sfide_serie"),
             trofei = Achievement.decode(dao.stato("achievement")), avanzate = Avanzate.decode(dao.stato("avanzate")),
             finestra = Finestre.stato(prossima, totali), ultimoGiorno = Finestre.ultimoGiorno(prossima, totali),
-            prestiti = Prestiti.decode(dao.stato("prestiti")), meteo = meteo, budget = t.budget, giornata = prossima,
+            prestiti = Prestiti.decode(dao.stato("prestiti")), meteo = meteo, meteoPartita = meteoPartita, budget = t.budget, giornata = prossima,
             ultras = dao.stato("ultras")?.toIntOrNull() ?: 60, coreo = dao.stato("coreo") == "1",
             squadraB = SquadraB.decode(dao.stato(SquadraB.KEY)),
             risultatiB = dao.stato(SquadraB.KEY_RIS).orEmpty().split("|").filter { it.isNotBlank() },
@@ -1643,8 +1650,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val oppF = schemaInPartita(if (userHome) away.id else home.id, kotlin.random.Random.Default)
         val tiriMe = tiriDi(me.id)
         val msLega = dao.matchesOnce(key(me), _season.value)
-        val cond = condizioni(league?.round ?: 1, msLega.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38, home,
-            userHome, Migliorie.decodeFatte(dao.stato("migliorie_fatte")), league?.let { CoppeEuropee.isEuropea(it.league) } ?: false)
+        val totaliMeteo = msLega.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38
+        // Senza partita di calendario (spareggi) si è a fine stagione, non alla 1ª giornata
+        val cond = condizioni(league?.round ?: totaliMeteo, totaliMeteo, home,
+            userHome, Migliorie.decodeFatte(dao.stato("migliorie_fatte")), league?.league ?: "")
         val ultrasM = dao.stato("ultras")?.toIntOrNull() ?: 60
         val scioperoOra = userHome && dao.statoInt(Tifoserie.KEY_SCIOPERO) > 0
         val coreo = userHome && !scioperoOra && dao.stato("coreo") == "1"

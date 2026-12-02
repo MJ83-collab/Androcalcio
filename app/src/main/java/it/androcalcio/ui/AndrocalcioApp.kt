@@ -359,7 +359,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val oppId = next?.let { if (it.homeTeamId == tm?.id) it.awayTeamId else it.homeTeamId }
                     val exHome by vm.extra.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(next?.id) { vm.aggiornaExtra() }
-                    HomeScreen(team, players, season, next, teams.firstOrNull { it.id == oppId }, { screen = it }, teams, matches, exHome.meteo)
+                    HomeScreen(team, players, season, next, teams.firstOrNull { it.id == oppId }, { screen = it }, teams, matches, exHome.meteo, exHome.meteoPartita)
                     AggiornamentoAvvio()
                     // Presidente nei momenti chiave (non insieme al benvenuto di inizio carriera)
                     val momento by vm.momentoPresidente.collectAsStateWithLifecycle()
@@ -718,7 +718,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val consigli by vm.assistantAdvice.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.aggiornaExtra() }
                     val exAvv = vm.extra.collectAsStateWithLifecycle().value
-                    AvversarioScreen(consigli, exAvv.analista, exAvv.meteo)
+                    AvversarioScreen(consigli, exAvv.analista, exAvv.meteo, exAvv.meteoPartita)
                 }
                 Screen.ALBO -> {
                     val albo by vm.albo.collectAsStateWithLifecycle()
@@ -906,7 +906,7 @@ fun HomeScreen(
     team: Team?, players: List<Player>, season: String = "",
     prossima: it.androcalcio.data.MatchResult? = null, avversario: Team? = null, go: (Screen) -> Unit,
     teams: List<Team> = emptyList(), matches: List<it.androcalcio.data.MatchResult> = emptyList(),
-    meteo: it.androcalcio.engine.Meteo.Condizioni? = null
+    meteo: it.androcalcio.engine.Meteo.Condizioni? = null, meteoPartita: String = ""
 ) {
     if (team == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -915,7 +915,7 @@ fun HomeScreen(
         return
     }
     // Home in stile PC Calcio 7 (menu a quattro blocchi); la vecchia home resta sotto, non più usata
-    if (true) { HomePc(team, season, prossima, avversario, go, teams, matches, players, meteo); return }
+    if (true) { HomePc(team, season, prossima, avversario, go, teams, matches, players, meteo, meteoPartita); return }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (AC.pc7) 10.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(if (AC.pc7) 10.dp else 12.dp)

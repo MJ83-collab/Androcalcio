@@ -31,9 +31,9 @@ fun stelle(media: Int): String {
 
 /** Schermata Avversario: undici previsto, schema abituale, media squadra e consigli dell'assistente. */
 @Composable
-fun AvversarioScreen(advice: AssistantCoach.Advice?, analista: Int = -1, meteo: it.androcalcio.engine.Meteo.Condizioni? = null) {
+fun AvversarioScreen(advice: AssistantCoach.Advice?, analista: Int = -1, meteo: it.androcalcio.engine.Meteo.Condizioni? = null, meteoPartita: String = "") {
     LazyColumn(contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (meteo != null) item { PrevisioniMeteo(meteo) }
+        if (meteo != null) item { PrevisioniMeteo(meteo, meteoPartita) }
         val a = advice
         if (a == null || a.opponent == null) {
             item {

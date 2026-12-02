@@ -252,7 +252,7 @@ fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: (
                 val m = ex.meteo
                 if (m == null) Text("Nessuna partita in programma.", color = AC.Text, fontWeight = FontWeight.Bold)
                 else {
-                    PrevisioniMeteo(m)
+                    PrevisioniMeteo(m, ex.meteoPartita)
                     Text("Il manto ibrido e il riscaldamento (migliorie) tengono meglio il campo con pioggia e neve.",
                         color = AC.TextDim, fontSize = 11.sp)
                 }

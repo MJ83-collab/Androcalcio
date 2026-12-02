@@ -83,6 +83,10 @@ object Turni {
     /** Chiave del turno che segue la giornata [giornata]: tutto fino a quella giornata e al suo mercoledì. */
     fun finoAGiornata(giornata: Int): Int = giornata * 2 + 1
 
+    /** Giornata di campionato che dà il mese (il clima) a una partita: vale anche per le coppe. */
+    fun giornataMeteo(round: Int, league: String, totali: Int): Int =
+        giornata(chiave(round, league)).coerceIn(1, totali.coerceAtLeast(1))
+
     fun eCampionato(chiave: Int) = chiave % 2 == 0
 
     /** Giornata di campionato di una chiave (per un turno di coppa, quella che lo precede). */

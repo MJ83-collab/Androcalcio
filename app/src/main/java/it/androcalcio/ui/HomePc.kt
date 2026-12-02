@@ -137,7 +137,7 @@ private fun ColonnaStaff(go: (Screen) -> Unit) {
 @Composable
 fun HomePc(team: Team, season: String, prossima: MatchResult?, avversario: Team?, go: (Screen) -> Unit,
            teams: List<Team> = emptyList(), matches: List<MatchResult> = emptyList(), players: List<it.androcalcio.data.Player> = emptyList(),
-           meteo: it.androcalcio.engine.Meteo.Condizioni? = null) {
+           meteo: it.androcalcio.engine.Meteo.Condizioni? = null, meteoPartita: String = "") {
     Row(Modifier.fillMaxSize().marmo().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     ColonnaStaff(go)
     Column(
@@ -145,7 +145,7 @@ fun HomePc(team: Team, season: String, prossima: MatchResult?, avversario: Team?
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Intestazione(team, season, prossima, avversario)
-        if (prossima != null) PrevisioniMeteo(meteo)
+        PrevisioniMeteo(meteo, meteoPartita)
         HomeRicca(team, teams, matches, players, go)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Blocco("CAMPIONATO", ColCampionato, Modifier.weight(1f), team.campionato, listOf(

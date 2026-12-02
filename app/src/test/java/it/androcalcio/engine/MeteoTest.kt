@@ -124,4 +124,13 @@ class MeteoTest {
         assertTrue(Meteo.effettiInBreve(Meteo.effetti(bello.tempo, bello.campo)).isEmpty())
         assertTrue(Meteo.consiglio(bello).startsWith("Tempo buono"))
     }
+
+    @Test fun leCoppeUsanoIlMeseDelTurnoNonSempreMaggio() {
+        // Primo turno di coppa nazionale: inizio stagione
+        val g = Turni.giornataMeteo(Cup.BASE, "", 38)
+        assertEquals(Turni.giornata(Turni.chiave(Cup.BASE, "")), g)
+        assertTrue(Meteo.meseDellaGiornata(g, 38) != 5)
+        // Campionato invariato
+        assertEquals(7, Turni.giornataMeteo(7, "", 38))
+    }
 }

@@ -17,11 +17,12 @@ import it.androcalcio.ui.theme.AC
 
 /** Previsioni del meteo per la prossima partita, con gli effetti e il consiglio del vice (stile FM). */
 @Composable
-fun PrevisioniMeteo(c: Meteo.Condizioni?, modifier: Modifier = Modifier) {
+fun PrevisioniMeteo(c: Meteo.Condizioni?, partita: String = "", modifier: Modifier = Modifier) {
     if (c == null) return
     PaperPanel(modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("PREVISIONI PER LA PROSSIMA PARTITA", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AC.ColBlue)
+            if (partita.isNotEmpty()) Text(partita, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AC.PaperText)
             Text(Meteo.titoloPrevisione(c), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = AC.PaperText)
             Meteo.previsioneCambio(c)?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AC.ColOrange) }
             val effetti = Meteo.effettiInBreve(Meteo.effetti(c.tempo, c.campo))
