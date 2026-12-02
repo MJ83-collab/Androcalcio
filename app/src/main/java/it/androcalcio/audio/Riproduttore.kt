@@ -1,6 +1,8 @@
 package it.androcalcio.audio
 
+import android.content.Context
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.ToneGenerator
 import it.androcalcio.engine.Suoni
 
@@ -9,7 +11,10 @@ import it.androcalcio.engine.Suoni
  * senza file né librerie. Sostituibile: basta un'altra classe che implementa Suoni.Sorgente.
  * Il fischio della folla e gli inni arrivano nel passo successivo.
  */
-class Riproduttore : Suoni.Sorgente {
+class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
+    private var musica: MediaPlayer? = null
+    private var folla: MediaPlayer? = null
+
     private val tono: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 60)
     } catch (e: RuntimeException) {
@@ -31,7 +36,27 @@ class Riproduttore : Suoni.Sorgente {
         tono?.stopTone()
     }
 
+    private fun anello(c: Context, risorsa: Int, volume: Float): MediaPlayer? = try {
+        MediaPlayer.create(c, risorsa)?.apply { isLooping = true; setVolume(volume, volume); start() }
+    } catch (e: RuntimeException) { null }
+
+    /** Colonna sonora chiptune + brusio della folla in loop per tutta la partita. */
+    fun avviaSottofondo(volumeFolla: Float) {
+        val c = contesto ?: return
+        if (musica == null) musica = anello(c, it.androcalcio.R.raw.musica_partita, 0.35f)
+        if (folla == null) folla = anello(c, it.androcalcio.R.raw.folla_loop, volumeFolla)
+    }
+
+    fun volumeFolla(v: Float) { folla?.setVolume(v, v) }
+
+    /** Pausa e ripresa insieme alla partita. */
+    fun pausaSottofondo(pausa: Boolean) {
+        listOfNotNull(musica, folla).forEach { try { if (pausa) it.pause() else it.start() } catch (e: IllegalStateException) {} }
+    }
+
     fun rilascia() {
         tono?.release()
+        listOfNotNull(musica, folla).forEach { try { it.release() } catch (e: IllegalStateException) {} }
+        musica = null; folla = null
     }
 }

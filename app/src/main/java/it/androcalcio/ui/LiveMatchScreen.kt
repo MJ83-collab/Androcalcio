@@ -101,7 +101,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             mostrati = tutti.size
         }
     }
-    val suoni = androidx.compose.runtime.remember { it.androcalcio.audio.Riproduttore() }
+    val ctxAudio = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val suoni = androidx.compose.runtime.remember { it.androcalcio.audio.Riproduttore(ctxAudio) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { suoni.rilascia() } }
     var replay by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var subOpen by remember { mutableStateOf(false) }
@@ -134,6 +135,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val datiPub by androidx.compose.runtime.produceState(AndrocalcioViewModel.DatiPubblico(60, null, false), m) {
         value = vm.datiPubblico(m.home, m.away, info.userHome)
     }
+    androidx.compose.runtime.LaunchedEffect(info.speed, datiPub) {
+        if (info.speed < 20) suoni.avviaSottofondo(it.androcalcio.engine.Suoni.volumeFolla(datiPub.umore, datiPub.derby)) else suoni.pausaSottofondo(true)
+    }
+    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished) { if (info.speed < 20) suoni.pausaSottofondo(info.paused || m.finished) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
 
