@@ -124,6 +124,8 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        SectionTitle("Versione e aggiornamenti")
+        AggiornamentoSezione()
         SectionTitle("Difficoltà")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Difficolta.NOMI.forEachIndexed { i, nome ->

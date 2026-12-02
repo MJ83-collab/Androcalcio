@@ -358,6 +358,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val next = nextAm ?: nextLega
                     val oppId = next?.let { if (it.homeTeamId == tm?.id) it.awayTeamId else it.homeTeamId }
                     HomeScreen(team, players, season, next, teams.firstOrNull { it.id == oppId }, { screen = it }, teams, matches)
+                    AggiornamentoAvvio()
                     // Presidente nei momenti chiave (non insieme al benvenuto di inizio carriera)
                     val momento by vm.momentoPresidente.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id, matches.count { it.played }) { vm.controllaMomentoPresidente() }
