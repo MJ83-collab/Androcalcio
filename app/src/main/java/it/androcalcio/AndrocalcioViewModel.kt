@@ -1052,7 +1052,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val colloquiFatti: Set<Long> = emptySet(),
         val obiettivo: Obiettivi.Obiettivo? = null, val posizioneAttesa: Int = 0,
         val prezzi: Map<String, Int> = emptyMap(), val abbonatiPct: Int = 0,
-        val premi: List<Premi.Premio> = emptyList(), val giornale: Giornale.Edizione? = null, val social: List<String> = emptyList(),
+        val premi: List<Premi.Premio> = emptyList(), val giornale: Giornale.Edizione? = null, val conferenza: String = "", val social: List<String> = emptyList(),
         val sfida: Sfide.Sfida? = null, val sfideVinte: Int = 0, val sfidaEsito: String = "",
         val sfideOfferte: List<Sfide.Sfida> = emptyList(), val sfideSerie: Int = 0,
         val trofei: Set<String> = emptySet(), val avanzate: Avanzate.Totali = Avanzate.Totali(),
@@ -1111,7 +1111,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             obiettivo = Obiettivi.decode(dao.stato("obiettivo")), posizioneAttesa = dao.statoInt("obiettivo_pos"),
             prezzi = prezzi,
             abbonatiPct = Abbonamenti.abbonatiPct(dao.statoInt(StatoKeys.TIFOSI), prezzi.values.average().toInt()),
-            premi = Premi.decode(dao.stato("premi")), giornale = Giornale.decode(dao.stato("giornale")), social = Social.decode(dao.stato("social")),
+            premi = Premi.decode(dao.stato("premi")), giornale = Giornale.decode(dao.stato("giornale")), conferenza = dao.stato("conferenza").orEmpty(), social = Social.decode(dao.stato("social")),
             sfida = Sfide.da(dao.stato("sfida")?.toIntOrNull()), sfideVinte = dao.statoInt("sfide_vinte"), sfidaEsito = dao.stato("sfida_esito").orEmpty(),
             sfideOfferte = Sfide.decodeOfferte(dao.stato("sfide_offerte")), sfideSerie = dao.statoInt("sfide_serie"),
             trofei = Achievement.decode(dao.stato("achievement")), avanzate = Avanzate.decode(dao.stato("avanzate")),
@@ -1235,6 +1235,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             r.playerRatings[p.id]?.let { p.name to (Math.round(it * 2) / 2.0) }
         }
         dao.setStato(Stato("giornale", Giornale.encode(Giornale.crea(me.name, opp.name, gf, gs, derby, voti))))
+        dao.setStato(Stato("conferenza", ""))
         salvaAnalisi(me, mioHome, r)
         // Tifoserie: umore della curva (vittorie, derby, prezzi), cori, contestazioni e scioperi
         val curvaMia = Tifoserie.curva(me.name, me.shortName)

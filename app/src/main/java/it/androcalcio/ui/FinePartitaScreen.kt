@@ -55,7 +55,7 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
         LazyColumn(
             Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { EsitoPanel(rep, info.userHome, m.tiriCasa, m.tiriOspiti, m.possessoCasa, vm) }
+            item { EsitoPanel(rep, info.userHome, m.tiriCasa, m.tiriOspiti, m.possessoCasa, vm, pronta) }
             item { Scoreboard(m.home, m.away, m.hg, m.ag, "Finale") }
             item { StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA) }
             item { Titolo("Analisi e statistiche") }
@@ -160,7 +160,7 @@ private fun dettagli(gol: Int, assist: Int, ammonito: Boolean, espulso: Boolean,
  * il giudizio dei tifosi, il consiglio del vice e il pulsante della conferenza stampa (una volta per partita).
  */
 @Composable
-private fun EsitoPanel(rep: MatchReport, userHome: Boolean, tiriCasa: Int, tiriOspiti: Int, possessoCasa: Int, vm: AndrocalcioViewModel) {
+private fun EsitoPanel(rep: MatchReport, userHome: Boolean, tiriCasa: Int, tiriOspiti: Int, possessoCasa: Int, vm: AndrocalcioViewModel, pronta: Boolean) {
     val mia = if (userHome) rep.home else rep.away
     val altra = if (userHome) rep.away else rep.home
     val gf = if (userHome) rep.homeGoals else rep.awayGoals
@@ -195,7 +195,7 @@ private fun EsitoPanel(rep: MatchReport, userHome: Boolean, tiriCasa: Int, tiriO
         }
         Text("📣 Tifosi: " + it.androcalcio.engine.FinePartita.giudizioTifosi(gf, gs, derby, umore), color = Color.White, fontSize = 12.sp)
         Text("💬 Il vice: " + it.androcalcio.engine.FinePartita.consiglio(gf, gs, tiriF, tiriS, poss, reparto), color = Color.White, fontSize = 12.sp)
-        PcAction(onClick = { conferenza = true }, modifier = Modifier.fillMaxWidth(), enabled = !fatta,
+        PcAction(onClick = { conferenza = true }, modifier = Modifier.fillMaxWidth(), enabled = !fatta && pronta,   // dopo il salvataggio, così la frase resta nel giornale
             colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)) {
             Text(if (fatta) "Conferenza stampa fatta" else "🎤 Conferenza stampa")
         }

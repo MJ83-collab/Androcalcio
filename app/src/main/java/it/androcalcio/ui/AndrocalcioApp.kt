@@ -88,6 +88,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import it.androcalcio.engine.standings
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -448,7 +449,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.GIORNALE -> {
                     val ex by vm.extra.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaExtra() }
-                    GiornaleScreen(ex, { vm.scegliSfida(it) }, { vm.coreografia() })
+                    val classifica = remember(teams, matches, team?.id) {
+                        team?.let { t -> standings(teams.filter { it.nazione == t.nazione && it.campionato == t.campionato }, matches) } ?: emptyList()
+                    }
+                    GiornaleScreen(ex, { vm.scegliSfida(it) }, { vm.coreografia() }, classifica, team)
                 }
                 Screen.PRESTITI -> {
                     val ex by vm.extra.collectAsStateWithLifecycle()

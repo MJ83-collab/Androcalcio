@@ -234,7 +234,8 @@ fun ObiettiviScreen(ex: ExtraStato, c: ClubState, posizione: Int? = null) {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: () -> Unit = {}) {
+fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: () -> Unit = {},
+                   classifica: List<it.androcalcio.engine.StandingRow> = emptyList(), mia: it.androcalcio.data.Team? = null) {
     Pagina {
         SectionTitle("Ultras")
         GlassCard(Modifier.fillMaxWidth()) {
@@ -258,13 +259,7 @@ fun GiornaleScreen(ex: ExtraStato, onSceltaSfida: (Int) -> Unit = {}, onCoreo: (
         SectionTitle("Il giornale dello sport")
         val g = ex.giornale
         if (g == null) Text("Dopo la tua prossima partita esce l'edizione con titolo e pagelle.", color = AC.TextDim, fontSize = 12.sp)
-        else GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(g.titolo, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                Text(g.sommario, color = AC.Text, fontSize = 13.sp)
-                g.pagelle.forEach { Riga(it.nome, "${"%.1f".format(it.voto)} · ${it.commento}", it.voto >= 7.0) }
-            }
-        }
+        else PrimaPagina(g, ex.conferenza, classifica, mia)
 
         SectionTitle("Sfida della settimana")
         GlassCard(Modifier.fillMaxWidth()) {
