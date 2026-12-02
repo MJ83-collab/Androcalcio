@@ -389,20 +389,11 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Sivilla NB",
-    "sigla": "SN",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "Nyke"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Primera",
-    "squadra": "Donosti RJ",
-    "sigla": "DR",
-    "colore1": "#004D98",
-    "colore2": "#FFFFFF",
-    "sponsor": "Adidos"
+    "squadra": "Villareal AM",
+    "sigla": "VA",
+    "colore1": "#F2D022",
+    "colore2": "#1C3B6E",
+    "sponsor": "Fanzio.com"
   },
   {
     "nazione": "Spagna",
@@ -416,15 +407,6 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Villareal AM",
-    "sigla": "VA",
-    "colore1": "#F2D022",
-    "colore2": "#1C3B6E",
-    "sponsor": "Fanzio.com"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Primera",
     "squadra": "Bilbo RJ2",
     "sigla": "BR",
     "colore1": "#D71920",
@@ -434,11 +416,20 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Valencio NB2",
-    "sigla": "VN",
-    "colore1": "#F2D022",
-    "colore2": "#D71920",
-    "sponsor": "Unibest"
+    "squadra": "Donosti RJ",
+    "sigla": "DR",
+    "colore1": "#004D98",
+    "colore2": "#FFFFFF",
+    "sponsor": "Adidos"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Primera",
+    "squadra": "Sivilla NB",
+    "sigla": "SN",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Nyke"
   },
   {
     "nazione": "Spagna",
@@ -448,6 +439,15 @@
     "colore1": "#9AC5E8",
     "colore2": "#FFFFFF",
     "sponsor": "DHS Express"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Primera",
+    "squadra": "Valencio NB2",
+    "sigla": "VN",
+    "colore1": "#F2D022",
+    "colore2": "#D71920",
+    "sponsor": "Unibest"
   },
   {
     "nazione": "Spagna",
@@ -470,24 +470,6 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Girono RJ4",
-    "sigla": "GR",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "TeleView"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Primera",
-    "squadra": "Malorca RJ5",
-    "sigla": "MR",
-    "colore1": "#D71920",
-    "colore2": "#F2D022",
-    "sponsor": "Quick Eat"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Primera",
     "squadra": "Rayo FR",
     "sigla": "RF",
     "colore1": "#D71920",
@@ -497,11 +479,11 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Las Islas AM2",
-    "sigla": "LIA",
-    "colore1": "#F2D022",
-    "colore2": "#1C3B6E",
-    "sponsor": "Trivoyage"
+    "squadra": "Espanyolo AZ2",
+    "sigla": "EP",
+    "colore1": "#1D5FA8",
+    "colore2": "#FFFFFF",
+    "sponsor": "Barcellona Acque"
   },
   {
     "nazione": "Spagna",
@@ -515,33 +497,24 @@
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Cadis AM3",
-    "sigla": "CA",
-    "colore1": "#F2D022",
-    "colore2": "#1C3B6E",
-    "sponsor": "Soundify"
+    "squadra": "Elcho GR7",
+    "sigla": "EG",
+    "colore1": "#00A550",
+    "colore2": "#FFFFFF",
+    "sponsor": "777 Casino"
   },
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Granado RJ6",
-    "sigla": "GR",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "Visit Kivara"
+    "squadra": "Levanto GR6",
+    "sigla": "LG",
+    "colore1": "#00A550",
+    "colore2": "#D71920",
+    "sponsor": "VA Sports"
   },
   {
     "nazione": "Spagna",
     "campionato": "Primera",
-    "squadra": "Almeiro RJ7",
-    "sigla": "AR",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "Clinch"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
     "squadra": "Coruno BL2",
     "sigla": "CB",
     "colore1": "#004D98",
@@ -550,7 +523,16 @@
   },
   {
     "nazione": "Spagna",
-    "campionato": "Segunda",
+    "campionato": "Primera",
+    "squadra": "Malago AZ7",
+    "sigla": "MA",
+    "colore1": "#004D98",
+    "colore2": "#FFFFFF",
+    "sponsor": "Castoro"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Primera",
     "squadra": "Santandro VB2",
     "sigla": "SV",
     "colore1": "#00A550",
@@ -560,137 +542,47 @@
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Gijono RJ8",
-    "sigla": "GR",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "OPVO"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Zaragosa AM4",
-    "sigla": "ZA",
-    "colore1": "#F2D022",
-    "colore2": "#1C3B6E",
-    "sponsor": "Konama"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Levanto GR6",
-    "sigla": "LG",
-    "colore1": "#00A550",
-    "colore2": "#D71920",
-    "sponsor": "VA Sports"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Eibaro AZ5",
-    "sigla": "EA",
-    "colore1": "#004D98",
-    "colore2": "#FFFFFF",
-    "sponsor": "Doha National Bank"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Albaceto RJ9",
+    "squadra": "Almeiro RJ7",
     "sigla": "AR",
     "colore1": "#D71920",
     "colore2": "#FFFFFF",
-    "sponsor": "Expedio"
+    "sponsor": "Clinch"
   },
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Tenerifo AZ6",
-    "sigla": "TA",
-    "colore1": "#004D98",
-    "colore2": "#FFFFFF",
-    "sponsor": "Lenoveo"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Legano RJ10",
-    "sigla": "LR",
+    "squadra": "Girono RJ4",
+    "sigla": "GR",
     "colore1": "#D71920",
     "colore2": "#FFFFFF",
-    "sponsor": "Betsona"
+    "sponsor": "TeleView"
   },
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Elcho GR7",
-    "sigla": "EG",
-    "colore1": "#00A550",
-    "colore2": "#FFFFFF",
-    "sponsor": "777 Casino"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Burgos RJ11",
-    "sigla": "BR",
+    "squadra": "Granado RJ6",
+    "sigla": "GR",
     "colore1": "#D71920",
     "colore2": "#FFFFFF",
-    "sponsor": "Stakz.com"
+    "sponsor": "Visit Kivara"
   },
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Huesco AM5",
-    "sigla": "HA",
+    "squadra": "Las Islas AM2",
+    "sigla": "LIA",
     "colore1": "#F2D022",
     "colore2": "#1C3B6E",
-    "sponsor": "Carabau"
+    "sponsor": "Trivoyage"
   },
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Mirandes RJ12",
+    "squadra": "Malorca RJ5",
     "sigla": "MR",
     "colore1": "#D71920",
-    "colore2": "#000000",
-    "sponsor": "Sky Wager"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Eldeso AM6",
-    "sigla": "EA",
-    "colore1": "#F2D022",
-    "colore2": "#1C3B6E",
-    "sponsor": "Hyundo"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Ferrolo VB3",
-    "sigla": "FV",
-    "colore1": "#00A550",
-    "colore2": "#FFFFFF",
-    "sponsor": "Hubloc"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Amorebio GR8",
-    "sigla": "AG",
-    "colore1": "#00A550",
-    "colore2": "#D71920",
-    "sponsor": "Bowin"
-  },
-  {
-    "nazione": "Spagna",
-    "campionato": "Segunda",
-    "squadra": "Cordobo RJ13",
-    "sigla": "CR",
-    "colore1": "#FFFFFF",
-    "colore2": "#004D98",
-    "sponsor": "Mastercharge"
+    "colore2": "#F2D022",
+    "sponsor": "Quick Eat"
   },
   {
     "nazione": "Spagna",
@@ -704,29 +596,137 @@
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Malago AZ7",
-    "sigla": "MA",
+    "squadra": "Eibaro AZ5",
+    "sigla": "EA",
     "colore1": "#004D98",
     "colore2": "#FFFFFF",
-    "sponsor": "Castoro"
+    "sponsor": "Doha National Bank"
   },
   {
     "nazione": "Spagna",
     "campionato": "Segunda",
-    "squadra": "Cartageno AM8",
+    "squadra": "Cordobo RJ13",
+    "sigla": "CR",
+    "colore1": "#FFFFFF",
+    "colore2": "#004D98",
+    "sponsor": "Mastercharge"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Gijono RJ8",
+    "sigla": "GR",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "OPVO"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Valladolo VB4",
+    "sigla": "VA",
+    "colore1": "#5E2D79",
+    "colore2": "#FFFFFF",
+    "sponsor": "Pucela Cereali"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Oviedo AZ8",
+    "sigla": "OV",
+    "colore1": "#0057B8",
+    "colore2": "#FFFFFF",
+    "sponsor": "Asturie Mine"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Burgos RJ11",
+    "sigla": "BR",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Stakz.com"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Legano RJ10",
+    "sigla": "LR",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Betsona"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Tenerifo AZ6",
+    "sigla": "TA",
+    "colore1": "#004D98",
+    "colore2": "#FFFFFF",
+    "sponsor": "Lenoveo"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Cadis AM3",
     "sigla": "CA",
     "colore1": "#F2D022",
     "colore2": "#1C3B6E",
-    "sponsor": "Volkswagon"
+    "sponsor": "Soundify"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Eldeso AM6",
+    "sigla": "EA",
+    "colore1": "#F2D022",
+    "colore2": "#1C3B6E",
+    "sponsor": "Hyundo"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Albaceto RJ9",
+    "sigla": "AR",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Expedio"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Sabadello AZ9",
+    "sigla": "SB",
+    "colore1": "#1F4E9B",
+    "colore2": "#F2B705",
+    "sponsor": "Valles Tessile"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Andorro FC",
+    "sigla": "AND",
+    "colore1": "#0A3D91",
+    "colore2": "#E30613",
+    "sponsor": "Pirenei Banca"
+  },
+  {
+    "nazione": "Spagna",
+    "campionato": "Segunda",
+    "squadra": "Ceuto AN",
+    "sigla": "CEU",
+    "colore1": "#FFFFFF",
+    "colore2": "#111111",
+    "sponsor": "Stretto Porto"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
-    "squadra": "Manchester Unity RD",
-    "sigla": "MUR",
-    "colore1": "#DA291C",
-    "colore2": "#FBE122",
-    "sponsor": "Panasonix"
+    "squadra": "Arsenale GN",
+    "sigla": "AG",
+    "colore1": "#EF0107",
+    "colore2": "#FFFFFF",
+    "sponsor": "Emirstan"
   },
   {
     "nazione": "Inghilterra",
@@ -749,20 +749,20 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
-    "squadra": "Arsenale GN",
-    "sigla": "AG",
-    "colore1": "#EF0107",
-    "colore2": "#FFFFFF",
-    "sponsor": "Emirstan"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
     "squadra": "Chelsfield BL",
     "sigla": "CB",
     "colore1": "#034694",
     "colore2": "#FFFFFF",
     "sponsor": "Nyke"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Manchester Unity RD",
+    "sigla": "MUR",
+    "colore1": "#DA291C",
+    "colore2": "#FBE122",
+    "sponsor": "Panasonix"
   },
   {
     "nazione": "Inghilterra",
@@ -794,74 +794,11 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
-    "squadra": "West Hamm HM",
-    "sigla": "WHH",
-    "colore1": "#7A263A",
-    "colore2": "#1BB1E7",
-    "sponsor": "Betwin"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Evertonn TF",
-    "sigla": "ET",
-    "colore1": "#003399",
-    "colore2": "#FFFFFF",
-    "sponsor": "Unibest"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Leicestar FX",
-    "sigla": "LF",
-    "colore1": "#003090",
-    "colore2": "#FDBE11",
-    "sponsor": "DHS Express"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Wolverhamp WV",
-    "sigla": "WW",
-    "colore1": "#FDB913",
-    "colore2": "#231F20",
-    "sponsor": "Lufthansia"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
     "squadra": "Brighten SG",
     "sigla": "BS",
     "colore1": "#0057B8",
     "colore2": "#FFFFFF",
     "sponsor": "Alliansa"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Crystal Palac EG",
-    "sigla": "CPE",
-    "colore1": "#1B458F",
-    "colore2": "#C4122E",
-    "sponsor": "TeleView"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Fulhame CT",
-    "sigla": "FC",
-    "colore1": "#FFFFFF",
-    "colore2": "#000000",
-    "sponsor": "Quick Eat"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Premier",
-    "squadra": "Brentfort BE",
-    "sigla": "BB",
-    "colore1": "#D20000",
-    "colore2": "#FBB800",
-    "sponsor": "Union Chartered"
   },
   {
     "nazione": "Inghilterra",
@@ -875,6 +812,15 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
+    "squadra": "Crystal Palac EG",
+    "sigla": "CPE",
+    "colore1": "#1B458F",
+    "colore2": "#C4122E",
+    "sponsor": "TeleView"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
     "squadra": "Bornemuth CH",
     "sigla": "BC",
     "colore1": "#DA291C",
@@ -884,15 +830,96 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
-    "squadra": "Southamptn SA",
-    "sigla": "SS",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "Soundify"
+    "squadra": "Brentfort BE",
+    "sigla": "BB",
+    "colore1": "#D20000",
+    "colore2": "#FBB800",
+    "sponsor": "Union Chartered"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Premier",
+    "squadra": "Leedz United WH",
+    "sigla": "LUW",
+    "colore1": "#FFCD00",
+    "colore2": "#1D428A",
+    "sponsor": "Clinch"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Fulhame CT",
+    "sigla": "FC",
+    "colore1": "#FFFFFF",
+    "colore2": "#000000",
+    "sponsor": "Quick Eat"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Evertonn TF",
+    "sigla": "ET",
+    "colore1": "#003399",
+    "colore2": "#FFFFFF",
+    "sponsor": "Unibest"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Sunderlnd BC2",
+    "sigla": "SB",
+    "colore1": "#EB172B",
+    "colore2": "#FFFFFF",
+    "sponsor": "VA Sports"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Coventr SB2",
+    "sigla": "CS",
+    "colore1": "#78D0F2",
+    "colore2": "#1C1C1C",
+    "sponsor": "Doha National Bank"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Ipswitch TW",
+    "sigla": "IP",
+    "colore1": "#0033A0",
+    "colore2": "#FFFFFF",
+    "sponsor": "Suffolk Farm"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Premier",
+    "squadra": "Hullsity TG",
+    "sigla": "HT",
+    "colore1": "#F18A00",
+    "colore2": "#000000",
+    "sponsor": "Expedio"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
+    "squadra": "West Hamm HM",
+    "sigla": "WHH",
+    "colore1": "#7A263A",
+    "colore2": "#1BB1E7",
+    "sponsor": "Betwin"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
+    "squadra": "Wolverhamp WV",
+    "sigla": "WW",
+    "colore1": "#FDB913",
+    "colore2": "#231F20",
+    "sponsor": "Lufthansia"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
     "squadra": "Burnlea CL",
     "sigla": "BC",
     "colore1": "#6C1D45",
@@ -902,11 +929,11 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Leedz United WH",
-    "sigla": "LUW",
-    "colore1": "#FFCD00",
-    "colore2": "#1D428A",
-    "sponsor": "Clinch"
+    "squadra": "Southamptn SA",
+    "sigla": "SS",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Soundify"
   },
   {
     "nazione": "Inghilterra",
@@ -929,15 +956,6 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Watfrod HN",
-    "sigla": "WH",
-    "colore1": "#FBEE23",
-    "colore2": "#ED2127",
-    "sponsor": "OPVO"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
     "squadra": "Middlesbr BO",
     "sigla": "MB",
     "colore1": "#DA291C",
@@ -947,38 +965,47 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Sunderlnd BC2",
-    "sigla": "SB",
-    "colore1": "#EB172B",
+    "squadra": "Watfrod HN",
+    "sigla": "WH",
+    "colore1": "#FBEE23",
+    "colore2": "#ED2127",
+    "sponsor": "OPVO"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
+    "squadra": "Millwal LN",
+    "sigla": "ML",
+    "colore1": "#1C2C5B",
     "colore2": "#FFFFFF",
-    "sponsor": "VA Sports"
+    "sponsor": "Sky Wager"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Coventr SB2",
-    "sigla": "CS",
-    "colore1": "#78D0F2",
-    "colore2": "#1C1C1C",
-    "sponsor": "Doha National Bank"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
-    "squadra": "Hullsity TG",
-    "sigla": "HT",
-    "colore1": "#F18A00",
-    "colore2": "#000000",
-    "sponsor": "Expedio"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
-    "squadra": "Prestone NE",
-    "sigla": "PN",
+    "squadra": "Swansea JK",
+    "sigla": "SJ",
     "colore1": "#FFFFFF",
     "colore2": "#1C1C1C",
-    "sponsor": "Lenoveo"
+    "sponsor": "Stakz.com"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
+    "squadra": "Birminghm BL3",
+    "sigla": "BB",
+    "colore1": "#0084C9",
+    "colore2": "#FFFFFF",
+    "sponsor": "Bowin"
+  },
+  {
+    "nazione": "Inghilterra",
+    "campionato": "Championship",
+    "squadra": "Blackbur RV",
+    "sigla": "BR",
+    "colore1": "#009EE0",
+    "colore2": "#FFFFFF",
+    "sponsor": "Hyundo"
   },
   {
     "nazione": "Inghilterra",
@@ -1001,38 +1028,11 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Swansea JK",
-    "sigla": "SJ",
+    "squadra": "Prestone NE",
+    "sigla": "PN",
     "colore1": "#FFFFFF",
     "colore2": "#1C1C1C",
-    "sponsor": "Stakz.com"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
-    "squadra": "Cardif BC3",
-    "sigla": "CB",
-    "colore1": "#0070B5",
-    "colore2": "#FFFFFF",
-    "sponsor": "Carabau"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
-    "squadra": "Millwal LN",
-    "sigla": "ML",
-    "colore1": "#1C2C5B",
-    "colore2": "#FFFFFF",
-    "sponsor": "Sky Wager"
-  },
-  {
-    "nazione": "Inghilterra",
-    "campionato": "Championship",
-    "squadra": "Blackbur RV",
-    "sigla": "BR",
-    "colore1": "#009EE0",
-    "colore2": "#FFFFFF",
-    "sponsor": "Hyundo"
+    "sponsor": "Lenoveo"
   },
   {
     "nazione": "Inghilterra",
@@ -1046,38 +1046,38 @@
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Birminghm BL3",
-    "sigla": "BB",
-    "colore1": "#0084C9",
+    "squadra": "Cardif BC3",
+    "sigla": "CB",
+    "colore1": "#0070B5",
     "colore2": "#FFFFFF",
-    "sponsor": "Bowin"
+    "sponsor": "Carabau"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Huddersf TR",
-    "sigla": "HT",
-    "colore1": "#0E63AD",
-    "colore2": "#FFFFFF",
-    "sponsor": "Mastercharge"
+    "squadra": "Derbi County DC",
+    "sigla": "DC",
+    "colore1": "#FFFFFF",
+    "colore2": "#111111",
+    "sponsor": "Peak Brewery"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Rotherhm MI",
-    "sigla": "RM",
-    "colore1": "#DA020E",
+    "squadra": "West Bromich BA",
+    "sigla": "WB",
+    "colore1": "#122F67",
     "colore2": "#FFFFFF",
-    "sponsor": "GameStation"
+    "sponsor": "Black Country Steel"
   },
   {
     "nazione": "Inghilterra",
     "campionato": "Championship",
-    "squadra": "Plymoth PG",
-    "sigla": "PP",
-    "colore1": "#005DAA",
-    "colore2": "#000000",
-    "sponsor": "Castoro"
+    "squadra": "Wrexam Dragons",
+    "sigla": "WX",
+    "colore1": "#C8102E",
+    "colore2": "#FFFFFF",
+    "sponsor": "Galles Cinema"
   },
   {
     "nazione": "Germania",
@@ -1087,6 +1087,15 @@
     "colore1": "#DC052D",
     "colore2": "#0066B2",
     "sponsor": "Volkswagon"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "Bundesliga",
+    "squadra": "Leverkus BA",
+    "sigla": "LB",
+    "colore1": "#E32221",
+    "colore2": "#1C1C1C",
+    "sponsor": "Doha Airways"
   },
   {
     "nazione": "Germania",
@@ -1109,11 +1118,11 @@
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Leverkus BA",
-    "sigla": "LB",
-    "colore1": "#E32221",
-    "colore2": "#1C1C1C",
-    "sponsor": "Doha Airways"
+    "squadra": "Stuggart VB4",
+    "sigla": "SV",
+    "colore1": "#E32219",
+    "colore2": "#FFFFFF",
+    "sponsor": "Alliansa"
   },
   {
     "nazione": "Germania",
@@ -1127,29 +1136,29 @@
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Wolfsbur VW",
-    "sigla": "WV",
-    "colore1": "#65B32E",
-    "colore2": "#FFFFFF",
-    "sponsor": "Nyke"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "Bundesliga",
-    "squadra": "Glabach FH",
-    "sigla": "GF",
-    "colore1": "#1C9B3C",
-    "colore2": "#FFFFFF",
-    "sponsor": "Adidos"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "Bundesliga",
     "squadra": "Freiburgo SC2",
     "sigla": "FS",
     "colore1": "#000000",
     "colore2": "#E2001A",
     "sponsor": "Puna"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "Bundesliga",
+    "squadra": "Amburgo HSV",
+    "sigla": "AH",
+    "colore1": "#1C1C1C",
+    "colore2": "#FFFFFF",
+    "sponsor": "Rakumo"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "Bundesliga",
+    "squadra": "Hoffenhm TS",
+    "sigla": "HT",
+    "colore1": "#1C63B7",
+    "colore2": "#FFFFFF",
+    "sponsor": "Unibest"
   },
   {
     "nazione": "Germania",
@@ -1172,20 +1181,11 @@
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Hoffenhm TS",
-    "sigla": "HT",
-    "colore1": "#1C63B7",
-    "colore2": "#FFFFFF",
-    "sponsor": "Unibest"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "Bundesliga",
-    "squadra": "Bremeno WD",
-    "sigla": "BW",
+    "squadra": "Glabach FH",
+    "sigla": "GF",
     "colore1": "#1C9B3C",
     "colore2": "#FFFFFF",
-    "sponsor": "DHS Express"
+    "sponsor": "Adidos"
   },
   {
     "nazione": "Germania",
@@ -1199,11 +1199,11 @@
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Stuggart VB4",
-    "sigla": "SV",
-    "colore1": "#E32219",
+    "squadra": "Bremeno WD",
+    "sigla": "BW",
+    "colore1": "#1C9B3C",
     "colore2": "#FFFFFF",
-    "sponsor": "Alliansa"
+    "sponsor": "DHS Express"
   },
   {
     "nazione": "Germania",
@@ -1217,38 +1217,38 @@
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Bochium VF",
-    "sigla": "BV",
-    "colore1": "#1C63B7",
+    "squadra": "Schalka GZ",
+    "sigla": "SG",
+    "colore1": "#004C9B",
     "colore2": "#FFFFFF",
-    "sponsor": "Quick Eat"
+    "sponsor": "Visit Kivara"
   },
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Heidenhm FC3",
-    "sigla": "HF",
-    "colore1": "#E2001A",
+    "squadra": "Paderbrn SC3",
+    "sigla": "PS",
+    "colore1": "#1C63B7",
     "colore2": "#1C1C1C",
-    "sponsor": "Union Chartered"
+    "sponsor": "VA Sports"
   },
   {
     "nazione": "Germania",
     "campionato": "Bundesliga",
-    "squadra": "Darmstat SV",
-    "sigla": "DS",
+    "squadra": "Elversbr SVE",
+    "sigla": "ES",
     "colore1": "#1C63B7",
     "colore2": "#FFFFFF",
-    "sponsor": "Trivoyage"
+    "sponsor": "Stakz.com"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Amburgo HSV",
-    "sigla": "AH",
-    "colore1": "#1C1C1C",
+    "squadra": "Wolfsbur VW",
+    "sigla": "WV",
+    "colore1": "#65B32E",
     "colore2": "#FFFFFF",
-    "sponsor": "Rakumo"
+    "sponsor": "Nyke"
   },
   {
     "nazione": "Germania",
@@ -1262,47 +1262,11 @@
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Schalka GZ",
-    "sigla": "SG",
-    "colore1": "#004C9B",
-    "colore2": "#FFFFFF",
-    "sponsor": "Visit Kivara"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "2.Bundesliga",
     "squadra": "Hannoveria H96",
     "sigla": "HH",
     "colore1": "#1C9B3C",
     "colore2": "#FFFFFF",
     "sponsor": "Clinch"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "2.Bundesliga",
-    "squadra": "Norimberg FCN",
-    "sigla": "NF",
-    "colore1": "#C4122E",
-    "colore2": "#1C1C1C",
-    "sponsor": "AXON"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "2.Bundesliga",
-    "squadra": "Dusseldrf F95",
-    "sigla": "DF",
-    "colore1": "#E2001A",
-    "colore2": "#FFFFFF",
-    "sponsor": "Dacio"
-  },
-  {
-    "nazione": "Germania",
-    "campionato": "2.Bundesliga",
-    "squadra": "Karlsruhn KSC",
-    "sigla": "KK",
-    "colore1": "#1C63B7",
-    "colore2": "#FFFFFF",
-    "sponsor": "OPVO"
   },
   {
     "nazione": "Germania",
@@ -1316,29 +1280,38 @@
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Paderbrn SC3",
-    "sigla": "PS",
-    "colore1": "#1C63B7",
+    "squadra": "Heidenhm FC3",
+    "sigla": "HF",
+    "colore1": "#E2001A",
     "colore2": "#1C1C1C",
-    "sponsor": "VA Sports"
+    "sponsor": "Union Chartered"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Kielia HK",
-    "sigla": "KH",
-    "colore1": "#D71920",
+    "squadra": "Bochium VF",
+    "sigla": "BV",
+    "colore1": "#1C63B7",
     "colore2": "#FFFFFF",
-    "sponsor": "Doha National Bank"
+    "sponsor": "Quick Eat"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Furtha GF2",
-    "sigla": "FG",
-    "colore1": "#1C9B3C",
+    "squadra": "Norimberg FCN",
+    "sigla": "NF",
+    "colore1": "#C4122E",
+    "colore2": "#1C1C1C",
+    "sponsor": "AXON"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "2.Bundesliga",
+    "squadra": "Karlsruhn KSC",
+    "sigla": "KK",
+    "colore1": "#1C63B7",
     "colore2": "#FFFFFF",
-    "sponsor": "Expedio"
+    "sponsor": "OPVO"
   },
   {
     "nazione": "Germania",
@@ -1352,11 +1325,38 @@
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
+    "squadra": "Darmstat SV",
+    "sigla": "DS",
+    "colore1": "#1C63B7",
+    "colore2": "#FFFFFF",
+    "sponsor": "Trivoyage"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "2.Bundesliga",
     "squadra": "Magdebur FCM",
     "sigla": "MF",
     "colore1": "#1C9B3C",
     "colore2": "#FFFFFF",
     "sponsor": "Betsona"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "2.Bundesliga",
+    "squadra": "Furtha GF2",
+    "sigla": "FG",
+    "colore1": "#1C9B3C",
+    "colore2": "#FFFFFF",
+    "sponsor": "Expedio"
+  },
+  {
+    "nazione": "Germania",
+    "campionato": "2.Bundesliga",
+    "squadra": "Kielia HK",
+    "sigla": "KH",
+    "colore1": "#D71920",
+    "colore2": "#FFFFFF",
+    "sponsor": "Doha National Bank"
   },
   {
     "nazione": "Germania",
@@ -1370,38 +1370,38 @@
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Elversbr SVE",
-    "sigla": "ES",
-    "colore1": "#1C63B7",
-    "colore2": "#FFFFFF",
-    "sponsor": "Stakz.com"
+    "squadra": "Dresda DD",
+    "sigla": "SGD",
+    "colore1": "#FFD200",
+    "colore2": "#111111",
+    "sponsor": "Elba Porcellane"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Ulmo SSV",
-    "sigla": "US",
-    "colore1": "#D71920",
-    "colore2": "#FFFFFF",
-    "sponsor": "Carabau"
+    "squadra": "Bielefeld DSC",
+    "sigla": "DSC",
+    "colore1": "#0057B8",
+    "colore2": "#111111",
+    "sponsor": "Teutoburgo Cucine"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Ratisbon JR",
-    "sigla": "RJ",
-    "colore1": "#1C1C1C",
+    "squadra": "Osnabruck VfL",
+    "sigla": "VFL",
+    "colore1": "#6A2C91",
     "colore2": "#FFFFFF",
-    "sponsor": "Sky Wager"
+    "sponsor": "Bassa Sassonia Agri"
   },
   {
     "nazione": "Germania",
     "campionato": "2.Bundesliga",
-    "squadra": "Wiesbadn SVW",
-    "sigla": "WS",
-    "colore1": "#1C63B7",
+    "squadra": "Cottbus FCE",
+    "sigla": "FCE",
+    "colore1": "#C8102E",
     "colore2": "#FFFFFF",
-    "sponsor": "Hyundo"
+    "sponsor": "Lusazia Carbone"
   },
   {
     "nazione": "Francia",
@@ -1424,20 +1424,20 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 1",
-    "squadra": "Monaco AS2",
-    "sigla": "MA",
-    "colore1": "#E2001A",
-    "colore2": "#FFFFFF",
-    "sponsor": "Mastercharge"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
     "squadra": "Lionese OL2",
     "sigla": "LO",
     "colore1": "#C8102E",
     "colore2": "#FFFFFF",
     "sponsor": "GameStation"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Monaco AS2",
+    "sigla": "MA",
+    "colore1": "#E2001A",
+    "colore2": "#FFFFFF",
+    "sponsor": "Mastercharge"
   },
   {
     "nazione": "Francia",
@@ -1451,20 +1451,20 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 1",
-    "squadra": "Renn SR",
-    "sigla": "RS",
-    "colore1": "#E2001A",
-    "colore2": "#1C1C1C",
-    "sponsor": "Volkswagon"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
     "squadra": "Lens RC2",
     "sigla": "LR",
     "colore1": "#FFD100",
     "colore2": "#C8102E",
     "sponsor": "Panasonix"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Renn SR",
+    "sigla": "RS",
+    "colore1": "#E2001A",
+    "colore2": "#1C1C1C",
+    "sponsor": "Volkswagon"
   },
   {
     "nazione": "Francia",
@@ -1478,38 +1478,11 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 1",
-    "squadra": "Nantas FCN2",
-    "sigla": "NF",
-    "colore1": "#FFD700",
-    "colore2": "#1C9B3C",
-    "sponsor": "Doha Airways"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
     "squadra": "Strasbrg RC3",
     "sigla": "SR",
     "colore1": "#1C63B7",
     "colore2": "#FFFFFF",
     "sponsor": "Emirstan"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
-    "squadra": "Montpelr MH2",
-    "sigla": "MM",
-    "colore1": "#FF6A00",
-    "colore2": "#1C63B7",
-    "sponsor": "Nyke"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
-    "squadra": "Reimso SR2",
-    "sigla": "RS",
-    "colore1": "#E2001A",
-    "colore2": "#FFFFFF",
-    "sponsor": "Adidos"
   },
   {
     "nazione": "Francia",
@@ -1532,6 +1505,33 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 1",
+    "squadra": "Loriento FCL",
+    "sigla": "LF",
+    "colore1": "#FF6A00",
+    "colore2": "#1C1C1C",
+    "sponsor": "Lufthansia"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Parigi FC2",
+    "sigla": "PF",
+    "colore1": "#1C1C1C",
+    "colore2": "#1C63B7",
+    "sponsor": "Clinch"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Auxerra AJA2",
+    "sigla": "AA",
+    "colore1": "#1C63B7",
+    "colore2": "#FFFFFF",
+    "sponsor": "Quick Eat"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
     "squadra": "Le Havro HAC",
     "sigla": "LHH",
     "colore1": "#1C63B7",
@@ -1541,29 +1541,47 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 1",
+    "squadra": "Angerso SCO2",
+    "sigla": "AS",
+    "colore1": "#1C1C1C",
+    "colore2": "#FFFFFF",
+    "sponsor": "Union Chartered"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Troyso ESTAC",
+    "sigla": "TE",
+    "colore1": "#1C63B7",
+    "colore2": "#C8102E",
+    "sponsor": "AXON"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 1",
+    "squadra": "Le Mans MU",
+    "sigla": "MUC",
+    "colore1": "#F2B705",
+    "colore2": "#C8102E",
+    "sponsor": "Sarthe Motori"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
+    "squadra": "Nantas FCN2",
+    "sigla": "NF",
+    "colore1": "#FFD700",
+    "colore2": "#1C9B3C",
+    "sponsor": "Doha Airways"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
     "squadra": "Mezzo FCM2",
     "sigla": "MF",
     "colore1": "#8E0E1F",
     "colore2": "#FFFFFF",
     "sponsor": "Unibest"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
-    "squadra": "Clairmont F632",
-    "sigla": "CF",
-    "colore1": "#E2001A",
-    "colore2": "#FFFFFF",
-    "sponsor": "DHS Express"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 1",
-    "squadra": "Loriento FCL",
-    "sigla": "LF",
-    "colore1": "#FF6A00",
-    "colore2": "#1C1C1C",
-    "sponsor": "Lufthansia"
   },
   {
     "nazione": "Francia",
@@ -1577,47 +1595,29 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Bordeux FCG2",
-    "sigla": "BF",
-    "colore1": "#1C63B7",
-    "colore2": "#8E0E1F",
-    "sponsor": "TeleView"
+    "squadra": "Montpelr MH2",
+    "sigla": "MM",
+    "colore1": "#FF6A00",
+    "colore2": "#1C63B7",
+    "sponsor": "Nyke"
   },
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Auxerra AJA2",
-    "sigla": "AA",
-    "colore1": "#1C63B7",
+    "squadra": "Reimso SR2",
+    "sigla": "RS",
+    "colore1": "#E2001A",
     "colore2": "#FFFFFF",
-    "sponsor": "Quick Eat"
+    "sponsor": "Adidos"
   },
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Angerso SCO2",
-    "sigla": "AS",
-    "colore1": "#1C1C1C",
+    "squadra": "Clairmont F632",
+    "sigla": "CF",
+    "colore1": "#E2001A",
     "colore2": "#FFFFFF",
-    "sponsor": "Union Chartered"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Caeno SMC2",
-    "sigla": "CS",
-    "colore1": "#1C63B7",
-    "colore2": "#C8102E",
-    "sponsor": "Trivoyage"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Grenobl GF38",
-    "sigla": "GG",
-    "colore1": "#1C63B7",
-    "colore2": "#C8102E",
-    "sponsor": "Rakumo"
+    "sponsor": "DHS Express"
   },
   {
     "nazione": "Francia",
@@ -1631,29 +1631,11 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Amiense ASC2",
-    "sigla": "AA",
+    "squadra": "Grenobl GF38",
+    "sigla": "GG",
     "colore1": "#1C63B7",
     "colore2": "#C8102E",
-    "sponsor": "Visit Kivara"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Parigi FC2",
-    "sigla": "PF",
-    "colore1": "#1C1C1C",
-    "colore2": "#1C63B7",
-    "sponsor": "Clinch"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Troyso ESTAC",
-    "sigla": "TE",
-    "colore1": "#1C63B7",
-    "colore2": "#C8102E",
-    "sponsor": "AXON"
+    "sponsor": "Rakumo"
   },
   {
     "nazione": "Francia",
@@ -1676,20 +1658,11 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Bastio SCB2",
-    "sigla": "BS",
-    "colore1": "#1C63B7",
-    "colore2": "#FFFFFF",
-    "sponsor": "Konama"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Pauo PFC2",
-    "sigla": "PP",
-    "colore1": "#1C63B7",
-    "colore2": "#F2D022",
-    "sponsor": "VA Sports"
+    "squadra": "Dunkrq USLD",
+    "sigla": "DU",
+    "colore1": "#D71920",
+    "colore2": "#1C1C1C",
+    "sponsor": "Expedio"
   },
   {
     "nazione": "Francia",
@@ -1703,20 +1676,11 @@
   {
     "nazione": "Francia",
     "campionato": "Ligue 2",
-    "squadra": "Dunkrq USLD",
-    "sigla": "DU",
-    "colore1": "#D71920",
-    "colore2": "#1C1C1C",
-    "sponsor": "Expedio"
-  },
-  {
-    "nazione": "Francia",
-    "campionato": "Ligue 2",
-    "squadra": "Concarn USCK",
-    "sigla": "CU",
-    "colore1": "#D71920",
-    "colore2": "#1C1C1C",
-    "sponsor": "Lenoveo"
+    "squadra": "Pauo PFC2",
+    "sigla": "PP",
+    "colore1": "#1C63B7",
+    "colore2": "#F2D022",
+    "sponsor": "VA Sports"
   },
   {
     "nazione": "Francia",
@@ -1726,6 +1690,42 @@
     "colore1": "#D71920",
     "colore2": "#1C1C1C",
     "sponsor": "Betsona"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
+    "squadra": "Nancy ASNL",
+    "sigla": "ASNL",
+    "colore1": "#FFFFFF",
+    "colore2": "#C8102E",
+    "sponsor": "Lorena Cristalli"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
+    "squadra": "Dijon FCO",
+    "sigla": "FCO",
+    "colore1": "#C8102E",
+    "colore2": "#FFFFFF",
+    "sponsor": "Borgogna Senape"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
+    "squadra": "Sochaux FCSM",
+    "sigla": "FCSM",
+    "colore1": "#FFD200",
+    "colore2": "#0A3D91",
+    "sponsor": "Doubs Auto"
+  },
+  {
+    "nazione": "Francia",
+    "campionato": "Ligue 2",
+    "squadra": "Boulogne USBCO",
+    "sigla": "USBCO",
+    "colore1": "#FFFFFF",
+    "colore2": "#C8102E",
+    "sponsor": "Manica Pesca"
   },
   {
     "nazione": "Brasile",

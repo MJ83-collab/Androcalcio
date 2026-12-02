@@ -101,7 +101,11 @@ object RoseFisse {
         "Venezia AN" to 0.7, "Frosinone CI" to 0.7, "Monza BR" to 0.7, "Lecce SA" to 0.6, "Palermo RN2" to 1.4,
         // Altri paesi (da rifinire nel passo 2)
         "Parigi SG" to 1.9, "Manchester Citt SB" to 1.8, "Royal Madril" to 1.7, "Chelsfield BL" to 1.6, "Newcastel MG" to 1.6,
-        "Baviera MO" to 1.6, "Aston Villan VL" to 1.3, "Lipsia RB2" to 1.2, "Flamengo MG" to 1.5, "Botafogo FG" to 1.3
+        "Baviera MO" to 1.6, "Aston Villan VL" to 1.3, "Lipsia RB2" to 1.2, "Flamengo MG" to 1.5, "Botafogo FG" to 1.3,
+        "Barcelos BG" to 1.4, "Atletic Madril" to 1.2, "Villareal AM" to 0.9, "Betis VB" to 1.0, "Sivilla NB" to 0.9,
+        "Liverpoole RD2" to 1.6, "Arsenale GN" to 1.7, "Manchester Unity RD" to 1.5, "Tottenam SP" to 1.4, "Brighten SG" to 1.1,
+        "Leverkus BA" to 1.2, "Dortmuno GS" to 1.2, "Marsiglia OM2" to 1.0, "Lionese OL2" to 0.9, "Monaco AS2" to 1.0, "Lilla LOS" to 0.9,
+        "Malago AZ7" to 0.6, "Santandro VB2" to 0.6, "Hullsity TG" to 0.6, "Coventr SB2" to 0.7, "Sunderlnd BC2" to 0.8
     )
 
     fun ricchezza(squadra: String): Double = RICCHEZZA[squadra] ?: 1.0
