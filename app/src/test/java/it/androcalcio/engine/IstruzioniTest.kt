@@ -1,5 +1,6 @@
 package it.androcalcio.engine
 
+import it.androcalcio.data.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,4 +62,47 @@ class IstruzioniTest {
     }
 
     @Test fun chiavePerSquadra() = assertEquals("istruzioni_12", Istruzioni.chiave(12))
+
+    private fun g(id: Long, role: String = "D", ov: Int = 70, en: Int = 50, ag: Int = 50) =
+        Player(id = id, teamId = 1, name = "G$id", role = role, age = 25, overall = ov, morale = 70,
+            salary = 1000, nationality = "IT", en = en, ag = ag)
+
+    @Test fun senzaIstruzioniNessunEffetto() {
+        assertEquals(Istruzioni.Effetto(), Istruzioni.effetto(Istruzioni.Dati(), listOf(g(1)), listOf(g(101))))
+    }
+
+    @Test fun marcaturaPiuForteConMarcatoreDuroEMarcatoForte() {
+        val debole = Istruzioni.effetto(Istruzioni.conMarcatura(Istruzioni.Dati(), 1, 101), listOf(g(1, en = 30, ag = 30)), listOf(g(101, ov = 50)))
+        val forte = Istruzioni.effetto(Istruzioni.conMarcatura(Istruzioni.Dati(), 1, 101), listOf(g(1, en = 95, ag = 95)), listOf(g(101, ov = 90)))
+        assertTrue(forte.attaccoAvversario < debole.attaccoAvversario)
+        assertTrue(forte.attaccoAvversario >= 1 - Istruzioni.MARCA_MAX)
+        assertEquals(1 - Istruzioni.MARCA_COSTO, forte.attacco, 1e-9)
+    }
+
+    @Test fun marcaturaSenzaMarcatoInCampoNonConta() {
+        val e = Istruzioni.effetto(Istruzioni.conMarcatura(Istruzioni.Dati(), 1, 999), listOf(g(1)), listOf(g(101)))
+        assertEquals(Istruzioni.Effetto(), e)
+    }
+
+    @Test fun posizioneLiberaSpostaAttaccoEDifesa() {
+        val e = Istruzioni.effetto(Istruzioni.conLibera(Istruzioni.Dati(), 1, 2, 1), listOf(g(1, role = "C")), emptyList())
+        assertEquals(1.02, e.attacco, 1e-9)
+        assertEquals(0.98, e.difesa, 1e-9)
+        // il portiere non si sposta
+        val p = Istruzioni.effetto(Istruzioni.conLibera(Istruzioni.Dati(), 1, 2, 0), listOf(g(1, role = "P")), emptyList())
+        assertEquals(Istruzioni.Effetto(), p)
+    }
+
+    @Test fun maiOltreIlTetto() {
+        var d = Istruzioni.Dati()
+        val mio = (1L..11L).map { g(it, role = "C", en = 99, ag = 99) }
+        val avv = (101L..111L).map { g(it, ov = 99) }
+        d = Istruzioni.conMarcatura(d, 1, 101); d = Istruzioni.conMarcatura(d, 2, 102)
+        mio.forEach { d = Istruzioni.conLibera(d, it.id, -2, 0) }
+        val e = Istruzioni.effetto(d, mio, avv)
+        val max = Istruzioni.MAX_EFFETTO + 1e-9
+        listOf(e.attacco, e.difesa, e.attaccoAvversario).forEach { assertTrue(kotlin.math.abs(it - 1) <= max) }
+        // attacco finale: effetto proprio per la marcatura dell'altra, anche lui entro il tetto
+        assertEquals(1 - Istruzioni.MAX_EFFETTO, Istruzioni.attacco(e, e), 1e-9)
+    }
 }

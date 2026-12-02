@@ -1,5 +1,7 @@
 package it.androcalcio.engine
 
+import it.androcalcio.data.Player
+
 /**
  * Istruzioni in più per i giocatori (lavoro 9, passo 5, decisione 118): marcatura a uomo e posizione libera.
  * Le istruzioni base (tira di più, sortite, pressing...) sono già nel [PianoTattico] (`IstrGiocatore`).
@@ -19,6 +21,43 @@ object Istruzioni {
     }
 
     fun chiave(teamId: Long) = "istruzioni_$teamId"
+
+    /** Riduzione massima dell'attacco avversario per ogni marcatore (marcatore e marcato al massimo). */
+    const val MARCA_MAX = 0.02
+    /** Attacco che perde chi marca (per marcatore). */
+    const val MARCA_COSTO = 0.006
+    /** Attacco guadagnato e difesa persa per ogni passo in avanti (al contrario indietro). */
+    const val PASSO = 0.01
+
+    /** Moltiplicatori in partita: [attacco] e [difesa] della squadra, [attaccoAvversario] tolto dalla marcatura. */
+    data class Effetto(val attacco: Double = 1.0, val difesa: Double = 1.0, val attaccoAvversario: Double = 1.0)
+
+    /**
+     * Effetto delle istruzioni con gli undici in campo ([mio], [avv]): conta solo chi gioca (marcatore e marcato in campo).
+     * La marcatura è più forte se il marcatore ha entrate (en) e aggressività (ag) alte e se il marcato è forte.
+     * Ogni valore resta entro ±[MAX_EFFETTO].
+     */
+    fun effetto(d: Dati, mio: List<Player>, avv: List<Player>): Effetto {
+        if (d.vuoto) return Effetto()
+        val miei = mio.associateBy { it.id }; val loro = avv.associateBy { it.id }
+        var atk = 0.0; var def = 0.0; var contro = 0.0
+        d.marca.forEach { (m, x) ->
+            val pm = miei[m] ?: return@forEach; val px = loro[x] ?: return@forEach
+            val forza = (0.4 + 0.3 * pm.en / 99.0 + 0.15 * pm.ag / 99.0 + 0.15 * px.overall / 99.0).coerceIn(0.0, 1.0)
+            contro -= MARCA_MAX * forza; atk -= MARCA_COSTO
+        }
+        d.libera.forEach { (id, pos) ->
+            val p = miei[id] ?: return@forEach
+            if (p.role == "P") return@forEach
+            atk += PASSO * pos.first; def -= PASSO * pos.first
+        }
+        return Effetto(tetto(atk), tetto(def), tetto(contro))
+    }
+
+    /** Attacco finale di una squadra: il suo effetto per la marcatura dell'altra, sempre entro ±[MAX_EFFETTO]. */
+    fun attacco(mio: Effetto, suo: Effetto): Double = (mio.attacco * suo.attaccoAvversario).coerceIn(1 - MAX_EFFETTO, 1 + MAX_EFFETTO)
+
+    private fun tetto(v: Double) = 1.0 + v.coerceIn(-MAX_EFFETTO, MAX_EFFETTO)
 
     /** Marcatore su un avversario (null = toglie). Al massimo [MAX_MARCATORI] marcatori: oltre, la richiesta non ha effetto. */
     fun conMarcatura(d: Dati, marcatore: Long, avversario: Long?): Dati {

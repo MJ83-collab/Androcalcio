@@ -49,7 +49,10 @@ class LiveMatch(
     val homePiano: PianoTattico? = null, val awayPiano: PianoTattico? = null,
     /** Intesa di coppia di oggi (vuota = nessun effetto, es. amichevoli). */
     private val homeIntesa: Map<Pair<Long, Long>, Int> = emptyMap(),
-    private val awayIntesa: Map<Pair<Long, Long>, Int> = emptyMap()
+    private val awayIntesa: Map<Pair<Long, Long>, Int> = emptyMap(),
+    /** Marcatura a uomo e posizione libera (vuote = nessun effetto). */
+    private val homeIstr: Istruzioni.Dati = Istruzioni.Dati(),
+    private val awayIstr: Istruzioni.Dati = Istruzioni.Dati()
 ) {
     private val campo = if (immersivo) Atmosfera.fattore(atmosfera) else 1.0
     val extraH = StatExtra()
@@ -151,8 +154,14 @@ class LiveMatch(
     // Effetti del piano tattico (ricalcolati a ogni cambio: dipendono dagli undici in campo)
     private var fxH = homePiano?.effetti(xiH) ?: Effetti.NEUTRO
     private var fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
-    private var h = conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach), 1.0, fxH, intH)
-    private var a = conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach), 1.0, fxA, intA)
+    // Istruzioni (marcatura, posizione libera): al massimo ±5%, ricalcolate a ogni cambio
+    private var istH = Istruzioni.effetto(homeIstr, xiH, xiA)
+    private var istA = Istruzioni.effetto(awayIstr, xiA, xiH)
+    private fun conIstr(r: MatchEngine.Ratings, mio: Istruzioni.Effetto, suo: Istruzioni.Effetto) =
+        if (mio == Istruzioni.Effetto() && suo == Istruzioni.Effetto()) r
+        else MatchEngine.Ratings(r.atk * Istruzioni.attacco(mio, suo), r.mid, r.def * mio.difesa, r.gk, r.stamina, r.players)
+    private var h = conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach), 1.0, fxH, intH), istH, istA)
+    private var a = conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach), 1.0, fxA, intA), istA, istH)
     private val pHome = h.mid * MatchEngine.HOME_BONUS / (h.mid * MatchEngine.HOME_BONUS + a.mid)
 
     val events = mutableListOf(MatchEvent(0, EventType.KICKOFF, true, "Calcio d'inizio", 0.5f, 0.5f))
@@ -293,8 +302,9 @@ class LiveMatch(
         fxH = homePiano?.effetti(xiH) ?: Effetti.NEUTRO
         fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
         intH = bonusIntesa(xiH, homeIntesa); intA = bonusIntesa(xiA, awayIntesa)
-        h = conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach, energy), ritmoH.attacco, fxH, intH)
-        a = conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach, energy), ritmoA.attacco, fxA, intA)
+        istH = Istruzioni.effetto(homeIstr, xiH, xiA); istA = Istruzioni.effetto(awayIstr, xiA, xiH)
+        h = conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach, energy), ritmoH.attacco, fxH, intH), istH, istA)
+        a = conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach, energy), ritmoA.attacco, fxA, intA), istA, istH)
     }
 
     private fun doSub(homeSide: Boolean, out: Player, inP: Player) {

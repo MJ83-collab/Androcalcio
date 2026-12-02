@@ -763,7 +763,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     homeTrap = h.id == t.id && _trappola.value, awayTrap = a.id == t.id && _trappola.value,
                     homePiano = if (h.id == t.id) _piano.value else pianoAi(h, hL?.xi ?: Medical.available(hpD), staffBy, grandi()),
                     awayPiano = if (a.id == t.id) _piano.value else pianoAi(a, aL?.xi ?: Medical.available(apD), staffBy, grandi()),
-                    homeIntesa = intesaOggi(h.id, oggiIntesa), awayIntesa = intesaOggi(a.id, oggiIntesa)
+                    homeIntesa = intesaOggi(h.id, oggiIntesa), awayIntesa = intesaOggi(a.id, oggiIntesa),
+                    homeIstr = if (h.id == t.id) istruzioniDi(t.id) else Istruzioni.Dati(),
+                    awayIstr = if (a.id == t.id) istruzioniDi(t.id) else Istruzioni.Dati()
                 )
                 dao.updateMatch(m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
                 // Voti di tutti i giocatori scesi in campo: servono al prezzo di mercato (forma recente)
@@ -1209,6 +1211,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }.orEmpty()
         }
     }
+    private suspend fun istruzioniDi(teamId: Long): Istruzioni.Dati = Istruzioni.decodifica(dao.stato(Istruzioni.chiave(teamId)))
     private fun salvaIstruzioni(d: Istruzioni.Dati) {
         _istruzioni.value = d
         val t = selectedTeam.value ?: return
@@ -1676,7 +1679,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             awaySchema = if (userHome) SchemaPiazzati.NORMALE else _schemaPiazzati.value,
             // intesa di coppia: solo partite ufficiali (league = null è un'amichevole)
             homeIntesa = if (league != null) intesaOggi(home.id, oggiEpoch()) else emptyMap(),
-            awayIntesa = if (league != null) intesaOggi(away.id, oggiEpoch()) else emptyMap()
+            awayIntesa = if (league != null) intesaOggi(away.id, oggiEpoch()) else emptyMap(),
+            homeIstr = if (userHome) istruzioniDi(home.id) else Istruzioni.Dati(),
+            awayIstr = if (userHome) Istruzioni.Dati() else istruzioniDi(away.id)
         )
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),

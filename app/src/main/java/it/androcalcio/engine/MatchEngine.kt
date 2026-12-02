@@ -149,13 +149,14 @@ object MatchEngine {
         meteoGol: Double = 1.0,
         homeTrap: Boolean = false, awayTrap: Boolean = false,
         homePiano: PianoTattico? = null, awayPiano: PianoTattico? = null,
-        homeIntesa: Map<Pair<Long, Long>, Int> = emptyMap(), awayIntesa: Map<Pair<Long, Long>, Int> = emptyMap()
+        homeIntesa: Map<Pair<Long, Long>, Int> = emptyMap(), awayIntesa: Map<Pair<Long, Long>, Int> = emptyMap(),
+        homeIstr: Istruzioni.Dati = Istruzioni.Dati(), awayIstr: Istruzioni.Dati = Istruzioni.Dati()
     ): MatchReport = LiveMatch(
         home, homePlayers, away, awayPlayers, homeF, awayF, homeCoach, awayCoach,
         homeMent, awayMent, homeBench, awayBench, rng,
         homePress = homePress, awayPress = awayPress, homeLine = homeLine, awayLine = awayLine, homeAmp = homeAmp, awayAmp = awayAmp,
         homeStile = homeStile, awayStile = awayStile, homeTiri = homeTiri, awayTiri = awayTiri, meteoGol = meteoGol,
         trapH = homeTrap, trapA = awayTrap, homePiano = homePiano, awayPiano = awayPiano,
-        homeIntesa = homeIntesa, awayIntesa = awayIntesa
+        homeIntesa = homeIntesa, awayIntesa = awayIntesa, homeIstr = homeIstr, awayIstr = awayIstr
     ).also { it.runToEnd() }.report()
 }
