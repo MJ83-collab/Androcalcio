@@ -34,6 +34,8 @@ import it.androcalcio.engine.FairPlay
 import it.androcalcio.engine.Storia
 import it.androcalcio.engine.Mutui
 import it.androcalcio.engine.NuovoProprietario
+import it.androcalcio.engine.Proprieta
+import it.androcalcio.data.RoseFisse
 import it.androcalcio.engine.Cartellini
 import it.androcalcio.engine.NuovoStadio
 import it.androcalcio.engine.Prato
@@ -235,6 +237,22 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Rimette in memoria la media voti recenti di ogni giocatore, usata dal prezzo di mercato. */
+    /**
+     * Proprietà di una squadra (lavoro 7): quella salvata, oppure i valori di partenza dalla ricchezza del club,
+     * salvati al primo uso (vale anche per le carriere già iniziate).
+     */
+    suspend fun proprieta(team: Team): Proprieta.Dati {
+        Proprieta.decodifica(dao.stato(Proprieta.chiave(team.id)))?.let { return it }
+        val d = Proprieta.iniziale(team.id, RoseFisse.ricchezza(team.name))
+        dao.setStato(Stato(Proprieta.chiave(team.id), Proprieta.codifica(d)))
+        return d
+    }
+
+    /** Salva la proprietà di una squadra (editor e nuovo proprietario). */
+    suspend fun salvaProprieta(teamId: Long, d: Proprieta.Dati) {
+        dao.setStato(Stato(Proprieta.chiave(teamId), Proprieta.codifica(d)))
+    }
+
     private suspend fun caricaFormaPrezzi() {
         Market.formaMedia.clear(); Market.formaVoti.clear()
         for (s in dao.formeSalvate()) {
@@ -5906,6 +5924,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato("rate_mercato", "")); _debitoRate.value = 0L
         dao.setStato(Stato("ffp_perdite", "")); dao.setStato(Stato("ffp_blocco", ""))
         dao.setStato(Stato(NuovoProprietario.KEY, nome))
+        salvaProprieta(meId, Proprieta.nuovo(kotlin.random.Random.Default))
         dao.setStatoInt(NuovoProprietario.KEY_SALVATAGGI, dao.statoInt(NuovoProprietario.KEY_SALVATAGGI) + 1, 0, 999)
         dao.setStatoInt(StatoKeys.FIDUCIA, NuovoProprietario.FIDUCIA_NUOVA)
         dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + 5)

@@ -3,6 +3,7 @@ package it.androcalcio.data
 import it.androcalcio.engine.Attr
 import it.androcalcio.engine.Mente
 import it.androcalcio.engine.Intesa
+import it.androcalcio.engine.Proprieta
 import it.androcalcio.engine.RuoliExtra
 import it.androcalcio.engine.Staffing
 import it.androcalcio.engine.Stile
@@ -162,12 +163,17 @@ object DataIO {
         dao.allTeams().forEach { t ->
             dao.stato(Intesa.chiave(t.id))?.takeIf { it.isNotEmpty() }?.let { intJ.put(JSONObject().put("teamId", t.id).put("dati", it)) }
         }
+        // Proprietà della società: una chiave per squadra (gli id delle squadre si rimappano all'import)
+        val propJ = JSONArray()
+        dao.allTeams().forEach { t ->
+            dao.stato(Proprieta.chiave(t.id))?.takeIf { it.isNotEmpty() }?.let { propJ.put(JSONObject().put("teamId", t.id).put("dati", it)) }
+        }
         val rnJ = JSONArray()
         dao.rosaNazionale().forEach { r -> rnJ.put(JSONObject().put("playerId", r.playerId).put("nazione", r.nazione)) }
         val stJ = JSONObject()
         CHIAVI_STATO.forEach { k -> dao.stato(k)?.let { stJ.put(k, it) } }
         return JSONObject().put("formato", FORMAT).put("versione", 3).put("stato", stJ).put("convocazioni", cvJ).put("nazionaleStats", nzJ)
-            .put("rosaNazionale", rnJ).put("nazioneAllenata", dao.stato("nazione_allenata").orEmpty()).put("tiri", tiriJ).put("intesa", intJ)
+            .put("rosaNazionale", rnJ).put("nazioneAllenata", dao.stato("nazione_allenata").orEmpty()).put("tiri", tiriJ).put("intesa", intJ).put("proprieta", propJ)
             .put("squadre", arr).put("statistiche", statJ).put("clausole", clJ).put("missioni", miJ).toString(1)
     }
 
@@ -464,6 +470,13 @@ object DataIO {
                 val tid = tMap[o.getLong("teamId")] ?: continue
                 val m = Intesa.rimappa(Intesa.decode(o.optString("dati")), pMap)
                 if (m.isNotEmpty()) dao.setStato(Stato(Intesa.chiave(tid), Intesa.encode(m)))
+            }
+        }
+        root.optJSONArray("proprieta")?.let { a ->
+            for (k in 0 until a.length()) {
+                val o = a.getJSONObject(k)
+                val tid = tMap[o.getLong("teamId")] ?: continue
+                Proprieta.decodifica(o.optString("dati"))?.let { dao.setStato(Stato(Proprieta.chiave(tid), Proprieta.codifica(it))) }
             }
         }
         root.optJSONObject("stato")?.let { o ->
