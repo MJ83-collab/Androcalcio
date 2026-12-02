@@ -110,17 +110,20 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Fischio finale: prima voti e statistiche di ogni giocatore, poi si passa alla partita successiva
     if (m.finished) { FinePartitaScreen(info, vm, onProssima); return }
 
-    // Momenti chiave a tutto schermo: gol, espulsioni, rigori, VAR (non a velocità ×20)
-    var momento by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
+    // Scene a tutto schermo (engine/Scene): gol, rigori, cartellini, VAR, recupero... (non a velocità ×20)
+    var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
+    var ultimaMinore by remember { mutableStateOf<Int?>(null) }
     androidx.compose.runtime.LaunchedEffect(events.size) {
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
             visti = events.size
             if (info.speed < 20) {
-                val ev = nuovi.lastOrNull { it.type == EventType.VAR && titoloMomento(it) != null }
-                    ?: nuovi.lastOrNull { titoloMomento(it) != null }
-                if (ev != null) momento = ev
+                val scelta = it.androcalcio.engine.Scene.scegli(nuovi, ultimaMinore)
+                if (scelta != null) {
+                    if (!scelta.second.maggiore && scelta.second.tipo != it.androcalcio.engine.Scene.Tipo.RECUPERO) ultimaMinore = scelta.first.minute
+                    momento = scelta
+                }
             }
         }
     }
@@ -275,10 +278,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     replay?.let { ev ->
         it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
     }
-    momento?.let { ev ->
+    momento?.let { (ev, scena) ->
         val tutti = m.xiH + m.xiA + m.benchH + m.benchA
-        MomentoChiave(titoloMomento(ev) ?: "", ev.text, if (ev.home) m.home else m.away,
-            tutti.firstOrNull { it.id == ev.playerId }, { momento = null }, scenaVar = ev.type == EventType.VAR)
+        MomentoChiave(scena, ev.text, if (ev.home) m.home else m.away,
+            tutti.firstOrNull { it.id == ev.playerId }, { momento = null })
     }
     }
 
@@ -290,24 +293,6 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         // Dopo il cambio la partita resta in pausa: la fai ripartire tu con "Riprendi"
         onDone = { out, inP -> if (out != null && inP != null) vm.liveSub(out, inP); subOpen = false }
     )
-}
-
-/** Titolo del momento chiave per un evento, oppure null se l'evento non merita la scena a tutto schermo. */
-private fun titoloMomento(e: it.androcalcio.engine.MatchEvent): String? {
-    val rigore = e.text.contains("rigore", ignoreCase = true)
-    return when {
-        e.type == EventType.VAR -> when {
-            e.text.contains("annullat", true) -> if (rigore) "RIGORE ANNULLATO!" else "GOL ANNULLATO!"
-            e.text.contains("valid", true) || e.text.contains("conferm", true) -> "GOL VALIDO!"
-            else -> "CONTROLLO VAR"
-        }
-        e.type == EventType.GOAL -> if (rigore) "GOL SU RIGORE!" else "GOOOL!"
-        e.type == EventType.RED -> "ESPULSO!"
-        e.type == EventType.INJURY -> "INFORTUNIO!"
-        e.type == EventType.SAVE && rigore -> "RIGORE PARATO!"
-        e.type == EventType.MISS && rigore -> "RIGORE SBAGLIATO!"
-        else -> null
-    }
 }
 
 /** Barra del possesso: ciano per la casa, magenta per gli ospiti. */

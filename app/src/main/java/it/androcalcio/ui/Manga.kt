@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -383,10 +384,17 @@ private fun DrawScope.tribuna(y: Float, alt: Float, c1: Color, c2: Color) {
  * della squadra, volto del protagonista e titolo con il contorno. Si chiude da solo o con un tocco.
  */
 @Composable
-fun MomentoChiave(titolo: String, testo: String, squadra: Team, giocatore: Player?, onFine: () -> Unit, scenaVar: Boolean = false) {
+fun MomentoChiave(scena: it.androcalcio.engine.Scene.Scena, testo: String, squadra: Team, giocatore: Player?, onFine: () -> Unit) {
+    val titolo = scena.titolo
+    val scenaVar = scena.scenaVar
     val anim = remember(titolo, testo) { Animatable(0f) }
     LaunchedEffect(titolo, testo) { anim.animateTo(1f, tween(350, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(titolo, testo) { delay(2000); onFine() }
+    LaunchedEffect(titolo, testo) { delay(scena.durataMs.toLong()); onFine() }
+    // Il cartellino sventola: oscilla da una parte all'altra
+    val sventola by androidx.compose.animation.core.rememberInfiniteTransition().animateFloat(
+        initialValue = -14f, targetValue = 14f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(260), androidx.compose.animation.core.RepeatMode.Reverse)
+    )
     val c1 = if (scenaVar) Color(0xFF0B3D91) else Color(squadra.colorPrimary)
     val c2 = if (scenaVar) Color(0xFF00E5FF) else Color(squadra.colorSecondary)
     val mappa = LocalAvatarModificati.current
@@ -421,15 +429,25 @@ fun MomentoChiave(titolo: String, testo: String, squadra: Team, giocatore: Playe
                 Box(Modifier.background(Inchiostro).border(4.dp, Color(0xFF00E5FF)).padding(horizontal = 28.dp, vertical = 18.dp)) {
                     Text("VAR", color = Color(0xFF00E5FF), fontFamily = PcTitle, fontSize = 56.sp)
                 }
-            } else if (giocatore != null) {
-                AvatarSpec(AvatarGen.specDi(giocatore.name, mappa), 150.dp,
-                    Modifier.background(Color.White, androidx.compose.foundation.shape.CircleShape), maglia = c1 to c2)
+            } else if (scena.tipo == it.androcalcio.engine.Scene.Tipo.RECUPERO) {
+                // Cartello luminoso del quarto uomo
+                Box(Modifier.background(Inchiostro).border(5.dp, Color.White).padding(horizontal = 30.dp, vertical = 14.dp)) {
+                    Text("+${scena.minutiRecupero}", color = Color(0xFFFFE23D), fontFamily = PcTitle, fontSize = 72.sp)
+                }
+            } else {
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (giocatore != null) AvatarSpec(AvatarGen.specDi(giocatore.name, mappa), 150.dp,
+                        Modifier.background(Color.White, androidx.compose.foundation.shape.CircleShape), maglia = c1 to c2)
+                    if (scena.cartellino > 0) Box(
+                        Modifier.graphicsLayer { rotationZ = sventola }
+                            .size(width = 64.dp, height = 90.dp)
+                            .background(if (scena.cartellino == 2) Color(0xFFE53935) else Color(0xFFFFD600), androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                            .border(4.dp, Inchiostro, androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                    )
+                }
             }
-            val onomatopea = if (scenaVar) "BIP BIP..." else when {
-                titolo.contains("GOOOL") || titolo.contains("RIGORE") -> listOf("ZUUUM!", "BAAAM!", "SHOOT!", "DOOON!")[Math.floorMod(testo.hashCode(), 4)]
-                titolo.contains("ESPULSO") -> "FIIIISCHIO!"
-                else -> "..."
-            }
+            val onomatopea = scena.onomatopea
             Box(Modifier.graphicsLayer { rotationZ = 8f }) {
                 val os = TextStyle(fontFamily = PcTitle, fontSize = 30.sp)
                 Text(onomatopea, style = os.copy(color = Inchiostro, drawStyle = Stroke(width = 9f)))
