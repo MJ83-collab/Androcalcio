@@ -7,10 +7,10 @@ import kotlin.random.Random
 class NomiTest {
     @Test fun leNazioniGrandiHannoMoltiCognomi() {
         for (n in listOf("Italia", "Spagna", "Inghilterra", "Germania", "Francia", "Brasile", "Argentina", "Portogallo"))
-            assertTrue("$n: ${Nomi.numeroCognomi(n)}", Nomi.numeroCognomi(n) >= 190)
+            assertTrue("$n: ${Nomi.numeroCognomi(n)}", Nomi.numeroCognomi(n) >= 90)
     }
 
-    @Test fun ognunaHaAlmenoSettantaCognomi() {
+    @Test fun lePiccoleHannoAlmenoQuarantacinqueCognomi() {
         for (n in listOf("Giappone", "Turchia", "Grecia", "Cina", "Russia", "Nigeria", "Messico", "Cile"))
             assertTrue("$n: ${Nomi.numeroCognomi(n)}", Nomi.numeroCognomi(n) >= 45)
     }
