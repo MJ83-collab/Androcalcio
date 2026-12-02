@@ -36,6 +36,17 @@ object Market {
     /** Media dei voti recenti (ultimi 5) per giocatore, riempita dal gioco: chi non ha voti non ha correzione. */
     val formaMedia = java.util.concurrent.ConcurrentHashMap<Long, Double>()
 
+    /** Ultimi voti (in decimi, separati da virgola) di ogni giocatore: stessa stringa salvata nel database. */
+    val formaVoti = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
+    /** Aggiunge un voto alla memoria (ultimi 5) e aggiorna la media usata dal prezzo. Restituisce la stringa nuova. */
+    fun registraVoto(id: Long, voto: Double, salvata: String? = null): String {
+        val nuova = Forma.aggiungi(formaVoti[id] ?: salvata, voto)
+        formaVoti[id] = nuova
+        Forma.media(Forma.leggi(nuova))?.let { formaMedia[id] = it }
+        return nuova
+    }
+
     /** Correzione del prezzo per le prestazioni: da -20% (media 5,5 o meno) a +20% (media 7,0 o più), lineare in mezzo. */
     fun fattoreForma(media: Double?): Double =
         if (media == null) 1.0 else 0.8 + 0.4 * ((media - 5.5) / 1.5).coerceIn(0.0, 1.0)

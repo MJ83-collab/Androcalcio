@@ -123,6 +123,9 @@ interface AndrocalcioDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setStato(s: Stato)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setStati(s: List<Stato>)
+
     @Query("DELETE FROM stato") suspend fun clearStato()
 
     @Query("SELECT * FROM stato WHERE chiave LIKE 'forma\\_%' ESCAPE '\\'")

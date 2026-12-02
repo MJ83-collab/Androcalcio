@@ -32,7 +32,7 @@ object DataIO {
 
     suspend fun wipe(dao: AndrocalcioDao) {
         dao.clearMatches(); dao.clearYouths(); dao.clearReports()
-        dao.clearStaff(); dao.clearGoals(); dao.clearStats(); dao.clearClausole(); dao.clearMissions(); dao.clearConvocazioni(); dao.clearNazionaleStats(); dao.clearRosaNazionale(); dao.clearPlayers(); dao.clearTeams(); dao.clearMovimenti(); dao.clearStato(); it.androcalcio.engine.Market.formaMedia.clear(); dao.clearAlbo()
+        dao.clearStaff(); dao.clearGoals(); dao.clearStats(); dao.clearClausole(); dao.clearMissions(); dao.clearConvocazioni(); dao.clearNazionaleStats(); dao.clearRosaNazionale(); dao.clearPlayers(); dao.clearTeams(); dao.clearMovimenti(); dao.clearStato(); it.androcalcio.engine.Market.formaMedia.clear(); it.androcalcio.engine.Market.formaVoti.clear(); dao.clearAlbo()
         // le scelte tenute in memoria appartengono alla carriera cancellata
         it.androcalcio.engine.Tratti.decode(null); it.androcalcio.engine.Training.individuali = emptyMap()
         it.androcalcio.engine.Fondamentali.attivi = emptyMap()

@@ -236,9 +236,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Rimette in memoria la media voti recenti di ogni giocatore, usata dal prezzo di mercato. */
     private suspend fun caricaFormaPrezzi() {
-        Market.formaMedia.clear()
+        Market.formaMedia.clear(); Market.formaVoti.clear()
         for (s in dao.formeSalvate()) {
             val id = s.chiave.removePrefix("forma_").toLongOrNull() ?: continue
+            Market.formaVoti[id] = s.valore
             Forma.media(Forma.leggi(s.valore))?.let { Market.formaMedia[id] = it }
         }
     }
@@ -687,6 +688,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val assentiPerTurno: Map<Int, Set<Long>> = rounds.associateWith { r ->
                 dao.convocazioniData(_season.value, r).map { it.playerId }.toSet()
             }
+            val votiNuovi = HashSet<Long>()
             for (m in ms.filter { !it.played && Turni.chiave(it) in turni && it.id != skipId }.sortedBy { Turni.chiave(it) }) {
                 val h = teamsById[m.homeTeamId] ?: continue
                 val a = teamsById[m.awayTeamId] ?: continue
@@ -730,6 +732,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     homeIntesa = intesaOggi(h.id, oggiIntesa), awayIntesa = intesaOggi(a.id, oggiIntesa)
                 )
                 dao.updateMatch(m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
+                // Voti di tutti i giocatori scesi in campo: servono al prezzo di mercato (forma recente)
+                for (g in hp + ap) if (g.id in r.homePlayed || g.id in r.awayPlayed) {
+                    Market.registraVoto(g.id, r.playerRatings[g.id] ?: 6.0); votiNuovi += g.id
+                }
                 if (h.id == t.id || a.id == t.id) registraPartita(t, if (h.id == t.id) a else h, h.id == t.id, r)
                 val giornoIntesa = if (Turni.eCampionato(Turni.chiave(m))) DateGiornate.data(DateGiornate.anno(_season.value), m.round).toEpochDay() else oggiIntesa
                 aggiornaIntesa(h.id, r, r.homePlayed, hp, giornoIntesa)
@@ -749,6 +755,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     .let { if (a.id == t.id) infortunioExtra(ap, Migliorie.prevenzione(ap, it, prevenzione, rng), r.awayPlayed, rng) else it }.also { accrueInsurance(a.id, ap, it); registraInfortuni(a.id, ap, it) }
             }
             scriviGiocatori(cache.values.flatten())
+            dao.setStati(votiNuovi.mapNotNull { id -> Market.formaVoti[id]?.let { Stato(Forma.key(id), it) } })
             dao.insertGoals(goalsAcc)
             salvaStatistiche(_season.value, statAcc)
             avanzaCantieri(turni.count { Turni.eCampionato(it) }, t.id)
@@ -1723,9 +1730,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             // Forma: si aggiungono i voti dei giocatori della tua squadra (ultimi cinque)
             if (t != null) for (p in r.playedPlayers) if (p.id in (if (i.userHome) r.homePlayed else r.awayPlayed)) {
                 val k = Forma.key(p.id)
-                val nuova = Forma.aggiungi(dao.stato(k), r.playerRatings[p.id] ?: 6.0)
-                dao.setStato(Stato(k, nuova))
-                Forma.media(Forma.leggi(nuova))?.let { Market.formaMedia[p.id] = it }
+                dao.setStato(Stato(k, Market.registraVoto(p.id, r.playerRatings[p.id] ?: 6.0, dao.stato(k))))
             }
             val lg = mr.league
             dao.updateMatch(mr.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
