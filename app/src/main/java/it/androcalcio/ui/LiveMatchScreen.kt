@@ -101,6 +101,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             mostrati = tutti.size
         }
     }
+    val suoni = androidx.compose.runtime.remember { it.androcalcio.audio.Riproduttore() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { suoni.rilascia() } }
     var replay by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var subOpen by remember { mutableStateOf(false) }
     var pausaPrima by remember { mutableStateOf(false) }   // per riprendere da sola dopo il cambio
@@ -143,6 +145,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
             visti = events.size
+            if (info.speed < 20) nuovi.forEach { e -> it.androcalcio.engine.Suoni.perEvento(e.type).forEach { ef -> suoni.suona(ef) } }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
