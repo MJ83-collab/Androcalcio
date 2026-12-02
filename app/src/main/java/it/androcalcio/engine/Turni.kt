@@ -87,6 +87,14 @@ object Turni {
     fun giornataMeteo(round: Int, league: String, totali: Int): Int =
         giornata(chiave(round, league)).coerceIn(1, totali.coerceAtLeast(1))
 
+    /**
+     * La partita che giocherai per prima, tra campionato, coppa nazionale e coppe continentali.
+     * [esclusa] = chiave della Supercoppa, che non si gioca dal vivo da qui.
+     */
+    fun prossima(partite: List<MatchResult>, teamId: Long, esclusa: String = ""): MatchResult? = partite
+        .filter { !it.played && it.league != esclusa && (it.homeTeamId == teamId || it.awayTeamId == teamId) }
+        .minByOrNull { chiave(it) }
+
     fun eCampionato(chiave: Int) = chiave % 2 == 0
 
     /** Giornata di campionato di una chiave (per un turno di coppa, quella che lo precede). */

@@ -350,12 +350,12 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.HOME -> {
                     val tm = team
                     val amichevoli by vm.friendlyMatches.collectAsStateWithLifecycle()
-                    val nextLega = if (tm == null) null else matches
-                        .filter { !it.played && (it.homeTeamId == tm.id || it.awayTeamId == tm.id) }.minByOrNull { it.round }
+                    val nextGara = if (tm == null) null else it.androcalcio.engine.Turni.prossima(
+                        matches + cupMatches, tm.id, it.androcalcio.engine.Cup.superKey(tm.nazione))
                     // Prima della 1ª giornata, se ci sono amichevoli da giocare, la prossima partita è l'amichevole
                     val iniziato = matches.any { m -> m.played && !it.androcalcio.engine.Cup.isCup(m.round) }
                     val nextAm = if (iniziato) null else amichevoli.filter { !it.played }.minByOrNull { it.round }
-                    val next = nextAm ?: nextLega
+                    val next = nextAm ?: nextGara
                     val oppId = next?.let { if (it.homeTeamId == tm?.id) it.awayTeamId else it.homeTeamId }
                     val exHome by vm.extra.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(next?.id) { vm.aggiornaExtra() }

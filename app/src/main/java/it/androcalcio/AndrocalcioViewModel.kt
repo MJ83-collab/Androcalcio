@@ -446,7 +446,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Consigli dell'allenatore in seconda: undici in forma e notizie sul prossimo avversario. */
     val assistantAdvice: StateFlow<AssistantCoach.Advice?> by lazy {
-        combine(selectedTeam, matches, players) { t, ms, _ -> t to ms }
+        combine(selectedTeam, matches, cupMatches, players) { t, ms, coppe, _ -> t to (ms + coppe) }
             .map { (t, ms) -> if (t == null) null else buildAssistantAdvice(t, ms) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
@@ -456,8 +456,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val mine = dao.playersOnce(me.id)
         val f = _formation.value
         val xi = AssistantCoach.startingXI(mine, f)
-        val prossima = ms.filter { !it.played && (it.homeTeamId == me.id || it.awayTeamId == me.id) }
-            .minByOrNull { Turni.chiave(it) }
+        val prossima = Turni.prossima(ms, me.id, Cup.superKey(me.nazione))
         val opp = prossima?.let { m -> dao.team(if (m.homeTeamId == me.id) m.awayTeamId else m.homeTeamId) }
         val notes = if (opp == null) emptyList() else AssistantCoach.opponentNotes(
             opp, dao.playersOnce(opp.id), mine,
