@@ -1577,6 +1577,9 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
     val tutorial by vm.tutorial.collectAsStateWithLifecycle()
     val avviata by vm.started.collectAsStateWithLifecycle()
     val dens = androidx.compose.ui.platform.LocalDensity.current
+    // Intro di 10 secondi a ogni avvio dell'app (non dopo una rotazione); un tocco la salta
+    var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    if (intro) { IntroScena { intro = false }; return }
     CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * testoPct / 100f),
         LocalApriGiocatore provides { schedaAperta = it },

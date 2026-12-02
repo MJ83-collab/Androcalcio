@@ -88,6 +88,63 @@ def inno(spartito, bpm, vol=0.3):
         t += d * q
     return buf
 
+def fischio(buf, inizio, durata=0.5):
+    """Fischio dell'arbitro: tono acuto con trillo."""
+    n0 = int(inizio * SR); n = int(durata * SR)
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        f = 2900 + 180 * math.sin(2 * math.pi * 28 * i / SR)
+        env = min(1.0, i / (0.01 * SR)) * (1 if i < n * 0.8 else (n - i) / (n * 0.2))
+        buf[n0 + i] += math.sin(2 * math.pi * f * i / SR) * 0.35 * env
+
+def calcio(buf, inizio, forza=0.6):
+    """Tocco di palla: colpo sordo breve."""
+    n0 = int(inizio * SR); n = int(0.08 * SR); r = random.Random(int(inizio * 977))
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        env = (1 - i / n) ** 3
+        buf[n0 + i] += (math.sin(2 * math.pi * (180 - 120 * i / n) * i / SR) * 0.8 + r.uniform(-1, 1) * 0.3) * env * forza
+
+def boato(buf, inizio, durata):
+    """Boato della folla al gol: rumore filtrato che sale e scende."""
+    n0 = int(inizio * SR); n = int(durata * SR); r = random.Random(11); y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        y += 0.25 * (r.uniform(-1, 1) - y)
+        k = i / n
+        env = min(1.0, k / 0.08) * (1 - k) ** 0.7
+        buf[n0 + i] += y * 1.6 * env
+
+def intro():
+    """Intro di 10 secondi (tempi uguali a engine/Intro.kt): tema veloce in Re maggiore, fischio, tocchi, tiro,
+    boato del gol, poi accordo finale del titolo. Melodia originale."""
+    bpm = 150; q = 60 / bpm; tot = 10.0
+    buf = [0.0] * int(tot * SR)
+    accordi = [(62, 66, 69), (59, 62, 66), (55, 59, 62), (57, 61, 64)] * 2   # D Bm G A
+    melodia = [(0, 1, 74), (1, .5, 78), (1.5, .5, 81), (2, 2, 78), (4, 1, 76), (5, .5, 74), (5.5, .5, 76), (6, 2, 71),
+               (8, 1, 74), (9, .5, 79), (9.5, .5, 83), (10, 2, 79), (12, 1, 81), (13, 1, 78), (14, 2, 76),
+               (16, 1, 78), (17, 1, 81), (18, 2, 86)]
+    for b, (r, t, qn) in enumerate(accordi[:4]):          # 4 battute = 6,4 s di azione
+        t0 = b * 4 * q
+        for k in range(8):
+            nota(buf, t0 + k * q / 2, q / 2 * 0.9, (r, t, qn)[k % 3] + 12, 0.09, "impulso")
+        nota(buf, t0, 2 * q, r - 12, 0.26, "triangolo"); nota(buf, t0 + 2 * q, 2 * q, r - 5, 0.26, "triangolo")
+        for k in range(4):
+            percussione(buf, t0 + k * q, "cassa" if k % 2 == 0 else "hat"); percussione(buf, t0 + k * q + q / 2, "hat")
+    for t, d, m in melodia:
+        if t * q < 6.6: nota(buf, t * q, d * q * 0.95, m, 0.2, "quadra")
+    fischio(buf, 0.15)
+    for t in (1.1, 1.8, 3.2): calcio(buf, t)
+    calcio(buf, 4.3, 1.0)                                   # tiro
+    boato(buf, 4.9, 3.6)
+    # Titolo: accordo pieno a 7,0 s, rullata e ultimo accordo che sfuma
+    for k in range(6): percussione(buf, 6.6 + k * 0.066, "cassa")
+    for m in (62, 66, 69, 74, 78):
+        nota(buf, 7.0, 0.5, m, 0.16, "quadra")
+        nota(buf, 7.55, 2.3, m, 0.14, "quadra")
+    nota(buf, 7.0, 2.8, 50, 0.3, "triangolo")
+    return buf
+
 # Melodie di pubblico dominio (semplificate, prime frasi). In Do maggiore. 60 = Do centrale.
 GOD_SAVE = [(60,1),(60,1),(62,1),(59,1.5),(60,.5),(62,1),(64,1),(64,1),(65,1),(64,1.5),(62,.5),(60,1),(62,1),(60,1),(59,1),(60,3)]
 MARSIGLIESE = [(62,.5),(67,1.5),(67,.5),(67,1),(71,1),(72,1.5),(72,.5),(72,1),(69,1),(71,1.5),(71,.5),(71,1),(67,1),(67,3)]
@@ -95,8 +152,11 @@ MARSIGLIESE = [(62,.5),(67,1.5),(67,.5),(67,1),(71,1),(72,1.5),(72,.5),(72,1),(6
 FANFARA = [(60,.5),(64,.5),(67,1),(67,.5),(72,.5),(71,1),(67,1),(64,1),(65,.5),(69,.5),(72,1),(71,1),(67,1),(72,3)]
 
 if __name__ == "__main__":
+    import sys
     os.makedirs(OUT, exist_ok=True)
     random.seed(1)
+    if sys.argv[1:] == ["intro"]:            # solo l'intro: gli altri file restano come sono
+        salva("intro", intro()); print("fatto"); sys.exit(0)
     salva("musica_partita", colonna_partita())
     salva("folla_loop", folla())
     salva("inno_inghilterra", inno(GOD_SAVE, 140))
