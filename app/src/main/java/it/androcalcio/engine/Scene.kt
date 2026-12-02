@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object Scene {
     enum class Tipo {
-        GOL, GOL_RIGORE, GOL_PUNIZIONE, GOL_ANGOLO, GOL_ANNULLATO, GOL_VALIDO, VAR,
+        GOL, GOL_RIGORE, GOL_PUNIZIONE, GOL_ANGOLO, GOL_ANNULLATO, RIGORE_ANNULLATO, GOL_VALIDO, VAR,
         ROSSO, INFORTUNIO, RIGORE_PARATO, RIGORE_SBAGLIATO,
         GIALLO, PUNIZIONE, ANGOLO, RECUPERO
     }
@@ -42,9 +42,10 @@ object Scene {
         val rigore = ha(e, "rigore")
         return when (e.type) {
             EventType.VAR -> when {
-                ha(e, "annullat") -> Scena(if (rigore) Tipo.RIGORE_SBAGLIATO else Tipo.GOL_ANNULLATO,
-                    if (rigore) "RIGORE ANNULLATO!" else "GOL ANNULLATO!", "BIP BIP...", true, MAGGIORE_MS, scenaVar = true)
+                // "l'arbitro aveva annullato, ma il gol è valido": prima il verdetto finale, poi l'annullamento
                 ha(e, "valid") || ha(e, "conferm") -> Scena(Tipo.GOL_VALIDO, "GOL VALIDO!", "BIP BIP...", true, MAGGIORE_MS, scenaVar = true)
+                ha(e, "annullat") -> Scena(if (rigore) Tipo.RIGORE_ANNULLATO else Tipo.GOL_ANNULLATO,
+                    if (rigore) "RIGORE ANNULLATO!" else "GOL ANNULLATO!", "BIP BIP...", true, MAGGIORE_MS, scenaVar = true)
                 else -> Scena(Tipo.VAR, "CONTROLLO VAR", "BIP BIP...", true, MAGGIORE_MS, scenaVar = true)
             }
             EventType.GOAL -> {
