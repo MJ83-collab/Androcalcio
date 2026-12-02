@@ -85,8 +85,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         EventType.COMMENTO, EventType.VAR)
     val last = events.lastOrNull { it.type !in ignorati }
     val lastGoal = events.lastOrNull { it.type == EventType.GOAL }
-    val lento = info.tempo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || info.tempo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
-        info.prato == it.androcalcio.engine.Meteo.Campo.PESANTE || info.prato == it.androcalcio.engine.Meteo.Campo.PESSIMO
+    // Meteo del minuto in corso: può cambiare a partita iniziata
+    val cond = info.condizioni
+    val (tempoOra, pratoOra) = cond?.let { it.androcalcio.engine.Meteo.alMinuto(it, m.minute) } ?: (info.tempo to info.prato)
+    val lento = tempoOra == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || tempoOra == it.androcalcio.engine.Meteo.Tempo.NEVE ||
+        pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
     val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 4, m.homeF, m.awayF, if (lento) 1.25f else 1f)
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
@@ -216,15 +219,19 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id))
             }
             item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
-                info.tempo, info.prato, m.lineH, m.lineA, palla.sim,
+                tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
                 esultanza = esultanza,
+                sera = cond?.sera == true,
+                usura = cond?.let { it.androcalcio.engine.Meteo.usuraPartita(it, m.minute) } ?: 0f,
+                pozze = cond?.let { it.androcalcio.engine.Meteo.pozzanghere(it, m.minute) } ?: 0,
+                neve = cond?.let { it.androcalcio.engine.Meteo.neveATerra(it, m.minute) } ?: 0f,
                 vista3D = Vista3D.attiva,
                 hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
                     m.home, m.away,
                     if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
                     if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
-                    "${it.androcalcio.engine.etichettaMinuto(m.minute)}'", info.tempo?.icona ?: "",
+                    "${it.androcalcio.engine.etichettaMinuto(m.minute)}'", tempoOra.icona,
                     it.androcalcio.engine.Falso3D.cartellini(events),
                     events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
                         ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! })) }

@@ -138,6 +138,35 @@ object Meteo {
         return (base * minuto.coerceIn(0, 120) / 90f).coerceIn(0f, 1f)
     }
 
+    /** Prato rovinato al [minuto] contando anche il cambio di tempo: non torna mai indietro. */
+    fun usuraPartita(c: Condizioni, minuto: Int): Float {
+        val k = c.cambio?.takeIf { minuto > it.minuto } ?: return usura(c.campo, c.tempo, minuto)
+        val dopo = usura(k.campo, k.tempo, minuto) - usura(k.campo, k.tempo, k.minuto)
+        return (usura(c.campo, c.tempo, k.minuto) + dopo.coerceAtLeast(0f)).coerceIn(0f, 1f)
+    }
+
+    /** Minuti di [tempo] caduti fino a [minuto] (prima e dopo il cambio). */
+    private fun minutiDi(c: Condizioni, tempo: Tempo, minuto: Int): Int {
+        val m = minuto.coerceIn(0, 120)
+        val k = c.cambio ?: return if (c.tempo == tempo) m else 0
+        return (if (c.tempo == tempo) minOf(m, k.minuto) else 0) + (if (k.tempo == tempo) (m - k.minuto).coerceAtLeast(0) else 0)
+    }
+
+    const val MAX_POZZE = 10
+
+    /** Pozzanghere sul campo: dipendono dalla pioggia caduta e da quanto il campo è pesante; restano se smette. */
+    fun pozzanghere(c: Condizioni, minuto: Int): Int {
+        val pioggia = minutiDi(c, Tempo.PIOGGIA, minuto)
+        val gia = if (c.tempo != Tempo.PIOGGIA) 0 else when (c.campo) { Campo.PESSIMO -> 6; Campo.PESANTE -> 4; else -> 1 }
+        return (gia + pioggia / 15).coerceAtMost(MAX_POZZE)
+    }
+
+    /** Neve a terra 0..1. */
+    fun neveATerra(c: Condizioni, minuto: Int): Float {
+        val neve = minutiDi(c, Tempo.NEVE, minuto)
+        return ((if (c.tempo == Tempo.NEVE) 0.25f else 0f) + neve / 120f).coerceIn(0f, 1f)
+    }
+
     // ------------------------------------------------------------------ partite di sera
 
     /** Coppe continentali sempre di sera; le altre partite una su tre, sempre la stessa per quella giornata e quel campo. */

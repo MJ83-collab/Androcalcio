@@ -91,7 +91,11 @@ fun MangaPitch(
     mioCasa: Boolean? = null,           // la squadra dell'utente: true = casa, false = ospiti (alone giallo e etichetta)
     vista3D: Boolean = false,           // falso 3D (lavoro 7): stessi movimenti, disegno di Campo3D
     hud3D: it.androcalcio.ui.components.Hud3D? = null,  // scritte del falso 3D (tabellone, pannello, radar)
-    esultanza: it.androcalcio.engine.Esultanza.Attiva? = null   // dopo un gol: i compagni corrono (stessa cosa in 2D e in 3D)
+    esultanza: it.androcalcio.engine.Esultanza.Attiva? = null,  // dopo un gol: i compagni corrono (stessa cosa in 2D e in 3D)
+    sera: Boolean = false,      // partita di sera: cielo scuro e luci dello stadio
+    usura: Float = 0f,          // prato rovinato 0..1
+    pozze: Int = 0,             // pozzanghere sul campo
+    neve: Float = 0f            // neve a terra 0..1
 ) {
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         meteo == it.androcalcio.engine.Meteo.Tempo.VENTO
@@ -227,6 +231,8 @@ fun MangaPitch(
         drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.30f)), Offset(w / 2, top + ph / 2), w * 0.75f),
             Offset(0f, top), Size(w, ph))
 
+        pratoRovinato(top, ph, usura, pozze, neve)
+
         // Linee del campo
         val bianco = Color.White.copy(alpha = 0.88f)
         val st = Stroke(width = 2.5f)
@@ -255,6 +261,9 @@ fun MangaPitch(
             for (k in 1..2) drawLine(Color.White.copy(alpha = 0.5f), Offset(g0.x + gs.width * k / 3f, g0.y), Offset(g0.x + gs.width * k / 3f, g0.y + gs.height), 1f)
             drawRect(Color.White, g0, gs, style = Stroke(width = 3f))
         }
+
+        // Sera: stadio buio e fasci dei riflettori (i giocatori, disegnati dopo, restano ben visibili)
+        if (sera) luciSera()
 
         // Giocatori
         val r = ph * 0.042f
@@ -372,6 +381,52 @@ fun MangaPitch(
         if (prato == Meteo.Campo.PESANTE || prato == Meteo.Campo.PESSIMO) {
             drawRect(Color(0xFF5A3B1E).copy(alpha = if (prato == Meteo.Campo.PESSIMO) 0.18f else 0.10f), Offset(0f, top), Size(w, ph))
         }
+    }
+}
+
+/** Chiazze di terra nelle zone più calpestate, neve a terra e pozzanghere: posti fissi, crescono con la partita. */
+private fun DrawScope.pratoRovinato(top: Float, ph: Float, usura: Float, pozze: Int, neve: Float) {
+    val w = size.width
+    fun p(fx: Float, fy: Float) = Offset(fx * w, top + fy * ph)
+    fun ovale(c: Offset, rx: Float, ry: Float, col: Color) = drawOval(col, Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2))
+    if (neve > 0f) {
+        drawRect(Color.White.copy(alpha = 0.35f * neve), Offset(0f, top), Size(w, ph))
+        for (k in 0 until (40 * neve).toInt()) ovale(p(((k * 61 + 13) % 97) / 97f, ((k * 37 + 5) % 89) / 89f),
+            w * 0.022f, ph * 0.016f, Color.White.copy(alpha = 0.45f))
+    }
+    if (usura > 0.05f) {
+        // Aree di porta, dischetti, centrocampo e fasce
+        val zone = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f, 0.14f to 0.50f, 0.86f to 0.50f,
+            0.40f to 0.46f, 0.60f to 0.55f, 0.30f to 0.10f, 0.70f to 0.90f, 0.70f to 0.10f, 0.30f to 0.90f)
+        val quante = (3 + usura * 8).toInt().coerceAtMost(zone.size)
+        zone.take(quante).forEachIndexed { i, (x, y) ->
+            val terra = Color(0xFF6B4A22).copy(alpha = 0.20f + 0.40f * usura)
+            ovale(p(x, y), w * (0.018f + 0.030f * usura), ph * (0.025f + 0.045f * usura), terra)
+            ovale(p(x + 0.022f, y + if (i % 2 == 0) 0.03f else -0.03f), w * 0.012f, ph * 0.016f, terra)
+        }
+    }
+    val posti = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f, 0.34f to 0.76f, 0.66f to 0.70f,
+        0.22f to 0.24f, 0.90f to 0.72f, 0.45f to 0.16f, 0.74f to 0.52f, 0.08f to 0.28f)
+    posti.take(pozze.coerceIn(0, posti.size)).forEachIndexed { i, (x, y) ->
+        val rx = w * (0.028f + 0.006f * (i % 3)); val ry = ph * (0.022f + 0.004f * (i % 2))
+        val c = p(x, y)
+        ovale(c, rx * 1.15f, ry * 1.2f, Color(0xFF4A3A22).copy(alpha = 0.45f))
+        ovale(c, rx, ry, Color(0xFF7FA6C9).copy(alpha = 0.70f))
+        ovale(Offset(c.x - rx * 0.3f, c.y - ry * 0.3f), rx * 0.35f, ry * 0.22f, Color.White.copy(alpha = 0.65f))
+    }
+}
+
+/** Partita di sera: velo blu notte, quattro torri faro negli angoli e il loro alone sul campo. */
+private fun DrawScope.luciSera() {
+    val w = size.width; val h = size.height
+    drawRect(Color(0xFF06102B).copy(alpha = 0.34f), Offset.Zero, size)
+    for (angolo in listOf(Offset(w * 0.04f, h * 0.05f), Offset(w * 0.96f, h * 0.05f),
+        Offset(w * 0.04f, h * 0.95f), Offset(w * 0.96f, h * 0.95f))) {
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4C2).copy(alpha = 0.38f), Color.Transparent), angolo, w * 0.34f), w * 0.34f, angolo)
+        val l = w * 0.012f
+        drawRect(Color(0xFF2B2F3A), Offset(angolo.x - l * 2f, angolo.y - l * 1.2f), Size(l * 4f, l * 2.4f))
+        for (i in 0..2) for (j in 0..1) drawCircle(Color(0xFFFFFBE6), l * 0.45f,
+            Offset(angolo.x + (i - 1) * l * 1.2f, angolo.y + (j - 0.5f) * l * 1.1f))
     }
 }
 

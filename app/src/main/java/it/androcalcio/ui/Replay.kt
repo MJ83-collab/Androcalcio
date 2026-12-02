@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import it.androcalcio.engine.LiveMatch
 import it.androcalcio.engine.MatchEvent
+import it.androcalcio.engine.Meteo
 import it.androcalcio.engine.etichettaMinuto
 import kotlin.math.PI
 import kotlin.math.hypot
@@ -54,7 +55,12 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
         modifier = Modifier.fillMaxWidth(0.97f),
         title = { Text("Replay · ${etichettaMinuto(e.minute)}' ${e.text}", fontSize = 14.sp, maxLines = 2) },
         text = {
-            MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f, vista3D = Vista3D.attiva)
+            val c = m.meteo
+            val ora = c?.let { Meteo.alMinuto(it, e.minute) }
+            MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f,
+                meteo = ora?.first, prato = ora?.second, vista3D = Vista3D.attiva, sera = c?.sera == true,
+                usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
+                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f)
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Chiudi") } },
         dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }

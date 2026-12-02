@@ -133,4 +133,27 @@ class MeteoTest {
         // Campionato invariato
         assertEquals(7, Turni.giornataMeteo(7, "", 38))
     }
+
+    @Test fun campoCheSiRovinaEPozzanghere() {
+        val c = Meteo.Condizioni(Meteo.Tempo.SOLE, Meteo.Campo.BUONO, cambio = Meteo.Cambio(40, Meteo.Tempo.PIOGGIA, Meteo.Campo.DISCRETO))
+        val usure = (0..95).map { Meteo.usuraPartita(c, it) }
+        assertTrue(usure.zipWithNext().all { (a, b) -> b >= a - 0.0001f })
+        assertEquals(0, Meteo.pozzanghere(c, 40))
+        assertTrue(Meteo.pozzanghere(c, 90) >= 3)
+        // Se smette di piovere le pozzanghere restano
+        val smette = Meteo.Condizioni(Meteo.Tempo.PIOGGIA, Meteo.Campo.PESANTE, cambio = Meteo.Cambio(50, Meteo.Tempo.NUVOLOSO, Meteo.Campo.PESANTE))
+        assertEquals(Meteo.pozzanghere(smette, 50), Meteo.pozzanghere(smette, 90))
+        assertEquals(0f, Meteo.neveATerra(c, 90), 0f)
+        assertTrue(Meteo.neveATerra(Meteo.Condizioni(Meteo.Tempo.NEVE, Meteo.Campo.PESANTE), 90) > 0.9f)
+    }
+
+    @Test fun laProssimaPartitaPuoEssereDiCoppa() {
+        fun gara(id: Long, round: Int, league: String = "") =
+            it.androcalcio.data.MatchResult(id = id, season = "s", round = round, homeTeamId = 1, awayTeamId = 2,
+                homeGoals = 0, awayGoals = 0, played = false, league = league)
+        val campionato = gara(1, 9)
+        val coppa = gara(2, Cup.BASE)
+        assertEquals(2L, Turni.prossima(listOf(campionato, coppa), 1)?.id)
+        assertEquals(1L, Turni.prossima(listOf(campionato, gara(3, Cup.BASE, "super")), 1, "super")?.id)
+    }
 }
