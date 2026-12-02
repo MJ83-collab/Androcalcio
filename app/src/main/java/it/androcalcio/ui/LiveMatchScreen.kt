@@ -87,7 +87,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val lastGoal = events.lastOrNull { it.type == EventType.GOAL }
     // Meteo del minuto in corso: può cambiare a partita iniziata
     val cond = info.condizioni
-    val (tempoOra, pratoOra) = cond?.let { it.androcalcio.engine.Meteo.alMinuto(it, m.minute) } ?: (info.tempo to info.prato)
+    val (tempoOra, pratoOra) = cond?.let { c -> it.androcalcio.engine.Meteo.alMinuto(c, m.minute) } ?: (info.tempo to info.prato)
     val lento = tempoOra == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || tempoOra == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
     val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 4, m.homeF, m.awayF, if (lento) 1.25f else 1f)
@@ -223,9 +223,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
                 esultanza = esultanza,
                 sera = cond?.sera == true,
-                usura = cond?.let { it.androcalcio.engine.Meteo.usuraPartita(it, m.minute) } ?: 0f,
-                pozze = cond?.let { it.androcalcio.engine.Meteo.pozzanghere(it, m.minute) } ?: 0,
-                neve = cond?.let { it.androcalcio.engine.Meteo.neveATerra(it, m.minute) } ?: 0f,
+                usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
+                pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
+                neve = cond?.let { c -> it.androcalcio.engine.Meteo.neveATerra(c, m.minute) } ?: 0f,
                 vista3D = Vista3D.attiva,
                 hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
                     m.home, m.away,
