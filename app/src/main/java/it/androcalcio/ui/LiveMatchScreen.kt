@@ -114,6 +114,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var preMonetina by remember(m) { mutableStateOf(m.minute <= 1 && info.speed < 20) }
     androidx.compose.runtime.LaunchedEffect(m) { if (preMonetina) vm.setLivePaused(true) }
 
+    // Esultanza dopo il gol: parte quando la scena del gol si chiude, la partita resta ferma 4-5 secondi
+    var esultanza by remember { mutableStateOf<it.androcalcio.engine.Esultanza.Attiva?>(null) }
+    var golPendente by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
+    var contaGol by remember { mutableStateOf(0) }
+    val scopeEsultanza = androidx.compose.runtime.rememberCoroutineScope()
+
     // Scene a tutto schermo (engine/Scene): gol, rigori, cartellini, VAR, recupero... (non a velocità ×20)
     var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
@@ -123,11 +129,30 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             val nuovi = events.subList(visti, events.size)
             visti = events.size
             if (info.speed < 20) {
+                nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
                 val scelta = it.androcalcio.engine.Scene.scegli(nuovi, ultimaMinore)
                 if (scelta != null) {
                     if (!scelta.second.maggiore && scelta.second.tipo != it.androcalcio.engine.Scene.Tipo.RECUPERO) ultimaMinore = scelta.first.minute
                     momento = scelta
                 }
+            }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(golPendente, momento == null, preMonetina) {
+        val g = golPendente
+        if (g != null && momento == null && !preMonetina) {
+            golPendente = null
+            val eraInPausa = info.paused
+            contaGol++
+            esultanza = it.androcalcio.engine.Esultanza.Attiva(contaGol,
+                it.androcalcio.engine.Esultanza.scegli(kotlin.random.Random(g.text.hashCode() * 31 + g.minute)), g.home, g.playerId)
+            if (!eraInPausa) vm.setLivePaused(true)
+            // Fine dell'esultanza in una coroutine a parte: cambiare golPendente qui sopra riavvia questo effetto
+            scopeEsultanza.launch {
+                kotlinx.coroutines.delay(it.androcalcio.engine.Esultanza.DURATA_MS.toLong())
+                esultanza = null
+                if (!eraInPausa) vm.setLivePaused(false)
             }
         }
     }
@@ -160,6 +185,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 info.tempo, info.prato, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
+                esultanza = esultanza,
                 vista3D = Vista3D.attiva,
                 hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
                     m.home, m.away,
@@ -169,6 +195,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     it.androcalcio.engine.Falso3D.cartellini(events),
                     events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
                         ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! })) }
+            esultanza?.let { e ->
+                item {
+                    Text("🎉 ${e.tipo.nome}!", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
             item {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

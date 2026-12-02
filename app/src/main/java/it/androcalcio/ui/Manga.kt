@@ -90,7 +90,8 @@ fun MangaPitch(
     ruoliSenzaOspiti: Map<Long, String> = emptyMap(),
     mioCasa: Boolean? = null,           // la squadra dell'utente: true = casa, false = ospiti (alone giallo e etichetta)
     vista3D: Boolean = false,           // falso 3D (lavoro 7): stessi movimenti, disegno di Campo3D
-    hud3D: it.androcalcio.ui.components.Hud3D? = null   // scritte del falso 3D (tabellone, pannello, radar)
+    hud3D: it.androcalcio.ui.components.Hud3D? = null,  // scritte del falso 3D (tabellone, pannello, radar)
+    esultanza: it.androcalcio.engine.Esultanza.Attiva? = null   // dopo un gol: i compagni corrono (stessa cosa in 2D e in 3D)
 ) {
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         meteo == it.androcalcio.engine.Meteo.Tempo.VENTO
@@ -155,6 +156,19 @@ fun MangaPitch(
     } }
     val bersagliOra = androidx.compose.runtime.rememberUpdatedState(bersagli)
     val posiz = remember { androidx.compose.runtime.mutableStateListOf<Offset>().also { l -> repeat(22) { l.add(Offset(0.5f, 0.5f)) } } }
+    // Esultanza: all'inizio calcolo dove deve andare ciascun compagno del marcatore; poi il ciclo dei movimenti li porta lì
+    val esuMappa = remember { HashMap<Int, Offset>() }
+    androidx.compose.runtime.LaunchedEffect(esultanza?.id) {
+        esuMappa.clear()
+        val e = esultanza ?: return@LaunchedEffect
+        val nums = if (e.casa) homeNums else awayNums
+        val base = if (e.casa) 0 else 11
+        val campo = nums.filter { it.second.role != "P" }.associate { (base + it.first - 1) to posiz[base + it.first - 1] }
+        val marcatore = nums.firstOrNull { it.second.id == e.marcatoreId }?.let { base + it.first - 1 } ?: -1
+        it.androcalcio.engine.Esultanza.bersagli(e.tipo, e.casa, marcatore,
+            campo.mapValues { (_, o) -> it.androcalcio.engine.Esultanza.Pt(o.x, o.y) })
+            .forEach { (i, q) -> esuMappa[i] = Offset(q.x, q.y) }
+    }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -164,11 +178,12 @@ fun MangaPitch(
             prima = ns
             val tg = bersagliOra.value
             for (i in 0 until 22) {
-                val g = sim?.forzato(i) ?: tg[i] ?: continue
+                val esu = esuMappa[i]
+                val g = esu ?: sim?.forzato(i) ?: tg[i] ?: continue
                 if (!partiti[i]) { posiz[i] = g; partiti[i] = true; continue }
                 val c = posiz[i]
                 var vx = (g.x - c.x) * 2.4f; var vy = (g.y - c.y) * 2.4f
-                val m = hypot(vx, vy); val vmax = 0.16f
+                val m = hypot(vx, vy); val vmax = if (esu != null) 0.22f else 0.16f
                 if (m > vmax) { vx *= vmax / m; vy *= vmax / m }
                 val a = kotlin.math.min(1f, dt * 4.5f)
                 velocita[2 * i] += (vx - velocita[2 * i]) * a
