@@ -357,7 +357,13 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val nextAm = if (iniziato) null else amichevoli.filter { !it.played }.minByOrNull { it.round }
                     val next = nextAm ?: nextLega
                     val oppId = next?.let { if (it.homeTeamId == tm?.id) it.awayTeamId else it.homeTeamId }
-                    HomeScreen(team, players, season, next, teams.firstOrNull { it.id == oppId }) { screen = it }
+                    HomeScreen(team, players, season, next, teams.firstOrNull { it.id == oppId }, { screen = it }, teams, matches)
+                    // Presidente nei momenti chiave (non insieme al benvenuto di inizio carriera)
+                    val momento by vm.momentoPresidente.collectAsStateWithLifecycle()
+                    LaunchedEffect(team?.id, matches.count { it.played }) { vm.controllaMomentoPresidente() }
+                    val mom = momento
+                    if (mom != null && presidente == null && tm != null)
+                        PresidenteMomentoDialog(mom, "Il presidente", Color(tm.colorPrimary.toInt())) { vm.chiudiMomentoPresidente() }
                 }
                 Screen.STRUTTURE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
@@ -890,7 +896,8 @@ fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Scr
 @Composable
 fun HomeScreen(
     team: Team?, players: List<Player>, season: String = "",
-    prossima: it.androcalcio.data.MatchResult? = null, avversario: Team? = null, go: (Screen) -> Unit
+    prossima: it.androcalcio.data.MatchResult? = null, avversario: Team? = null, go: (Screen) -> Unit,
+    teams: List<Team> = emptyList(), matches: List<it.androcalcio.data.MatchResult> = emptyList()
 ) {
     if (team == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -899,7 +906,7 @@ fun HomeScreen(
         return
     }
     // Home in stile PC Calcio 7 (menu a quattro blocchi); la vecchia home resta sotto, non più usata
-    if (true) { HomePc(team, season, prossima, avversario, go); return }
+    if (true) { HomePc(team, season, prossima, avversario, go, teams, matches, players); return }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (AC.pc7) 10.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(if (AC.pc7) 10.dp else 12.dp)

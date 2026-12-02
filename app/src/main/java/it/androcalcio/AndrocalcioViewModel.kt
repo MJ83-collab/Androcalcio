@@ -62,6 +62,7 @@ import it.androcalcio.engine.Allenatori
 import it.androcalcio.engine.Europa
 import it.androcalcio.engine.FineStagione
 import it.androcalcio.engine.Presidente
+import it.androcalcio.engine.PresidenteMomenti
 import it.androcalcio.engine.RigaFine
 import it.androcalcio.engine.Sudamericana
 import it.androcalcio.engine.Pressing
@@ -188,6 +189,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.channels.awaitClose
 import androidx.room.InvalidationTracker
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.delay
 import it.androcalcio.engine.AssistantCoach
@@ -4833,6 +4835,37 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             coachSalary(), dao.statoInt(Strutture.ALLENAMENTO), dao.statoInt(Strutture.VIVAIO),
             prop, dao.stato(NuovoProprietario.KEY).orEmpty(),
             Obiettivi.decode(dao.stato("obiettivo"))?.let { "${it.tipo.nome}: entro il ${it.posizioneMax}º posto" }.orEmpty())
+    }
+
+    // ---- Presidente (lavoro 9, passo 3): finestra nei momenti chiave, testo dalla Proprietà ----
+    private val _momentoPresidente = MutableStateFlow<PresidenteMomenti.Messaggio?>(null)
+    val momentoPresidente: StateFlow<PresidenteMomenti.Messaggio?> = _momentoPresidente
+
+    /** Chiamata dalla Home: se c'è un momento chiave non ancora visto prepara il messaggio. */
+    fun controllaMomentoPresidente() {
+        if (_momentoPresidente.value != null) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val t = selectedTeam.value ?: return@launch
+            caricaExtra()
+            val ex = _extra.value
+            val precedente = seasonName(prefs.getInt("season_year", 2026) - 1)
+            val trofeo = dao.albo().first().firstOrNull { it.season == precedente && it.vincitore == t.name }?.competizione
+            val ob = ex.obiettivo?.let { "${it.tipo.nome}: entro il ${it.posizioneMax}º posto" }.orEmpty()
+            val c = PresidenteMomenti.Contesto(_season.value, ex.giornata, ex.finestra == Finestre.Stato.INVERNALE,
+                dao.statoInt(StatoKeys.FIDUCIA), Club.sogliaEsonero, trofeo, ob)
+            val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI))
+            if (_momentoPresidente.value == null) _momentoPresidente.value = PresidenteMomenti.messaggio(c, proprieta(dao.team(t.id)), visti)
+        }
+    }
+
+    /** Chiude la finestra e segna il momento come visto (non ricompare per questa stagione). */
+    fun chiudiMomentoPresidente() {
+        val m = _momentoPresidente.value ?: return
+        _momentoPresidente.value = null
+        viewModelScope.launch(Dispatchers.IO) {
+            val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI)) + m.chiave
+            dao.setStato(Stato(PresidenteMomenti.KEY_VISTI, PresidenteMomenti.codificaVisti(visti.toList().takeLast(40).toSet())))
+        }
     }
 
     private fun avvio5() {
