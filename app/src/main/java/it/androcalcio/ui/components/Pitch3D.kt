@@ -40,6 +40,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import it.androcalcio.engine.Falso3D
+import it.androcalcio.engine.Meteo
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -78,6 +81,13 @@ private val Linea = Color.White.copy(alpha = 0.9f)
 private val AnelloCasa = Color(0xFF2F6BFF)
 private val AnelloOspiti = Color(0xFFFF8A1E)
 
+/** Zone che si rovinano per prime (aree di porta, centrocampo, fasce), in coordinate campo: uguali in 2D e 3D. */
+internal val ZONE_USURA = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f, 0.14f to 0.50f, 0.86f to 0.50f,
+    0.40f to 0.46f, 0.60f to 0.55f, 0.30f to 0.10f, 0.70f to 0.90f, 0.70f to 0.10f, 0.30f to 0.90f)
+/** Posti fissi delle pozzanghere, uguali in 2D e 3D. */
+internal val POSTI_POZZE = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f, 0.34f to 0.76f, 0.66f to 0.70f,
+    0.22f to 0.24f, 0.90f to 0.72f, 0.45f to 0.16f, 0.74f to 0.52f, 0.08f to 0.28f)
+
 /**
  * Campo in falso 3D (lavoro 7, passo 2): campo ruotato e schiacciato, telecamera che segue la palla,
  * omini pixel con ombra e due passi, anelli blu (casa) e arancio (ospiti) sotto chi è più vicino alla palla.
@@ -85,7 +95,9 @@ private val AnelloOspiti = Color(0xFFFF8A1E)
  */
 @Composable
 fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: Float, modifier: Modifier = Modifier,
-            hud: Hud3D? = null) {
+            hud: Hud3D? = null,
+            meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
+            sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f) {
     val cam = remember { Falso3D.Telecamera(VISTA_METRI, VISTA_METRI / RAPPORTO).also { it.salta(bx, by) } }
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
@@ -99,17 +111,20 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
 
     Box(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
     Canvas(Modifier.fillMaxSize()) {
-        fotogramma.longValue   // ridisegna a ogni passo della telecamera
+        val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
         val scala = size.width / VISTA_METRI
         fun s(x: Float, y: Float, q: Float = 0f): Offset {
             val v = cam.aVista(Falso3D.proj(x, y, q))
             return Offset(v.x * scala, v.y * scala)
         }
         drawRect(Fuori)
-        prato(::s)
+        strisce(::s)
+        pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         porta(::s, 0f, scala)
         porta(::s, 1f, scala)
+        // Il buio della sera va sotto omini e palla, che restano ben visibili
+        if (sera) luciSera3D()
 
         // Omini dal fondo verso lo schermo: chi è più in basso copre chi è dietro
         val vicinoCasa = omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
@@ -128,6 +143,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             omino(o, piedi, px)
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, scala)
+        cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
     }
     if (hud != null) Scritte3D(hud, omini.minByOrNull { hypot(it.x - bx, it.y - by) })
@@ -220,11 +236,95 @@ private fun DrawScope.quad(a: Offset, b: Offset, c: Offset, d: Offset, col: Colo
 }
 
 /** Prato a strisce lungo il campo. */
-private fun DrawScope.prato(s: Proietta) {
+private fun DrawScope.strisce(s: Proietta) {
     val n = 14
     for (i in 0 until n) {
         val x0 = i / n.toFloat(); val x1 = (i + 1) / n.toFloat()
         quad(s(x0, 0f, 0f), s(x1, 0f, 0f), s(x1, 1f, 0f), s(x0, 1f, 0f), if (i % 2 == 0) ErbaA else ErbaB)
+    }
+}
+
+/** Macchia rotonda sul terreno (raggio in metri): proiettata, quindi segue la prospettiva. */
+private fun DrawScope.macchia(s: Proietta, x: Float, y: Float, rx: Float, ry: Float, col: Color) {
+    val p = Path()
+    for (k in 0 until 16) {
+        val a = k / 16.0 * 2 * PI
+        val q = s(x + (rx * cos(a)).toFloat() / Falso3D.LUNGHEZZA, y + (ry * sin(a)).toFloat() / Falso3D.LARGHEZZA, 0f)
+        if (k == 0) p.moveTo(q.x, q.y) else p.lineTo(q.x, q.y)
+    }
+    p.close()
+    drawPath(p, col)
+}
+
+/** Neve a terra, chiazze di terra, pozzanghere e velo scuro del campo pesante. */
+private fun DrawScope.pratoRovinato3D(s: Proietta, campo: Meteo.Campo?, usura: Float, pozze: Int, neve: Float) {
+    if (campo == Meteo.Campo.PESANTE || campo == Meteo.Campo.PESSIMO)
+        drawRect(Color(0xFF5A3B1E).copy(alpha = if (campo == Meteo.Campo.PESSIMO) 0.20f else 0.11f))
+    if (neve > 0f) {
+        drawRect(Color.White.copy(alpha = 0.38f * neve))
+        for (k in 0 until (60 * neve).toInt())
+            macchia(s, ((k * 61 + 13) % 97) / 97f, ((k * 37 + 5) % 89) / 89f, 2.2f, 1.6f, Color.White.copy(alpha = 0.45f))
+    }
+    if (usura > 0.05f) {
+        val quante = (3 + usura * 8).toInt().coerceAtMost(ZONE_USURA.size)
+        ZONE_USURA.take(quante).forEachIndexed { i, (x, y) ->
+            val terra = Color(0xFF6B4A22).copy(alpha = 0.20f + 0.40f * usura)
+            macchia(s, x, y, 1.9f + 3.1f * usura, 1.6f + 2.9f * usura, terra)
+            macchia(s, x + 0.022f, y + if (i % 2 == 0) 0.03f else -0.03f, 1.3f, 1.1f, terra)
+        }
+    }
+    POSTI_POZZE.take(pozze.coerceIn(0, POSTI_POZZE.size)).forEachIndexed { i, (x, y) ->
+        val rx = 2.9f + 0.6f * (i % 3); val ry = 1.6f + 0.3f * (i % 2)
+        macchia(s, x, y, rx * 1.15f, ry * 1.2f, Color(0xFF4A3A22).copy(alpha = 0.45f))
+        macchia(s, x, y, rx, ry, Color(0xFF7FA6C9).copy(alpha = 0.70f))
+        macchia(s, x - 0.008f, y - 0.006f, rx * 0.35f, ry * 0.22f, Color.White.copy(alpha = 0.65f))
+    }
+}
+
+/** Partita di sera: velo blu notte e aloni dei riflettori dai quattro angoli dello schermo. */
+private fun DrawScope.luciSera3D() {
+    val w = size.width; val h = size.height
+    drawRect(Color(0xFF06102B).copy(alpha = 0.38f))
+    for (a in listOf(Offset(0f, 0f), Offset(w, 0f), Offset(0f, h), Offset(w, h)))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4C2).copy(alpha = 0.34f), Color.Transparent), a, w * 0.45f), w * 0.45f, a)
+}
+
+/** Il tempo sopra il campo: pioggia, neve, nebbia, vento, caldo. [ns] = tempo del fotogramma, per il movimento. */
+private fun DrawScope.cielo3D(meteo: Meteo.Tempo?, ns: Long, scala: Float) {
+    val w = size.width; val h = size.height
+    fun fase(millis: Long) = (ns / 1_000_000L % millis) / millis.toFloat()
+    when (meteo) {
+        Meteo.Tempo.PIOGGIA -> {
+            drawRect(Color(0xFF1B2A44).copy(alpha = 0.14f))
+            val f = fase(1100)
+            for (k in 0 until 110) {
+                val x = ((k * 97) % 101) / 101f * w
+                val y = ((((k * 53) % 103) / 103f + f) % 1f) * h
+                drawLine(Color(0xFFBFD8FF).copy(alpha = 0.55f), Offset(x, y), Offset(x - scala * 0.35f, y + scala * 1.2f), 2f)
+            }
+        }
+        Meteo.Tempo.NEVE -> {
+            val f = fase(4000)
+            for (k in 0 until 90) {
+                val x = ((k * 97) % 101) / 101f * w + sin(f * 2 * PI + k).toFloat() * scala * 0.8f
+                val y = ((((k * 53) % 103) / 103f + f) % 1f) * h
+                drawCircle(Color.White.copy(alpha = 0.85f), scala * (0.10f + 0.04f * (k % 3)), Offset(x, y))
+            }
+        }
+        // Più fitta in alto, cioè nella parte lontana del campo
+        Meteo.Tempo.NEBBIA -> drawRect(Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.10f))))
+        Meteo.Tempo.VENTO -> {
+            val f = fase(1100)
+            for (k in 0 until 16) {
+                val x = ((((k * 37) % 101) / 101f + f) % 1f) * w
+                val y = ((k * 71) % 103) / 103f * h
+                drawLine(Color.White.copy(alpha = 0.35f), Offset(x, y), Offset(x + scala * 3f, y), 2f, StrokeCap.Round)
+            }
+        }
+        Meteo.Tempo.CALDO -> drawRect(Brush.verticalGradient(
+            listOf(Color(0xFFFFB300).copy(alpha = 0.22f), Color(0xFFFF8A00).copy(alpha = 0.08f))))
+        else -> {}
     }
 }
 

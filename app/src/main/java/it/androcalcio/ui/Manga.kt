@@ -211,7 +211,8 @@ fun MangaPitch(
         it.androcalcio.ui.components.Campo3D(
             omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
             Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
-            bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D)
+            bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D,
+            meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve)
         return
     }
     Canvas(Modifier.fillMaxWidth().aspectRatio(1.45f).border(3.dp, Inchiostro)) {
@@ -395,19 +396,14 @@ private fun DrawScope.pratoRovinato(top: Float, ph: Float, usura: Float, pozze: 
             w * 0.022f, ph * 0.016f, Color.White.copy(alpha = 0.45f))
     }
     if (usura > 0.05f) {
-        // Aree di porta, dischetti, centrocampo e fasce
-        val zone = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f, 0.14f to 0.50f, 0.86f to 0.50f,
-            0.40f to 0.46f, 0.60f to 0.55f, 0.30f to 0.10f, 0.70f to 0.90f, 0.70f to 0.10f, 0.30f to 0.90f)
-        val quante = (3 + usura * 8).toInt().coerceAtMost(zone.size)
-        zone.take(quante).forEachIndexed { i, (x, y) ->
+        val quante = (3 + usura * 8).toInt().coerceAtMost(it.androcalcio.ui.components.ZONE_USURA.size)
+        it.androcalcio.ui.components.ZONE_USURA.take(quante).forEachIndexed { i, (x, y) ->
             val terra = Color(0xFF6B4A22).copy(alpha = 0.20f + 0.40f * usura)
             ovale(p(x, y), w * (0.018f + 0.030f * usura), ph * (0.025f + 0.045f * usura), terra)
             ovale(p(x + 0.022f, y + if (i % 2 == 0) 0.03f else -0.03f), w * 0.012f, ph * 0.016f, terra)
         }
     }
-    val posti = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f, 0.34f to 0.76f, 0.66f to 0.70f,
-        0.22f to 0.24f, 0.90f to 0.72f, 0.45f to 0.16f, 0.74f to 0.52f, 0.08f to 0.28f)
-    posti.take(pozze.coerceIn(0, posti.size)).forEachIndexed { i, (x, y) ->
+    it.androcalcio.ui.components.POSTI_POZZE.take(pozze.coerceIn(0, it.androcalcio.ui.components.POSTI_POZZE.size)).forEachIndexed { i, (x, y) ->
         val rx = w * (0.028f + 0.006f * (i % 3)); val ry = ph * (0.022f + 0.004f * (i % 2))
         val c = p(x, y)
         ovale(c, rx * 1.15f, ry * 1.2f, Color(0xFF4A3A22).copy(alpha = 0.45f))
