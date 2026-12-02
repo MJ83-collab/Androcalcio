@@ -23,7 +23,7 @@ class ProprietaTest {
         }
     }
 
-    @Test fun clubRicchiHannnoProprietariPiuRicchiDeiPoveri() {
+    @Test fun clubRicchiHannoProprietariPiuRicchiDeiPoveri() {
         val ricchi = (1L..300L).map { Proprieta.iniziale(it, 2.0).ricchezza }.average()
         val poveri = (1L..300L).map { Proprieta.iniziale(it, 0.6).ricchezza }.average()
         assertTrue("ricchi $ricchi, poveri $poveri", ricchi > poveri + 30)
@@ -60,4 +60,45 @@ class ProprietaTest {
     }
 
     @Test fun chiaveDiUnaSquadra() = assertEquals("proprieta_9", Proprieta.chiave(9))
+
+    @Test fun sogliaEsonero_dalPazienteAlLImpaziente() {
+        assertEquals(5, Proprieta.sogliaEsonero(100))
+        assertEquals(20, Proprieta.sogliaEsonero(50))
+        assertEquals(35, Proprieta.sogliaEsonero(0))
+    }
+
+    @Test fun fondi_ricchezzaEQuotaPagata() {
+        assertEquals(0.4, Proprieta.fattoreFondi(0), 1e-9)
+        assertEquals(1.0, Proprieta.fattoreFondi(50), 1e-9)
+        assertEquals(1.6, Proprieta.fattoreFondi(100), 1e-9)
+        assertEquals(1.0, Proprieta.quotaPagata(40), 1e-9)
+        assertEquals(0.5, Proprieta.quotaPagata(0), 1e-9)
+        assertTrue(Proprieta.quotaPagata(39) in 0.89..0.9)
+    }
+
+    @Test fun obiettivo_ambizioneSpostaLaPosizione() {
+        assertEquals(10, Proprieta.posizioneObiettivo(10, 20, 50))
+        assertEquals(7, Proprieta.posizioneObiettivo(10, 20, 100))   // 3 posti più in alto
+        assertEquals(13, Proprieta.posizioneObiettivo(10, 20, 0))
+        assertEquals(1, Proprieta.posizioneObiettivo(1, 20, 100))    // mai sopra la prima
+        assertEquals(20, Proprieta.posizioneObiettivo(20, 20, 0))    // mai sotto l'ultima
+    }
+
+    @Test fun bonusObiettivo_dalRicchezza() {
+        assertEquals(0.7, Proprieta.fattoreBonus(0), 1e-9)
+        assertEquals(1.3, Proprieta.fattoreBonus(100), 1e-9)
+    }
+
+    @Test fun club_usaLeRegoleDellaProprieta() {
+        try {
+            Club.sogliaEsonero = 35; Club.fattoreFondi = 1.6
+            assertTrue(Club.shouldFire(30))
+            assertEquals((60 - 40) * 400_000L * 16 / 10, Club.maxFunds(60))
+            Club.sogliaEsonero = 5; Club.fattoreFondi = 1.0
+            assertTrue(!Club.shouldFire(10))
+            assertEquals(8_000_000L, Club.maxFunds(60))
+        } finally {
+            Club.sogliaEsonero = Club.ESONERO_SOGLIA; Club.fattoreFondi = 1.0; Club.quotaFondi = 1.0
+        }
+    }
 }

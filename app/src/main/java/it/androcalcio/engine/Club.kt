@@ -30,12 +30,17 @@ object Club {
     fun canRequestFunds(fiducia: Int, tifosi: Int) = fiducia >= FONDI_FIDUCIA_MIN && tifosi >= FONDI_TIFOSI_MIN
 
     /** Importo massimo concesso per una richiesta: cresce con la fiducia (60 = 8 M, 100 = 24 M). */
-    fun maxFunds(fiducia: Int): Long = ((fiducia - 40).coerceAtLeast(0) * 400_000L)
+    fun maxFunds(fiducia: Int): Long = (((fiducia - 40).coerceAtLeast(0) * 400_000L) * fattoreFondi).toLong()
 
-    fun shouldFire(fiducia: Int) = fiducia < ESONERO_SOGLIA
+    /** Regole della proprietà della tua squadra (lavoro 7): le imposta il ViewModel, così `closeSeason` non cambia. */
+    @Volatile var sogliaEsonero: Int = ESONERO_SOGLIA
+    @Volatile var fattoreFondi: Double = 1.0
+    @Volatile var quotaFondi: Double = 1.0
+
+    fun shouldFire(fiducia: Int) = fiducia < sogliaEsonero
 
     fun fiduciaLabel(v: Int) = when {
-        v >= 80 -> "Ottima"; v >= 60 -> "Buona"; v >= 40 -> "Discreta"; v >= ESONERO_SOGLIA -> "A rischio"; else -> "Critica"
+        v >= 80 -> "Ottima"; v >= 60 -> "Buona"; v >= 40 -> "Discreta"; v >= sogliaEsonero -> "A rischio"; else -> "Critica"
     }
 }
 

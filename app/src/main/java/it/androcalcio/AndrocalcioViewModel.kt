@@ -251,6 +251,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Salva la proprietà di una squadra (editor e nuovo proprietario). */
     suspend fun salvaProprieta(teamId: Long, d: Proprieta.Dati) {
         dao.setStato(Stato(Proprieta.chiave(teamId), Proprieta.codifica(d)))
+        if (teamId == selectedTeam.value?.id) applicaProprieta(d)
+    }
+
+    /** Porta le regole della proprietà della tua squadra in `Club` (soglia di esonero, fondi). */
+    private fun applicaProprieta(d: Proprieta.Dati) {
+        Club.sogliaEsonero = Proprieta.sogliaEsonero(d.pazienza)
+        Club.fattoreFondi = Proprieta.fattoreFondi(d.ricchezza)
+        Club.quotaFondi = Proprieta.quotaPagata(d.affidabilita)
     }
 
     private suspend fun caricaFormaPrezzi() {
@@ -1068,7 +1076,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val lega = dao.allTeams().filter { it.nazione == t.nazione && it.campionato == t.campionato }
         val mia = forze[t.id] ?: 0.0
         val pos = lega.count { (forze[it.id] ?: 0.0) > mia } + 1
-        val o = Obiettivi.fissa(pos, lega.size, (t.budget / 40).coerceIn(100_000L, 5_000_000L))
+        val prop = proprieta(t)
+        val base = (t.budget / 40).coerceIn(100_000L, 5_000_000L)
+        val o = Obiettivi.fissa(Proprieta.posizioneObiettivo(pos, lega.size, prop.ambizione), lega.size,
+            (base * Proprieta.fattoreBonus(prop.ricchezza)).toLong())
         dao.setStato(Stato("obiettivo", Obiettivi.encode(o)))
         dao.setStato(Stato("obiettivo_s", _season.value))
         dao.setStatoInt("obiettivo_pos", pos, 0, 999)
@@ -4787,6 +4798,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val club: StateFlow<ClubState> = _club
 
     private suspend fun refreshClub() {
+        selectedTeam.value?.let { applicaProprieta(proprieta(dao.team(it.id))) }
         _mutui.value = Mutui.decode(dao.stato("mutui"))
         _debitoRate.value = dao.stato("rate_mercato")?.toLongOrNull() ?: 0L
         val year = prefs.getInt("season_year", 2026).toString()
@@ -4829,10 +4841,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 else -> {
                     dao.setStato(Stato(StatoKeys.RICHIESTA + tipo, year))
-                    val nuovo = me.budget + importo
+                    val arrivo = (importo * Club.quotaFondi).toLong()
+                    val nuovo = me.budget + arrivo
                     dao.updateTeam(me.copy(budget = nuovo))
-                    registra(me.id, "Fondi dirigenza ($tipo)", importo, nuovo)
-                    _notice.value = "Accettata: ${money(importo)} per $tipo."
+                    registra(me.id, "Fondi dirigenza ($tipo)", arrivo, nuovo)
+                    _notice.value = if (arrivo < importo) "Accettata: ${money(importo)} per $tipo, ma il proprietario ne versa solo ${money(arrivo)}."
+                        else "Accettata: ${money(importo)} per $tipo."
                 }
             }
             refreshClub()

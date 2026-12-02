@@ -99,4 +99,28 @@ object Proprieta {
         val n = c.drop(1).map { it.toIntOrNull() ?: return null }
         return Dati(tipo, n[0], n[1], n[2], n[3], n[4], n[5]).corretti()
     }
+
+    // ---- Effetti nel gioco (solo la tua squadra) ----
+
+    /** Soglia di fiducia sotto cui scatta l'esonero: da 5 (pazienza 100) a 35 (pazienza 0); 20 con pazienza 50. */
+    fun sogliaEsonero(pazienza: Int): Int = (20 + (50 - pazienza.coerceIn(MIN, MAX)) * 0.3).toInt()
+
+    /** Moltiplicatore del massimo che la dirigenza concede: da 0,4 (ricchezza 0) a 1,6 (ricchezza 100). */
+    fun fattoreFondi(ricchezza: Int): Double = 0.4 + ricchezza.coerceIn(MIN, MAX) / 100.0 * 1.2
+
+    /** Quota dei fondi accettati che arriva davvero: 100% da affidabilità 40 in su, sotto da 50% (0) a 90% (39). */
+    fun quotaPagata(affidabilita: Int): Double {
+        val a = affidabilita.coerceIn(MIN, MAX)
+        return if (a >= 40) 1.0 else 0.5 + 0.4 * (a / 40.0)
+    }
+
+    /** Posizione attesa spostata dall'ambizione: fino a ±15% delle squadre (ambizione 100 = più in alto, 0 = più in basso). */
+    fun posizioneObiettivo(pos: Int, squadre: Int, ambizione: Int): Int {
+        val n = squadre.coerceAtLeast(2)
+        val spostamento = Math.round((ambizione.coerceIn(MIN, MAX) - 50) / 50.0 * 0.15 * n).toInt()
+        return (pos - spostamento).coerceIn(1, n)
+    }
+
+    /** Moltiplicatore del bonus premio dell'obiettivo: da 0,7 (ricchezza 0) a 1,3 (ricchezza 100). */
+    fun fattoreBonus(ricchezza: Int): Double = 0.7 + ricchezza.coerceIn(MIN, MAX) / 100.0 * 0.6
 }

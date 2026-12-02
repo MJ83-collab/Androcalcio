@@ -74,7 +74,7 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
         }
         if (c.esonero) {
             GlassCard(Modifier.fillMaxWidth()) {
-                Text("La dirigenza ti ha esonerato: fiducia sotto ${Club.ESONERO_SOGLIA}.",
+                Text("La dirigenza ti ha esonerato: fiducia sotto ${Club.sogliaEsonero}.",
                     Modifier.padding(10.dp), color = AC.Danger, style = MaterialTheme.typography.bodyMedium)
             }
         }
