@@ -92,7 +92,7 @@ class MeteoTest {
             salary = 1000, nationality = "IT", dr = dr, ti = ti)
 
     @Test fun pesoPiuForteSuChiDribblaEVaSulleFasce() {
-        val e = Meteo.effetti(Meteo.Tempo.PIOGGIA, Meteo.Campo.PESANTE)
+        val e = Meteo.effetti(Meteo.Tempo.PIOGGIA, Meteo.Campo.BUONO)   // sotto il tetto: si vede la differenza
         val dribblatori = (1L..10L).map { g(it, dr = 90) }
         val passatori = (1L..10L).map { g(it, dr = 40) }
         assertTrue(Meteo.peso(e, dribblatori, Fasce.MISTO).centrocampo < Meteo.peso(e, passatori, Fasce.MISTO).centrocampo)
