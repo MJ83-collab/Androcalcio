@@ -1,10 +1,10 @@
-# Androcalcio — report (aggiornato 03/12/2026, sono a 8 di 12 lavori: lavoro 11 ai passi 1-2 di 3 fatti; poi passo 3, 6b, 6c, lavoro 12 e lavoro 8)
+# Androcalcio — report (aggiornato 03/12/2026, sono a 8 di 12 lavori: lavoro 11 fatto fino al passo 3 (3D), da guardare; poi 2D, 6b, 6c, lavoro 12 e lavoro 8)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Ultimo commit di codice: `4d3cda4` (lavoro 11 passi 2b-2d), build verde. Versione **0.9.2 / 11**, ultima release **v0.9.2** (non contiene il 6a né il lavoro 11). Database: **versione 27**.
+Ultimo commit di codice: `ae97cce` (lavoro 11 passo 3). Versione **0.9.2 / 11**, ultima release **v0.9.2** (non contiene il 6a né il lavoro 11). Database: **versione 27**.
 
-## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, scegliendo il modello **Opus**)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 11 e passo 6", "Lavoro 12", "Decisioni prese" (137-145) e "Decisioni aperte" (17-22). Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Fammi le domande aperte del lavoro 12, poi chiedimi l'ok per il passo 3 del lavoro 11 (volti in campo 3D, Sonnet). Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**)
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 11 e passo 6", "Lavoro 12", "Decisioni prese" (137-150) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Chiedimi com'è andata la prova dei volti in 3D e quali ritocchi voglio, poi l'ok per portarli nel 2D. Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Lavoro 11 e passo 6
 - ✔ **6a** `7fd01b8`: omini del falso 3D a 24x34. Resta la prova sul telefono.
@@ -14,14 +14,15 @@ Ultimo commit di codice: `4d3cda4` (lavoro 11 passi 2b-2d), build verde. Version
   - `engine/Fisico.kt`: altezza = media reale per ruolo (`MEDIA_POS`: POR 189, DC 186, CA 184, MED 181, TD/TS/REG/INT 179, MP/ES 176) ±12 cm fissi dal nome; cresce da 10 a 25 anni (`CRESCITA`); peso forma = indice 23 × altezza² (17 a 10 anni). Effetti (`effetti`, `fattoreGioco` in `MatchEngine.ratings`, fatica in `faticaMinuto`) come deciso. Peso nel tempo (`settimana`, in `Medical.afterMatch`, tutte le squadre): torna verso la forma di 0,5 kg a partita (più col preparatore generale), infortunato +0,3-0,8 kg, professionalità < 35 tende a ingrassare. Vacanze (`vacanze`, in `Progression.advance`): +0,5-3 kg (+1-3 in più se poco professionale). `corporatura` (0/1/2) pronta per il passo 3.
   - `engine/Infortuni.kt`: 16 tipi (febbre, gastroenterite, influenza, botta, affaticamento, contrattura, stiramento, strappo, trauma cranico, caviglia, costola, spalla, ginocchio, menisco, frattura, crociato) con durate e frequenze della tabella approvata. Malattie solo tra una partita e l'altra (`PROB_MALATTIA` 0,4% a giocatore). **Leggermente infortunato** = ultima giornata di uno stop ≥ 2 (non malattie): convocabile se lo schieri tu (l'allenatore automatico non lo sceglie, in panchina non va), rischio doppio (`pesoScelta`), ricaduta 15% dopo aver giocato (`PROB_RICADUTA`, da tarare).
   - Schermate: scheda (stato DISPONIBILE / LEGGERMENTE INFORTUNATO / INFORTUNATO / MALATO, altezza, peso, peso forma), centro medico (Società e Home: tipo di infortunio), editor scheda Fisico (altezza cm, peso kg interi), Tattiche FM (alternative convocabili). Test `FisicoTest`.
-- **Passo 3 (Sonnet):** volti in campo 3D (disegni in `strumenti/volti_hd/anteprima.py` e prova approvata del 03/12: 31 tagli, 10 barbe, accessori, corporatura snello/normale/robusto, scarpini, maglia portiere un colore per squadra, guanti; **niente caschetto**). Marco lo guarda, poi il 2D. `AvatarGen`: usare `COL_BARBA`, `ORECCHINO`, `FASCIA`, `SCARPINI`, `GUANTI`. Oggi in campo arrivano solo pelle e colore capelli (`coloriPersona`, `Manga.kt`).
+- **Passo 3, 3D** ✔ `ae97cce` (resta la prova di Marco): nuovo `engine/OminiVolto.kt` (31 tagli, 10 barbe, occhiali, fascia, orecchino, corporatura snello/normale/robusto da `Fisico.corporatura`, guanti, colori di scarpini e guanti, maglia portiere fissa per squadra dal nome, diversa dalle maglie in campo); `Omino3D` ha aspetto e colori in più; test `OminiVoltoTest`. Arbitro e intro: omino di prima. La differenza di corporatura è di un pixel per lato (si può aumentare). Niente caschetto.
+- **Passo 3, 2D:** dopo che Marco ha guardato il 3D (decisione 131).
 - **Disegni di prova** di tagli 15-31 e barbe nuove in campo: `strumenti/volti_hd/prova_tagli_nuovi.py`.
 - Poi **6b** presidente 24x34, **6c** giocatore del giornale 24x34 (allenatore saltato), versione **0.9.3 (12)** a fine lavoro 11 (decisione 137), lavoro 12, lavoro 8.
 
-## Lavoro 12 (nuovo, da progettare con Marco): spogliatoio e vita privata
+## Lavoro 12: spogliatoio e vita privata (deciso, da fare dopo 6b e 6c)
 1. **Notti brave**: chi ha poca professionalità esce la sera; il giornale lo racconta; arriva tardi o salta l'allenamento. Tu puoi parlargli o multarlo/sospenderlo. Reazioni diverse per carattere, età ed esperienza. Puoi chiedere a capitano e vice di parlargli; le "mele marce" non cambiano e dopo un po' spogliatoio, tifosi e dirigenza chiedono la cessione.
 2. **Preferenze in stile FM**: per ogni giocatore squadra preferita, allenatore preferito, giocatori preferiti.
-Basi già presenti: `Mente` (professionalità PR, autocontrollo AU, leadership, spirito di squadra), `Personalita` (6 tipi), `Leadership` (capitano, vice), `Psicologo`, `Giornale`, `Relazioni`, `Tifoserie` (`ultras`), `Proprieta`. Probabilmente senza database nuovo (chiavi in `stato`). Modello: Sonnet; Opus solo se serve `closeSeason`.
+Basi già presenti: `Mente` (professionalità PR, autocontrollo AU, leadership, spirito di squadra), `Personalita` (6 tipi), `Leadership` (capitano, vice), `Psicologo`, `Giornale`, `Relazioni`, `Tifoserie` (`ultras`), `Proprieta`. Probabilmente senza database nuovo (chiavi in `stato`). Modello: Sonnet; Opus solo se serve `closeSeason`. Numeri e sanzioni: decisioni 146-150.
 
 **Come si lavora (note pratiche):** la build locale non funziona (niente rete): si controlla solo su GitHub Actions dopo il push (circa 10 minuti; `gh run list`). Il tester dell'app è Marco, sul telefono. Ogni release richiede di alzare `versionName` e `versionCode` in `app/build.gradle.kts` (ora 0.9.2 / 11): la release parte da sola al push su `main`; due push ravvicinati con la stessa versione fanno fallire il secondo giro (tag già esistente), senza danni. L'app controlla le release da sola e propone "Aggiorna ora".
 
@@ -117,6 +118,11 @@ Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
    4. ✔ `23be8ba` + `7e86de6` + `9db9cb3` Grafica 2D e replay: sera con luci, chiazze di terra, pozzanghere, neve a terra, tempo che cambia (resta la prova sul telefono).
    5. ✔ `1a036b3` Grafica 3D (`Pitch3D.kt`): cielo, sera con aloni, chiazze, pozzanghere, neve a terra, campo pesante. `ZONE_USURA` e `POSTI_POZZE` in comune col 2D.
    6. ✔ `b005c8b` Scena manga al cambio di tempo (`Scene.Tipo.METEO`, icona e colori del cielo): passa davanti alle altre scene minori; se nello stesso minuto c'è una maggiore si mostra subito dopo (`meteoPendente`); non a x20. Test in `SceneTest`.
+
+## Sessione 03/12 (quarta parte): cosa è stato fatto
+- Ricontrollata la repo. Bug certo corretto (`466882d`): il leggermente infortunato era indisponibile in Tattiche "Classica" e "non può giocare" nei consigli del vice.
+- Marco ha approvato le proposte del lavoro 12 (decisioni 146-150).
+- Lavoro 11 passo 3 nel 3D (`ae97cce`).
 
 ## Sessione 03/12 (terza parte): cosa è stato fatto
 - Ricontrollata la repo: build verdi, nessun bug certo nel passo 1.
@@ -486,6 +492,11 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 143. (03/12) Peso che cambia con allenamento, infortuni, vacanze, preparatore (fatto come in Lavoro 11).
 144. (03/12) Lavoro 12: notti brave, giornale, ritardi e assenze in allenamento, colloquio o sanzioni, capitano e vice che parlano al giocatore, reazioni per carattere/età/esperienza, richiesta di cessione delle mele marce da spogliatoio, tifosi e dirigenza.
 145. (03/12) Lavoro 12: squadra, allenatore e giocatori preferiti per ogni giocatore, stile FM.
+146. (03/12) Notti brave: 1-2 al mese nella tua rosa; le altre squadre solo come notizie.
+147. (03/12) Sanzioni: richiamo, multa 10% o 25% dello stipendio mensile, fuori rosa 1-2 partite; effetti su morale, spogliatoio e tifosi secondo il carattere.
+148. (03/12) Effetto di una notte brava: condizione −10/−20, +0,5 kg, rischio infortunio un po' più alto alla partita successiva.
+149. (03/12) Preferenze FM: cambiano morale, voglia di firmare per la squadra o l'allenatore preferito, intesa più alta con i compagni preferiti.
+150. (03/12) Lavoro 12 dopo 6b e 6c.
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
 1. **Tifoserie** ✔ (resta la prova sul telefono)
@@ -495,6 +506,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 5. **Nomi squadra protetti nei dati Tifoserie** ✔
 
 ## Cosa manca (oltre al piano)
+- **Prova dei volti in 3D** (APK da Actions → Build APK su `main` → Artifacts, o dalla 0.9.3; prima esportare i salvataggi): partita in 3D, tagli, barbe, accessori, corporatura, scarpini, guanti, maglie dei portieri; fluidità. Poi decidere il 2D.
 - **Prova del lavoro 11 passo 2** (dopo la 0.9.3; prima esportare i salvataggi): aprire un salvataggio vecchio (migrazione 26→27, giocatori presenti); scheda giocatore con altezza, peso e stato; editor scheda Fisico (cambiare altezza e peso, salvare, riaprire); giocare qualche partita: infortuni con nomi diversi nel centro medico, malattie, "leggermente infortunato" schierabile in Tattiche, ricadute; peso che sale dopo l'estate e scende giocando.
 - **Aggiornare l'app a v0.9.2** ("Aggiorna ora", prima esportare i salvataggi): contiene Tattiche (marcatura, posizione libera) e meteo completo.
 - Prova sul telefono del passo 5: Tattiche (Stile FM) → tocco su un giocatore → "Marcatura a uomo" (al massimo 2) e "Posizione libera"; sul campo segni M/▲/▼ e pallino spostato; uscire e rientrare: le scelte restano.
@@ -530,11 +542,6 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
-17. Lavoro 12, notti brave: ogni quanto (es. 1-2 casi al mese in tutta la rosa)? Solo la tua squadra o anche le altre (solo come notizie)?
-18. Lavoro 12, sanzioni: quali (richiamo, multa in % dello stipendio, fuori rosa per N partite, panchina)? Con effetti su morale, spogliatoio e tifosi?
-19. Lavoro 12, effetto delle notti brave: forma, condizione, peso, rischio infortuni? Quanto?
-20. Lavoro 12, preferenze FM: cosa cambiano (morale se gioca con/contro la squadra preferita, voglia di firmare per la squadra o l'allenatore preferito, intesa più alta con i giocatori preferiti)?
-21. Lavoro 12: prima delle 6b/6c o dopo?
 22. Taratura dopo la prova: ricaduta 15%, malattie 0,4% a partita, ritorno al peso forma 0,5 kg a partita, vacanze +0,5-3 kg.
 8. Tattiche → "Marcatura a uomo": l'elenco avversari è ancora quello del prossimo di campionato (`caricaIstruzioni`), anche se prima c'è una coppa. Allinearlo?
 7. Proprietà: dare un effetto a "attenzione ai conti" (es. legato al fair play) e "spinta sul vivaio" (es. richiesta di giovani in rosa)? E le squadre del computer devono usare la proprietà (esoneri, budget)? Oggi no.
@@ -555,5 +562,5 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- 03/12: lavoro 11 passo 3, 6b, 6c, lavoro 12: **Sonnet**. Database 27 fatto con Opus.
+- 03/12: 2D dei volti, 6b, 6c, lavoro 12: **Sonnet**. Database 27 fatto con Opus.
 - Lavoro 9 (passo 6), lavoro 8, prove, grafica, merge e ritocchi: **Sonnet**. **Opus** solo per `closeSeason`, altezza dei giocatori (database 27) e spostamento automatico delle partite (database nuovo).
