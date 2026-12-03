@@ -430,8 +430,8 @@ class LiveMatch(
                 val sh = MatchEngine.shooter(att.players, rng, (if (homeAtt) homePiano else awayPiano)?.let { pn -> { p: Player -> pn.pesoTiro(p) } } ?: { 1.0 })
                 val who = sh?.name ?: "Attaccante"
                 val (x, y) = pos(homeAtt)
-                val pGoal = (0.22 * (att.atk / dfn.gk).pow(1.5) *
-                    (if (homeAtt) MatchEngine.HOME_FINISH else 1.0)).coerceIn(0.08, 0.45) *
+                val pGoal = (Taratura.GOL_TIRO * (att.atk / dfn.gk).pow(1.5) *
+                    (if (homeAtt) MatchEngine.HOME_FINISH else 1.0)).coerceIn(Taratura.GOL_TIRO_MIN, Taratura.GOL_TIRO_MAX) *
                     // Cinico: nel finale con il risultato in bilico finalizza meglio (vedi Tratti.fattoreFinale)
                     (sh?.let { Tratti.fattoreFinale(it, minute, if (homeAtt) hg else ag, if (homeAtt) ag else hg) } ?: 1.0)
                 val r = rng.nextDouble()
@@ -446,7 +446,7 @@ class LiveMatch(
                             "Gol! $who (${team.shortName})" + (ass?.let { ", assist ${it.name}" } ?: ""),
                             x, y, sh?.id ?: 0L, ass?.id ?: 0L, percorso(homeAtt, x to y))
                     }
-                    r < pGoal + (1 - pGoal) * 0.4 -> events += MatchEvent(
+                    r < pGoal + (1 - pGoal) * Taratura.PARATE -> events += MatchEvent(
                         minute, EventType.SAVE, homeAtt, "Tiro di $who, para il portiere", x, y, 0, 0, percorso(homeAtt, x to y))
                     else -> events += MatchEvent(minute, EventType.MISS, homeAtt, "Tiro di $who fuori", x, y, 0, 0, percorso(homeAtt, x to y))
                 }
@@ -456,7 +456,7 @@ class LiveMatch(
         // Calci piazzati: rigore raro e in area, punizione più frequente dal limite
         if (rng.nextDouble() < MatchEngine.PENALTY_PER_MINUTE) setPiece(penalty = true)
         else if (rng.nextDouble() < MatchEngine.SHOT_FREEKICK_PER_MINUTE) setPiece(penalty = false)
-        if (rng.nextDouble() < (if (immersivo) 0.018 * (0.7 + 0.3 * arbitro.severita) else 0.018)) {
+        if (rng.nextDouble() < (if (immersivo) Taratura.GIALLI_MINUTO * (0.7 + 0.3 * arbitro.severita) else Taratura.GIALLI_MINUTO)) {
             val side = rng.nextBoolean()
             val ps = (if (side) xiH else xiA).filter { it.role != "P" }
             if (ps.isNotEmpty()) {
@@ -470,7 +470,7 @@ class LiveMatch(
             }
         }
         // Rosso diretto e infortuni in partita: rari
-        if (rng.nextDouble() < 0.0005) {
+        if (rng.nextDouble() < Taratura.ROSSO_DIRETTO_MINUTO) {
             val side = rng.nextBoolean()
             val ps = (if (side) xiH else xiA).filter { it.role != "P" }
             if (ps.isNotEmpty()) {
@@ -720,10 +720,10 @@ class LiveMatch(
             tiri = if (casa) hs else asht,
             inPorta = ev.count { it.type == EventType.GOAL || it.type == EventType.SAVE },
             falli = e.falli + ev.count { it.type == EventType.YELLOW || it.type == EventType.RED },
-            angoli = e.angoli + ev.count { it.text.startsWith("Calcio d'angolo") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) },
+            angoli = e.angoli + ev.count { it.text.contains("Calcio d'angolo") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) },
             fuorigioco = e.fuorigioco + (if (casa) fuorigiocoH else fuorigiocoA),
             gialli = ev.count { it.type == EventType.YELLOW },
             rossi = ev.count { it.type == EventType.RED },
-            rigori = ev.count { it.text.startsWith("Rigore") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) })
+            rigori = ev.count { it.text.contains("Rigore") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) })
     }
 }

@@ -20,7 +20,7 @@ class CalibrazioneSerieATest {
         val ps = roles.mapIndexed { slot, role ->
             val age = rng.nextInt(18, 35)
             val ov = (base + rng.nextInt(-8, 8)).coerceIn(45, 95)
-            Attr.fill(Player(teamId = id, name = "G$id-$slot", role = role, age = age, overall = ov,
+            Attr.fill(Player(id = id * 100 + slot, teamId = id, name = "G$id-$slot", role = role, age = age, overall = ov,
                 morale = 70, salary = 0, nationality = "ITA", potential = ov, contract = 2), rng)
         }
         return t to ps
