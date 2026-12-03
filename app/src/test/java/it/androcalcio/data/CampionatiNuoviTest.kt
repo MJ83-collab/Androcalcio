@@ -26,7 +26,7 @@ class CampionatiNuoviTest {
         assertEquals(68 + 3, RoseFisse.forzaBase("Croazia", 0, 0, 10))
         assertEquals(68 - 12 * 2 / 9, RoseFisse.forzaBase("Croazia", 0, 2, 10))   // la terza non è una "grande"
         // Paesi senza "grandi": scala lineare pura (le rose congelate non cambiano)
-        assertEquals(83, RoseFisse.forzaBase("Inghilterra", 0, 0, 20))
+        assertEquals(84 + 3, RoseFisse.forzaBase("Inghilterra", 0, 0, 20))   // lavoro 13: grande in testa
         assertEquals(70, RoseFisse.forzaBase("Polonia", 0, 0, 18))
     }
 

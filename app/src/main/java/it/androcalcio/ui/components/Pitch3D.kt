@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -75,7 +76,7 @@ data class Hud3D(
 )
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
-private const val VISTA_METRI = 52f
+private const val VISTA_METRI = 40f   // era 52: omini più grandi (lavoro 13)
 private const val RAPPORTO = 1.45f
 /** Altezza massima della palla in metri (quota 1). */
 private const val QUOTA_MAX = 6f
@@ -116,7 +117,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     }
 
     Box(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
         val scala = size.width / VISTA_METRI
         fun s(x: Float, y: Float, q: Float = 0f): Offset {

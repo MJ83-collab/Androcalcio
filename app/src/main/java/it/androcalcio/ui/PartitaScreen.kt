@@ -130,9 +130,15 @@ fun ProssimaPartitaScreen(
                 }
                 MentalityPicker(mentality, onMentality)
                 val ctx = androidx.compose.ui.platform.LocalContext.current
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Azione("GIOCA IN 2D", { Vista3D.imposta(ctx, false); onPlay() }, Modifier.weight(1f))
-                    Azione("GIOCA IN 3D", { Vista3D.imposta(ctx, true); onPlay() }, Modifier.weight(1f))
+                // Con il menu laterale aperto lo spazio è poco: i due pulsanti vanno uno sotto l'altro
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth < 340.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Azione("GIOCA IN 2D", { Vista3D.imposta(ctx, false); onPlay() })
+                        Azione("GIOCA IN 3D", { Vista3D.imposta(ctx, true); onPlay() })
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Azione("GIOCA IN 2D", { Vista3D.imposta(ctx, false); onPlay() }, Modifier.weight(1f))
+                        Azione("GIOCA IN 3D", { Vista3D.imposta(ctx, true); onPlay() }, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -240,9 +246,14 @@ fun Pitch(
 @Composable
 fun MentalityPicker(current: Mentality, onPick: (Mentality) -> Unit) {
     SectionTitle("Mentalità")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Mentality.values().forEach { m ->
-            Choice(m.label, m == current, Modifier.weight(1f)) { onPick(m) }
+    // Stretto (menu aperto): i tre pulsanti scorrono invece di tagliare le scritte
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 340.dp) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(Mentality.values().toList()) { m -> Choice(m.label, m == current) { onPick(m) } }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mentality.values().forEach { m ->
+                Choice(m.label, m == current, Modifier.weight(1f)) { onPick(m) }
+            }
         }
     }
 }

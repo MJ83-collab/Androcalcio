@@ -43,7 +43,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     /** Colonna sonora chiptune + brusio della folla in loop per tutta la partita. */
     fun avviaSottofondo(volumeFolla: Float) {
         val c = contesto ?: return
-        if (musica == null) musica = anello(c, it.androcalcio.R.raw.musica_partita, 0.35f)
+        // Musica di partita tolta (decisione di Marco, 03/12): restano effetti, cori e fischi
         if (folla == null) folla = anello(c, it.androcalcio.R.raw.folla_loop, volumeFolla)
     }
 

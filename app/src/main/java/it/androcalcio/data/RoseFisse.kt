@@ -62,11 +62,12 @@ object RoseFisse {
 
     /** Forza (scala FC) della prima e dell'ultima squadra di ogni campionato. */
     internal fun leagueRange(nazione: String, tier: Int): Pair<Int, Int> = when (nazione) {
-        "Inghilterra" -> if (tier == 0) 83 to 72 else 69 to 62
-        "Spagna" -> if (tier == 0) 82 to 70 else 67 to 59
-        "Italia" -> when (tier) { 0 -> 82 to 70; 1 -> 67 to 59; else -> 60 to 50 }   // Serie C (tier 2+) più debole
-        "Germania" -> if (tier == 0) 82 to 69 else 67 to 59
-        "Francia" -> if (tier == 0) 80 to 67 else 66 to 58
+        // lavoro 13: le grandi dei 5 campionati maggiori salgono (con il bonus delle "grandi" in testa: 85-87)
+        "Inghilterra" -> if (tier == 0) 84 to 72 else 69 to 62
+        "Spagna" -> if (tier == 0) 84 to 70 else 67 to 59
+        "Italia" -> when (tier) { 0 -> 83 to 70; 1 -> 67 to 59; else -> 60 to 50 }   // Serie C (tier 2+) più debole
+        "Germania" -> if (tier == 0) 83 to 69 else 67 to 59
+        "Francia" -> if (tier == 0) 82 to 67 else 66 to 58
         "Brasile", "Argentina" -> if (tier == 0) 74 to 63 else 64 to 55
         // v0.7: campionati nuovi (solo massima serie): forza dalla prima all'ultima squadra
         "Olanda" -> 77 to 64
@@ -116,7 +117,11 @@ object RoseFisse {
 
     /** "Grandi" in testa al campionato (v0.9): le prime N squadre di ogni paese hanno +[BONUS_GRANDI] sulla scala. */
     internal val GRANDI = mapOf("Turchia" to 3, "Grecia" to 4, "Croazia" to 2, "Serbia" to 2, "Scozia" to 2,
-        "Paraguay" to 2, "Cile" to 2, "Perù" to 3, "Uruguay" to 2)
+        "Paraguay" to 2, "Cile" to 2, "Perù" to 3, "Uruguay" to 2,
+        "Inghilterra" to 3, "Spagna" to 3, "Italia" to 3, "Germania" to 2, "Francia" to 2)
+
+    /** Squadre con un bonus di forza tutto loro (lavoro 13: l'Inter Miami di Messi, qui "Miami Fenicottero"). */
+    internal val BONUS_CLUB = mapOf("Miami Fenicottero" to 5)
 
     /** Paesi con le regole sudamericane: titolare da esportazione, più talenti, nessuna stella europea. */
     internal val SUDAMERICA = setOf("Brasile", "Argentina", "Uruguay", "Cile", "Colombia", "Paraguay", "Perù", "Ecuador")
@@ -129,10 +134,10 @@ object RoseFisse {
      * Forza di base (scala FC) della squadra in posizione [pos] (0 = prima) di un campionato da [n] squadre:
      * scala lineare da [leagueRange], più il bonus delle "grandi" in testa (solo massima serie).
      */
-    internal fun forzaBase(nazione: String, tier: Int, pos: Int, n: Int): Int {
+    internal fun forzaBase(nazione: String, tier: Int, pos: Int, n: Int, squadra: String = ""): Int {
         val (top, bottom) = leagueRange(nazione, tier)
         val grande = tier == 0 && pos < (GRANDI[nazione] ?: 0)
-        return top - (top - bottom) * pos / (n - 1).coerceAtLeast(1) + (if (grande) BONUS_GRANDI else 0)
+        return top - (top - bottom) * pos / (n - 1).coerceAtLeast(1) + (if (grande) BONUS_GRANDI else 0) + (BONUS_CLUB[squadra] ?: 0)
     }
 
     /**
@@ -181,13 +186,14 @@ object RoseFisse {
             val mista = team.nazione in NAZIONALITA_MISTE
             val n = leagueSize.getValue(leagueKey[idx])
             // forza della squadra (scala FC): prima del campionato = top, ultima = bottom, "grandi" in testa +3
-            val strength = forzaBase(team.nazione, tiers[idx], rank[idx], n) + rng.nextInt(-1, 2)
+            val strength = forzaBase(team.nazione, tiers[idx], rank[idx], n, team.nome) + rng.nextInt(-1, 2)
             val nat = team.nazione.ifEmpty { "Italia" }
 
             // stelle 86-91: poche, solo nelle europee di vertice
             val starSlots = mutableSetOf<Int>()
             if (!southAm && tiers[idx] == 0) {
                 val stars = when {                  // al massimo una stella per squadra (alla FM sono rare)
+                    strength >= 85 -> 1                 // le grandissime hanno sempre una stella
                     strength >= 83 -> if (rng.nextInt(100) < 70) 1 else 0
                     strength >= 81 -> if (rng.nextInt(100) < 35) 1 else 0
                     strength >= 79 -> if (rng.nextInt(100) < 10) 1 else 0
@@ -195,6 +201,9 @@ object RoseFisse {
                 }
                 repeat(stars) { starSlots += STARTERS.random(rng) }
             }
+            // Il fuoriclasse anziano dell'Inter Miami: un attaccante di 36 anni, nome inventato
+            val slotMiami = if (team.nome in BONUS_CLUB) STARTERS.firstOrNull { roles[it] == "A" } ?: -1 else -1
+            if (slotMiami >= 0) starSlots += slotMiami
             // Sudamerica: ogni tanto un titolare da esportazione (78-84)
             val exportSlot = if (southAm && tiers[idx] == 0 && rng.nextInt(100) < 30) STARTERS.random(rng) else -1
             // wonderkid alla FM: giovane con potenziale altissimo, più frequente in Sudamerica
@@ -208,7 +217,7 @@ object RoseFisse {
                 var pot: Int
                 when (slot) {
                     in starSlots -> {
-                        age = rng.nextInt(23, 33)
+                        age = if (slot == slotMiami) 36 else rng.nextInt(23, 33)
                         ov = when (rng.nextInt(100)) {   // scala FC: 91 è il massimo, 90+ quasi mai
                             in 0..59 -> rng.nextInt(85, 88)
                             in 60..91 -> rng.nextInt(88, 90)

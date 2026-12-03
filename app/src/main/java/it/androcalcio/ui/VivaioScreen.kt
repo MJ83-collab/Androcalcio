@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -117,7 +119,8 @@ fun VivaioScreen(
     var ruolo by rememberSaveable { mutableStateOf("") }
     val active = if (league in leagues) league else "${team.nazione}|${team.campionato}"
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Nella scheda Vivai tutta la pagina scorre (prima la lista in fondo restava schiacciata)
+    Column(Modifier.fillMaxSize().then(if (tab == 2) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Vivaio e scouting", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatChip("Allenatore giovanili", "${team.youthCoachSkill}", Modifier.weight(1f))
@@ -200,8 +203,8 @@ fun VivaioScreen(
             var mostraClub by rememberSaveable { mutableStateOf(true) }
             PcChip(selected = mostraClub, onClick = { mostraClub = !mostraClub },
                 label = { Text(if (mostraClub) "▼ Vivai del campionato (${clubLega.size})" else "▶ Vivai del campionato (${clubLega.size})") })
-            if (mostraClub) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(clubLega.sortedByDescending { VivaioClub.qualita(it) }, key = { it.id }) { c ->
+            if (mostraClub) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                clubLega.sortedByDescending { VivaioClub.qualita(it) }.forEach { c ->
                     GlassCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -220,11 +223,8 @@ fun VivaioScreen(
             val obsG = reports.associate { it.playerId to it.observations }
             val visti = scoutedGiovani.filter { it.teamId in idLega && (ruolo.isEmpty() || it.role == ruolo) }
             if (visti.isEmpty()) Text("Nessun ragazzo osservato in questo campionato: osserva un vivaio o tutto il campionato.", color = AC.TextDim)
-            LazyColumn(
-                Modifier.weight(1f), contentPadding = PaddingValues(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(visti, key = { it.id }) { y ->
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                visti.forEach { y ->
                     val n = obsG[ScoutingGiovani.chiave(y)] ?: 1
                     val r = ScoutingGiovani.rangeLivello(y, team.scoutSkill, n)
                     val stY = Conoscenza.stimaGiovane(y, "Scout", Conoscenza.daScout(n, team.scoutSkill))

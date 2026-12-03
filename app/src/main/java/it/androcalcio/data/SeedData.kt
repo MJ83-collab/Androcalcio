@@ -185,7 +185,7 @@ object SeedData {
             val rng = Random(name.hashCode())
             val key = n + "|" + camp
             val pos = posSeen.getOrDefault(key, 0).also { posSeen[key] = it + 1 }
-            val forza = RoseFisse.forzaBase(n, tier, pos, sizes.getValue(key))   // "grandi" in testa comprese
+            val forza = RoseFisse.forzaBase(n, tier, pos, sizes.getValue(key), name)   // "grandi" in testa comprese
             val budget = (3.0 * Market.valueAt(forza)).toLong()
             val capienza = ((50_000 - tier * 9_000).coerceAtLeast(3_000) * (FATTORE_STADIO[n] ?: 1.0)).toInt() + rng.nextInt(0, 3_000)
             Team(
