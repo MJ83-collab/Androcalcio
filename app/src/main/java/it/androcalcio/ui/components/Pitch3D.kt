@@ -134,7 +134,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val tutti = (omini + arb).sortedBy { s(it.x, it.y).y }
         val pallaTerra = s(bx, by)
         var pallaDisegnata = false
-        val px = scala * 0.11f   // un pixel dell'omino: 17 pixel ≈ 1,9 m
+        val px = scala * 0.11f   // unità di ombra, anelli e omino: 17 unità ≈ 1,9 m (34 pixel HD)
         for (o in tutti) {
             val piedi = s(o.x, o.y)
             if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, scala); pallaDisegnata = true }
@@ -377,19 +377,21 @@ private fun DrawScope.anello(c: Offset, col: Color, px: Float) =
 /** Omino pixel con ombra: i piedi in [piedi], disegno da [Falso3D.PASSI]. */
 private fun DrawScope.omino(o: Omino3D, piedi: Offset, px: Float) {
     drawOval(Color.Black.copy(alpha = 0.32f), Offset(piedi.x - px * 4.5f, piedi.y - px * 0.9f), Size(px * 10f, px * 2.2f))
-    val disegno = Falso3D.PASSI[Falso3D.passo(o.x, o.y)]
-    val x0 = piedi.x - px * Falso3D.PIXEL_LARGO / 2f
-    val y0 = piedi.y - px * Falso3D.PIXEL_ALTO
-    disegno.forEachIndexed { r, riga ->
-        riga.forEachIndexed { c, ch ->
-            val col = when (ch) {
-                'H' -> o.capelli; 'S' -> o.pelle; 'M' -> o.maglia; 'N' -> o.numero
-                'C' -> o.calzoncini; 'K' -> o.maglia; 'B' -> Color(0xFF111111); else -> null
-            } ?: return@forEachIndexed
-            drawRect(col, Offset(x0 + c * px, y0 + r * px), Size(px + 0.5f, px + 0.5f))
+    val lato = px / 2   // pixel HD: metà dell'unità, l'omino resta alto come prima
+    val x0 = piedi.x - lato * Falso3D.PIXEL_LARGO / 2f
+    val y0 = piedi.y - lato * Falso3D.PIXEL_ALTO
+    for (tr in Falso3D.TRATTI[Falso3D.passo(o.x, o.y)]) {
+        val col = when (tr.tipo) {
+            'H' -> o.capelli; 'h' -> ombra(o.capelli); 'S' -> o.pelle; 's' -> ombra(o.pelle)
+            'E', 'B' -> Color(0xFF111111); 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
+            'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini); else -> continue
         }
+        drawRect(col, Offset(x0 + tr.colonna * lato, y0 + tr.riga * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
     }
 }
+
+/** Lo stesso colore un po' più scuro, per le ombre dell'omino. */
+private fun ombra(c: Color) = Color(c.red * 0.74f, c.green * 0.74f, c.blue * 0.74f, c.alpha)
 
 /** Pallone con ombra a terra: più è alto, più l'ombra resta lontana e piccola. */
 private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float) {

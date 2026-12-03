@@ -63,11 +63,22 @@ class Falso3DTest {
     }
 
     @Test
-    fun ominiDodiciPerDiciassette() {
+    fun ominiHdVentiquattroPerTrentaquattro() {
+        assertEquals(24, Falso3D.PIXEL_LARGO)
+        assertEquals(34, Falso3D.PIXEL_ALTO)
         assertEquals(2, Falso3D.PASSI.size)
         Falso3D.PASSI.forEach { f ->
             assertEquals(Falso3D.PIXEL_ALTO, f.size)
-            f.forEach { r -> assertEquals(r, Falso3D.PIXEL_LARGO, r.length); assertTrue(r.all { it in ".HSMNCKB" }) }
+            f.forEach { r -> assertEquals(r, Falso3D.PIXEL_LARGO, r.length); assertTrue(r.all { it in ".HhSsEMmNCcKB" }) }
+        }
+    }
+
+    @Test
+    fun trattiRicompongonoIlDisegno() {
+        Falso3D.PASSI.forEachIndexed { i, f ->
+            val g = f.map { CharArray(it.length) { '.' } }
+            Falso3D.TRATTI[i].forEach { t -> for (c in t.colonna until t.colonna + t.lungo) g[t.riga][c] = t.tipo }
+            assertEquals(f, g.map { String(it) })
         }
     }
 

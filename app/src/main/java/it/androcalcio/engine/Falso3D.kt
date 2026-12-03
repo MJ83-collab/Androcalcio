@@ -19,41 +19,86 @@ object Falso3D {
 
     data class Punto(val x: Float, val y: Float)
 
-    /** Omino pixel 12 x 17 (disegno originale). H capelli, S pelle, M maglia, N numero, C calzoncini, K calzettoni, B scarpe. */
-    const val PIXEL_LARGO = 12
-    const val PIXEL_ALTO = 17
+    /**
+     * Omino pixel HD 24 x 34 (disegno originale). H capelli (h in ombra), S pelle (s in ombra), E occhi,
+     * M maglia (m in ombra), N numero, C calzoncini (c in ombra), K calzettoni, B scarpe.
+     */
+    const val PIXEL_LARGO = 24
+    const val PIXEL_ALTO = 34
     private val BUSTO = listOf(
-        "....HHHH....",
-        "...HHHHHH...",
-        "...HSSSSH...",
-        "...SSSSSS...",
-        "....SSSS....",
-        "..MMMMMMMM..",
-        ".MMMMNNMMMM.",
-        ".SMMMNNMMMS.",
-        ".SMMMMMMMMS.",
-        "..MMMMMMMM..",
-        "...CCCCCC...",
+        "........HHHHHHHH........",
+        ".......HHHHHHHHHH.......",
+        "......HHHHHHHHHHHH......",
+        "......HHhhhhhhhhHH......",
+        "......HSSSSSSSSSSH......",
+        "......SSESSSSSSESS......",
+        ".....sSSSSSSSSSSSSs.....",
+        "......SSSSSSSSSSSS......",
+        "......sSSSssssSSSs......",
+        ".......sSSSSSSSSs.......",
+        ".........sSSSSs.........",
+        ".....MMMMsSSSSsMMMM.....",
+        "...MMMMMMMssssMMMMMMM...",
+        "..MMMMMMMMMMMMMMMMMMMM..",
+        ".MMMMMMMMMNNNNMMMMMMMMM.",
+        ".MMMmMMMMMNNNNMMMMMmMMM.",
+        ".mmmmMMMMMNNNNMMMMMmmmm.",
+        ".SSS.mMMMMNNNNMMMMm.SSS.",
+        ".SSs.mMMMMMMMMMMMMm.sSS.",
+        ".SSs.mMMMMMMMMMMMMm.sSS.",
+        ".sSs..MMMMMMMMMMMM..sSs.",
+        "..SS..mmmmmmmmmmmm..SS..",
+        "......CCCCCCCCCCCC......",
     )
     /** Due passi: gambe unite e gambe aperte. */
     val PASSI: List<List<String>> = listOf(
         BUSTO + listOf(
-            "...CCCCCC...",
-            "...CC..CC...",
-            "...SS..SS...",
-            "...KK..KK...",
-            "...KK..KK...",
-            "..BBB..BBB..",
+            "......CCCCCCCCCCCC......",
+            "......CCCCCccCCCCC......",
+            "......CCCCc..cCCCC......",
+            "......cccc....cccc......",
+            "......SSSS....SSSS......",
+            "......sSSs....sSSs......",
+            "......MMMM....MMMM......",
+            "......KKKK....KKKK......",
+            "......KKKK....KKKK......",
+            ".....BBBBB....BBBBB.....",
+            "....BBBBBB....BBBBBB....",
         ),
         BUSTO + listOf(
-            "..CCC..CCC..",
-            "..SS....SS..",
-            "..KK....KK..",
-            ".KK......KK.",
-            ".KK......KK.",
-            "BBB......BBB",
+            "......CCCCCCCCCCCC......",
+            ".....CCCCCCccCCCCCC.....",
+            "....CCCCCc....cCCCCC....",
+            "....cccc........cccc....",
+            "....SSSS........SSSS....",
+            "...sSSs..........sSSs...",
+            "...MMMM..........MMMM...",
+            "..KKKK............KKKK..",
+            "..KKKK............KKKK..",
+            ".BBBBB............BBBBB.",
+            "BBBBBB............BBBBBB",
         ),
     )
+
+    /** Pixel vicini e uguali sulla stessa riga: si disegnano con un rettangolo solo. */
+    data class Tratto(val riga: Int, val colonna: Int, val lungo: Int, val tipo: Char)
+
+    fun tratti(disegno: List<String>): List<Tratto> {
+        val out = ArrayList<Tratto>()
+        disegno.forEachIndexed { r, riga ->
+            var c = 0
+            while (c < riga.length) {
+                var f = c + 1
+                while (f < riga.length && riga[f] == riga[c]) f++
+                if (riga[c] != '.') out.add(Tratto(r, c, f - c, riga[c]))
+                c = f
+            }
+        }
+        return out
+    }
+
+    /** I tratti dei due passi, calcolati una volta sola. */
+    val TRATTI: List<List<Tratto>> by lazy { PASSI.map { tratti(it) } }
 
     /**
      * Scritte grandi del falso 3D per un evento (null = nessuna). Non c'è un evento "fallo" a sé:
