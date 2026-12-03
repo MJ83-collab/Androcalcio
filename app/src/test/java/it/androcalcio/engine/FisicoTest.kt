@@ -77,4 +77,21 @@ class FisicoTest {
         assertTrue(Infortuni.stato(g(inf = 2, tipo = "GAS:2")).startsWith("MALATO"))
         assertEquals("DISPONIBILE", Infortuni.stato(g()))
     }
+
+    @Test fun pesoCambiaIlContributoInCampo() {
+        assertEquals(1.0, Fisico.fattoreGioco(g()), 1e-9)
+        assertEquals(0.98, Fisico.fattoreGioco(g(delta = 100)), 1e-9)          // difensore pesante: velocità −5%
+        assertEquals(0.99, Fisico.fattoreGioco(g(delta = -100)), 1e-9)         // difensore magro: +5% velocità, −5% potenza
+        assertTrue(Infortuni.pesoScelta(g(inf = 1, tipo = "CAV:3")) > Infortuni.pesoScelta(g(inf = 0)) * 1.9)
+    }
+
+    @Test fun pesoTornaVersoLaFormaEInfortunatoIngrassa() {
+        val rng = Random(5)
+        var p = g(delta = 60)
+        repeat(20) { p = Fisico.settimana(p, Staffing.NEUTRAL, rng) }
+        assertTrue(p.pesoDelta < 30)
+        val inf = Fisico.settimana(g(inf = 3, tipo = "STR:6"), Staffing.NEUTRAL, Random(1))
+        assertTrue(inf.pesoDelta > 0)
+        assertTrue(Fisico.vacanze(g(), Random(2)).pesoDelta >= 5)
+    }
 }

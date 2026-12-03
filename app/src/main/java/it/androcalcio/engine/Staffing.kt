@@ -293,17 +293,33 @@ object Medical {
             val cond = if (it.id in playedIds) (it.condition - conditionDrop(it)).coerceAtLeast(35)
                 else (it.condition + conditionGain(cura.generale)).coerceAtMost(100)
             val base = it.copy(fo = fo, condition = cond)
-            if (it.injuredRounds > 0) base.copy(injuredRounds = it.injuredRounds - 1) else base
+            when {
+                // da leggermente infortunato ha giocato: può ricadere (stesso infortunio, 1-3 giornate)
+                it.id in playedIds && Infortuni.leggero(it) && rng.nextDouble() < Infortuni.PROB_RICADUTA ->
+                    Infortuni.ricaduta(base, rng)
+                it.injuredRounds > 1 -> base.copy(injuredRounds = it.injuredRounds - 1)
+                it.injuredRounds == 1 -> base.copy(injuredRounds = 0, infortunio = "")
+                else -> base
+            }
         }
-        val healed = if (plan == null) healed0 else healed0.map {
+        // peso della settimana (preparatore generale) e malattie tra una partita e l'altra
+        val healed1 = healed0.map { p ->
+            val q = Fisico.settimana(p, cura.generale, rng)
+            if (q.injuredRounds == 0 && rng.nextDouble() < Infortuni.PROB_MALATTIA) Infortuni.malattia(q, rng) else q
+        }
+        val healed = if (plan == null) healed1 else healed1.map {
             // il preparatore del reparto alza o abbassa l'effetto dell'allenamento per il ruolo del giocatore
             Training.apply(it, plan, coach + (cura.perRuolo(it.role) - Staffing.NEUTRAL) / 3, rng)
         }
-        if (rng.nextDouble() >= Staffing.injuryChance(cura.prevenzione) * (plan?.injuryFactor() ?: 1.0)) return healed
         val ok = healed.indices.filter { healed[it].injuredRounds == 0 }
         if (ok.isEmpty()) return healed
-        val i = Fisio.sceltaPesata(ok, rng) { Fisio.peso(healed[it]) }
-        val turni = (1 + rng.nextInt(3) - (cura.recupero - Staffing.NEUTRAL) / 25).coerceAtLeast(1)
-        return healed.mapIndexed { j, p -> if (j == i) p.copy(injuredRounds = turni) else p }
+        // il peso fuori forma alza il rischio (ginocchio e caviglia se pesante, costole se magro)
+        val rischioPeso = ok.map { Infortuni.fattoreRischio(healed[it]) }.average()
+        if (rng.nextDouble() >= Staffing.injuryChance(cura.prevenzione) * (plan?.injuryFactor() ?: 1.0) * rischioPeso) return healed
+        val i = Fisio.sceltaPesata(ok, rng) { Fisio.peso(healed[it]) * Infortuni.fattoreRischio(healed[it]) }
+        val nuovo = Infortuni.inPartita(healed[i], rng)
+        // un buon fisioterapista del recupero accorcia lo stop (minimo 1 giornata)
+        val turni = (nuovo.injuredRounds - (cura.recupero - Staffing.NEUTRAL) / 25).coerceAtLeast(1)
+        return healed.mapIndexed { j, p -> if (j == i) nuovo.copy(injuredRounds = turni) else p }
     }
 }

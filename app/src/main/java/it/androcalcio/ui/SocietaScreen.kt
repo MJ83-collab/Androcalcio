@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.Infortuni
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -390,7 +391,8 @@ private fun TabAnalisi(team: Team, rosa: List<Player>, s: SocietaStato, onRiposo
     SectionTitle("Infermeria e stanchi")
     val inf = Analisi.infermeria(rosa)
     if (inf.isEmpty()) Text("Nessun infortunato.", color = AC.TextDim)
-    inf.forEach { RigaGiocatore(it, "${it.injuredRounds} turni") }
+    inf.forEach { RigaGiocatore(it, "${Infortuni.nomeBreve(it)} · " +
+        if (Infortuni.leggero(it)) "leggero, convocabile" else "${it.injuredRounds} turni") }
     Analisi.stanchi(rosa).forEach { RigaGiocatore(it, "${it.condition}%") }
     val sco = Analisi.scontenti(rosa)
     if (sco.isNotEmpty()) {

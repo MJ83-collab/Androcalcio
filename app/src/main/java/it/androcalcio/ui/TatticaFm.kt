@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.Infortuni
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -158,7 +159,7 @@ fun TatticaFmScreen(
                 onChiudi = { giocatoreId = null },
                 onRoleConPalla = onRoleConPalla, onRoleSenzaPalla = onRoleSenzaPalla, onCompito = onCompito, onIstr = onIstr,
                 istruzioni = istruzioni, avversari = avversari, onMarca = onMarca, onLibera = onLibera,
-                alternative = players.filter { q -> q.id != p.id && q.injuredRounds == 0 && xi.none { it.id == q.id } },
+                alternative = players.filter { q -> q.id != p.id && Infortuni.convocabile(q) && xi.none { it.id == q.id } },
                 onScambia = { entra -> onScambia(xi.map { it.id }, p, entra); giocatoreId = null }
             )
         }

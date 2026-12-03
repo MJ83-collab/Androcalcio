@@ -89,6 +89,16 @@ object Fisico {
         else Effetti(velocita = 1 + 0.05 * k, potenza = 1 - 0.05 * k, rischioCostole = 1 + 0.25 * k)
     }
 
+    /** Effetto del peso sul contributo in campo: velocità e potenza pesano secondo il ruolo. */
+    fun fattoreGioco(p: Player): Double {
+        val e = effetti(p)
+        return when (p.role) {
+            "P" -> 0.5 * e.velocita + 0.5
+            "D" -> 0.4 * e.velocita + 0.6 * e.potenza
+            else -> 0.5 * e.velocita + 0.5 * e.potenza
+        }
+    }
+
     /** Corporatura per il disegno in campo: 0 snello, 1 normale, 2 robusto (decisione: dal peso). */
     fun corporatura(p: Player): Int = when {
         scarto(p) <= -SOGLIA_KG -> 0
@@ -105,6 +115,33 @@ object Fisico {
             s <= -SOGLIA_KG -> "sottopeso"
             else -> "in peso forma"
         }
+    }
+
+    /** Professionalità di base (da nome e carattere): sotto 35 il giocatore tende a ingrassare. */
+    private fun professionalita(p: Player): Int = Mente.base(p)[Mente.Attr.PRO.ordinal]
+
+    /**
+     * Una settimana (una partita) di vita del peso, per tutte le squadre. Valori in decimi di kg.
+     * Infortunato: +0,3..0,8 kg. Sano: torna verso il peso forma di 0,5 kg (fino a ~1 kg con un ottimo preparatore).
+     * Poco professionale: +0..0,4 kg a settimana. Piccola oscillazione casuale.
+     */
+    fun settimana(p: Player, preparatore: Int, rng: kotlin.random.Random): Player {
+        var d = p.pesoDelta
+        if (p.injuredRounds > 0) d += rng.nextInt(3, 9)
+        else {
+            val passo = (5 + (preparatore - Staffing.NEUTRAL) / 10).coerceIn(2, 10)
+            d = if (d > 0) (d - passo).coerceAtLeast(0) else (d + passo).coerceAtMost(0)
+        }
+        if (professionalita(p) < 35) d += rng.nextInt(0, 5)
+        d += rng.nextInt(-2, 3)
+        d = d.coerceIn(-250, 400)
+        return if (d == p.pesoDelta) p else p.copy(pesoDelta = d)
+    }
+
+    /** Vacanze estive: da +0,5 a +3 kg, fino a +6 kg per chi è poco professionale. */
+    fun vacanze(p: Player, rng: kotlin.random.Random): Player {
+        val extra = if (professionalita(p) < 35) rng.nextInt(10, 31) else 0
+        return p.copy(pesoDelta = (p.pesoDelta + rng.nextInt(5, 31) + extra).coerceIn(-250, 400))
     }
 
     /** Nuovo pesoDelta (decimi di kg) da un peso scelto nell'editor. */

@@ -1,5 +1,6 @@
 package it.androcalcio
 
+import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.StoricoValori
 import it.androcalcio.engine.AvatarGen
 import it.androcalcio.engine.CoppaSudamericana
@@ -1579,7 +1580,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (pct <= 0 || rng.nextInt(100) >= pct) return dopo
         val sani = dopo.filter { it.id in giocati && it.injuredRounds == 0 }
         val v = sani.randomOrNull(rng) ?: return dopo
-        return dopo.map { if (it.id == v.id) it.copy(injuredRounds = rng.nextInt(1, 4)) else it }
+        return dopo.map { if (it.id == v.id) Infortuni.inPartita(it, rng) else it }
     }
 
     // ---- Opzioni (schermata Opzioni): salvate nelle preferenze ----
@@ -1842,7 +1843,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     planFor(id, t?.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE)).also { accrueInsurance(id, beforeP, it); registraInfortuni(id, beforeP, it) }
                 val finali0 = if (id == t?.id) infortunioExtra(beforeP, aggiornati, played, rng) else aggiornati
                 // Chi si è fatto male durante la partita salta qualche turno
-                val finali = finali0.map { p -> if (p.id in r.infortunati && p.injuredRounds == 0) p.copy(injuredRounds = rng.nextInt(2, 6)) else p }
+                val finali = finali0.map { p -> if (p.id in r.infortunati && p.injuredRounds == 0) Infortuni.inPartita(p, rng) else p }
                 scriviGiocatori(finali.map { p -> if (p.id in played) apprendiRuolo(p) else p })
             }
             if (Tratti.sporco) { Tratti.sporco = false; dao.setStato(Stato("tratti", Tratti.encode())) }

@@ -1,5 +1,7 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.Fisico
+import it.androcalcio.engine.Infortuni
 import it.androcalcio.ui.components.Stelle
 import it.androcalcio.engine.Forma
 
@@ -124,9 +126,15 @@ fun PlayerSheet(
                 }
                 val squadra = dettaglio?.squadra ?: team?.name
                 if (squadra != null) Text(squadra, Modifier.apriSquadraNome(squadra), fontSize = 12.sp, color = AC.ColBlue, fontWeight = FontWeight.Bold)
-                Text(if (p.injuredRounds > 0) "INFORTUNATO: ${p.injuredRounds} turni" else "NON INFORTUNATO",
+                Text(Infortuni.stato(p),
                     fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                    color = if (p.injuredRounds > 0) AC.ColEn else AC.ColGreen)
+                    color = when { p.injuredRounds == 0 -> AC.ColGreen; Infortuni.leggero(p) -> Color(0xFFFFA000); else -> AC.ColEn })
+                run {
+                    val fis = Fisico
+                    Text("Altezza ${fis.altezza(p)} cm · Peso ${"%.1f".format(fis.peso(p)).replace('.', ',')} kg " +
+                        "(forma ${"%.1f".format(fis.pesoForma(p)).replace('.', ',')} kg: ${fis.descrizionePeso(p)})",
+                        fontSize = 11.sp, color = AC.PaperText)
+                }
                 Row(Modifier.fillMaxWidth().background(AC.PaperAlt).padding(6.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("ABILITÀ E POTENZIALE", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = AC.ColBlue)

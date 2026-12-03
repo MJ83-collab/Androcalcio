@@ -61,6 +61,12 @@ object Infortuni {
     /** Moltiplicatore del rischio di infortunio in partita per chi gioca da leggermente infortunato. */
     const val RISCHIO_LEGGERO = 2.0
 
+    /** Probabilità di ricaduta per chi gioca da leggermente infortunato (da tarare dopo la prova). */
+    const val PROB_RICADUTA = 0.15
+
+    /** Peso per scegliere chi si fa male in partita: fragilità, peso del giocatore, fase leggera (rischio doppio). */
+    fun pesoScelta(p: Player): Double = Fisio.peso(p) * fattoreRischio(p) * (if (leggero(p)) RISCHIO_LEGGERO else 1.0)
+
     /** Ricaduta: stesso tipo, da 1 a 3 giornate. */
     fun ricaduta(p: Player, rng: Random): Player {
         val t = info(p)?.tipo ?: Tipo.CONTRATTURA
@@ -89,6 +95,9 @@ object Infortuni {
         val d = rng.nextInt(t.min, t.max + 1)
         return p.copy(injuredRounds = d, infortunio = codifica(t, d))
     }
+
+    /** Probabilità che un giocatore sano si ammali tra una partita e l'altra. */
+    const val PROB_MALATTIA = 0.004
 
     /** Malattia (in settimana, non in partita). */
     fun malattia(p: Player, rng: Random): Player {

@@ -29,8 +29,8 @@ object Progression {
         ov = ov.coerceIn(30, 99)
         val pot = if (age > 28) ov else maxOf(p.potential, ov)
         return Attr.shift(p, ov - p.overall).copy(
-            age = age, overall = ov, potential = pot, contract = p.contract - 1, injuredRounds = 0,
-            fo = rng.nextInt(60, 100)
+            age = age, overall = ov, potential = pot, contract = p.contract - 1, injuredRounds = 0, infortunio = "",
+            fo = rng.nextInt(60, 100), pesoDelta = Fisico.vacanze(p, rng).pesoDelta
         )
     }
 

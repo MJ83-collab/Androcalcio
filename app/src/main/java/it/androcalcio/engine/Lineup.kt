@@ -125,10 +125,11 @@ object Lineup {
     fun resolve(players: List<Player>, f: Formation): Result {
         val chosen = players.filter { it.starter }
         if (chosen.isEmpty()) return Result(coachPick(players, f), emptyList())
-        val xi = chosen.filter { it.injuredRounds == 0 }.take(11).toMutableList()
+        // chi è leggermente infortunato si può schierare (rischio più alto); l'allenatore sceglie solo i sani
+        val xi = chosen.filter { Infortuni.convocabile(it) }.take(11).toMutableList()
         val notes = mutableListOf<String>()
         val bench = players.filter { it.injuredRounds == 0 && it !in xi }.toMutableList()
-        chosen.filter { it.injuredRounds > 0 }.forEach { out ->
+        chosen.filter { !Infortuni.convocabile(it) }.forEach { out ->
             if (xi.size >= 11) return@forEach
             val sub = bench.filter { it.role == out.role }.maxByOrNull { score(it, out.role) }
                 ?: bench.maxByOrNull { it.overall }

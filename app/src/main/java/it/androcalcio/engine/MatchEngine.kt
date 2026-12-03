@@ -83,7 +83,7 @@ object MatchEngine {
         val forma = 1.0 + (100 - p.condition.coerceIn(0, 100)) / 100.0 * 0.9
         val eta = 1.0 + (p.age - 30).coerceAtLeast(0) * 0.03
         val ruolo = if (p.role == "P") 0.3 else 1.0
-        return resistenza * forma * eta * ruolo
+        return resistenza * forma * eta * ruolo * Fisico.effetti(p).fatica
     }
 
     /** Sceglie a caso un giocatore, con più probabilità per chi ha l'aggressività alta. */
@@ -99,7 +99,7 @@ object MatchEngine {
 
     internal fun ratings(ps: List<Player>, f: Formation, coach: Int, en: Map<Long, Double> = emptyMap()): Ratings {
         val k = Staffing.coachFactor(coach)
-        fun e(p: Player) = (en[p.id] ?: 1.0) * TacticalRoles.factor(p) * moraleFactor(p)
+        fun e(p: Player) = (en[p.id] ?: 1.0) * TacticalRoles.factor(p) * moraleFactor(p) * Fisico.fattoreGioco(p)
         return Ratings(
             atk = (top(ps, "A", 3) { Attr.atk(it) * e(it) } * 0.6 + top(ps, "C", 3) { Attr.atk(it) * e(it) } * 0.4) * f.atkMod * k,
             mid = top(ps, "C", 4) { Attr.mid(it) * e(it) } * f.midMod * k,

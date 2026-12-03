@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.Fisico
 import it.androcalcio.ui.components.PcAction
 import it.androcalcio.ui.components.PcChip
 
@@ -257,7 +258,9 @@ private val CAMPI_EDITOR = listOf(
     CampoEditor("GM", "Gioco di mani", "Parate e uscite: conta soprattutto per i portieri.", 2),
     CampoEditor("CT", "Contratto", "Anni di contratto rimasti (0-10).", 4),
     CampoEditor("NU", "Numero di maglia", "0 = lo sceglie l'allenatore in seconda.", 4),
-    CampoEditor("IN", "Turni di infortunio", "0 = disponibile.", 4)
+    CampoEditor("IN", "Turni di infortunio", "0 = disponibile.", 4),
+    CampoEditor("AL", "Altezza (cm)", "Altezza di oggi: fino a 25 anni cresce ancora.", 1),
+    CampoEditor("PE", "Peso (kg)", "Il peso forma dipende dall'altezza: oltre 4 kg di scarto ci sono effetti in partita.", 1)
 )
 
 /** Una caratteristica: nome con sigla, descrizione breve e valore modificabile. */
@@ -316,7 +319,9 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
             "VE" to p.ve.toString(), "RE" to p.re.toString(), "AG" to p.ag.toString(), "QU" to p.qu.toString(), "FO" to p.fo.toString(),
             "GM" to p.gm.toString(), "EN" to p.en.toString(), "PA" to p.pa.toString(), "DR" to p.dr.toString(), "FI" to p.fi.toString(),
             "TI" to p.ti.toString(), "RI" to p.ri.toString(), "CO" to p.condition.toString(), "CT" to p.contract.toString(),
-            "NU" to p.numero.toString(), "IN" to p.injuredRounds.toString()) }
+            "NU" to p.numero.toString(), "IN" to p.injuredRounds.toString(),
+            "AL" to Fisico.altezza(p).toString(),
+            "PE" to Math.round(Fisico.peso(p)).toString()) }
         val menteIniz = it.androcalcio.engine.Mente.valori(p, menteCorrente)
         val mente = remember(p, menteCorrente) { androidx.compose.runtime.mutableStateListOf(*menteIniz.map { v -> v.toString() }.toTypedArray()) }
         var scheda by remember(p) { mutableStateOf(0) }
@@ -475,8 +480,9 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                         condition = (num["CO"]?.toIntOrNull() ?: p.condition).coerceIn(0, 100),
                         contract = (num["CT"]?.toIntOrNull() ?: p.contract).coerceIn(0, 10),
                         numero = (num["NU"]?.toIntOrNull() ?: p.numero).coerceIn(0, 99),
-                        injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 60)
-                    ), ruoliExtra = if (extraIniz != null) extra.map { (r, a) -> r to (a.toIntOrNull() ?: RuoliExtra.AFF_DEFAULT).coerceIn(0, 100) } else null)
+                        injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 60),
+                        infortunio = if ((num["IN"]?.toIntOrNull() ?: p.injuredRounds) <= 0) "" else p.infortunio
+                    ).let { q -> fisicoDaEditor(q, num["AL"], num["PE"]) }, ruoliExtra = if (extraIniz != null) extra.map { (r, a) -> r to (a.toIntOrNull() ?: RuoliExtra.AFF_DEFAULT).coerceIn(0, 100) } else null)
                     val nuoviMente = IntArray(mente.size) { k -> mente[k].toIntOrNull() ?: menteIniz[k] }
                     if (!nuoviMente.contentEquals(menteIniz)) vm.salvaMente(p, nuoviMente)
                     onClose()
@@ -489,4 +495,15 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                 }
             }
         )
+}
+
+/** Altezza e peso scritti nell'editor: cambiano solo se diversi da quelli mostrati. */
+private fun fisicoDaEditor(p: Player, al: String?, pe: String?): Player {
+    val F = Fisico
+    var q = p
+    al?.trim()?.toIntOrNull()?.let { cm -> if (cm != F.altezza(p)) q = q.copy(altezzaAdulta = F.adultaDa(cm.coerceIn(120, 215), p.age)) }
+    pe?.trim()?.toIntOrNull()?.let { kg ->
+        if (kg.toLong() != Math.round(F.peso(p)) || q.altezzaAdulta != p.altezzaAdulta) q = q.copy(pesoDelta = F.deltaDa(kg.coerceIn(30, 140).toDouble(), q))
+    }
+    return q
 }
