@@ -49,18 +49,18 @@ def stadio(m):
                (0, 0), (7.3, 0), (7.3, 3), (0, 3))
 
 
-def giocatore(m, j, mat_maglia='maglia'):
+def giocatore(m, j, mat_maglia='maglia', mat_pant='pantaloncini', mat_calz='calzettone', mat_testa='testa', mat_capelli='capelli'):
     P = lambda k: v(*j[k])
     for lato in ('s', 'd'):
         anca, gin, cav, punta = P('anca_' + lato), P('gin_' + lato), P('cav_' + lato), P('punta_' + lato)
         meta = anca + (gin - anca) * 0.4
-        segmento(m, anca, meta, 0.10, 0.092, 'pantaloncini', lati=12)
+        segmento(m, anca, meta, 0.10, 0.092, mat_pant, lati=12)
         segmento(m, meta, gin, 0.082, 0.058, 'pelle', lati=12)
         sg = gin + (cav - gin) * 0.1
         segmento(m, gin, sg, 0.058, 0.06, 'pelle', lati=12)
-        segmento(m, sg, cav, 0.062, 0.04, 'calzettone', lati=12)
+        segmento(m, sg, cav, 0.062, 0.04, mat_calz, lati=12)
         segmento(m, cav, punta, 0.05, 0.04, 'scarpa', lati=8, schiaccia=0.65)
-    segmento(m, P('bacino') + (P('bacino') - P('vita')) * 0.9, P('bacino'), 0.16, 0.17, 'pantaloncini', lati=12, schiaccia=0.72)
+    segmento(m, P('bacino') + (P('bacino') - P('vita')) * 0.9, P('bacino'), 0.16, 0.17, mat_pant, lati=12, schiaccia=0.72)
     segmento(m, P('bacino'), P('vita'), 0.165, 0.152, mat_maglia, lati=12, schiaccia=0.7)
     segmento(m, P('vita'), P('petto'), 0.152, 0.19, mat_maglia + '_n', lati=12, schiaccia=0.65)
     segmento(m, P('petto'), P('collo'), 0.19, 0.085, mat_maglia, lati=12, schiaccia=0.62)
@@ -75,11 +75,11 @@ def giocatore(m, j, mat_maglia='maglia'):
     # articolazioni: niente buchi tra i pezzi
     for k, r, mt in (('spalla_s', .07, mat_maglia), ('spalla_d', .07, mat_maglia), ('gomito_s', .045, 'pelle'),
                      ('gomito_d', .045, 'pelle'), ('gin_s', .06, 'pelle'), ('gin_d', .06, 'pelle'),
-                     ('anca_s', .1, 'pantaloncini'), ('anca_d', .1, 'pantaloncini'), ('cav_s', .045, 'calzettone'), ('cav_d', .045, 'calzettone')):
+                     ('anca_s', .1, mat_pant), ('anca_d', .1, mat_pant), ('cav_s', .045, mat_calz), ('cav_d', .045, mat_calz)):
         sfera(m, P(k), r, mt, lat=5, lon=8)
     # testa grande (proporzioni da anime) con capelli a ciuffi
     c = P('testa')
-    sfera(m, c, 0.125, 'testa', lat=12, lon=18, sy=1.08)
+    sfera(m, c, 0.125, mat_testa, lat=12, lon=18, sy=1.08)
     up = norm(c - P('collo'))
     rng = np.random.default_rng(9)
     for k in range(16):
@@ -88,12 +88,12 @@ def giocatore(m, j, mat_maglia='maglia'):
         d = norm(v(math.sin(th) * math.cos(ph), math.cos(th), math.sin(th) * math.sin(ph)) * 0.6 + up * 0.4)
         base = c + d * 0.1
         punta = base + norm(d + v(0, -0.25, -0.35)) * rng.uniform(0.09, 0.15)
-        segmento(m, base, punta, 0.05, 0.004, 'capelli', lati=5, tappi=False)
+        segmento(m, base, punta, 0.05, 0.004, mat_capelli, lati=5, tappi=False)
     # frangia
     for k in range(5):
         x = -0.07 + k * 0.035
         base = c + v(x, 0.09, 0.07)
-        segmento(m, base, base + v(x * 0.4, -0.06, 0.06), 0.035, 0.004, 'capelli', lati=5, tappi=False)
+        segmento(m, base, base + v(x * 0.4, -0.06, 0.06), 0.035, 0.004, mat_capelli, lati=5, tappi=False)
 
 
 VOLO = {  # tiro al volo, corpo verso +z
@@ -109,6 +109,8 @@ VOLO = {  # tiro al volo, corpo verso +z
 PIENI = {
     'pelle': (246, 186, 140), 'pantaloncini': (250, 250, 252), 'scarpa': (30, 30, 36), 'capelli': (110, 62, 34),
     'palo': (252, 252, 252), 'asta': (230, 230, 235), 'recinto': (40, 60, 150), 'palla': (250, 250, 250),
+    'pantaloncini_p': (28, 28, 36), 'capelli_p': (30, 26, 34), 'sudore': (150, 205, 255), 'portiere': (250, 214, 40),
+    'portiere_n': (250, 214, 40), 'sangue_freddo': (255, 255, 255),
     'bandiera_0': (230, 50, 50), 'bandiera_1': (250, 210, 40), 'bandiera_2': (40, 160, 90), 'bandiera_3': (60, 110, 230),
 }
 OMBRA_TINTA = np.array([0.72, 0.68, 0.86])  # ombre fredde, tipiche dei cel anni '80
@@ -160,19 +162,26 @@ def colore(mat, P, UV, t):
         return c
     if mat == 'testa':
         return faccia(UV, k)
+    if mat == 'testa_p':
+        return faccia_portiere(UV, k)
+    if mat == 'calzettone_p':
+        c = np.tile([[30, 30, 40]], (k, 1)).astype(float)
+        c[np.abs(UV[:, 1] - 0.2) < 0.07] = (250, 214, 40)
+        return c
     if mat.startswith('maglia'):
         c = np.tile([[220, 40, 45]], (k, 1)).astype(float)
         u, w = UV[:, 0], UV[:, 1]
         # banda bianca diagonale (disegno originale della squadra)
         if mat.endswith('_n'):
-            # numero 9 sul petto (u 0.75 = davanti)
-            du, dw = (u - 0.75) / 0.14, (w - 0.5) / 0.36
-            x = np.floor((1 - du) / 2 * 3).astype(int)
-            y = np.floor((1 - (dw + 1) / 2) * 5).astype(int)
-            ok = (x >= 0) & (x < 3) & (y >= 0) & (y < 5)
+            # numero 9 sul petto (u 0.75 = davanti) e sulla schiena (u 0.25)
             g = np.array([[ch == '1' for ch in r] for r in FONT['9']])
             num = np.zeros(k, bool)
-            num[ok] = g[y[ok], x[ok]]
+            for centro, verso in ((0.75, 1), (0.25, -1)):
+                du, dw = (u - centro) / 0.14, (w - 0.5) / 0.36
+                x = np.floor((1 - verso * du) / 2 * 3).astype(int)
+                y = np.floor((1 - (dw + 1) / 2) * 5).astype(int)
+                ok = (x >= 0) & (x < 3) & (y >= 0) & (y < 5)
+                num[ok] |= g[y[ok], x[ok]]
             c[num] = (255, 255, 255)
         return c
     if mat == 'calzettone':
@@ -211,6 +220,31 @@ def faccia(UV, k):
     c[bocca & viso] = (170, 40, 50)
     denti = bocca & (w < 0.705)
     c[denti & viso] = (255, 255, 255)
+    return c
+
+def faccia_portiere(UV, k, sguardo=0.0):
+    """Portiere teso: capelli neri, occhi sbarrati con pupille piccole, sopracciglia alzate all'interno, bocca stretta."""
+    u, w = UV[:, 0], UV[:, 1]
+    c = np.tile([[30, 26, 34]], (k, 1)).astype(float)
+    du = ((u - 0.25) + 0.5) % 1.0 - 0.5
+    viso = (np.abs(du) < 0.19) & (w > 0.33)
+    c[viso] = (246, 186, 140)
+    for sx in (-1, 1):
+        ex, ey = 0.075 * sx, 0.52
+        dx, dy = (du - ex) / 0.05, (w - ey) / 0.095
+        r2 = dx * dx + dy * dy
+        c[(r2 < 1) & viso] = (255, 255, 255)
+        iride = ((du - ex - sguardo * 0.01) / 0.018) ** 2 + ((w - ey) / 0.032) ** 2 < 1
+        c[iride & viso] = (40, 25, 20)
+        c[(((du - ex - 0.008 * sx) / 0.008) ** 2 + ((w - ey + 0.012) / 0.012) ** 2 < 1) & viso] = (255, 255, 255)
+        c[(r2 >= 1) & (r2 < 1.45) & viso] = (40, 25, 20)
+        # sopracciglio sopra l'occhio (w minore = più in alto); l'estremità interna è più alta: aria preoccupata
+        wb = ey - 0.125 + 0.55 * (np.abs(du) - abs(ex))
+        c[(np.abs(w - wb) < 0.011) & (np.abs(du - ex) < 0.045) & viso] = (30, 26, 34)
+    for sx in (-1, 1):
+        c[((((du - 0.11 * sx) / 0.03) ** 2 + ((w - 0.64) / 0.025) ** 2) < 1) & viso] = (250, 160, 150)
+    bocca = (np.abs(du) < 0.035) & (np.abs(w - 0.74) < 0.008)
+    c[bocca & viso] = (150, 40, 50)
     return c
 
 # ---------------------------------------------------------------- disegno

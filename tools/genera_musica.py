@@ -282,6 +282,69 @@ def intro():
     percussione(buf, 7.0, "cassa")
     return buf
 
+
+def tonfo(buf, inizio, f0, durata, vol):
+    """Colpo sordo (battito di cuore, tonfo): seno grave che scende e si spegne."""
+    n0 = int(inizio * SR); n = int(durata * SR)
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        k = i / n
+        buf[n0 + i] += math.sin(2 * math.pi * (f0 * (1 - 0.45 * k)) * i / SR) * (1 - k) ** 2.2 * vol * min(1.0, i / (0.004 * SR))
+
+def fruscio(buf, inizio, durata, vol, sale=True):
+    """Palla che fende l'aria: rumore filtrato che sale (o scende) di tono."""
+    n0 = int(inizio * SR); n = int(durata * SR); r = random.Random(23); y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        k = i / n
+        a = (0.05 + 0.30 * (k if sale else 1 - k))
+        y += a * (r.uniform(-1, 1) - y)
+        buf[n0 + i] += y * vol * math.sin(math.pi * k) ** 0.8
+
+def intro_rigore():
+    """Intro del rigore (12 s). 0-2,5 battito di cuore e brusio teso; 2,5-4,4 fischio e passi della rincorsa;
+    5,3 tiro; 8,75 palla in rete e bagliore; dal bagliore parte il brano rock e il titolo. Tutto originale."""
+    tot = 12.0
+    buf = [0.0] * int(tot * SR)
+    # 1) battito di cuore che accelera (60 -> 100 battiti al minuto), con brusio di folla basso
+    t = 0.1; bpm = 60.0
+    while t < 2.6:
+        tonfo(buf, t, 62, 0.22, 0.95); tonfo(buf, t + 0.17, 52, 0.26, 0.7)
+        t += 60.0 / bpm; bpm += 9
+    _voce_folla(buf, 0.0, 2.8, 150, 175, 0.16, seme=40, rumore=0.6, picco=0.5)
+    # 2) fischio dell'arbitro e silenzio teso, passi della rincorsa
+    fischio(buf, 2.45, 0.45)
+    for k in range(5):
+        tonfo(buf, 2.9 + k * 0.38, 95, 0.09, 0.35)
+    _voce_folla(buf, 2.5, 3.0, 140, 160, 0.10, seme=41, rumore=0.6, picco=0.6)
+    # 3) tiro al rallentatore: colpo, poi fruscio della palla in volo
+    calcio(buf, 5.28, 1.0)
+    tonfo(buf, 5.28, 80, 0.5, 0.6)
+    fruscio(buf, 5.35, 3.35, 0.32)
+    # tuffo del portiere (6,9) e palla in rete (8,7)
+    fruscio(buf, 7.0, 1.0, 0.12, sale=False)
+    tonfo(buf, 8.72, 70, 0.35, 0.9)
+    fruscio(buf, 8.7, 0.35, 0.5, sale=False)
+    # 4) bagliore: boato e crash, tom, poi il brano rock sul titolo
+    boato(buf, 8.75, 3.2)
+    _voce_folla(buf, 8.75, 3.0, 320, 400, 0.45, seme=42, rumore=0.2, picco=0.1)
+    piatto(buf, 8.75, 3.0, 0.40)
+    for k, m in enumerate((55, 52, 48, 45)): tom(buf, 8.78 + k * 0.08, m)
+    q = 60 / 150
+    giro = [40, 36, 43, 38]
+    base = 9.1
+    for b in range(2):                                   # due battute piene sul titolo
+        t0 = base + b * 4 * q
+        for k in range(8):
+            chitarra(buf, t0 + k * q / 2, q / 2 * 0.9, giro[b] + 12, 0.18)
+            basso(buf, t0 + k * q / 2, q / 2 * 0.9, giro[b], 0.32)
+        for k in range(4):
+            percussione(buf, t0 + k * q, "cassa" if k in (0, 2) else "hat")
+            if k in (1, 3): rullante(buf, t0 + k * q)
+    for tt, d, m in ((0, 1.0, 76), (1.0, 0.5, 79), (1.5, 0.5, 83), (2.0, 2.0, 86)):
+        solista(buf, base + tt * q * 1.3, d * q, m, 0.22)
+    return buf
+
 # Melodie di pubblico dominio (semplificate, prime frasi). In Do maggiore. 60 = Do centrale.
 GOD_SAVE = [(60,1),(60,1),(62,1),(59,1.5),(60,.5),(62,1),(64,1),(64,1),(65,1),(64,1.5),(62,.5),(60,1),(62,1),(60,1),(59,1),(60,3)]
 MARSIGLIESE = [(62,.5),(67,1.5),(67,.5),(67,1),(71,1),(72,1.5),(72,.5),(72,1),(69,1),(71,1.5),(71,.5),(71,1),(67,1),(67,3)]
@@ -295,6 +358,9 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["intro"]:            # solo l'intro: gli altri file restano come sono
         SR = 22050                           # più nitido per la chitarra e i piatti
         salva("intro", intro(), alta=True); print("fatto"); sys.exit(0)
+    if sys.argv[1:] == ["rigore"]:           # solo l'intro del rigore: sostituisce intro.wav
+        SR = 22050
+        salva("intro", intro_rigore(), alta=True); print("fatto"); sys.exit(0)
     if sys.argv[1:] == ["pubblico"]:         # solo le voci del pubblico: gli altri file restano come sono
         for nome, f in [("folla_boato", folla_boato), ("folla_ooh", folla_ooh), ("folla_sospiro", folla_sospiro),
                         ("folla_fischi", folla_fischi), ("folla_coro", folla_coro), ("folla_tensione", folla_tensione)]:

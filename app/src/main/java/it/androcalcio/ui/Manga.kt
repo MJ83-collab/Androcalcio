@@ -170,6 +170,15 @@ fun MangaPitch(
         val (dd, dw) = spostaFase(awayNums, ruoliSenzaOspiti, i, false)
         bersagli[11 + i] = dove(fx + dd, fy + dw + (pby - fy) * 0.08f, false, i == 0)
     } }
+    // Il cervello dei giocatori: smarcamento, pressing, marcatura, linea difensiva e portiere (engine/Cervello.kt)
+    run {
+        val xs = FloatArray(22) { bersagli[it]?.x ?: 0.5f }; val ys = FloatArray(22) { bersagli[it]?.y ?: 0.5f }
+        val rep = IntArray(22)
+        it.androcalcio.engine.Cervello.reparti(hf.lines).forEachIndexed { i, v -> rep[i] = v }
+        it.androcalcio.engine.Cervello.reparti(af.lines).forEachIndexed { i, v -> rep[11 + i] = v }
+        it.androcalcio.engine.Cervello.applica(xs, ys, rep, pbx, pby, sp)
+        for (i in 0 until 22) bersagli[i] = Offset(xs[i], ys[i])
+    }
     val bersagliOra = androidx.compose.runtime.rememberUpdatedState(bersagli)
     val posiz = remember { androidx.compose.runtime.mutableStateListOf<Offset>().also { l -> repeat(22) { l.add(Offset(0.5f, 0.5f)) } } }
     // Esultanza: all'inizio calcolo dove deve andare ciascun compagno del marcatore; poi il ciclo dei movimenti li porta lì
