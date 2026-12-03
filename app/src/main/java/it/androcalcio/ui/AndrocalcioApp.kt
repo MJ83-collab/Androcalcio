@@ -188,6 +188,19 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
     val globalNotice by vm.notice.collectAsStateWithLifecycle()
 
     UltimoErroreDialog()
+    val caricamento by vm.caricamentoDati.collectAsStateWithLifecycle()
+    if (caricamento) {
+        // Blocca ogni tocco finché il database non è pronto
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = {},
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.CircularProgressIndicator()
+                Text("Caricamento dei dati…", color = androidx.compose.ui.graphics.Color.White)
+            }
+        }
+    }
     val ask by vm.askStartup.collectAsStateWithLifecycle()
     if (ask) {
         AlertDialog(

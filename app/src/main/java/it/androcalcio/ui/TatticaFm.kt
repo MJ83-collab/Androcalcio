@@ -215,7 +215,7 @@ fun TatticaFmScreen(
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item { CampoFm(xi, formation, piano, line, fase, istruzioni, { giocatoreId = it.id }, onScambiaPosti) }
+            item { CampoFm(xi, formation, piano, line, fase, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onLibera, onRoleConPalla) }
             item {
                 Text(
                     when (fase) {
@@ -379,7 +379,8 @@ private fun ValutazioneStaff(st: StileTattico) {
 
 @Composable
 private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico, line: DefLine, fase: FaseVista,
-                    istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit) {
+                    istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
+                    onLibera: (Player, Int, Int) -> Unit = { _, _, _ -> }, onRuolo: (Player, String) -> Unit = { _, _ -> }) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
     val calo = when (line) { DefLine.BASSA -> 0.09f; DefLine.MEDIA -> 0.05f; DefLine.ALTA -> 0.02f }
@@ -451,6 +452,25 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                                         .minByOrNull { hypot(it.second - dx, it.third - dy) }
                                     if (vicino != null && hypot(vicino.second - dx, vicino.third - dy) < 0.16f) {
                                         onScambiaPosti(p, vicino.first)
+                                    } else if (p.role != "P") {
+                                        // Lasciato in una zona libera: resta lì (posizione libera a passi) e prende il ruolo di quella zona
+                                        val base = punti.firstOrNull { it.first.id == p.id }
+                                        if (base != null) {
+                                            val lib = istruzioni.libera[p.id] ?: (0 to 0)
+                                            // posizione "di base" del pallino senza lo spostamento libero già applicato
+                                            val bx0 = base.second - lib.second * 0.12f
+                                            val by0 = base.third + lib.first * 0.08f
+                                            val ndy = Math.round((by0 - dy) / 0.08f).coerceIn(-2, 2)
+                                            val ndx = Math.round((dx - bx0) / 0.12f).coerceIn(-1, 1)
+                                            if (ndy != lib.first || ndx != lib.second) onLibera(p, ndy, ndx)
+                                            // ruolo della zona: il più vicino alla posizione lasciata (profondità da yf, larghezza da xf)
+                                            val prof = 0.05f + (0.88f - dy.coerceIn(0.14f, 0.88f)) / 0.74f * 0.67f
+                                            val larg = dx.coerceIn(0.08f, 0.92f)
+                                            val zona = listOf("TS", "TD", "DC", "MED", "REG", "INT", "FS", "FD", "MP", "ES", "AS", "AD", "CA")
+                                                .minByOrNull { r -> PostoRuolo.punto(r).let { hypot(it.first - prof, (it.second - larg) * 0.8f) } }
+                                            val attuale = TacticalRoles.assigned(p)
+                                            if (zona != null && zona != attuale) onRuolo(p, if (zona == p.pos) "" else zona)
+                                        }
                                     }
                                     trascinato = null; spostamento = Offset.Zero
                                 },

@@ -32,9 +32,10 @@ import kotlin.math.sin
 /** Replay di un gol: la palla ripercorre l'azione con la traiettoria blu tratteggiata. */
 @Composable
 fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
-    val prog = remember(e) { Animatable(0f) }
     var giro by remember { mutableStateOf(0) }
-    LaunchedEffect(e, giro) { prog.snapTo(0f); prog.animateTo(1f, tween(4000, easing = LinearEasing)) }
+    // Ad ogni "Rivedi" l'animazione e il campo ripartono da zero (stato nuovo, non solo un valore riportato a 0)
+    val prog = remember(e, giro) { Animatable(0f) }
+    LaunchedEffect(prog) { prog.animateTo(1f, tween(4000, easing = LinearEasing)) }
     val pts = remember(e) {
         val base = e.percorso.map { Offset(it.first, it.second) }
         if (base.size >= 2) base else listOf(Offset(0.5f, 0.5f)) + base + Offset(e.x, e.y)
@@ -57,10 +58,10 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
         text = {
             val c = m.meteo
             val ora = c?.let { Meteo.alMinuto(it, e.minute) }
-            MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f,
+            androidx.compose.runtime.key(giro) { MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f,
                 meteo = ora?.first, prato = ora?.second, vista3D = Vista3D.attiva, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
-                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f)
+                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f) }
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Salta replay ⏭") } },
         dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }

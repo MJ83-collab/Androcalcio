@@ -119,6 +119,74 @@ def boato(buf, inizio, durata):
         env = min(1.0, k / 0.08) * (1 - k) ** 0.7
         buf[n0 + i] += y * 1.6 * env
 
+
+def _voce_folla(buf, inizio, durata, f0, f1, vol, vib=5.0, seme=1, rumore=0.5, picco=0.3):
+    """Voce collettiva: molte voci leggermente stonate che scivolano da f0 a f1, con rumore di fondo."""
+    n0 = int(inizio * SR); n = int(durata * SR); r = random.Random(seme)
+    voci = [(r.uniform(0.94, 1.06), r.uniform(0, 6.28), r.uniform(3.5, 6.5)) for _ in range(14)]
+    y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        k = i / n
+        f = f0 + (f1 - f0) * k
+        env = min(1.0, k / picco) * min(1.0, (1 - k) / 0.25)
+        v = 0.0
+        for (d, ph, vb) in voci:
+            v += math.sin(2 * math.pi * f * d * i / SR + ph + 0.4 * math.sin(2 * math.pi * vb * i / SR))
+        y += 0.3 * (r.uniform(-1, 1) - y)
+        buf[n0 + i] += (v / 14 + y * rumore) * env * vol
+
+def folla_boato():
+    """Gol: boato lungo che esplode e si spegne."""
+    buf = [0.0] * (4 * SR)
+    boato(buf, 0, 4.0)
+    _voce_folla(buf, 0.0, 3.6, 330, 420, 0.7, seme=3, rumore=0.2, picco=0.12)
+    return buf
+
+def folla_ooh():
+    """Occasione mancata, parata o palo: 'uuuh' che sale e poi cade."""
+    buf = [0.0] * int(2.2 * SR)
+    _voce_folla(buf, 0.0, 1.0, 260, 430, 0.8, seme=5, rumore=0.15, picco=0.7)
+    _voce_folla(buf, 1.0, 1.2, 430, 220, 0.7, seme=6, rumore=0.15, picco=0.05)
+    return buf
+
+def folla_sospiro():
+    """Gol subito in casa: 'aaah' di delusione che scende."""
+    buf = [0.0] * int(1.8 * SR)
+    _voce_folla(buf, 0.0, 1.8, 330, 170, 0.7, seme=8, rumore=0.2, picco=0.1)
+    return buf
+
+def folla_fischi():
+    """Fischi e 'buuu' per falli, cartellini e arbitro."""
+    buf = [0.0] * (3 * SR); r = random.Random(13)
+    _voce_folla(buf, 0.0, 3.0, 130, 110, 0.5, seme=9, rumore=0.3, picco=0.2)
+    for _ in range(22):
+        t = r.uniform(0.0, 2.4); d = r.uniform(0.4, 0.9); f = r.uniform(2300, 3300); n0 = int(t * SR); n = int(d * SR)
+        for i in range(n):
+            if n0 + i >= len(buf): break
+            k = i / n
+            buf[n0 + i] += 0.07 * math.sin(2 * math.pi * f * i / SR + 6 * math.sin(2 * math.pi * 28 * i / SR)) * min(1.0, k / 0.1) * (1 - k)
+    return buf
+
+def folla_coro():
+    """Incitamento: battimani e coro a tre note, ritmico."""
+    buf = [0.0] * (4 * SR); r = random.Random(17)
+    for b in range(8):                                   # 2 battiti al secondo
+        t = b * 0.5; n0 = int(t * SR); n = int(0.09 * SR); y = 0.0
+        for i in range(n):
+            if n0 + i >= len(buf): break
+            y += 0.6 * (r.uniform(-1, 1) - y)
+            buf[n0 + i] += y * (1 - i / n) ** 2 * 0.9
+    for k, (f, t) in enumerate([(247, 0.0), (247, 1.0), (294, 2.0), (330, 3.0)]):
+        _voce_folla(buf, t, 0.9, f, f * 0.98, 0.45, seme=20 + k, rumore=0.1, picco=0.2)
+    return buf
+
+def folla_tensione():
+    """Prima di un rigore: brusio basso che sale piano."""
+    buf = [0.0] * (3 * SR)
+    _voce_folla(buf, 0.0, 3.0, 150, 190, 0.35, seme=30, rumore=0.5, picco=0.9)
+    return buf
+
 def sega(fase):
     f = fase % 1.0
     return 2 * f - 1
@@ -227,6 +295,11 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["intro"]:            # solo l'intro: gli altri file restano come sono
         SR = 22050                           # più nitido per la chitarra e i piatti
         salva("intro", intro(), alta=True); print("fatto"); sys.exit(0)
+    if sys.argv[1:] == ["pubblico"]:         # solo le voci del pubblico: gli altri file restano come sono
+        for nome, f in [("folla_boato", folla_boato), ("folla_ooh", folla_ooh), ("folla_sospiro", folla_sospiro),
+                        ("folla_fischi", folla_fischi), ("folla_coro", folla_coro), ("folla_tensione", folla_tensione)]:
+            salva(nome, f(), alta=True)
+        print("fatto"); sys.exit(0)
     salva("musica_partita", colonna_partita())
     salva("folla_loop", folla())
     salva("inno_inghilterra", inno(GOD_SAVE, 140))

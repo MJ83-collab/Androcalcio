@@ -142,6 +142,15 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     androidx.compose.runtime.LaunchedEffect(info.speed, datiPub, suoniOn) {
         if (info.speed < 20 && suoniOn) { suoni.avviaSottofondo(it.androcalcio.engine.Suoni.volumeFolla(datiPub.umore, datiPub.derby)); suoni.pausaSottofondo(info.paused || m.finished) } else suoni.pausaSottofondo(true)
     }
+    // Il sottofondo della folla cambia con la partita: più forte negli attacchi e nel finale in bilico, più basso se si perde
+    androidx.compose.runtime.LaunchedEffect(m.minute, m.possessoCasa >= 50, datiPub, suoniOn, events.size) {
+        if (suoniOn) {
+            val recenti = events.filter { e -> e.minute >= m.minute - 3 && (e.type == EventType.SAVE || e.type == EventType.MISS || e.type == EventType.GOAL) }
+            val gc = events.count { e -> e.type == EventType.GOAL && e.home }; val go = events.count { e -> e.type == EventType.GOAL && !e.home }
+            val situ = it.androcalcio.engine.Suoni.intensitaSituazione(m.minute, gc, go, m.possessoCasa >= 50, recenti.count { e -> e.home }, recenti.count { e -> !e.home })
+            suoni.volumeFolla((it.androcalcio.engine.Suoni.volumeFolla(datiPub.umore, datiPub.derby) * (0.5f + situ)).coerceIn(0.1f, 1f))
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, suoniOn) { if (info.speed < 20 && suoniOn) suoni.pausaSottofondo(info.paused || m.finished) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
@@ -156,7 +165,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
             visti = events.size
-            if (info.speed < 20 && suoniOn) nuovi.forEach { e -> it.androcalcio.engine.Suoni.perEvento(e.type).forEach { ef -> suoni.suona(ef) } }
+            if (info.speed < 20 && suoniOn) nuovi.forEach { e ->
+                it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
+                it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
+            }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }

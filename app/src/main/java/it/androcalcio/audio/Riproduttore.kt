@@ -27,7 +27,13 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
             Suoni.Effetto.GOL -> ToneGenerator.TONE_PROP_ACK
             Suoni.Effetto.TIRO, Suoni.Effetto.PALO -> ToneGenerator.TONE_PROP_NACK
             Suoni.Effetto.CARTELLINO -> ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE
-            Suoni.Effetto.FOLLA -> return   // nel passo successivo
+            Suoni.Effetto.FOLLA -> return
+            Suoni.Effetto.FOLLA_BOATO -> { voce(it.androcalcio.R.raw.folla_boato, 1.0f); return }
+            Suoni.Effetto.FOLLA_OOH -> { voce(it.androcalcio.R.raw.folla_ooh, 0.8f); return }
+            Suoni.Effetto.FOLLA_SOSPIRO -> { voce(it.androcalcio.R.raw.folla_sospiro, 0.7f); return }
+            Suoni.Effetto.FOLLA_FISCHI -> { voce(it.androcalcio.R.raw.folla_fischi, 0.8f); return }
+            Suoni.Effetto.FOLLA_CORO -> { voce(it.androcalcio.R.raw.folla_coro, 0.8f); return }
+            Suoni.Effetto.FOLLA_TENSIONE -> { voce(it.androcalcio.R.raw.folla_tensione, 0.7f); return }
         }
         tono?.startTone(t, 250)
     }
@@ -49,6 +55,19 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
 
     fun volumeFolla(v: Float) { folla?.setVolume(v, v) }
 
+    /** Voce del pubblico una tantum: si ferma da sola e libera la memoria. Se ne sentono al massimo due insieme. */
+    private val voci = mutableListOf<MediaPlayer>()
+    private fun voce(risorsa: Int, volume: Float) {
+        val c = contesto ?: return
+        try {
+            if (voci.size >= 2) { voci.removeAt(0).let { try { it.release() } catch (e: IllegalStateException) {} } }
+            val mp = MediaPlayer.create(c, risorsa) ?: return
+            mp.setVolume(volume, volume)
+            mp.setOnCompletionListener { p -> voci.remove(p); try { p.release() } catch (e: IllegalStateException) {} }
+            voci.add(mp); mp.start()
+        } catch (e: RuntimeException) { /* senza audio il gioco va avanti */ }
+    }
+
     /** Pausa e ripresa insieme alla partita. */
     fun pausaSottofondo(pausa: Boolean) {
         listOfNotNull(musica, folla).forEach { try { if (pausa) it.pause() else it.start() } catch (e: IllegalStateException) {} }
@@ -57,6 +76,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     fun rilascia() {
         tono?.release()
         listOfNotNull(musica, folla).forEach { try { it.release() } catch (e: IllegalStateException) {} }
+        voci.forEach { try { it.release() } catch (e: IllegalStateException) {} }; voci.clear()
         musica = null; folla = null
     }
 }

@@ -211,6 +211,16 @@ private const val PARTITE_PER_RUOLO = 10
 class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private val ctx: Application = app
+
+    /** Un errore in una coroutine di sfondo non chiude più l'app: viene registrato e mostrato come avviso. */
+    private val gestoreErrori = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+        caricamentoDati.value = false
+        _notice.value = "Errore: ${e.javaClass.simpleName} ${e.message ?: ""}".take(300)
+    }
+
+    /** Vero mentre si caricano o si ripristinano i dati: la schermata si blocca finché il database non è pronto. */
+    val caricamentoDati = MutableStateFlow(false)
     private val db = AndrocalcioDatabase.create(app)
     private val dao = db.dao()
     private val customFile = File(app.filesDir, "custom.json")
@@ -234,7 +244,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun avvio1() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val primoAvvio = dao.teamCount() == 0
             if (primoAvvio) SeedData.insertInto(ctx, dao)
             if (dao.allTeams().none { it.nazione == "Giappone" }) SeedData.insertGiappone(ctx, dao)
@@ -264,7 +274,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Salvataggio dall'editor (finestra Proprietà), senza bloccare la schermata. */
     fun salvaProprietaEd(teamId: Long, d: Proprieta.Dati) {
-        viewModelScope.launch(Dispatchers.IO) { salvaProprieta(teamId, d) }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { salvaProprieta(teamId, d) }
     }
 
     /** Porta le regole della proprietà della tua squadra in `Club` (soglia di esonero, fondi). */
@@ -299,7 +309,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleStarter(p: Player) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val mine = dao.playersOnce(p.teamId)
             if (!p.starter && mine.count { it.starter } >= 11) {
                 _notice.value = "Hai già 11 titolari: togline uno prima di aggiungere ${p.name}."
@@ -324,7 +334,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun applyAssistantXI() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val xi = assistantAdvice.value?.xi?.map { it.id }?.toSet()
             if (xi.isNullOrEmpty()) {
@@ -339,7 +349,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** L'allenatore propone gli 11 migliori disponibili per il modulo scelto. */
     fun coachLineup() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val ps = dao.playersOnce(me.id)
             val xi = Lineup.coachPick(ps, _formation.value).associateBy { it.id }
@@ -521,7 +531,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun avvio2() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             combine(selectedTeam.filterNotNull(), _season) { t, s -> t to s }.collect { (t, s) ->
                 val k = key(t)
                 if (dao.fixtureCount(k, s) == 0) {
@@ -692,7 +702,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun playRounds(all: Boolean) {
-        viewModelScope.launch { runRounds(all, null); autoSalva() }
+        viewModelScope.launch(gestoreErrori) { runRounds(all, null); autoSalva() }
     }
 
     /** Gioca la prossima giornata (o tutte); skipId = la tua partita, giocata a parte dal vivo. */
@@ -814,11 +824,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun playNextRound() { viewModelScope.launch { if (prontoPerLaPartita()) playRounds(false) } }
+    fun playNextRound() { viewModelScope.launch(gestoreErrori) { if (prontoPerLaPartita()) playRounds(false) } }
 
     /** Simula giornata per giornata fino al turno [fino] compreso (senza eventi a scelta lungo la strada). */
     fun simulaFino(fino: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             var giocate = 0
             while (giocate < 60) {
@@ -848,7 +858,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")), stagione, perPosto)
     }
 
-    fun aggiornaMigliorie() { viewModelScope.launch(Dispatchers.IO) { caricaMigliorie() } }
+    fun aggiornaMigliorie() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaMigliorie() } }
 
     // ---- Stadio personale (v0.7) ----
     data class StadioStato(
@@ -864,7 +874,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val europa: StateFlow<EuropaStato> = _europa
 
     fun aggiornaEuropa() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val s = _season.value
             assicuraCoppeEuropee(s)
@@ -899,10 +909,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun aggiornaStadio() { viewModelScope.launch(Dispatchers.IO) { caricaStadio() } }
+    fun aggiornaStadio() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaStadio() } }
 
     fun setNomeStadio(nome: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val n = StadioPersonale.nomeValido(nome)
             if (n == null) { _notice.value = "Il nome dello stadio deve avere da ${StadioPersonale.NOME_MIN} a ${StadioPersonale.NOME_MAX} caratteri."; return@launch }
             dao.setStato(Stato(StadioPersonale.KEY_NOME, n))
@@ -912,7 +922,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setColoreStadio(i: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato(StadioPersonale.KEY_COLORE, i.coerceIn(0, StadioPersonale.COLORI.size - 1).toString()))
             caricaStadio()
         }
@@ -974,11 +984,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.statoInt(Maglie.KEY_PREZZO), Maglie.prezzoStandard(div), div, venditeMaglie(t, 0.5))
     }
 
-    fun aggiornaMaglie() { viewModelScope.launch(Dispatchers.IO) { caricaMaglie() } }
+    fun aggiornaMaglie() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaMaglie() } }
 
     /** Tiene le maglie della stagione scorsa (non si può con un marchio nuovo). */
     fun tieniMaglie() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             if (_maglie.value.obbligo) { _notice.value = "Con un nuovo sponsor tecnico le maglie vanno cambiate."; return@launch }
             dao.setStato(Stato(Maglie.KEY_STAGIONE, _season.value))
             dao.setStato(Stato(Maglie.KEY_PROPOSTE, ""))
@@ -989,7 +999,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sceglie una delle tre proposte: maglie nuove = più vendite in questa stagione. */
     fun scegliMaglie(i: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val p = _maglie.value.proposte.getOrNull(i) ?: return@launch
             if (!_maglie.value.puoiCambiare) return@launch
             dao.setStato(Stato(Maglie.KEY, p.encode()))
@@ -1002,7 +1012,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setPrezzoMaglie(euro: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato(Maglie.KEY_PREZZO, euro.coerceIn(Maglie.PREZZO_MIN, Maglie.PREZZO_MAX).toString()))
             caricaMaglie()
         }
@@ -1010,7 +1020,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Avvia i lavori: paga subito dal budget mercato, finiscono dopo le giornate indicate. */
     fun avviaMiglioria(id: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val m = Migliorie.trova(id) ?: return@launch
             val t = dao.team(me.id)
@@ -1047,12 +1057,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Avatar modificati dall'utente (nome -> volto), salvati in Stato "avatar" ----
     private val _avatar = MutableStateFlow<Map<String, AvatarGen.Spec>>(emptyMap())
     val avatar: StateFlow<Map<String, AvatarGen.Spec>> = _avatar
-    private fun avvio3() { viewModelScope.launch(Dispatchers.IO) { _avatar.value = AvatarGen.decodeMappa(dao.stato("avatar")) } }
+    private fun avvio3() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { _avatar.value = AvatarGen.decodeMappa(dao.stato("avatar")) } }
     /** Salva il volto di [nome]; con [spec] nullo ripristina quello generato dal nome. */
     fun salvaAvatar(nome: String, spec: AvatarGen.Spec?) {
         val nuova = if (spec == null) _avatar.value - nome else _avatar.value + (nome to spec)
         _avatar.value = nuova
-        viewModelScope.launch(Dispatchers.IO) { dao.setStato(Stato("avatar", AvatarGen.encodeMappa(nuova))) }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato("avatar", AvatarGen.encodeMappa(nuova))) }
     }
 
     // ---- Extra: stampa, colloqui, psicologo, marketing, obiettivi, prezzi, giornale, trofei, avanzate, prestiti ----
@@ -1148,7 +1158,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun aggiornaExtra() { viewModelScope.launch(Dispatchers.IO) { caricaExtra() } }
+    fun aggiornaExtra() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaExtra() } }
 
     /** Sblocca i trofei raggiunti dalla carriera e li annuncia. */
     private suspend fun aggiornaTrofei() {
@@ -1172,7 +1182,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sceglie la sfida per la prossima partita tra quelle proposte. */
     fun scegliSfida(id: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             if (Sfide.decodeOfferte(dao.stato("sfide_offerte")).none { it.id == id }) return@launch
             dao.setStato(Stato("sfida", id.toString()))
             aggiornaExtra()
@@ -1198,7 +1208,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Intesa di coppia di oggi della tua squadra (per le linee in Tattiche). */
     val intesaMia: StateFlow<Map<Pair<Long, Long>, Int>> = _intesaMia
     fun caricaIntesa() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             _intesaMia.value = intesaOggi(t.id, oggiEpoch())
         }
@@ -1211,7 +1221,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** I migliori 11 del prossimo avversario di campionato, per scegliere chi marcare. */
     val avversariIstr: StateFlow<List<Player>> = _avversariIstr
     fun caricaIstruzioni() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(t.id)
             val d = Istruzioni.pulisci(Istruzioni.decodifica(dao.stato(Istruzioni.chiave(t.id))), rosa.map { it.id }.toSet())
@@ -1229,7 +1239,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private fun salvaIstruzioni(d: Istruzioni.Dati) {
         _istruzioni.value = d
         val t = selectedTeam.value ?: return
-        viewModelScope.launch(Dispatchers.IO) { dao.setStato(Stato(Istruzioni.chiave(t.id), Istruzioni.codifica(d))) }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato(Istruzioni.chiave(t.id), Istruzioni.codifica(d))) }
     }
     /** Marcatura a uomo: [avversario] null = toglie (al massimo 2 marcatori). */
     fun setMarcatura(p: Player, avversario: Long?) { salvaIstruzioni(Istruzioni.conMarcatura(_istruzioni.value, p.id, avversario)) }
@@ -1417,7 +1427,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun rispondiConferenza(i: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val g = dao.statoInt(MK.GIORNATA)
             if (dao.stato("conf_g")?.toIntOrNull() == g) { _notice.value = "Hai già parlato alla stampa in questa giornata."; return@launch }
             val me = selectedTeam.value ?: return@launch
@@ -1440,7 +1450,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun colloquio(playerId: Long, tono: Relazioni.Tono) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val g = dao.statoInt(MK.GIORNATA)
             val p = dao.playerById(playerId) ?: return@launch
             if (dao.stato("col_$playerId")?.toIntOrNull() == g) { _notice.value = "${p.name} ha già parlato con te in questa giornata."; return@launch }
@@ -1454,7 +1464,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setPsicologo(l: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStatoInt("psicologo", l, 0, 3)
             _notice.value = if (l == 0) "Psicologo congedato." else
                 "${Relazioni.PSICOLOGO[l.coerceIn(0, 3)]}: ${money(Relazioni.costoPsicologo(l))} l'anno, a fine stagione."
@@ -1463,7 +1473,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setMarketing(l: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStatoInt("marketing", l, 0, 3)
             _notice.value = if (l == 0) "Addetto marketing congedato." else
                 "${Sponsors.MARKETING[l.coerceIn(0, 3)]}: ${money(Sponsors.costoMarketing(l))} l'anno, a fine stagione."
@@ -1472,7 +1482,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cercaSponsor() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             refreshSponsorOffers(me.id)
             _notice.value = "Il marketing ha trovato nuove offerte: le vedi in Dirigenza."
@@ -1481,7 +1491,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setPrezzo(settore: String, pct: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val m = Abbonamenti.decode(dao.stato("prezzi")).toMutableMap()
             m[settore] = pct.coerceIn(Abbonamenti.PREZZO_MIN, Abbonamenti.PREZZO_MAX)
             dao.setStato(Stato("prezzi", Abbonamenti.encode(m)))
@@ -1494,7 +1504,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Presta un tuo giocatore a un club della tua nazione fino a fine stagione: incassi la quota del prestito. */
     fun prestaGiocatore(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!mercatoAperto()) { _notice.value = "${_extra.value.finestra.nome}: i prestiti si fanno solo nelle finestre."; return@launch }
             if (dao.stato("ffp_blocco") == _season.value) { _notice.value = "Mercato in entrata bloccato per il fair play finanziario."; return@launch }
@@ -1517,7 +1527,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Prende in prestito un giocatore di un club della tua nazione: paghi la quota, poi puoi riscattarlo. */
     fun prendiInPrestito(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!mercatoAperto()) { _notice.value = "${_extra.value.finestra.nome}: i prestiti si fanno solo nelle finestre."; return@launch }
             if (!Prestiti.puoPrendere(dao.playersOnce(me.id).size)) { _notice.value = "Rosa piena."; return@launch }
@@ -1538,7 +1548,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun riscatta(playerId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val l = Prestiti.decode(dao.stato("prestiti"))
             val pr = l.firstOrNull { it.playerId == playerId && !it.inUscita } ?: return@launch
             val t = dao.team(pr.destinazione)
@@ -1747,7 +1757,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun startTicker() {
         liveJob?.cancel()
-        liveJob = viewModelScope.launch {
+        liveJob = viewModelScope.launch(gestoreErrori) {
             var cambioFatto = false
             var ultimoCond = -10
             while (true) {
@@ -1762,7 +1772,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (cc != 0 && i.m.minute - ultimoCond >= 5 && i.m.cambioCondizionato(i.userHome, cc)) ultimoCond = i.m.minute
                     bump()
                 }
-                kotlinx.coroutines.delay((if (i.speed >= 20) 50L else 1000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
+                kotlinx.coroutines.delay((if (i.speed >= 20) 100L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
             }
             finishLive()
         }
@@ -1770,7 +1780,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Prossima giornata guardando la tua partita: le altre si giocano subito in automatico. */
     fun playNextRoundLive() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             if (!prontoPerLaPartita()) return@launch
             val ms = dao.matchesOnce(key(t), _season.value) + dao.matchesOnce(Cup.key(t.nazione), _season.value) +
@@ -1944,7 +1954,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val base = pendingCup ?: return
         if (!s.finita) return
         pendingCup = null
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.updateMatch(base.copy(homePens = s.golCasa, awayPens = s.golOspiti))
             selectedTeam.value?.let { chiudiCoppa(it) }
             _notice.value = "Rigori: ${s.golCasa}-${s.golOspiti}."
@@ -1994,7 +2004,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (g != null) {   // gara di playoff/playout: la chiusura della stagione riprende da qui
             val r = i.m.report()
             g.attesa.complete(g.esito ?: if (g.altoInCasa) EsitoGara(r.homeGoals, r.awayGoals) else EsitoGara(r.awayGoals, r.homeGoals))
-        } else viewModelScope.launch(Dispatchers.IO) { autoSalva() }
+        } else viewModelScope.launch(Dispatchers.IO + gestoreErrori) { autoSalva() }
     }
 
     private val _role = MutableStateFlow("%")
@@ -2099,7 +2109,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Salva i tiri della squadra scelta; liste vuote o capitano vuoto = decide il capitano in campo. */
     fun salvaTiri(t: SetPieces) {
         val id = selectedTeam.value?.id ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato("rig_$id", t.rigori.joinToString(",")))
             dao.setStato(Stato("pun_$id", t.punizioni.joinToString(",")))
             dao.setStato(Stato("ang_$id", t.angoli.joinToString(",")))
@@ -2148,7 +2158,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun aggiungiConvocato(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val n = dao.stato("nazione_allenata").orEmpty()
             if (n.isEmpty() || p.nationality != n) return@launch
             if (dao.rosaNazionale().size >= Nazionali.CONVOCATI) {
@@ -2160,12 +2170,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun togliConvocato(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) { dao.deleteRosaNazionale(p.id) }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.deleteRosaNazionale(p.id) }
     }
 
     /** Risposta all'offerta di una nazionale: accettando diventi ct (club e nazionale insieme). */
     fun rispondiNazionale(accetta: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val n = dao.stato("offerta_nazionale").orEmpty()
             if (n.isEmpty()) return@launch
             dao.setStato(Stato("offerta_nazionale", ""))
@@ -2179,7 +2189,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Dimissioni: penalità di 15 punti di reputazione e scelta di una nuova squadra. */
     fun dimettiti() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStatoInt(StatoKeys.REPUTAZIONE, (dao.statoInt(StatoKeys.REPUTAZIONE) - 15).coerceAtLeast(0))
             dao.setStato(Stato("esonero", "0"))
             dao.setStato(Stato("offerte", ClubOffer.encode(emptyList())))
@@ -2203,7 +2213,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Offerta del tuo club: per un giocatore sotto contratto passa prima dal club, poi dal giocatore. */
     fun offer(p: Player, price: Long, wage: Long = wageAsk(p), years: Int = 3) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val buyer = selectedTeam.value ?: return@launch
             val giornata = dao.statoInt(MK.GIORNATA)
             val cool = dao.statoInt(MK.cool(p.id))
@@ -2439,7 +2449,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _tifo = MutableStateFlow(TifoStato())
     val tifo: StateFlow<TifoStato> = _tifo
 
-    fun caricaTifo() { viewModelScope.launch(Dispatchers.IO) {
+    fun caricaTifo() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
         val me = selectedTeam.value ?: return@launch
         val punt = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))
         val rivali = punt.entries.sortedByDescending { it.value }.take(5).map { it.key to it.value }
@@ -2460,7 +2470,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      * la frase scelta va nel giornale (chiave `conferenza`).
      */
     fun applicaConferenza(scelte: List<it.androcalcio.engine.FinePartita.Risposta>) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val (m, t) = it.androcalcio.engine.FinePartita.effetto(scelte)
             if (m != 0) dao.updatePlayers(dao.playersOnce(me.id).map { p -> p.copy(morale = (p.morale + m).coerceIn(0, 100)) })
@@ -2548,7 +2558,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun sell(p: Player) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (players.value.size <= Market.MIN_SQUAD) {
                 _offer.value = OfferResult.Rejected("Rosa troppo corta (minimo ${Market.MIN_SQUAD}).")
@@ -2614,7 +2624,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun clearNotice() { _notice.value = null }
 
     fun generateYouths() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val s = _season.value
             if (t.youthClaimed == s) return@launch
@@ -2634,7 +2644,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun chiudiScheda() { _scheda.value = null }
 
     fun richiediScheda(y: Youth) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val prima = dao.stato("viv_prev_${y.id}")?.toIntOrNull() ?: y.overall
             _scheda.value = Giovanili.scheda(y, prima, dao.team(t.id).youthCoachSkill)
@@ -2643,7 +2653,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Il ragazzo si aggrega alla prima squadra per la prossima partita, poi torna nelle giovanili. */
     fun apparizione(y: Youth) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!Giovanili.puoDebuttare(y)) { _notice.value = "${y.name} è troppo giovane: servono almeno ${Giovanili.ETA_APPARIZIONE} anni."; return@launch }
             val corrente = Giovanili.decodeApparizioni(dao.stato("apparizioni"))
@@ -2702,7 +2712,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun promote(y: Youth) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             if (players.value.size >= Market.MAX_SQUAD) {
                 _notice.value = "Rosa piena (massimo ${Market.MAX_SQUAD} giocatori)."
                 return@launch
@@ -2781,7 +2791,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Manda un osservatore a cercare in un'area del mondo: rientra dopo alcune giornate. */
     fun inviaOsservatore(s: Staff, area: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (dao.missionsOnce().any { it.staffId == s.id }) {
                 _notice.value = "${s.name} è già in missione."
@@ -2795,7 +2805,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ricerca mirata: l'osservatore parte con i filtri dell'archivio e porta giocatori veri che li rispettano. */
     fun inviaRicercaMirata(s: Staff, filtro: ArchivioScout.Filtro) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!ArchivioScout.attivo(filtro)) { _notice.value = "Scegli almeno un filtro prima di mandare l'osservatore."; return@launch }
             if (dao.missionsOnce().any { it.staffId == s.id }) { _notice.value = "${s.name} è già in missione."; return@launch }
@@ -3022,14 +3032,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Scheda completa di un giocatore: squadra, clausola, stagioni, nazionale e convocazioni. */
     /** Tutoraggio dalla scheda giocatore: assegna [tutorId] per [ruolo] (solo i tuoi). */
-    fun assegnaTutor(p: Player, tutorId: Long, ruolo: String) { viewModelScope.launch(Dispatchers.IO) {
+    fun assegnaTutor(p: Player, tutorId: Long, ruolo: String) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
         val fresco = dao.playerById(p.id) ?: return@launch
         val tutor = dao.playerById(tutorId) ?: return@launch
         if (fresco.teamId != tutor.teamId || fresco.teamId != selectedTeam.value?.id || !Tutoraggio.puoImparare(fresco)) return@launch
         dao.updatePlayer(Tutoraggio.assegna(fresco, tutor, ruolo))
         _notice.value = "${tutor.name} insegna ${TacticalRoles.label(ruolo)} a ${fresco.name}."
     } }
-    fun togliTutor(p: Player) { viewModelScope.launch(Dispatchers.IO) {
+    fun togliTutor(p: Player) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
         val fresco = dao.playerById(p.id) ?: return@launch
         dao.updatePlayer(Tutoraggio.togli(fresco)); _notice.value = "Tutoraggio sospeso per ${fresco.name}."
     } }
@@ -3072,7 +3082,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (dao.stato(PremioPartita.KEY) == "1") ps.map { it.copy(morale = (it.morale + PremioPartita.MORALE).coerceAtMost(100)) } else ps
 
     fun promettiPremio(si: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato(PremioPartita.KEY, if (si) "1" else ""))
             _premio.value = si
             if (si) _notice.value = "Premio partita promesso: ${money(PremioPartita.costo(players.value.sumOf { it.salary }))} se vincete la prossima."
@@ -3097,7 +3107,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sceglie lo sponsor della tua squadra: l'incasso arriva a fine stagione. */
     fun setSponsor(name: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             dao.updateTeam(me.copy(sponsor = name))
             _notice.value = "Sponsor: $name (${money(Sponsorship.annual(name))} l'anno)."
@@ -3106,7 +3116,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Amplia lo stadio della tua squadra di un blocco di posti, pagato dal budget. */
     fun expandStadium() {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!Stadium.canExpand(me.stadiumCapacity)) {
                 _notice.value = "Stadio al massimo (${Stadium.MAX_CAPACITY} posti)."
@@ -3122,10 +3132,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun discard(y: Youth) { viewModelScope.launch { dao.deleteYouth(y) } }
+    fun discard(y: Youth) { viewModelScope.launch(gestoreErrori) { dao.deleteYouth(y) } }
 
     fun sendScout(nazione: String, campionato: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id)))
             if (cost > me.budget) {
@@ -3148,7 +3158,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Missione negli altri vivai di un campionato: osserva 2 ragazzi in ciascuno di 4 club. */
     fun sendScoutGiovani(nazione: String, campionato: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id)))
             if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
@@ -3189,8 +3199,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         else combine(dao.playersDiSquadra(id), dao.staffOf(id)) { p, s -> SquadraEd(p.sortedBy { it.name }, s) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SquadraEd())
 
-    fun salvaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO) { dao.updateStaffs(listOf(s)) } }
-    fun eliminaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO) { dao.deleteStaffs(listOf(s)) } }
+    fun salvaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.updateStaffs(listOf(s)) } }
+    fun eliminaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.deleteStaffs(listOf(s)) } }
 
     /** Ruoli extra illimitati (v25: colonna ruoliExtra del giocatore); il motore partita li userà quando saranno collegati. */
     suspend fun ruoliExtraDi(id: Long): List<Pair<String, Int>> = RuoliExtra.decode(dao.playerById(id)?.ruoliExtra).map { it.key to it.value }
@@ -3201,7 +3211,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Editor: fissa i valori mentali assoluti di un giocatore. */
     fun salvaMente(p: Player, assoluti: IntArray) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val m = Mente.decode(dao.stato(Mente.KEY)) + (p.id to Mente.deltaPer(p, assoluti))
             dao.setStato(Stato(Mente.KEY, Mente.encode(m)))
         }
@@ -3219,7 +3229,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun oggiEpoch(): Long = calcolaGiorno()?.oggi?.toEpochDay() ?: java.time.LocalDate.now().toEpochDay()
 
-    fun caricaPsi() { viewModelScope.launch(Dispatchers.IO) { _psi.value = statoPsi() } }
+    fun caricaPsi() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { _psi.value = statoPsi() } }
 
     private suspend fun statoPsi(): PsiStato {
         val me = selectedTeam.value ?: return PsiStato()
@@ -3252,7 +3262,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Seduta su un problema rilevato dallo psicologo. */
     fun psiSeduta(chiave: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val st = statoPsi()
             val psi = st.nome ?: return@launch
@@ -3275,7 +3285,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Lavoro individuale su un valore mentale di un tuo giocatore. */
     fun psiLavoro(p: Player, a: Mente.Attr) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val st = statoPsi()
             val psi = st.nome ?: return@launch
@@ -3302,7 +3312,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Report su richiesta. */
     fun psiReport() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             if (selectedTeam.value == null) return@launch
             if (scriviReportPsi("su richiesta") == null) { _notice.value = "Nessuno psicologo nello staff."; return@launch }
             _notice.value = "🧠 Report dello psicologo pronto (anche nella posta)."
@@ -3339,7 +3349,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val fisio: StateFlow<FisioStato> = _fisio
 
     fun caricaFisio() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(me.id)
             _fisio.value = FisioStato(
@@ -3353,7 +3363,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Test a pagamento sulla propensione agli infortuni: più bravo il fisio della prevenzione, più preciso. */
     fun testFisio(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = dao.team(selectedTeam.value?.id ?: return@launch)
             val sk = fisioSkill(Staffing.PREVENZIONE)
             val cost = Fisio.costoTest(sk)
@@ -3369,7 +3379,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Operazione: costa, accorcia lo stop secondo il fisio del recupero, ma può esserci una ricaduta. Una per stagione. */
     fun operaGiocatore(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = dao.team(selectedTeam.value?.id ?: return@launch)
             val fresco = dao.playerById(p.id) ?: return@launch
             if (fresco.injuredRounds < 2 || dao.stato(Fisio.chiaveOperato(p.id)) == _season.value) return@launch
@@ -3388,7 +3398,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun sendScoutVivaio(clubId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val cost = Scouting.cost(me.scoutSkill, Scouting.scala(dao.playersOnce(me.id))) / 2
             if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
@@ -3421,7 +3431,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun followGiovane(y: Youth) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val costo = Scouting.followCost(Scouting.scala(dao.playersOnce(me.id)))
             if (costo > me.budget) { _notice.value = "Budget insufficiente."; return@launch }
@@ -3434,7 +3444,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Porta nel tuo vivaio un ragazzo di un altro club, pagando il cartellino. */
     fun ingaggiaGiovane(y: Youth) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val prezzo = ScoutingGiovani.prezzo(y)
             if (dao.youthsOnce(me.id).size >= ScoutingGiovani.MAX_MIO_VIVAIO) {
@@ -3450,7 +3460,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun followPlayer(p: Player) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val costo = Scouting.followCost(Scouting.scala(dao.playersOnce(me.id)))
             if (costo > me.budget) {
@@ -3469,21 +3479,31 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** 0 = personalizzati, 1 = predefiniti, 2 = continua come ora. Nessuna copia viene sovrascritta. */
     fun chooseStartup(choice: Int) {
         askStartup.value = false
-        viewModelScope.launch(Dispatchers.IO) {
-            when (choice) {
-                0 -> try {
-                    DataIO.import(dao, customFile.readText())
-                } catch (e: Exception) {
-                    _notice.value = "Copia personalizzata non valida: nessuna modifica."
+        if (choice == 2) return
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            caricamentoDati.value = true
+            try {
+                when (choice) {
+                    0 -> try {
+                        // un blocco unico: se qualcosa va storto il database resta com'era
+                        db.withTransaction { DataIO.import(dao, customFile.readText()) }
+                    } catch (e: Throwable) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+                        _notice.value = "Copia personalizzata non valida: nessuna modifica."
+                    }
+                    1 -> try {
+                        val avatar = db.withTransaction { resetDefaultsNow() }
+                        applicaStatoReset(avatar)
+                        _notice.value = "Dati predefiniti caricati."
+                    } catch (e: Throwable) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+                        _notice.value = "Errore nel caricare i dati predefiniti: ${e.javaClass.simpleName} ${e.message ?: ""}".take(300)
+                    }
                 }
-                1 -> try {
-                    // un blocco unico: le schermate aperte non vedono il database a metà
-                    db.withTransaction { resetDefaultsNow() }
-                    _notice.value = "Dati predefiniti caricati."
-                } catch (e: Exception) {
-                    it.androcalcio.ui.UltimoErrore.salva(ctx, e)
-                    _notice.value = "Errore nel caricare i dati predefiniti: ${e.javaClass.simpleName} ${e.message ?: ""}"
-                }
+            } finally {
+                caricamentoDati.value = false
             }
         }
     }
@@ -3492,7 +3512,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val predefinitoFile = File(app.filesDir, "predefinito_utente.json")
 
     fun salvaComePredefinito() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val j = org.json.JSONObject(DataIO.export(dao))
             listOf("statistiche", "clausole", "convocazioni", "rosaNazionale", "nazionaleStats", "tiri").forEach { j.remove(it) }
             j.put("stato", org.json.JSONObject().apply { dao.stato("avatar")?.let { put("avatar", it) } })
@@ -3506,21 +3526,18 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         _notice.value = "Database predefinito: di nuovo quello originale del gioco."
     }
 
-    private suspend fun resetDefaultsNow() {
+    /** Solo database (dentro la transazione). Restituisce il testo dell'avatar da applicare dopo. */
+    private suspend fun resetDefaultsNow(): String? {
         DataIO.wipe(dao)
-        prefs.edit().remove("team_id").putBoolean("partita_iniziata", false).apply()
-        selectedId.value = null
-        _started.value = false
-        prefs.edit().putInt("season_year", 2026).apply()
-        _season.value = seasonName(2026)
+        var avatar: String? = null
         val mio = predefinitoFile.takeIf { it.exists() }?.let { f ->
             try {
                 DataIO.import(dao, f.readText())
                 org.json.JSONObject(f.readText()).optJSONObject("stato")?.optString("avatar")?.takeIf { it.isNotEmpty() }?.let {
-                    dao.setStato(Stato("avatar", it)); _avatar.value = AvatarGen.decodeMappa(it)
+                    dao.setStato(Stato("avatar", it)); avatar = it
                 }
                 true
-            } catch (e: Exception) { DataIO.wipe(dao); false }
+            } catch (e: Exception) { DataIO.wipe(dao); avatar = null; false }
         } ?: false
         if (!mio) {
             SeedData.insertInto(ctx, dao)
@@ -3529,30 +3546,46 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
         assicuraAllStar()
         assegnaNumeri(0L)
+        return avatar
+    }
+
+    /** Stato in memoria dopo il ripristino: solo a database finito, così le schermate non vedono dati a metà. */
+    private fun applicaStatoReset(avatar: String?) {
+        prefs.edit().remove("team_id").putBoolean("partita_iniziata", false).putInt("season_year", 2026).apply()
+        Market.formaMedia.clear(); Market.formaVoti.clear()
+        selectedId.value = null
+        _started.value = false
+        _season.value = seasonName(2026)
+        if (avatar != null) _avatar.value = AvatarGen.decodeMappa(avatar)
     }
 
     fun resetDefaults() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            caricamentoDati.value = true
             try {
-                db.withTransaction { resetDefaultsNow() }
+                val avatar = db.withTransaction { resetDefaultsNow() }
+                applicaStatoReset(avatar)
                 _notice.value = "Dati predefiniti ripristinati."
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 it.androcalcio.ui.UltimoErrore.salva(ctx, e)
-                _notice.value = "Errore nel ripristino: ${e.javaClass.simpleName} ${e.message ?: ""}"
+                _notice.value = "Errore nel ripristino: ${e.javaClass.simpleName} ${e.message ?: ""}".take(300)
+            } finally {
+                caricamentoDati.value = false
             }
         }
     }
 
     fun saveCustom() {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             customFile.writeText(DataIO.export(dao))
             _notice.value = "Copia personalizzata salvata."
         }
     }
 
     fun exportEditorTo(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             try {
                 val text = DataIO.exportEditor(dao)
                 ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
@@ -3564,7 +3597,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun exportTo(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             try {
                 val text = DataIO.export(dao)
                 ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
@@ -3576,7 +3609,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importEditorFrom(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("vuoto")
@@ -3589,7 +3622,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importFrom(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("vuoto")
@@ -3601,7 +3634,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveTeam(t: Team) { if (bloccatoDaChiusura()) return; viewModelScope.launch { dao.updateTeam(t) } }
+    fun saveTeam(t: Team) { if (bloccatoDaChiusura()) return; viewModelScope.launch(gestoreErrori) { dao.updateTeam(t) } }
 
     /**
      * Scrive i giocatori di un'operazione lunga (simulazione, amichevoli). I dati che l'editor gestisce
@@ -3629,7 +3662,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** [ruoliExtra] = nuova lista (ruolo, affinità) dall'editor; null = invariati. Doppioni e ruoli già usati vengono scartati. */
     fun savePlayer(p: Player, ruoliExtra: List<Pair<String, Int>>? = null) {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val attuale = dao.playerById(p.id) ?: return@launch
             dao.updatePlayer(attuale.copy(
                 ruoliExtra = if (ruoliExtra == null) attuale.ruoliExtra else RuoliExtra.encode(LinkedHashMap<String, Int>().also { m ->
@@ -3652,7 +3685,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      * (titolari = undici mostrato, meno chi esce, più chi entra).
      */
     fun scambiaTitolare(undici: List<Long>, esce: Player, entra: Player) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val ruolo = TacticalRoles.assigned(esce)
             val tit = (undici.toSet() - esce.id) + entra.id
             val rosa = dao.playersOnce(esce.teamId)
@@ -3669,7 +3702,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Scambia il ruolo in campo di due giocatori trascinati uno sull'altro. */
     fun scambiaPosti(a: Player, b: Player) {
         if (a.id == b.id) return
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val rosa = dao.playersOnce(a.teamId).associateBy { it.id }
             val fa = rosa[a.id] ?: return@launch
             val fb = rosa[b.id] ?: return@launch
@@ -3682,14 +3715,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setRuoloPartita(p: Player, ruolo: String) { viewModelScope.launch { dao.updatePlayer(p.copy(ruoloPartita = ruolo, compito = "")) } }
+    fun setRuoloPartita(p: Player, ruolo: String) { viewModelScope.launch(gestoreErrori) { dao.updatePlayer(p.copy(ruoloPartita = ruolo, compito = "")) } }
     /** Compito di ruolo scelto per il giocatore nel ruolo in cui gioca ("" = nessuno). */
-    fun setCompito(p: Player, codice: String) { viewModelScope.launch { dao.updatePlayer(p.copy(compito = codice)) } }
-    fun deletePlayer(p: Player) { if (bloccatoDaChiusura()) return; viewModelScope.launch { dao.deletePlayer(p) } }
+    fun setCompito(p: Player, codice: String) { viewModelScope.launch(gestoreErrori) { dao.updatePlayer(p.copy(compito = codice)) } }
+    fun deletePlayer(p: Player) { if (bloccatoDaChiusura()) return; viewModelScope.launch(gestoreErrori) { dao.deletePlayer(p) } }
 
     fun addPlayer() {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             dao.insertPlayer(Attr.fill(Player(teamId = t.id, name = "Nuovo giocatore", role = "C", age = 22,
                 overall = 60, morale = 70, salary = 50_000, nationality = t.nazione.ifEmpty { "Italia" }), kotlin.random.Random))
@@ -3697,7 +3730,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun renew(p: Player, years: Int, bonusGol: Boolean = false, rescissoria: Boolean = false) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             if (p.morale < 40) {
                 _notice.value = "${p.name} rifiuta di rinnovare (morale basso)."
                 return@launch
@@ -3722,7 +3755,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Coreografia degli ultras: costa 15.000 € e carica l'atmosfera della prossima partita in casa. */
     fun coreografia() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val tt = dao.team(t.id)
             if (dao.stato("coreo") == "1") { _notice.value = "La coreografia è già pronta."; return@launch }
@@ -3792,12 +3825,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshCandidates() {
-        viewModelScope.launch(Dispatchers.IO) { selectedTeam.value?.let { nuoviCandidati(it) } }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { selectedTeam.value?.let { nuoviCandidati(it) } }
     }
 
     /** Corso di formazione pagato dal club: l'abilità sale un po', una volta a stagione per persona. */
     fun faiCorso(s: Staff) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val chiave = "corso_staff_${_season.value}"
             val fatti = decodeIds(dao.stato(chiave))
@@ -3864,7 +3897,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pubblica un annuncio per un posto: costa poco e le risposte arrivano subito. */
     fun pubblicaAnnuncio(role: String, spec: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val a = Annunci.Annuncio(role, spec)
             val att = Annunci.decodeAnnunci(dao.stato(Annunci.KEY_ANNUNCI + me.id))
@@ -3883,7 +3916,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun ritiraAnnuncio(a: Annunci.Annuncio) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val att = Annunci.decodeAnnunci(dao.stato(Annunci.KEY_ANNUNCI + me.id)).filter { it.chiave != a.chiave }
             dao.setStato(Stato(Annunci.KEY_ANNUNCI + me.id, Annunci.encodeAnnunci(att)))
@@ -3894,7 +3927,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Ogni nuovo mese i candidati cambiano: chi non è stato assunto se ne va e arrivano nuove risposte. */
     fun aggiornaCandidatiStaff() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!candidatiScalati) { candidatiScalati = true; nuoviCandidati(me) }
             val mese = meseChiave()
@@ -3918,7 +3951,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Rinnovo del contratto di un membro dello staff: scegli gli anni, l'ingaggio dipende da bravura e durata. */
     fun rinnovaStaff(s: Staff, anni: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value
             val nuovo = s.copy(contract = anni, salary = Annunci.nuovoIngaggio(s, anni, if (me != null) scalaDi(me) else 1.0))
             dao.updateStaffs(listOf(nuovo))
@@ -3928,7 +3961,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Assume un candidato: sostituisce chi occupava già quel ruolo. Lo stipendio si paga a fine stagione. */
     fun hire(c: Staff) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (c.role == Staffing.SCOUT) {
                 if (dao.staffOnce(me.id).count { it.role == Staffing.SCOUT } >= Staffing.MAX_OSSERVATORI) {
@@ -3957,7 +3990,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun fire(s: Staff) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             dao.deleteStaffs(listOf(s))
             ricordaStaff(s.teamId, listOf(s.name))
             dao.deleteMissions(dao.missionsOnce().filter { it.staffId == s.id })
@@ -4203,7 +4236,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeSeason() {
         if (!_chiusura.compareAndSet(false, true)) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             ensureAiStaff(me.id)
             val rng = kotlin.random.Random.Default
@@ -4716,7 +4749,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Chiede un'amichevole per uno dei due posti: l'avversario può accettare o rifiutare. */
     fun requestFriendly(opponentId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val s = _season.value
             val booked = dao.matchesOnce(Friendlies.key(me.id), s)
@@ -4741,7 +4774,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun scegliAmichevoli(delega: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato(kScelta(_season.value), if (delega) "ASS" else "IO"))
             if (delega) delegaAmichevoli()
         }
@@ -4749,7 +4782,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** L'allenatore in seconda fissa le amichevoli mancanti con squadre di forza simile della stessa nazione. */
     fun delegaAmichevoli() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val s = _season.value
             val booked = dao.matchesOnce(Friendlies.key(me.id), s).toMutableList()
@@ -4771,7 +4804,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Assegna un giovane (max 23 anni) alla squadra B, al satellite (livello 1) o lo toglie (null). */
     fun setSquadraB(p: Player, livello: Int?) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val m = SquadraB.decode(dao.stato(SquadraB.KEY)).toMutableMap()
             if (livello == null) m.remove(p.id) else {
                 if (p.age > SquadraB.ETA_MAX) { _notice.value = "${p.name} ha più di ${SquadraB.ETA_MAX} anni."; return@launch }
@@ -4785,7 +4818,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Accetta un invito: amichevole fissata subito, anche in stagione. */
     fun accettaInvito(opponentId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val s = _season.value
             val booked = dao.matchesOnce(Friendlies.key(me.id), s)
@@ -4801,7 +4834,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Gioca le amichevoli di precampionato fissate e ancora da giocare. */
     fun playFriendlies() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val s = _season.value
             val pending = dao.matchesOnce(Friendlies.key(me.id), s).filter { !it.played }
@@ -4849,7 +4882,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _classificaAllenatori = MutableStateFlow<List<Allenatori.Riga>>(emptyList())
     val classificaAllenatori: StateFlow<List<Allenatori.Riga>> = _classificaAllenatori
 
-    private fun avvio4() { viewModelScope.launch(Dispatchers.IO) { aggiornaClassifica() } }
+    private fun avvio4() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { aggiornaClassifica() } }
 
     private suspend fun aggiornaClassifica() {
         val squadre = dao.allTeams().associateBy { it.id }
@@ -4921,7 +4954,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Chiamata dalla Home: se c'è un momento chiave non ancora visto prepara il messaggio. */
     fun controllaMomentoPresidente() {
         if (_momentoPresidente.value != null) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             caricaExtra()
             val ex = _extra.value
@@ -4940,7 +4973,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val m = _momentoPresidente.value ?: return
         _momentoPresidente.value = null
         presidenteChiusi += m.chiave
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI)) + m.chiave
             dao.setStato(Stato(PresidenteMomenti.KEY_VISTI, PresidenteMomenti.codificaVisti(visti.toList().takeLast(40).toSet())))
         }
@@ -4954,7 +4987,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Chiamata dalla Home dopo il presidente: prima l'osservatore rientrato, poi un infortunio grave non ancora comunicato. */
     fun controllaMomentoStaff() {
         if (_momentoStaff.value != null) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val visti = StaffMomenti.decodificaVisti(dao.stato(StaffMomenti.KEY_VISTI)) + staffChiusi.toSet()
             val scout = StaffMomenti.messaggioScout(dao.stato(StaffMomenti.KEY_SCOUT))?.takeIf { it.chiave !in visti }
@@ -4971,7 +5004,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val m = _momentoStaff.value ?: return
         _momentoStaff.value = null
         staffChiusi += m.chiave
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val visti = StaffMomenti.decodificaVisti(dao.stato(StaffMomenti.KEY_VISTI)) + m.chiave
             dao.setStato(Stato(StaffMomenti.KEY_VISTI, StaffMomenti.codificaVisti(visti.toList().takeLast(60).toSet())))
             if (m.chi == StaffMomenti.Chi.OSSERVATORE) dao.setStato(Stato(StaffMomenti.KEY_SCOUT, ""))
@@ -4979,7 +5012,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun avvio5() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             // Partite già in corso: prime offerte sponsor se non ne sono mai arrivate
             val tid = prefs.getLong("team_id", -1L)
             if (tid > 0 && dao.stato("sponsor_offerte") == null && dao.stato("sponsor") == null) refreshSponsorOffers(tid)
@@ -4989,7 +5022,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Richiesta di fondi alla dirigenza: una per tipo e per stagione; accettata in base a fiducia e tifosi. */
     fun requestFunds(tipo: String, importo: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val c = _club.value
             val year = prefs.getInt("season_year", 2026).toString()
@@ -5022,7 +5055,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Accetta un'offerta di panchina; con `chiediGaranzie` chiedi il 50% in più (serve reputazione ≥ 50, altrimenti salta). */
     fun acceptOffer(o: ClubOffer, chiediGaranzie: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val c = _club.value
             val rest = c.offerte.filter { it.teamId != o.teamId }
             if (chiediGaranzie && c.reputazione < ClubOffers.RICHIESTA_GARANZIE_REP_MIN) {
@@ -5058,7 +5091,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun acceptSponsor(d: SponsorDeal) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val active = SponsorDeal.decode(dao.stato("sponsor"))
             if (active.size >= Sponsors.MAX_ATTIVI) { _notice.value = "Hai già ${Sponsors.MAX_ATTIVI} sponsor attivi."; return@launch }
@@ -5072,7 +5105,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun rejectSponsors() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             dao.setStato(Stato("sponsor_offerte", ""))
             _notice.value = "Offerte rifiutate: ne arriveranno altre a fine stagione."
             refreshClub()
@@ -5177,7 +5210,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _societa = MutableStateFlow(SocietaStato())
     val societa: StateFlow<SocietaStato> = _societa
 
-    fun aggiornaSocieta() { viewModelScope.launch(Dispatchers.IO) { caricaSocieta() } }
+    fun aggiornaSocieta() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaSocieta() } }
 
     private suspend fun caricaSocieta() {
         val me = selectedTeam.value ?: return
@@ -5217,7 +5250,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Preferiti: giocatori da seguire sul mercato. */
     fun togglePreferito(p: Player) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val l = decodeIds(dao.stato("preferiti")).toMutableList()
             if (!l.remove(p.id)) l.add(p.id)
             dao.setStato(Stato("preferiti", l.joinToString(";")))
@@ -5231,7 +5264,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val capitanoScelto: StateFlow<Long> = osserva("stato") { dao.stato("capitano")?.toLongOrNull() ?: 0L }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
     fun scegliCapitano(p: Player?) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val id = p?.id ?: 0L
             dao.setStato(Stato("capitano", if (id == 0L) "" else id.toString()))
             Leadership.scelto = id
@@ -5243,7 +5276,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val viceScelto: StateFlow<Long> = osserva("stato") { dao.stato("vicecapitano")?.toLongOrNull() ?: 0L }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
     fun scegliVice(p: Player?) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val id = p?.id ?: 0L
             dao.setStato(Stato("vicecapitano", if (id == 0L) "" else id.toString()))
             Leadership.vice = id
@@ -5338,7 +5371,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setPrepAuto(on: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { dao.setStato(Stato(PreparatoreCapo.KEY_AUTO, if (on) "1" else "0")); aggiornaExtra() }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato(PreparatoreCapo.KEY_AUTO, if (on) "1" else "0")); aggiornaExtra() }
     }
 
     /** A inizio mese: report del mese chiuso, crescita del vivaio e nuovo piano dei reparti. */
@@ -5413,7 +5446,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Vive il giorno corrente con l'attività scelta e passa al giorno dopo. */
     fun viviGiorno(a: CalendarioGiorni.Attivita) {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val g = calcolaGiorno() ?: return@launch
             val t = selectedTeam.value ?: return@launch
             if (g.giornoPartita) { _notice.value = "Oggi si gioca: vai alla partita."; return@launch }
@@ -5463,7 +5496,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun segnaPostaLetta() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val P = Posta
             dao.setStato(Stato(P.KEY, P.encode(P.decode(dao.stato(P.KEY)).map { it.copy(letto = true) })))
         }
@@ -5487,7 +5520,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** CONTINUA ibrido: passa i giorni da solo e si ferma al prossimo evento o alla partita. */
     fun continuaGiorno() {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             var giorni = 0
             val nuovi = mutableListOf<Posta.Messaggio>()
             while (giorni < 120) {
@@ -5516,7 +5549,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Salta al giorno della partita: allenamento, con riposo ogni tre giorni e il giorno prima. */
     fun saltaAllaPartita() {
         if (bloccatoDaChiusura()) return
-        viewModelScope.launch(Dispatchers.IO) { portaAlGiornoPartita(true) }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { portaAlGiornoPartita(true) }
     }
 
     /** Vive in automatico i giorni che mancano alla partita. Restituisce quanti ne ha vissuti. */
@@ -5570,7 +5603,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val formazioniSalvate: StateFlow<List<FormazioniSalvate.Preset?>> = osserva("stato") { FormazioniSalvate.decode(dao.stato(FormazioniSalvate.KEY)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(FormazioniSalvate.POSTI) { null })
     fun salvaFormazione(posto: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val xi = players.value.filter { it.starter }.map { it.id }
             val l = FormazioniSalvate.decode(dao.stato(FormazioniSalvate.KEY)).toMutableList()
             l[posto] = FormazioniSalvate.Preset("${_formation.value.label} · ${_mentality.value.label}", _formation.value.ordinal,
@@ -5580,7 +5613,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun caricaFormazione(posto: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val p = FormazioniSalvate.decode(dao.stato(FormazioniSalvate.KEY)).getOrNull(posto) ?: return@launch
             Formation.values().getOrNull(p.modulo)?.let { setFormation(it) }
@@ -5599,7 +5632,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val allenamentoInd: StateFlow<Map<Long, Int>> = osserva("stato") { Training.decodeInd(dao.stato("allen_ind")).mapValues { it.value.ordinal } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     fun setAllenamentoInd(p: Player, focus: Int?) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val m = Training.decodeInd(dao.stato("allen_ind")).toMutableMap()
             if (focus == null) m.remove(p.id) else m[p.id] = TrainFocus.values()[focus]
             Training.individuali = m
@@ -5615,7 +5648,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** All'apertura della schermata Stadio: offerte nuove per i settori liberi, una volta per stagione. */
     fun preparaCartelloni() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val anno = prefs.getInt("season_year", 2026)
             val d = Cartelloni.decode(dao.stato(Cartelloni.KEY))
@@ -5628,7 +5661,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun accettaCartellone(o: Cartelloni.Voce) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val anno = prefs.getInt("season_year", 2026)
             val nuovo = Cartelloni.accetta(Cartelloni.decode(dao.stato(Cartelloni.KEY)), o, anno)
             if (nuovo == null) { _notice.value = "Offerta non più disponibile."; return@launch }
@@ -5644,7 +5677,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Assegna un giocatore all'allenatore di un fondamentale (null = nessuno), se l'allenatore c'è e ha posto. */
     fun setFondamentale(p: Player, spec: String?) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val m = Fondamentali.decode(dao.stato(Fondamentali.KEY)).mapValues { e -> e.value.filter { it != p.id } }.toMutableMap()
             if (spec != null) {
@@ -5665,7 +5698,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** All'avvio rimette in funzione capitano e allenamenti individuali salvati. */
     private fun ripristinaScelte() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             Leadership.scelto = dao.stato("capitano")?.toLongOrNull() ?: 0L
             Leadership.vice = dao.stato("vicecapitano")?.toLongOrNull() ?: 0L
             _premio.value = dao.stato(PremioPartita.KEY) == "1"
@@ -5677,7 +5710,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Riposo automatico: i titolari stanchi cedono il posto a un sostituto riposato dello stesso ruolo. */
     fun riposoAutomatico() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(me.id)
             val squal = Disciplina.decode(dao.stato("squal")).keys
@@ -5707,7 +5740,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Backup su file ----
     fun esportaSlot(n: Int, uri: android.net.Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val ok = try { ctx.contentResolver.openOutputStream(uri)?.use { SaveSlots.esporta(ctx, n, it) } ?: false } catch (e: Exception) { false }
             _notice.value = if (ok) "Slot $n esportato nel file." else "Esportazione non riuscita (slot vuoto o file non scrivibile)."
         }
@@ -5715,7 +5748,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Riepilogo della stagione in CSV: classifica, rosa, bilancio. */
     fun esportaCsv(uri: android.net.Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             val ok = try {
                 val lega = dao.allTeams().filter { it.nazione == t.nazione && it.campionato == t.campionato }
@@ -5731,7 +5764,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importaSlot(n: Int, uri: android.net.Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val ok = try { ctx.contentResolver.openInputStream(uri)?.use { SaveSlots.importa(ctx, n, it, db.openHelper.readableDatabase.version) } ?: false } catch (e: Exception) { false }
             _slots.value = SaveSlots.list(ctx)
             _notice.value = if (ok) "File importato nello slot $n. Premi Carica per giocarlo." else "File non valido o di un'altra versione dell'app: non posso importarlo."
@@ -5794,7 +5827,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun rispondiRichiesta(rq: Personalita.Richiesta, accetta: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val resto = Personalita.decode(dao.stato("richieste")).filter { it.playerId != rq.playerId }
             dao.setStato(Stato("richieste", Personalita.encode(resto)))
@@ -5821,7 +5854,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Scambio di un tuo giocatore con uno di un altro club, più un conguaglio che paghi tu. */
     fun proponiScambio(mio: Player, loro: Player, conguaglio: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             if (!mercatoAperto()) { _notice.value = "${_extra.value.finestra.nome}: gli scambi si fanno solo nelle finestre di mercato."; return@launch }
             if (dao.stato("ffp_blocco") == _season.value) { _notice.value = "Mercato in entrata bloccato per il fair play finanziario."; return@launch }
@@ -5851,7 +5884,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _mutui = MutableStateFlow<List<Mutui.Mutuo>>(emptyList())
     val mutui: StateFlow<List<Mutui.Mutuo>> = _mutui
 
-    fun caricaMutui() { viewModelScope.launch(Dispatchers.IO) { _mutui.value = Mutui.decode(dao.stato("mutui")); caricaFinExtra() } }
+    fun caricaMutui() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { _mutui.value = Mutui.decode(dao.stato("mutui")); caricaFinExtra() } }
 
     /** Dati di Finanze aggiunti in v0.6 (cartellini, rivendite, nuovo stadio, prato, proprietario). */
     data class FinExtra(
@@ -5876,12 +5909,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun setRivendita(b: Boolean) { prefs.edit().putBoolean("rivendita_on", b).apply(); viewModelScope.launch(Dispatchers.IO) { caricaFinExtra() } }
-    fun setCuraPrato(l: Int) { viewModelScope.launch(Dispatchers.IO) { dao.setStatoInt(Prato.KEY_CURA, l, 0, 2); caricaFinExtra() } }
+    fun setRivendita(b: Boolean) { prefs.edit().putBoolean("rivendita_on", b).apply(); viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaFinExtra() } }
+    fun setCuraPrato(l: Int) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStatoInt(Prato.KEY_CURA, l, 0, 2); caricaFinExtra() } }
 
     /** Avvia il progetto del nuovo stadio: niente anticipo, una rata a ogni fine stagione per 3 stagioni. */
     fun avviaNuovoStadio(posti: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             when {
                 NuovoStadio.decode(dao.stato(NuovoStadio.KEY)) != null -> _notice.value = "C'è già un nuovo stadio in costruzione."
@@ -5898,7 +5931,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Chiede un mutuo: l'importo entra subito nel budget mercato. */
     fun chiediMutuo(bancaId: Int, importo: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val attivi = Mutui.decode(dao.stato("mutui"))
             when (val e = Mutui.richiedi(attivi, bancaId, importo)) {
@@ -5917,7 +5950,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Estingue in anticipo un mutuo (residuo più penale del 2%). */
     fun estinguiMutuo(bancaId: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val attivi = Mutui.decode(dao.stato("mutui"))
             val m = attivi.firstOrNull { it.banca == bancaId } ?: return@launch
@@ -5941,7 +5974,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sposta un mutuo su una banca più economica (penale 2% sul residuo, pagata subito). */
     fun rifinanziaMutuo(da: Int, a: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val attivi = Mutui.decode(dao.stato("mutui"))
             when (val e = Mutui.rifinanzia(attivi, da, a)) {
@@ -6151,7 +6184,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun scegli(e: Evento, c: Scelta) {
         _evento.value = null
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(me.id)
             dao.updatePlayers(rosa.map { p ->
@@ -6175,7 +6208,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sale di livello una struttura della tua squadra, pagata dal budget mercato. */
     fun upgrade(tipo: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val liv = dao.statoInt(tipo)
             when {
@@ -6200,7 +6233,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         _presidente.value = Presidente.benvenuto(team.name, nome, cognome)
         _allenatore.value = "$nome $cognome"
         _started.value = true
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             // Stadio e centro di allenamento appartengono al club: se il club cambia, ripartono da zero.
             val proprietario = dao.stato("strutture_club").orEmpty()
             if (proprietario.isNotBlank() && proprietario != team.id.toString()) {
@@ -6228,7 +6261,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val slots: StateFlow<List<SlotInfo>> = _slots
 
     fun saveSlot(n: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             try {
                 SaveSlots.save(ctx, db, n, t.id, t.name, prefs.getInt("season_year", 2026), _season.value)
@@ -6241,7 +6274,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteSlot(n: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             SaveSlots.delete(ctx, n)
             _slots.value = SaveSlots.list(ctx)
             _notice.value = "Slot $n cancellato."
@@ -6251,7 +6284,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Carica lo slot e riavvia l'app: il database in uso non si può sostituire a caldo. */
     /** Salva nel primo slot libero (o nello slot 1 se sono tutti pieni), poi chiude l'app. */
     fun salvaEEsci(onFatto: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val t = selectedTeam.value
             if (t != null) {
                 val libero = _slots.value.firstOrNull { it.teamName == null && it.n <= SaveSlots.COUNT }?.n ?: 1
@@ -6273,7 +6306,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nuovo campionato: stessi club e giocatori; si ricomincia dalla scelta di squadra e allenatore. */
     fun nuovoCampionato() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             // Una nuova carriera riparte da valori neutri: niente fiducia, sponsor o esonero ereditati.
             // Resta la carriera (fama, titoli, storia, stadio, allenamento); il resto riparte da zero
             DataIO.CHIAVI_STATO.filter { it !in DataIO.CHIAVI_CARRIERA }.forEach { k -> dao.setStato(Stato(k, "")) }
@@ -6288,7 +6321,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun loadSlot(n: Int) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val ok = try { SaveSlots.load(ctx, n) } catch (e: Exception) { false }
             if (!ok) {
                 _notice.value = "Slot $n non caricabile."
@@ -6307,7 +6340,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Allenatori dei fondamentali: tiene aggiornate le assegnazioni valide (allenatore in carica, giocatori in rosa, posti). */
     private fun avvio7() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             combine(
                 selectedTeam.flatMapLatest { t -> if (t == null) flowOf(emptyList()) else dao.staffOf(t.id) },
                 players, osserva("stato") { dao.stato(Fondamentali.KEY) }
