@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -108,7 +109,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             hud: Hud3D? = null,
             meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f) {
-    val cam = remember { Falso3D.Telecamera(VISTA_METRI, VISTA_METRI / RAPPORTO).also { it.salta(bx, by) } }
+    val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile PES (lavoro 13)
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
@@ -122,21 +123,21 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     Box(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
-        val scala = size.width / VISTA_METRI
-        fun s(x: Float, y: Float, q: Float = 0f): Offset {
-            val v = cam.aVista(Falso3D.proj(x, y, q))
-            return Offset(v.x * scala, v.y * scala)
-        }
-        drawRect(Fuori)
+        cam.schermo(size.width, size.height)
+        fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
+        fun metro(x: Float, y: Float) = cam.proietta(x, y).pxMetro   // pixel per metro in quel punto
+        val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
+        tribuna(cam, ns)
+        drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         strisce(::s)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
-        porta(::s, 0f, scala)
-        porta(::s, 1f, scala)
+        porta(::s, 0f, metro(0f, 0.5f))
+        porta(::s, 1f, metro(1f, 0.5f))
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 
-        // Omini dal fondo verso lo schermo: chi è più in basso copre chi è dietro
+        // Omini dal fondo verso lo schermo: chi è più in basso copre chi è dietro; più lontano = più piccolo
         val vicinoCasa = omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
         val vicinoOspiti = omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
         val arb = Omino3D(arbitro.x, arbitro.y, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111),
@@ -144,15 +145,18 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val tutti = (omini + arb).sortedBy { s(it.x, it.y).y }
         val pallaTerra = s(bx, by)
         var pallaDisegnata = false
-        val px = scala * 0.11f   // unità di ombra, anelli e omino: 17 unità ≈ 1,9 m (34 pixel HD)
+        val conPalla = omini.minByOrNull { hypot(it.x - bx, it.y - by) }
         for (o in tutti) {
             val piedi = s(o.x, o.y)
-            if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, scala); pallaDisegnata = true }
+            val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
+            if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by)); pallaDisegnata = true }
             if (o === vicinoCasa) anello(piedi, AnelloCasa, px)
             if (o === vicinoOspiti) anello(piedi, AnelloOspiti, px)
             omino(o, piedi, px)
+            // Nome sopra chi ha la palla, come in PES
+            if (o === conPalla && o.nome.isNotEmpty()) nomeSopra(o.nome, piedi, px, o.casa)
         }
-        if (!pallaDisegnata) palla(::s, bx, by, quota, scala)
+        if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by))
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
     }
@@ -222,6 +226,60 @@ private fun BoxScope.Scritte3D(hud: Hud3D, conPalla: Omino3D?) {
                     fontSize = if (riga == "GOL!") 44.sp else 30.sp)
             }
         }
+    }
+}
+
+/** Nome del giocatore con la palla, sopra la testa (testo nativo: nessuna dipendenza in più). */
+private fun DrawScope.nomeSopra(nome: String, piedi: Offset, px: Float, casa: Boolean) {
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+        textSize = (px * 4.2f).coerceIn(22f, 44f); typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+        color = android.graphics.Color.WHITE; setShadowLayer(3f, 2f, 2f, android.graphics.Color.BLACK)
+    }
+    val y = piedi.y - px * 19.5f
+    val testo = nome.substringAfterLast(' ').uppercase()
+    val larga = paint.measureText(testo) / 2 + 8f
+    drawRect(if (casa) AnelloCasa.copy(alpha = 0.75f) else AnelloOspiti.copy(alpha = 0.75f),
+        Offset(piedi.x - larga, y - paint.textSize), Size(larga * 2, paint.textSize * 1.25f))
+    drawContext.canvas.nativeCanvas.drawText(testo, piedi.x, y, paint)
+}
+
+/** Tribuna sul lato lontano e cielo, stile PES: muro di pubblico a puntini colorati, con piccoli flash. */
+private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0E1A3A), Color(0xFF26375F))))
+    val L = Falso3D.LUNGHEZZA / 2; val y0 = Falso3D.LARGHEZZA / 2 + 6f
+    // Gradoni: 10 file che salgono e si allontanano
+    val colori = listOf(Color(0xFFD62828), Color(0xFFF1FAEE), Color(0xFFFFB703), Color(0xFF3A86FF), Color(0xFF2A9D8F), Color(0xFF6C757D))
+    val fase = (ns / 90_000_000L).toInt()
+    for (r in 0 until 10) {
+        val yy = y0 + r * 1.6f; val z = 1.2f + r * 1.1f
+        val a = cam.metri(-L - 12f, yy, z)
+        val a2 = cam.metri(-L - 12f, yy + 1.6f, z + 1.1f)
+        val alto = (a.y - a2.y).coerceAtLeast(2f)
+        drawRect(Color(0xFF1C2541), Offset(0f, a2.y), Size(size.width, alto + 1f))
+        val passo = 1.4f
+        var mx = cam.tx - 30f; mx -= mx % passo
+        while (mx < cam.tx + 30f) {
+            val p = cam.metri(mx, yy + 0.8f, z + 0.5f)
+            if (p.x in -10f..size.width + 10f) {
+                val k = ((mx / passo).toInt() * 7 + r * 13).let { if (it < 0) -it else it }
+                val flash = (k + fase) % 97 == 0
+                val lato = p.pxMetro * 0.55f
+                drawRect(if (flash) Color.White else colori[k % colori.size], Offset(p.x - lato / 2, p.y - lato), Size(lato, lato * 1.3f))
+            }
+            mx += passo
+        }
+
+    }
+    // Cartelloni pubblicitari a bordo campo
+    val c0 = cam.metri(-L - 5f, Falso3D.LARGHEZZA / 2 + 3f, 0f); val c1 = cam.metri(-L - 5f, Falso3D.LARGHEZZA / 2 + 3f, 1f)
+    drawRect(Color(0xFF0D47A1), Offset(0f, c1.y), Size(size.width, (c0.y - c1.y).coerceAtLeast(2f)))
+    var mx = cam.tx - 30f; mx -= mx % 8f
+    while (mx < cam.tx + 30f) {
+        val p0 = cam.metri(mx, Falso3D.LARGHEZZA / 2 + 3f, 0.15f); val p1 = cam.metri(mx + 7f, Falso3D.LARGHEZZA / 2 + 3f, 0.85f)
+        val ii = ((mx / 8f).toInt() and 3)
+        drawRect(listOf(Color(0xFFFFD600), Color.White, Color(0xFFE53935), Color(0xFF00C853))[ii], Offset(p0.x, p1.y), Size(p1.x - p0.x, p0.y - p1.y))
+        mx += 8f
     }
 }
 

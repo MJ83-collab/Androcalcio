@@ -1,0 +1,56 @@
+package it.androcalcio.engine
+
+import kotlin.math.sqrt
+
+/**
+ * Telecamera in prospettiva vera stile PES (lavoro 13): sta fuori dalla linea laterale vicina, alta e
+ * un po' bassa sull'orizzonte, e scorre lungo il campo seguendo la palla. Solo calcoli, nessuna grafica.
+ * Mondo in metri: x lungo il campo (-52,5..52,5), y largo (-34 lato vicino, +34 lato lontano), z in alto.
+ */
+class Prospettiva(
+    /** Metri di campo visibili in larghezza all'altezza della palla: meno = giocatori più grandi. */
+    val vistaMetri: Float = 34f,
+    val distanza: Float = 30f,       // metri oltre la linea laterale vicina
+    val altezza: Float = 17f,
+    val inseguimento: Float = 0.10f,
+) {
+    var tx = 0f; private set          // punto guardato
+    var ty = 0f; private set
+    private var larghezzaPx = 1f; private var altezzaPx = 1f
+
+    data class Schermo(val x: Float, val y: Float, val pxMetro: Float, val davanti: Boolean)
+
+    private fun bersaglio(bx: Float, by: Float): Pair<Float, Float> {
+        val mx = (bx - 0.5f) * Falso3D.LUNGHEZZA
+        val my = (by - 0.5f) * Falso3D.LARGHEZZA
+        val lim = Falso3D.LUNGHEZZA / 2 - vistaMetri * 0.42f
+        return mx.coerceIn(-lim, lim) to my * 0.55f
+    }
+
+    fun salta(bx: Float, by: Float) { val (a, b) = bersaglio(bx, by); tx = a; ty = b }
+    fun segui(bx: Float, by: Float) {
+        val (a, b) = bersaglio(bx, by)
+        tx += (a - tx) * inseguimento; ty += (b - ty) * inseguimento
+    }
+    fun schermo(w: Float, h: Float) { larghezzaPx = w; altezzaPx = h }
+
+    /** Proietta (x, y) del campo 0..1 e la quota in metri. */
+    fun proietta(x: Float, y: Float, quota: Float = 0f): Schermo =
+        metri((x - 0.5f) * Falso3D.LUNGHEZZA, (y - 0.5f) * Falso3D.LARGHEZZA, quota)
+
+    fun metri(mx: Float, my: Float, mz: Float): Schermo {
+        // Telecamera in (tx, -34 - distanza, altezza) che guarda (tx, ty, 0)
+        val cy = -Falso3D.LARGHEZZA / 2 - distanza
+        val fy = ty - cy; val fz = -altezza
+        val fl = sqrt(fy * fy + fz * fz)
+        val ay = fy / fl; val az = fz / fl                 // avanti (nessuna componente x)
+        // destra = (1,0,0); su = destra × avanti
+        val uy = -az; val uz = ay
+        val dx = mx - tx; val dy = my - cy; val dz = mz - altezza
+        val prof = dy * ay + dz * az
+        val alto = dy * uy + dz * uz
+        val p = if (prof < 0.5f) 0.5f else prof
+        val focale = larghezzaPx * fl / vistaMetri
+        return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
+    }
+}

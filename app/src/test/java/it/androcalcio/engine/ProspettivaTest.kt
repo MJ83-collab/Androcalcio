@@ -1,0 +1,42 @@
+package it.androcalcio.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProspettivaTest {
+    private fun cam() = Prospettiva().also { it.schermo(1000f, 700f); it.salta(0.5f, 0.5f) }
+
+    @Test fun centroAlCentro() {
+        val s = cam().proietta(0.5f, 0.5f * 1f + 0f)
+        assertEquals(500f, s.x, 1f)
+        assertTrue(s.davanti)
+    }
+
+    @Test fun lontanoPiuPiccoloEPiuInAlto() {
+        val c = cam()
+        val vicino = c.proietta(0.5f, 0.1f); val lontano = c.proietta(0.5f, 0.9f)
+        assertTrue(lontano.pxMetro < vicino.pxMetro)
+        assertTrue(lontano.y < vicino.y)
+    }
+
+    @Test fun quotaVaInAlto() {
+        val c = cam()
+        assertTrue(c.proietta(0.5f, 0.5f, 3f).y < c.proietta(0.5f, 0.5f, 0f).y)
+    }
+
+    @Test fun seguePallaSenzaUscireDalCampo() {
+        val c = cam()
+        repeat(200) { c.segui(1f, 0.5f) }
+        assertTrue(c.tx < Falso3D.LUNGHEZZA / 2)
+        assertTrue(c.tx > 30f)
+        // la porta destra si vede dentro lo schermo
+        val porta = c.proietta(1f, 0.5f)
+        assertTrue(porta.x in 0f..1000f)
+    }
+
+    @Test fun lunghezzaOrizzontale() {
+        val c = cam()
+        assertTrue(c.proietta(0.6f, 0.5f).x > c.proietta(0.4f, 0.5f).x)
+    }
+}
