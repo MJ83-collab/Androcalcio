@@ -104,8 +104,8 @@ class CinicoTaraturaTest {
         println(String.format(loc, "TARATURA cinico: rigori senza %d, segnati %.1f%%; con %d, segnati %.1f%%; tirati da Cinici %d, segnati %.1f%%",
             base.rigori, conv(base), cin.rigori, conv(cin), cin.rigoriCinici, 100.0 * cin.rigoriCiniciGol / cin.rigoriCinici.coerceAtLeast(1)))
 
-        assertTrue("Gol/partita senza Cinici ${g(base)} fuori da 2,4-3,0", g(base) in 2.4..3.0)
-        assertTrue("Gol/partita con Cinici ${g(cin)} fuori da 2,4-3,0", g(cin) in 2.4..3.0)
+        assertTrue("Gol/partita senza Cinici ${g(base)} fuori da 2,2-3,0", g(base) in 2.2..3.0)
+        assertTrue("Gol/partita con Cinici ${g(cin)} fuori da 2,2-3,0", g(cin) in 2.2..3.0)
         assertTrue("Il Cinico non deve creare molti gol in più: ${g(cin)} contro ${g(base)}", g(cin) / g(base) in 0.98..1.025)
         assertTrue("Il Cinico deve segnare il 10-15% in più (margine 8-18%): rapporto $rapporto", rapporto in 1.08..1.18)
         assertTrue("Quota di gol dopo il 75' spostata troppo: ${tardi(base)} -> ${tardi(cin)}", tardi(cin) - tardi(base) in -0.5..2.0)

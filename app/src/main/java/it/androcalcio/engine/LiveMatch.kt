@@ -460,7 +460,10 @@ class LiveMatch(
             val side = rng.nextBoolean()
             val ps = (if (side) xiH else xiA).filter { it.role != "P" }
             if (ps.isNotEmpty()) {
-                val p = MatchEngine.aggressive(ps, rng)
+                val primo = MatchEngine.aggressive(ps, rng)
+                // Chi è già ammonito sta più attento: spesso il fallo lo fa un compagno (lavoro 14, meno rossi)
+                val p = if ((gialli[primo.id] ?: 0) >= 1 && rng.nextDouble() < Taratura.AMMONITO_PRUDENTE)
+                    ps.filter { (gialli[it.id] ?: 0) == 0 }.randomOrNull(rng) ?: primo else primo
                 val t = if (side) home else away
                 bump(p, -0.5)
                 val n = (gialli[p.id] ?: 0) + 1
