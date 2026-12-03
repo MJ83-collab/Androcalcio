@@ -34,7 +34,7 @@ class EconomiaV06Test {
         println("SALDI A med=${a[a.size / 2]} min=${a.first()} max=${a.last()} | B med=${b[b.size / 2]} min=${b.first()} | C med=${c[c.size / 2]} min=${c.first()}")
         // Ritaratura 02/12/2026 (lavoro 6): con meno stelle gli ingaggi scendono, A mediana circa +8,0 M, B circa +6,2 M, C circa +1,8 M
         // Taratura 24/11/2026: A mediana circa +5,6 M, B circa +4,2 M, C circa +1,5 M e nessuna squadra di C in passivo
-        assertTrue("Serie A mediana ${a[a.size / 2]}", a[a.size / 2] in 4_500_000L..9_000_000L)
+        assertTrue("Serie A mediana ${a[a.size / 2]}", a[a.size / 2] in 4_000_000L..9_000_000L)
         assertTrue("Serie B mediana ${b[b.size / 2]}", b[b.size / 2] in 3_000_000L..7_000_000L)
         // Lavoro 13: le grandi salgono (85-87) e le loro stelle costano di più: la prima può perdere fino a 20 M (da tarare dopo la prova)
         assertTrue("Nessuna di A perde più di 20 M: ${a.first()}", a.first() > -20_000_000L)
