@@ -48,6 +48,7 @@ import it.androcalcio.engine.Spareggi
 import it.androcalcio.engine.Analisi
 import it.androcalcio.engine.Leadership
 import it.androcalcio.engine.NottiBrave
+import it.androcalcio.engine.Preferenze
 import it.androcalcio.engine.Bilancio
 import it.androcalcio.engine.Ampiezza
 import it.androcalcio.ui.theme.AC
@@ -3002,7 +3003,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             d.copy(stima = st, parereRosa = if (vice == null) "" else Conoscenza.ruoloInRosa(p, rosa, st.forbice), mio = true,
                 mente = if (psi != null) Mente.valori(p, mente) else null,
                 parerePsi = Psicologo.parere(p.name, Mente.valori(p, mente), Personalita.tipo(p), 100, psi?.skill),
-                testFisio = Fisio.testo(dao.stato(Fisio.chiaveTest(p.id))))
+                testFisio = Fisio.testo(dao.stato(Fisio.chiaveTest(p.id))),
+                preferenze = Preferenze.testo(p, nomiClub(), nomiAllenatori(), rosa))
         } else {
             val obs = dao.report(me.id, p.id)?.observations ?: 0
             val c = Conoscenza.daScout(obs, me.scoutSkill)
@@ -3012,6 +3014,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 parerePsi = Psicologo.parere(p.name, Mente.valori(p, Mente.decode(dao.stato(Mente.KEY))), Personalita.tipo(p), c, psi?.skill))
         }
     }
+
+    /** Club (senza All Star) e allenatori in carica, per le preferenze dei giocatori. */
+    private suspend fun nomiClub(): List<String> = dao.allTeams().filter { !AllStar.isAllStar(it) }.map { it.name }
+    private suspend fun nomiAllenatori(): List<String> = dao.allStaff().filter { it.role == Staffing.ALLENATORE && it.teamId > 0 }.map { it.name }
 
     /** Scheda completa di un giocatore: squadra, clausola, stagioni, nazionale e convocazioni. */
     /** Tutoraggio dalla scheda giocatore: assegna [tutorId] per [ruolo] (solo i tuoi). */
@@ -5092,8 +5098,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val spinta = Spogliatoio.spintaMorale(clima)
         val psico = Psicologo.livello(dao.staffOnce(me).firstOrNull { it.role == Staffing.PSICOLOGO }?.skill)
         val rosa = dao.playersOnce(me)
-        if (spinta != 0 || psico > 0) dao.updatePlayers(rosa.map {
-            it.copy(morale = (it.morale + spinta + Relazioni.recuperoPsicologo(psico, it)).coerceIn(0, 100)) })
+        val clubNomi = nomiClub(); val alleNomi = nomiAllenatori()
+        val mioAll = dao.staffOnce(me).firstOrNull { it.role == Staffing.ALLENATORE }?.name
+        val nomeMio = dao.team(me).name
+        dao.updatePlayers(rosa.map {
+            it.copy(morale = (it.morale + spinta + Relazioni.recuperoPsicologo(psico, it) +
+                Preferenze.bonusMorale(it, nomeMio, mioAll, clubNomi, alleNomi, rosa)).coerceIn(0, 100)) })
         personalitaDopoPartita(me, gf, gs)
         if (evento && _evento.value == null) provaNotteBrava(me, rosa)
         if (evento && _evento.value == null) {

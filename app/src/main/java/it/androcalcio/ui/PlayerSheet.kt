@@ -166,6 +166,7 @@ fun PlayerSheet(
                     if (dettaglio.parereRosa.isNotEmpty()) Text("Parere per la prima squadra: ${dettaglio.parereRosa}", fontSize = 12.sp, color = AC.PaperText)
                     Text("Carattere: " + (st.carattere?.let { c -> c + " · " + (it.androcalcio.engine.Personalita.Tipo.values().firstOrNull { t -> t.nome == c }?.descrizione ?: "") }
                         ?: "sconosciuto (serve conoscerlo almeno al ${it.androcalcio.engine.Conoscenza.MIN_CARATTERE}%)"), fontSize = 12.sp, color = AC.PaperText)
+                    if (dettaglio.preferenze.isNotEmpty()) Text("Preferenze: ${dettaglio.preferenze}", fontSize = 12.sp, color = AC.PaperText)
                     dettaglio.affinita?.let { (liv, motivo) ->
                         Text("Affinità con la tua squadra: $liv · $motivo", fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             color = when (liv) { "Alta" -> AC.ColGreen; "Media" -> AC.ColOrange; else -> AC.ColEn })

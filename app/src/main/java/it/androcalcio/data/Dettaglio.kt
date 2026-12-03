@@ -21,6 +21,7 @@ data class DettaglioGiocatore(
     val testFisio: String? = null,                                // esito del test del fisioterapista, se fatto
     val mente: IntArray? = null,                                  // valori mentali (solo tuoi, con lo psicologo)
     val parerePsi: List<String> = emptyList(),                    // parere dello psicologo
+    val preferenze: String = "",                                // squadra, allenatore e compagni preferiti (solo tuoi)
     val tutorTesto: String? = null,                               // stato del tutoraggio in corso (solo tuoi)
     val tutorOpzioni: List<Triple<Long, String, String>> = emptyList()   // (id tutor, ruolo, testo) possibili (solo tuoi)
 )
