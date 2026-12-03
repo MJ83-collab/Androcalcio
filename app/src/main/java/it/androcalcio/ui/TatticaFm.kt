@@ -52,6 +52,7 @@ import it.androcalcio.engine.CostruzionePortiere
 import it.androcalcio.engine.DefLine
 import it.androcalcio.engine.Fasce
 import it.androcalcio.engine.Formation
+import it.androcalcio.engine.ModuloEffettivo
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
 import it.androcalcio.engine.Istruzioni
@@ -195,6 +196,10 @@ fun TatticaFmScreen(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Formation.values().forEach { f -> Scheda(f.label, formation == f) { onFormation(f) } }
                 }
+                // Modulo vero in campo, dai ruoli dei titolari: cambia se sposti i giocatori fra le linee
+                val inCampo = ModuloEffettivo.nome(xi.map { TacticalRoles.assigned(it) }, formation)
+                Text("In campo: $inCampo", color = if (inCampo.startsWith("Personalizzata")) Fm.Oro else Fm.Dim,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
         // Schede principali
