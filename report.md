@@ -1,10 +1,19 @@
-# Androcalcio — report (aggiornato 03/12/2026, sono a 8 di 10 lavori: meteo finito; prossimo lavoro 9 passo 6, poi lavoro 8)
+# Androcalcio — report (aggiornato 03/12/2026 mattina, sono a 8 di 10 lavori: lavoro 9 al passo 6 (6a fatto), nuovo lavoro 11 (volti, peso) da confermare; poi lavoro 8)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Ultimo commit di codice: `b005c8b`. Build verde su `b005c8b`. Versione **0.9.2 / 11**, release **v0.9.2** pubblicata. Database: **versione 26** (tabella `storico_giocatore`).
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Piano richieste nuove" (lavoro 9 passo 6, poi lavoro 8), "Decisioni prese" (115-129) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore. Poi fai il **passo 6 del lavoro 9 (pixel HD 24x34)**, chiedendomi l'ok prima di ogni passo. Se hai dubbi chiedi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 11 e passo 6", "Decisioni prese" (130-133) e "Decisioni aperte" (9-14). Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore. Poi fammi le domande aperte 9-14 e, dopo le risposte, mandami l'immagine di prova prima di scrivere codice. Chiedimi l'ok prima di ogni passo. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+
+## Lavoro 11 e passo 6 (stato al 03/12 mattina)
+- ✔ **6a** `7fd01b8` (build verde): omini del falso 3D e dell'intro a 24x34 (`Falso3D.PASSI`, `Falso3D.TRATTI` = pixel uguali disegnati in un blocco solo; `Pitch3D.omino` con ombre). Resta la prova sul telefono (fluidità).
+- Da fare del passo 6: **6b** presidente 24x34 (`PresidenteMomenti.DISEGNO`, `PresidentePixel`, test), **6c** giocatore che esulta nel giornale (`PrimaPagina.FotoPartita`) in pixel 24x34. Allenatore saltato (non esiste un disegno). Poi versione **0.9.3 (12)** (non ancora fatta: il 6a non è in nessuna release).
+- **Lavoro 11 (nuovo, da Marco):** in campo i giocatori come nella scheda (capelli, pelle, barba, accessori), con molte più varianti anche nell'editor. Prima il 3D, Marco lo guarda, poi il 2D.
+  - Prova approvata ("va bene"): 14 tagli, 6 barbe, fascia, orecchino, occhiali in campo. Disegni in `strumenti/volti_hd/anteprima.py` (non ancora nel codice dell'app).
+  - Proposta ampliata: tagli 14→22, colori capelli 10→16, pelle 8→12, barbe 6→10, colore barba a parte, fascia/orecchino/occhiali combinabili e fascia a colori, corporatura in campo (snello, normale, robusto), colore scarpini, maglia portiere, guanti, caschetto, **peso e peso forma** come nuovi parametri del giocatore. Volti non modificati rimescolati una volta (quelli modificati restano).
+  - Passi proposti: 1. dati e editor/scheda dei volti; 2. peso e peso forma; 3. campo 3D; poi 2D.
+  - Attenzione: `AvatarGen.decode` vuole esattamente `CAMPI.size` numeri: i volti già salvati vanno letti riempiendo i campi nuovi (altrimenti si perdono). I campi nuovi vanno in coda. `daNome` usa `r % c.n`: aumentare le scelte rimescola (voluto, decisione 133). Oggi in campo arrivano solo pelle e colore capelli (`coloriPersona`, `Manga.kt` ~116 e ~204).
 
 **Come si lavora (note pratiche):** la build locale non funziona (niente rete): si controlla solo su GitHub Actions dopo il push (circa 10 minuti; `gh run list`). Il tester dell'app è Marco, sul telefono. Ogni release richiede di alzare `versionName` e `versionCode` in `app/build.gradle.kts` (ora 0.9.2 / 11): la release parte da sola al push su `main`; due push ravvicinati con la stessa versione fanno fallire il secondo giro (tag già esistente), senza danni. L'app controlla le release da sola e propone "Aggiorna ora".
 
@@ -441,6 +450,11 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
 75. (01/12) Spostamento automatico delle partite coincidenti alla prima data utile: da fare dopo, come lavoro a parte (database 26).
 
+130. (03/12) Passo 6: 6a, 6b, 6c; allenatore saltato; versione 0.9.3 alla fine.
+131. (03/12) Giocatori in campo come nella scheda: prima 3D, poi (dopo averlo visto) 2D.
+132. (03/12) Più varianti e combinazioni anche nell'editor; colore scarpini, maglia portiere, guanti/caschetto; peso e peso forma come parametri.
+133. (03/12) Volti non modificati da Marco: si rimescolano (scelta A).
+
 ## Piano dei lavori (sono al 5 di 5: finiti)
 1. **Tifoserie** ✔ (resta la prova sul telefono)
 2. **Ruoli oltre 4** ✔ (resta la prova sul telefono)
@@ -483,6 +497,12 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
+9. Peso e peso forma: effetto sul gioco (velocità, fatica, infortuni) o solo informazione? Consiglio: effetto piccolo, massimo ±5%.
+10. Il peso cambia nel tempo (allenamento, infortuni, vacanze, preparatore) o resta fisso? Consiglio: cambia.
+11. Aggiungere anche l'altezza insieme al peso (vedi punto 5)? Consiglio: sì, il peso forma si calcola dall'altezza e il database si cambia una volta sola (27, Opus).
+12. Maglia del portiere: un colore per squadra (consigliato) o per singolo portiere?
+13. "Guanti o caschetto": intesi entrambi (guanti con colore per i portieri, caschetto protettivo per qualunque giocatore)?
+14. Il lavoro 11 va prima di 6b e 6c? Consiglio: sì.
 8. Tattiche → "Marcatura a uomo": l'elenco avversari è ancora quello del prossimo di campionato (`caricaIstruzioni`), anche se prima c'è una coppa. Allinearlo?
 7. Proprietà: dare un effetto a "attenzione ai conti" (es. legato al fair play) e "spinta sul vivaio" (es. richiesta di giovani in rosa)? E le squadre del computer devono usare la proprietà (esoneri, budget)? Oggi no.
 5. Altezza dei giocatori (per il filtro osservatori della decisione 103): non esiste nei dati. Servirebbero colonna nuova, database 27 e migrazione (Opus); valore fisso ricavato dal nome per i giocatori esistenti, anche per i generati e DataIO. Da fare? Quando?
@@ -502,4 +522,5 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
+- 03/12: lavoro 11, disegni ed editor: **Sonnet**. Peso/altezza nel database 27: **Opus**.
 - Lavoro 9 (passo 6), lavoro 8, prove, grafica, merge e ritocchi: **Sonnet**. **Opus** solo per `closeSeason`, altezza dei giocatori (database 27) e spostamento automatico delle partite (database nuovo).
