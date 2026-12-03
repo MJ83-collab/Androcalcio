@@ -1,0 +1,46 @@
+package it.androcalcio.engine
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class AnimazioniTest {
+    private fun g(k: Long, x: Float, y: Float = 0f, casa: Boolean = true, por: Boolean = false) = Animazioni.Giocatore(k, x, y, casa, por)
+
+    @Test fun laCorsaFaAvanzareIlPassoEIlVerso() {
+        val m = Animazioni.Memoria()
+        Animazioni.aggiorna(m, listOf(g(1, 0f)), 50f, 50f, 0f)
+        var x = 0f
+        repeat(30) { x -= 0.2f; Animazioni.aggiorna(m, listOf(g(1, x)), 50f, 50f, 1f / 30f) }
+        val s = m.st[1]!!
+        assertTrue(s.vel > 3f); assertEquals(-1f, s.verso, 0f); assertTrue(s.fase != 0f)
+    }
+
+    @Test fun pallaCalciataDaVicinoFaCalciare() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(1, 10f), g(2, 30f, casa = false))
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 0f)
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 1f / 30f)          // ferma
+        Animazioni.aggiorna(m, gi, 11.5f, 0f, 1f / 30f)          // 30 m/s
+        assertEquals(Animazioni.Gesto.CALCIO, m.st[1]!!.gesto)
+        assertEquals(Animazioni.Gesto.NESSUNO, m.st[2]!!.gesto)
+    }
+
+    @Test fun ilGestoFinisce() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(1, 10f))
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 0f)
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 0.03f)
+        Animazioni.aggiorna(m, gi, 11.5f, 0f, 0.03f)
+        repeat(40) { Animazioni.aggiorna(m, gi, 11.5f, 0f, 0.03f) }
+        assertEquals(Animazioni.Gesto.NESSUNO, m.st[1]!!.gesto)
+    }
+
+    @Test fun portiereSiTuffa() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(9, 0f, 0f, por = true), g(1, 20f))
+        Animazioni.aggiorna(m, gi, 5f, 2f, 0f)
+        Animazioni.aggiorna(m, gi, 4f, 2f, 0.03f)
+        assertEquals(Animazioni.Gesto.TUFFO, m.st[9]!!.gesto)
+        assertEquals(1f, m.st[9]!!.lato, 0f)
+    }
+}

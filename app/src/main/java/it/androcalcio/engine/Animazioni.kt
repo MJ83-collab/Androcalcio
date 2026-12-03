@@ -1,0 +1,88 @@
+package it.androcalcio.engine
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.hypot
+
+/**
+ * Animazioni dei giocatori del 3D (lavoro 14b): dalla posizione fotogramma per fotogramma ricava corsa (fase del passo,
+ * velocità, verso) e i gesti: calcio (passaggio o tiro, quando la palla parte veloce vicino a un giocatore),
+ * scivolata (chi ruba palla all'avversario), tuffo del portiere (palla veloce vicino a lui). Solo calcoli.
+ * Misure in metri, tempi in secondi.
+ */
+object Animazioni {
+    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f) }
+
+    const val PASSO_M = 2.2f            // metri per un ciclo completo di corsa (due passi)
+    const val PALLA_CALCIATA = 9f       // m/s: sopra questa velocità la palla è stata calciata
+    const val PALLA_FERMA = 5f
+
+    class Stato {
+        var x = 0f; var y = 0f
+        var fase = 0f                   // radianti del ciclo di corsa
+        var vel = 0f                    // m/s, ammorbidita
+        var verso = 1f                  // +1 verso destra dello schermo, -1 verso sinistra
+        var gesto = Gesto.NESSUNO
+        var t = 0f                      // avanzamento del gesto 0..1
+        var lato = 1f                   // lato del tuffo / della scivolata
+        var nuovo = true
+    }
+
+    class Memoria {
+        val st = HashMap<Long, Stato>()
+        var bx = 0f; var by = 0f; var bv = 0f
+        var palla = false
+        var portatore = 0L; var portatoreCasa = true
+        var ultimoNs = 0L
+    }
+
+    data class Giocatore(val chiave: Long, val xm: Float, val ym: Float, val casa: Boolean, val portiere: Boolean)
+
+    private fun avvia(s: Stato, g: Gesto, lato: Float = 1f) { if (s.gesto == Gesto.NESSUNO || s.t > 0.7f) { s.gesto = g; s.t = 0f; s.lato = lato } }
+
+    /** Un passo di animazione: [gioc] e la palla ([bxm], [bym]) in metri, [dt] secondi dal fotogramma precedente. */
+    fun aggiorna(m: Memoria, gioc: List<Giocatore>, bxm: Float, bym: Float, dt: Float) {
+        if (dt <= 0f || dt > 0.5f) {   // primo fotogramma o pausa lunga: solo posizioni
+            gioc.forEach { g -> m.st.getOrPut(g.chiave) { Stato() }.also { it.x = g.xm; it.y = g.ym; it.nuovo = false } }
+            m.bx = bxm; m.by = bym; m.palla = true; m.bv = 0f
+            return
+        }
+        for (g in gioc) {
+            val s = m.st.getOrPut(g.chiave) { Stato() }
+            if (s.nuovo) { s.x = g.xm; s.y = g.ym; s.nuovo = false }
+            val dx = g.xm - s.x; val dy = g.ym - s.y
+            val d = hypot(dx, dy)
+            s.vel += (d / dt - s.vel) * 0.25f
+            s.fase = ((s.fase + d / PASSO_M * 2f * PI.toFloat()) % (2f * PI.toFloat()))
+            if (abs(dx) > 0.01f) s.verso = if (dx > 0) 1f else -1f
+            s.x = g.xm; s.y = g.ym
+            if (s.gesto != Gesto.NESSUNO) {
+                s.t += dt / s.gesto.durata
+                if (s.t >= 1f) { s.gesto = Gesto.NESSUNO; s.t = 0f }
+            }
+        }
+        if (m.palla) {
+            val bv = hypot(bxm - m.bx, bym - m.by) / dt
+            val vicino = gioc.minByOrNull { hypot(it.xm - m.bx, it.ym - m.by) }
+            // Calcio: la palla era quasi ferma e ora corre, vicino a un giocatore
+            if (bv > PALLA_CALCIATA && m.bv < PALLA_FERMA && vicino != null && hypot(vicino.xm - m.bx, vicino.ym - m.by) < 2.5f) {
+                val s = m.st[vicino.chiave]
+                if (s != null) { s.verso = if (bxm >= m.bx) 1f else -1f; avvia(s, Gesto.CALCIO) }
+            }
+            // Tuffo: palla veloce a meno di 6 m dal portiere
+            if (bv > 12f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 6f }.forEach { p ->
+                m.st[p.chiave]?.let { avvia(it, Gesto.TUFFO, if (bym >= p.ym) 1f else -1f) }
+            }
+            // Scivolata: chi conquista la palla strappandola all'altra squadra (una volta su due)
+            val nuovo = gioc.minByOrNull { hypot(it.xm - bxm, it.ym - bym) }
+            if (nuovo != null && hypot(nuovo.xm - bxm, nuovo.ym - bym) < 1.3f && bv < PALLA_FERMA) {
+                if (m.portatore != 0L && nuovo.chiave != m.portatore && nuovo.casa != m.portatoreCasa && !nuovo.portiere &&
+                    (nuovo.chiave + m.portatore) % 2L == 0L)
+                    m.st[nuovo.chiave]?.let { avvia(it, Gesto.SCIVOLATA, it.verso) }
+                m.portatore = nuovo.chiave; m.portatoreCasa = nuovo.casa
+            }
+            m.bv = bv
+        }
+        m.bx = bxm; m.by = bym; m.palla = true
+    }
+}

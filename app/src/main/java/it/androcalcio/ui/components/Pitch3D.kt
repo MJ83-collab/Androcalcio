@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import it.androcalcio.engine.Animazioni
 import it.androcalcio.engine.Falso3D
 import it.androcalcio.engine.Meteo
 import it.androcalcio.engine.OminiVolto
@@ -112,6 +113,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile PES (lavoro 13)
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
+    val animazioni = remember { Animazioni.Memoria() }   // corsa e gesti (lavoro 14b)
     LaunchedEffect(Unit) {
         while (true) withFrameNanos { ns ->
             val (x, y) = palla.value
@@ -142,7 +144,18 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val vicinoOspiti = omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
         val arb = Omino3D(arbitro.x, arbitro.y, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111),
             Color(0xFFF1C9A0), Color(0xFF3A2A1A), casa = false)
-        val tutti = (omini + arb).sortedBy { s(it.x, it.y).y }
+        // Animazioni: chiave = id del giocatore (o posto nella lista), arbitro a parte
+        fun chiave(o: Omino3D, i: Int) = if (o === arb) -999L else if (o.id != 0L) o.id else -(i + 1L)
+        val elenco = omini + arb
+        val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
+        if (ns != animazioni.ultimoNs) {
+            Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
+                Animazioni.Giocatore(chiave(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P")
+            }, bx * Falso3D.LUNGHEZZA, by * Falso3D.LARGHEZZA, dt)
+            animazioni.ultimoNs = ns
+        }
+        val chiavi = elenco.withIndex().associate { (i, o) -> o to chiave(o, i) }
+        val tutti = elenco.sortedBy { s(it.x, it.y).y }
         val pallaTerra = s(bx, by)
         var pallaDisegnata = false
         val conPalla = omini.minByOrNull { hypot(it.x - bx, it.y - by) }
@@ -152,7 +165,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by)); pallaDisegnata = true }
             if (o === vicinoCasa) anello(piedi, AnelloCasa, px)
             if (o === vicinoOspiti) anello(piedi, AnelloOspiti, px)
-            omino(o, piedi, px)
+            atleta(o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]])   // proporzioni e animazioni stile PES
             // Nome sopra chi ha la palla, come in PES
             if (o === conPalla && o.nome.isNotEmpty()) nomeSopra(o.nome, piedi, px, o.casa)
         }
