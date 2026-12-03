@@ -145,6 +145,7 @@ import it.androcalcio.engine.SchemaPiazzati
 import it.androcalcio.engine.CalendarioGiorni
 import it.androcalcio.engine.AssistenteLive
 import it.androcalcio.engine.Medical
+import it.androcalcio.engine.StaffMomenti
 import it.androcalcio.engine.Staffing
 import it.androcalcio.engine.Annunci
 import it.androcalcio.engine.Social
@@ -2816,6 +2817,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .map { ArchivioScout.voceVera(it, club[it.teamId], prestiti) }
         val trovati = ArchivioScout.cerca(filtro, scout.skill, candidati, rng)
         if (trovati.isNotEmpty()) dao.upsertReports(trovati.map { ScoutReport(m.teamId, it.id, 1) })
+        if (trovati.isNotEmpty()) dao.setStato(Stato(StaffMomenti.KEY_SCOUT, StaffMomenti.codificaScout(scout.name, "la ricerca mirata", trovati.size)))
         _notice.value = if (trovati.isEmpty()) "${scout.name} rientra dalla ricerca mirata senza trovare nessuno nuovo."
             else "${scout.name} rientra dalla ricerca mirata: ${trovati.size} giocatori nuovi nell'archivio."
     }
@@ -2831,6 +2833,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (ArchivioScout.eMirata(m.area)) { rientroMirata(m, sc, rng); continue }
             val trovati = Missioni.trova(m.area, sc.skill, rng)
             if (trovati.isNotEmpty()) dao.insertPlayers(trovati)
+            if (trovati.isNotEmpty()) dao.setStato(Stato(StaffMomenti.KEY_SCOUT, StaffMomenti.codificaScout(sc.name, m.area, trovati.size)))
             _notice.value = if (trovati.isEmpty()) "${sc.name} rientra da ${m.area} senza giocatori interessanti."
                 else "${sc.name} rientra da ${m.area}: ${trovati.size} svincolati disponibili nel mercato."
         }
@@ -4920,6 +4923,38 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val visti = PresidenteMomenti.decodificaVisti(dao.stato(PresidenteMomenti.KEY_VISTI)) + m.chiave
             dao.setStato(Stato(PresidenteMomenti.KEY_VISTI, PresidenteMomenti.codificaVisti(visti.toList().takeLast(40).toSet())))
+        }
+    }
+
+    // ---- Staff (lavoro 13): medico per gli infortuni gravi, osservatore al rientro ----
+    private val _momentoStaff = MutableStateFlow<StaffMomenti.Messaggio?>(null)
+    val momentoStaff: StateFlow<StaffMomenti.Messaggio?> = _momentoStaff
+    private val staffChiusi = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Chiamata dalla Home dopo il presidente: prima l'osservatore rientrato, poi un infortunio grave non ancora comunicato. */
+    fun controllaMomentoStaff() {
+        if (_momentoStaff.value != null) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val t = selectedTeam.value ?: return@launch
+            val visti = StaffMomenti.decodificaVisti(dao.stato(StaffMomenti.KEY_VISTI)) + staffChiusi.toSet()
+            val scout = StaffMomenti.messaggioScout(dao.stato(StaffMomenti.KEY_SCOUT))?.takeIf { it.chiave !in visti }
+            val msg = scout ?: run {
+                val g = StaffMomenti.infortunioGrave(dao.playersOnce(t.id), _season.value, visti) ?: return@run null
+                val medico = dao.staffOnce(t.id).firstOrNull { it.role == Staffing.FISIOTERAPISTA }?.name ?: "Il fisioterapista"
+                StaffMomenti.messaggioInfortunio(g.first, g.second, g.third, _season.value, medico)
+            }
+            if (msg != null && _momentoStaff.value == null) _momentoStaff.value = msg
+        }
+    }
+
+    fun chiudiMomentoStaff() {
+        val m = _momentoStaff.value ?: return
+        _momentoStaff.value = null
+        staffChiusi += m.chiave
+        viewModelScope.launch(Dispatchers.IO) {
+            val visti = StaffMomenti.decodificaVisti(dao.stato(StaffMomenti.KEY_VISTI)) + m.chiave
+            dao.setStato(Stato(StaffMomenti.KEY_VISTI, StaffMomenti.codificaVisti(visti.toList().takeLast(60).toSet())))
+            if (m.chi == StaffMomenti.Chi.OSSERVATORE) dao.setStato(Stato(StaffMomenti.KEY_SCOUT, ""))
         }
     }
 

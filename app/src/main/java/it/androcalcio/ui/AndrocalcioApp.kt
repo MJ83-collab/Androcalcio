@@ -368,6 +368,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val mom = momento
                     if (mom != null && presidente == null && tm != null)
                         PresidenteMomentoDialog(mom, "Il presidente", Color(tm.colorPrimary.toInt())) { vm.chiudiMomentoPresidente() }
+                    // Staff: infortunio grave (medico) o osservatore rientrato; solo quando il presidente non parla
+                    val momStaff by vm.momentoStaff.collectAsStateWithLifecycle()
+                    LaunchedEffect(team?.id, matches.count { it.played }, momento == null) { if (momento == null) vm.controllaMomentoStaff() }
+                    val ms = momStaff
+                    if (ms != null && mom == null && presidente == null && tm != null) StaffMomentoDialog(ms) { vm.chiudiMomentoStaff() }
                 }
                 Screen.STRUTTURE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
