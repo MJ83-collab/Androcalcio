@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        it.androcalcio.ui.UltimoErrore.installa(this)
         // v0.7: una volta sola si torna al tema PC Calcio 7; poi la scelta in Opzioni vale (manga resta disponibile)
         val pr = getSharedPreferences("androcalcio", 0)
         if (!pr.getBoolean("tema_v07", false)) pr.edit().putInt("tema_scelto", AC.PREFERENZA_PREDEFINITA).putBoolean("tema_nero", false).putBoolean("tema_v07", true).apply()

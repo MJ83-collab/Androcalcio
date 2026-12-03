@@ -187,6 +187,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
     val season by vm.season.collectAsStateWithLifecycle()
     val globalNotice by vm.notice.collectAsStateWithLifecycle()
 
+    UltimoErroreDialog()
     val ask by vm.askStartup.collectAsStateWithLifecycle()
     if (ask) {
         AlertDialog(

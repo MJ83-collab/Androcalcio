@@ -1,5 +1,6 @@
 package it.androcalcio
 
+import androidx.room.withTransaction
 import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.StoricoValori
 import it.androcalcio.engine.AvatarGen
@@ -3475,7 +3476,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Exception) {
                     _notice.value = "Copia personalizzata non valida: nessuna modifica."
                 }
-                1 -> resetDefaultsNow()
+                1 -> try {
+                    // un blocco unico: le schermate aperte non vedono il database a metà
+                    db.withTransaction { resetDefaultsNow() }
+                    _notice.value = "Dati predefiniti caricati."
+                } catch (e: Exception) {
+                    it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+                    _notice.value = "Errore nel caricare i dati predefiniti: ${e.javaClass.simpleName} ${e.message ?: ""}"
+                }
             }
         }
     }
@@ -3525,8 +3533,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetDefaults() {
         viewModelScope.launch(Dispatchers.IO) {
-            resetDefaultsNow()
-            _notice.value = "Dati predefiniti ripristinati."
+            try {
+                db.withTransaction { resetDefaultsNow() }
+                _notice.value = "Dati predefiniti ripristinati."
+            } catch (e: Exception) {
+                it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+                _notice.value = "Errore nel ripristino: ${e.javaClass.simpleName} ${e.message ?: ""}"
+            }
         }
     }
 
