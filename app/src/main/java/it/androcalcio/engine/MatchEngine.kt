@@ -65,7 +65,7 @@ object MatchEngine {
     )
 
     internal fun top(ps: List<Player>, role: String, n: Int, f: (Player) -> Double): Double =
-        ps.filter { it.role == role }.map(f).sortedDescending().take(n)
+        ps.filter { ModuloEffettivo.lineaPartita(it) == role }.map(f)   // linea in cui è schierato (lavoro 13).sortedDescending().take(n)
             .average().let { if (it.isNaN()) 50.0 else it }
 
     const val MAX_SUBS = 5
@@ -100,10 +100,11 @@ object MatchEngine {
     internal fun ratings(ps: List<Player>, f: Formation, coach: Int, en: Map<Long, Double> = emptyMap()): Ratings {
         val k = Staffing.coachFactor(coach)
         fun e(p: Player) = (en[p.id] ?: 1.0) * TacticalRoles.factor(p) * moraleFactor(p) * Fisico.fattoreGioco(p)
+        val m = ModuloEffettivo.modificatori(ps, f)   // schieramento vero, anche personalizzato (lavoro 13)
         return Ratings(
-            atk = (top(ps, "A", 3) { Attr.atk(it) * e(it) } * 0.6 + top(ps, "C", 3) { Attr.atk(it) * e(it) } * 0.4) * f.atkMod * k,
-            mid = top(ps, "C", 4) { Attr.mid(it) * e(it) } * f.midMod * k,
-            def = top(ps, "D", 4) { Attr.def(it) * e(it) } * f.defMod * k,
+            atk = (top(ps, "A", 3) { Attr.atk(it) * e(it) } * 0.6 + top(ps, "C", 3) { Attr.atk(it) * e(it) } * 0.4) * m.atk * k,
+            mid = top(ps, "C", 4) { Attr.mid(it) * e(it) } * m.mid * k,
+            def = top(ps, "D", 4) { Attr.def(it) * e(it) } * m.def * k,
             gk = top(ps, "P", 1) { Attr.gk(it) * e(it) },
             stamina = if (ps.isEmpty()) 60.0 else ps.map { it.re }.average(),
             players = ps
@@ -112,7 +113,7 @@ object MatchEngine {
 
     internal fun shooter(ps: List<Player>, rng: Random, peso: (Player) -> Double = { 1.0 }): Player? {
         val weights = ps.map {
-            (when (it.role) {
+            (when (ModuloEffettivo.lineaPartita(it)) {
                 "A" -> (it.fi + it.ti) / 2.0 * 3.0
                 "C" -> (it.fi + it.ti + it.pa) / 3.0 * 1.5
                 "D" -> it.ti * 0.4
