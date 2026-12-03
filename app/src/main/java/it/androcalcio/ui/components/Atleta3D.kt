@@ -94,8 +94,8 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             val anc = Offset(anca.x + (if (lontana) -0.04f else 0.04f) * m, anca.y)
             val ginocchio = punta(anc, ang, 0.46f)
             val caviglia = punta(ginocchio, ang - piega, 0.45f)
-            segmento(anc, ginocchio, 0.15f, scuro(o.pelle, k))                       // coscia
-            segmento(ginocchio, caviglia, 0.11f, scuro(o.maglia, k))                 // calzettone
+            segmento(anc, ginocchio, 0.18f, scuro(o.pelle, k))                       // coscia
+            segmento(ginocchio, caviglia, 0.13f, scuro(o.maglia, k))                 // calzettone
             val scarpa = punta(caviglia, ang - piega + 1.45f, 0.17f)                  // il piede punta in avanti
             segmento(caviglia, scarpa, 0.08f, scuro(o.scarpe, k))
         }
@@ -104,8 +104,8 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             val sp = Offset(spalla.x, spalla.y + 0.04f * m)
             val g = punta(sp, ang, 0.29f)
             val mano = punta(g, ang + gomito, 0.27f)
-            segmento(sp, g, 0.10f, scuro(o.maglia, k))                               // manica
-            segmento(g, mano, 0.075f, scuro(if (portiere) o.guanti else o.pelle, k))
+            segmento(sp, g, 0.125f, scuro(o.maglia, k))                               // manica
+            segmento(g, mano, 0.09f, scuro(if (portiere) o.guanti else o.pelle, k))
             drawCircle(scuro(if (portiere) o.guanti else o.pelle, k), 0.055f * m, mano)
         }
         // Lato lontano, poi corpo, poi lato vicino
@@ -113,17 +113,17 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
         gamba(gambaB, piegaB, true)
         // Calzoncini e busto
         val pantaloncini = Path().apply {
-            moveTo(anca.x - 0.15f * m, anca.y - 0.08f * m); lineTo(anca.x + 0.16f * m, anca.y - 0.08f * m)
-            lineTo(anca.x + 0.19f * m, anca.y + 0.20f * m); lineTo(anca.x - 0.17f * m, anca.y + 0.20f * m); close()
+            moveTo(anca.x - 0.18f * m, anca.y - 0.08f * m); lineTo(anca.x + 0.19f * m, anca.y - 0.08f * m)
+            lineTo(anca.x + 0.22f * m, anca.y + 0.20f * m); lineTo(anca.x - 0.20f * m, anca.y + 0.20f * m); close()
         }
         drawPath(pantaloncini, o.calzoncini); drawPath(pantaloncini, Contorno, style = Stroke(width = spessore))
         val busto = Path().apply {
-            moveTo(spalla.x - 0.16f * m, spalla.y - 0.02f * m); lineTo(spalla.x + 0.15f * m, spalla.y - 0.02f * m)
-            lineTo(anca.x + 0.15f * m, anca.y - 0.06f * m); lineTo(anca.x - 0.15f * m, anca.y - 0.06f * m); close()
+            moveTo(spalla.x - 0.20f * m, spalla.y - 0.02f * m); lineTo(spalla.x + 0.19f * m, spalla.y - 0.02f * m)
+            lineTo(anca.x + 0.18f * m, anca.y - 0.06f * m); lineTo(anca.x - 0.18f * m, anca.y - 0.06f * m); close()
         }
         drawPath(busto, o.maglia); drawPath(busto, Contorno, style = Stroke(width = spessore))
         // Numero sulla schiena (lato del busto verso la telecamera): una fascia del colore del numero
-        drawLine(o.numero, Offset(spalla.x - 0.13f * m, spalla.y + 0.12f * m), Offset(anca.x - 0.13f * m, anca.y - 0.12f * m), 0.03f * m)
+        drawLine(o.numero, Offset(spalla.x - 0.16f * m, spalla.y + 0.12f * m), Offset(anca.x - 0.16f * m, anca.y - 0.12f * m), 0.04f * m)
         gamba(gambaA, piegaA, false)
         // Collo e testa con capelli
         segmento(Offset(spalla.x, spalla.y), Offset(testa.x, testa.y + 0.08f * m), 0.08f, scuro(o.pelle, 0.9f))

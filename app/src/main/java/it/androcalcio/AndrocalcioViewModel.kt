@@ -1772,7 +1772,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (cc != 0 && i.m.minute - ultimoCond >= 5 && i.m.cambioCondizionato(i.userHome, cc)) ultimoCond = i.m.minute
                     bump()
                 }
-                kotlinx.coroutines.delay((if (i.speed >= 20) 100L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
+                kotlinx.coroutines.delay((if (i.speed >= 20) 100L else if (i.speed <= 0) 8000L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
             }
             finishLive()
         }

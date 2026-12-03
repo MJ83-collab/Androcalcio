@@ -455,37 +455,6 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float) {
 private fun DrawScope.anello(c: Offset, col: Color, px: Float) =
     drawOval(col, Offset(c.x - px * 6.5f, c.y - px * 1.6f), Size(px * 13f, px * 3.2f), style = Stroke(width = px * 0.9f))
 
-/** Omino pixel con ombra: i piedi in [piedi], disegno da [Falso3D.PASSI] o dal volto ([OminiVolto]). */
-private fun DrawScope.omino(o: Omino3D, piedi: Offset, px: Float) {
-    drawOval(Color.Black.copy(alpha = 0.32f), Offset(piedi.x - px * 4.5f, piedi.y - px * 0.9f), Size(px * 10f, px * 2.2f))
-    val lato = px / 2   // pixel HD: metà dell'unità, l'omino resta alto come prima
-    val x0 = piedi.x - lato * Falso3D.PIXEL_LARGO / 2f
-    val y0 = piedi.y - lato * Falso3D.PIXEL_ALTO
-    val a = o.aspetto
-    val passo = Falso3D.passo(o.x, o.y)
-    val pz = o.pose
-    // Salto e capriola: l'omino si alza, ruota attorno ai piedi e si schiaccia o si gira (giro su se stesso)
-    val alza = pz.dy * lato * Falso3D.PIXEL_ALTO
-    val sopra = if (a == null) 0 else OminiVolto.SOPRA   // i tagli alti escono sopra la testa
-    withTransform({
-        translate(0f, -alza)
-        if (pz.rot != 0f) rotate(pz.rot, Offset(piedi.x, piedi.y))
-        if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, Offset(piedi.x, piedi.y))
-    }) {
-        for (tr in if (a == null) Falso3D.TRATTI[passo] else OminiVolto.tratti(a)[passo]) {
-            val col = when (tr.tipo) {
-                'H' -> o.capelli; 'h' -> ombra(o.capelli); 'S' -> o.pelle; 's' -> ombra(o.pelle)
-                'E', 'G' -> Color(0xFF111111); 'B' -> o.scarpe; 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
-                'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini)
-                'b' -> o.barba; 'd' -> ombra(o.barba); 'z' -> lerp(o.pelle, o.barba, 0.45f)
-                'V' -> Color(0xFF29B6F6); 'F' -> o.fascia; 'O' -> Color(0xFFFFD54F)
-                'W' -> o.guanti; 'w' -> ombra(o.guanti); else -> continue
-            }
-            drawRect(col, Offset(x0 + tr.colonna * lato, y0 + (tr.riga - sopra) * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
-        }
-    }
-}
-
 /** Lo stesso colore un po' più scuro, per le ombre dell'omino. */
 private fun ombra(c: Color) = Color(c.red * 0.74f, c.green * 0.74f, c.blue * 0.74f, c.alpha)
 

@@ -143,7 +143,7 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
         }
         SectionTitle("Velocità partita dal vivo")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text("×$x") }) }
+            listOf(0, 1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text(if (x == 0) "×½" else "×$x") }) }
         }
         SectionTitle("Suoni e musica in partita")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

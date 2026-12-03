@@ -152,6 +152,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, suoniOn) { if (info.speed < 20 && suoniOn) suoni.pausaSottofondo(info.paused || m.finished) }
+    var sintesi by remember { mutableStateOf<Pair<List<it.androcalcio.engine.MatchEvent>, Int>?>(null) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
 
@@ -233,6 +234,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             if (lastGoal != null && m.minute - lastGoal.minute <= 3) {
                 item { GolBanner("GOL! " + lastGoal.text, lastGoal.minute) }
                 item { PcChip(selected = false, onClick = { vm.setLivePaused(true); replay = lastGoal }, label = { Text("▶ Replay del gol") }) }
+                if (m.finished && events.count { it.type == EventType.GOAL } > 1) item {
+                    PcChip(selected = false, onClick = { sintesi = events.filter { it.type == EventType.GOAL } to 0 }, label = { Text("▶ Rivedi tutti i gol") })
+                }
             }
         }
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -350,8 +354,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         Column(Modifier.fillMaxWidth().background(AC.Night).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(1, 2, 4, 20).forEach { x ->
-                    PcChip(selected = info.speed == x, onClick = { vm.setLiveSpeed(x) }, label = { Text("×$x", fontSize = 12.sp) })
+                listOf(0, 1, 2, 4, 20).forEach { x ->
+                    PcChip(selected = info.speed == x, onClick = { vm.setLiveSpeed(x) }, label = { Text(if (x == 0) "×½" else "×$x", fontSize = 12.sp) })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -378,6 +382,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     replay?.let { ev ->
         it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
+    }
+    // Sintesi a fine partita: i gol uno dopo l'altro (ogni "Salta replay" passa al successivo)
+    sintesi?.let { (lista, k) ->
+        val ev = lista.getOrNull(k)
+        if (ev == null) sintesi = null
+        else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
     }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {
@@ -462,6 +472,9 @@ internal fun StatPanel(
             add("Tiri" to "$tiriCasa - $tiriOspiti")
             add("Possesso" to "$possesso% - ${100 - possesso}%")
             if (extraCasa != null && extraOspiti != null) {
+                add("Falli" to "${extraCasa.falli} - ${extraOspiti.falli}")
+                add("Angoli" to "${extraCasa.angoli} - ${extraOspiti.angoli}")
+                add("Fuorigioco" to "${extraCasa.fuorigioco} - ${extraOspiti.fuorigioco}")
                 add("Passaggi" to "${extraCasa.passaggi} - ${extraOspiti.passaggi}")
                 add("Precisione" to "${extraCasa.precisione}% - ${extraOspiti.precisione}%")
                 add("Duelli vinti" to "${extraCasa.duelliVinti} - ${extraOspiti.duelliVinti}")
