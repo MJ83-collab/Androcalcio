@@ -56,4 +56,16 @@ class SceneTest {
         assertTrue(Scene.scegli(listOf(e(EventType.GOAL, "Gol!", 31)), 30) != null)  // la maggiore passa sempre
         assertTrue(Scene.scegli(listOf(e(EventType.COMMENTO, "Recupero: 3 minuti", 90)), 88) != null)
     }
+
+    @Test
+    fun scenaPerOgniCambioDiTempo() {
+        Meteo.Tempo.values().forEach { t ->
+            val s = Scene.da(e(EventType.COMMENTO, Meteo.testoCambio(Meteo.Cambio(50, t, Meteo.Campo.BUONO))))!!
+            assertEquals(Scene.Tipo.METEO, s.tipo)
+            assertEquals(t.icona, s.icona)
+        }
+        val pioggia = e(EventType.COMMENTO, "Meteo: comincia a piovere, il campo si appesantisce", 50)
+        val giallo = e(EventType.YELLOW, "Ammonito Bianchi", 50)
+        assertEquals(pioggia, Scene.scegli(listOf(pioggia, giallo), 45)!!.first)
+    }
 }

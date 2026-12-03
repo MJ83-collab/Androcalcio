@@ -11,7 +11,7 @@ object Scene {
     enum class Tipo {
         GOL, GOL_RIGORE, GOL_PUNIZIONE, GOL_ANGOLO, GOL_ANNULLATO, RIGORE_ANNULLATO, GOL_VALIDO, VAR,
         ROSSO, INFORTUNIO, RIGORE_PARATO, RIGORE_SBAGLIATO,
-        GIALLO, PUNIZIONE, ANGOLO, RECUPERO
+        GIALLO, PUNIZIONE, ANGOLO, RECUPERO, METEO
     }
 
     data class Scena(
@@ -25,7 +25,9 @@ object Scene {
         /** Scena della VAR (grafica blu e ciano invece dei colori della squadra). */
         val scenaVar: Boolean = false,
         /** Minuti di recupero per il cartello (solo per RECUPERO). */
-        val minutiRecupero: Int = 0
+        val minutiRecupero: Int = 0,
+        /** Icona del tempo (solo per METEO). */
+        val icona: String = ""
     )
 
     const val PAUSA_MINORI = 10
@@ -75,9 +77,23 @@ object Scene {
             EventType.COMMENTO -> if (inizia(e, "Recupero:")) {
                 val min = Regex("\\d+").find(e.text)?.value?.toIntOrNull() ?: return null
                 Scena(Tipo.RECUPERO, "RECUPERO +$min", "TIC TAC...", false, 1800, minutiRecupero = min)
-            } else null
+            } else if (inizia(e, "Meteo:")) meteo(e) else null
             else -> null
         }
+    }
+
+    /** Cambio di tempo: il testo è quello di [Meteo.testoCambio]. */
+    private fun meteo(e: MatchEvent): Scena? {
+        val (parola, titolo, suono) = listOf(
+            Triple("piovere", "PIOVE!", "SPLASH!"), Triple("nevicare", "NEVICA!", "BRRR!"),
+            Triple("si copre", "ARRIVANO LE NUVOLE!", "HMMM..."), Triple("sole", "ESCE IL SOLE!", "SWOOSH!"),
+            Triple("vento", "CHE VENTO!", "FWOOOSH!"), Triple("nebbia", "NEBBIA!", "WOOO..."),
+            Triple("caldo", "CHE CALDO!", "PUFF PUFF!")
+        ).firstOrNull { ha(e, it.first) } ?: return null
+        val icona = mapOf("piovere" to Meteo.Tempo.PIOGGIA, "nevicare" to Meteo.Tempo.NEVE, "si copre" to Meteo.Tempo.NUVOLOSO,
+            "sole" to Meteo.Tempo.SOLE, "vento" to Meteo.Tempo.VENTO, "nebbia" to Meteo.Tempo.NEBBIA, "caldo" to Meteo.Tempo.CALDO)
+            .getValue(parola).icona
+        return Scena(Tipo.METEO, titolo, suono, false, MAGGIORE_MS, icona = icona)
     }
 
     /**
@@ -88,6 +104,8 @@ object Scene {
         val tutte = nuovi.mapNotNull { e -> da(e)?.let { e to it } }
         tutte.lastOrNull { it.second.scenaVar && it.second.tipo == Tipo.VAR }?.let { return it }
         tutte.lastOrNull { it.second.maggiore }?.let { return it }
+        // Il cambio di tempo capita al massimo una volta: passa sempre davanti alle altre minori
+        tutte.lastOrNull { it.second.tipo == Tipo.METEO }?.let { return it }
         return tutte.lastOrNull { p -> !p.second.maggiore && (p.second.tipo == Tipo.RECUPERO ||
             ultimaMinore == null || p.first.minute - ultimaMinore >= PAUSA_MINORI || p.first.minute < ultimaMinore) }
     }

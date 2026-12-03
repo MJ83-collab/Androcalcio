@@ -461,8 +461,10 @@ fun MomentoChiave(scena: it.androcalcio.engine.Scene.Scena, testo: String, squad
         initialValue = -14f, targetValue = 14f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(260), androidx.compose.animation.core.RepeatMode.Reverse)
     )
-    val c1 = if (scenaVar) Color(0xFF0B3D91) else Color(squadra.colorPrimary)
-    val c2 = if (scenaVar) Color(0xFF00E5FF) else Color(squadra.colorSecondary)
+    // Il cambio di tempo non è di nessuna squadra: colori del cielo
+    val delMeteo = scena.tipo == it.androcalcio.engine.Scene.Tipo.METEO
+    val c1 = if (scenaVar) Color(0xFF0B3D91) else if (delMeteo) Color(0xFF1E3A5F) else Color(squadra.colorPrimary)
+    val c2 = if (scenaVar) Color(0xFF00E5FF) else if (delMeteo) Color(0xFF9FD8FF) else Color(squadra.colorSecondary)
     val mappa = LocalAvatarModificati.current
 
     Box(Modifier.fillMaxSize().background(Color.White).clickable { onFine() }) {
@@ -499,6 +501,11 @@ fun MomentoChiave(scena: it.androcalcio.engine.Scene.Scena, testo: String, squad
                 // Cartello luminoso del quarto uomo
                 Box(Modifier.background(Inchiostro).border(5.dp, Color.White).padding(horizontal = 30.dp, vertical = 14.dp)) {
                     Text("+${scena.minutiRecupero}", color = Color(0xFFFFE23D), fontFamily = PcTitle, fontSize = 72.sp)
+                }
+            } else if (delMeteo) {
+                Box(Modifier.background(Color.White, androidx.compose.foundation.shape.CircleShape)
+                    .border(5.dp, Inchiostro, androidx.compose.foundation.shape.CircleShape).size(150.dp), contentAlignment = Alignment.Center) {
+                    Text(scena.icona, fontSize = 76.sp, color = Inchiostro)
                 }
             } else {
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically,

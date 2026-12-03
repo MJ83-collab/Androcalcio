@@ -150,6 +150,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
     var ultimaMinore by remember { mutableStateOf<Int?>(null) }
+    // Cambio di tempo coperto da una scena più importante nello stesso minuto: si mostra subito dopo
+    var meteoPendente by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     androidx.compose.runtime.LaunchedEffect(events.size) {
         if (events.size > visti) {
             val nuovi = events.subList(visti, events.size)
@@ -159,8 +161,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
                 val scelta = it.androcalcio.engine.Scene.scegli(nuovi, ultimaMinore)
+                nuovi.firstOrNull { e -> it.androcalcio.engine.Scene.da(e)?.tipo == it.androcalcio.engine.Scene.Tipo.METEO }?.let { e ->
+                    if (scelta?.first != e) meteoPendente = e to it.androcalcio.engine.Scene.da(e)!!
+                }
                 if (scelta != null) {
-                    if (!scelta.second.maggiore && scelta.second.tipo != it.androcalcio.engine.Scene.Tipo.RECUPERO) ultimaMinore = scelta.first.minute
+                    if (!scelta.second.maggiore && scelta.second.tipo != it.androcalcio.engine.Scene.Tipo.RECUPERO &&
+                        scelta.second.tipo != it.androcalcio.engine.Scene.Tipo.METEO) ultimaMinore = scelta.first.minute
                     momento = scelta
                 }
             }
@@ -182,6 +188,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 esultanza = null
                 if (!eraInPausa) vm.setLivePaused(false)
             }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(meteoPendente, momento == null, golPendente == null, esultanza == null) {
+        if (meteoPendente != null && momento == null && golPendente == null && esultanza == null) {
+            momento = meteoPendente
+            meteoPendente = null
         }
     }
 
