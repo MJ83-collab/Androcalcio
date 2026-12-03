@@ -59,6 +59,12 @@ fun coloriPersona(nome: String, mappa: Map<String, Spec>): Pair<Color, Color> {
 
 private fun col(campo: Int, i: Int) = Color(AvatarGen.CAMPI[campo].colori!![i])
 
+/** Colore della barba (di base quello dei capelli) e della fascia, per il disegno in campo. */
+fun coloreBarba(sp: Spec): Color = sp[AvatarGen.COL_BARBA].let {
+    if (it == 0) col(AvatarGen.COL_CAPELLI, sp[AvatarGen.COL_CAPELLI]) else Color(COLORI_BARBA[it - 1])
+}
+fun coloreFascia(sp: Spec): Color = Color(COLORI_FASCIA[(sp[AvatarGen.FASCIA] - 1).coerceAtLeast(0)])
+
 /** Colori di "Colore barba" (0 = come i capelli) e di "Fascia" (0 = nessuna). */
 private val COLORI_BARBA = listOf(0xFF1B1B1B, 0xFF5A3C2C, 0xFFE0C068, 0xFFB5481E, 0xFF9E9E9E, 0xFFF0F0F0)
 private val COLORI_FASCIA = listOf(0xFFC62828, 0xFFF5F5F5, 0xFF1B1B1B, 0xFF1565C0, 0xFFFFD54F, 0xFF2E7D32)

@@ -36,11 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import it.androcalcio.engine.Falso3D
 import it.androcalcio.engine.Meteo
+import it.androcalcio.engine.OminiVolto
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.PI
@@ -55,6 +57,10 @@ data class Omino3D(
     val pelle: Color, val capelli: Color,
     val casa: Boolean, val mio: Boolean = false,
     val id: Long = 0, val nome: String = "", val ruolo: String = "", val num: Int = 0,
+    // Volto della scheda (null = omino base: arbitro e intro)
+    val aspetto: OminiVolto.Aspetto? = null,
+    val barba: Color = capelli, val fascia: Color = Color.White,
+    val scarpe: Color = Color(0xFF111111), val guanti: Color = Color.White,
 )
 
 /**
@@ -374,19 +380,25 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float) {
 private fun DrawScope.anello(c: Offset, col: Color, px: Float) =
     drawOval(col, Offset(c.x - px * 6.5f, c.y - px * 1.6f), Size(px * 13f, px * 3.2f), style = Stroke(width = px * 0.9f))
 
-/** Omino pixel con ombra: i piedi in [piedi], disegno da [Falso3D.PASSI]. */
+/** Omino pixel con ombra: i piedi in [piedi], disegno da [Falso3D.PASSI] o dal volto ([OminiVolto]). */
 private fun DrawScope.omino(o: Omino3D, piedi: Offset, px: Float) {
     drawOval(Color.Black.copy(alpha = 0.32f), Offset(piedi.x - px * 4.5f, piedi.y - px * 0.9f), Size(px * 10f, px * 2.2f))
     val lato = px / 2   // pixel HD: metà dell'unità, l'omino resta alto come prima
     val x0 = piedi.x - lato * Falso3D.PIXEL_LARGO / 2f
     val y0 = piedi.y - lato * Falso3D.PIXEL_ALTO
-    for (tr in Falso3D.TRATTI[Falso3D.passo(o.x, o.y)]) {
+    val a = o.aspetto
+    val passo = Falso3D.passo(o.x, o.y)
+    val sopra = if (a == null) 0 else OminiVolto.SOPRA   // i tagli alti escono sopra la testa
+    for (tr in if (a == null) Falso3D.TRATTI[passo] else OminiVolto.tratti(a)[passo]) {
         val col = when (tr.tipo) {
             'H' -> o.capelli; 'h' -> ombra(o.capelli); 'S' -> o.pelle; 's' -> ombra(o.pelle)
-            'E', 'B' -> Color(0xFF111111); 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
-            'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini); else -> continue
+            'E', 'G' -> Color(0xFF111111); 'B' -> o.scarpe; 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
+            'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini)
+            'b' -> o.barba; 'd' -> ombra(o.barba); 'z' -> lerp(o.pelle, o.barba, 0.45f)
+            'V' -> Color(0xFF29B6F6); 'F' -> o.fascia; 'O' -> Color(0xFFFFD54F)
+            'W' -> o.guanti; 'w' -> ombra(o.guanti); else -> continue
         }
-        drawRect(col, Offset(x0 + tr.colonna * lato, y0 + tr.riga * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
+        drawRect(col, Offset(x0 + tr.colonna * lato, y0 + (tr.riga - sopra) * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
     }
 }
 

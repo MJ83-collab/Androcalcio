@@ -49,6 +49,11 @@ import it.androcalcio.engine.Meteo
 import it.androcalcio.ui.components.AvatarSpec
 import it.androcalcio.ui.components.LocalAvatarModificati
 import it.androcalcio.ui.components.coloriPersona
+import it.androcalcio.ui.components.coloreBarba
+import it.androcalcio.ui.components.coloreFascia
+import it.androcalcio.engine.OminiVolto
+import it.androcalcio.engine.Fisico
+import androidx.compose.ui.graphics.toArgb
 import it.androcalcio.ui.theme.PcTitle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -114,6 +119,13 @@ fun MangaPitch(
     val homeNums = numbered(homeXI, hf)
     val awayNums = numbered(awayXI, af)
     val colori = remember(homeXI, awayXI, mappa) { (homeXI + awayXI).associate { it.id to coloriPersona(it.name, mappa) } }
+    // Falso 3D: volto, corporatura e accessori di ognuno; maglia del portiere propria di ogni squadra
+    val volti = remember(homeXI, awayXI, mappa) { (homeXI + awayXI).associate { it.id to AvatarGen.specDi(it.name, mappa) } }
+    val portieri = remember(home.id, away.id, mH, mA) {
+        val casa = OminiVolto.magliaPortiere(home.name, listOf(mH.first.argb(), mA.first.argb()))
+        val ospiti = OminiVolto.magliaPortiere(away.name, listOf(mH.first.argb(), mA.first.argb(), casa))
+        Color(casa) to Color(ospiti)
+    }
     val textMeasurer = rememberTextMeasurer()
 
     // Ogni giocatore ha una posizione sua che si aggiorna a ogni fotogramma: accelera e frena dolcemente verso il bersaglio
@@ -203,10 +215,15 @@ fun MangaPitch(
             val n = posiz.getOrNull(base + pos - 1) ?: return@mapNotNull null
             val (capelli, pelle) = colori[pl.id] ?: (Color(0xFF3A2A1A) to Color(0xFFF1C9A0))
             val portiere = pl.role == "P"
-            val m = if (portiere) (if (casa) Color(0xFFF4D03F) else Color(0xFF7CD957)) else maglia.first
+            val m = if (portiere) (if (casa) portieri.first else portieri.second) else maglia.first
+            val volto = volti[pl.id] ?: AvatarGen.specDi(pl.name, mappa)
             it.androcalcio.ui.components.Omino3D(n.x, n.y, m, if (portiere) Inchiostro else maglia.second, maglia.second,
                 pelle, capelli, casa, mio = mioCasa == casa,
-                id = pl.id, nome = pl.name.substringAfterLast(' '), ruolo = pl.role, num = if (pl.numero > 0) pl.numero else pos)
+                id = pl.id, nome = pl.name.substringAfterLast(' '), ruolo = pl.role, num = if (pl.numero > 0) pl.numero else pos,
+                aspetto = OminiVolto.aspetto(volto, Fisico.corporatura(pl), portiere),
+                barba = coloreBarba(volto), fascia = coloreFascia(volto),
+                scarpe = Color(OminiVolto.coloreScarpini(volto[AvatarGen.SCARPINI])),
+                guanti = Color(OminiVolto.coloreGuanti(volto[AvatarGen.GUANTI])))
         }
         it.androcalcio.ui.components.Campo3D(
             omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
@@ -703,3 +720,6 @@ fun rememberPalla(
     val tragitto = if (inVolo) scia.toList() + Offset(sim.x, sim.y) else scia.toList()
     return PallaAnimata(sim.x, sim.y, attacco, tragitto, sim.z, inVolo, sim)
 }
+
+/** Il colore come numero ARGB, per i calcoli del motore. */
+private fun Color.argb(): Long = toArgb().toLong() and 0xFFFFFFFFL
