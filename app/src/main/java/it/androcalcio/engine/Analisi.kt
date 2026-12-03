@@ -104,7 +104,8 @@ object Analisi {
         val titolari = rosa.filter { it.starter }
         val l = ArrayList<String>()
         titolari.filter { it.id in squal }.forEach { l += "${it.name} è squalificato: sostituiscilo." }
-        titolari.filter { it.injuredRounds > 0 }.forEach { l += "${it.name} è infortunato: non può giocare." }
+        titolari.filter { !Infortuni.convocabile(it) }.forEach { l += "${it.name} è infortunato: non può giocare." }
+        titolari.filter { Infortuni.leggero(it) }.forEach { l += "${it.name} è leggermente infortunato: se gioca rischia di più." }
         titolari.filter { it.injuredRounds == 0 && it.condition < 60 }.forEach { l += "${it.name} è stanco (${it.condition}%): valuta il turnover." }
         titolari.filter { it.id in diffidati && it.id !in squal }.forEach { l += "${it.name} è diffidato: un giallo e salta la prossima." }
         titolari.filter { it.morale < 40 }.forEach { l += "${it.name} è scontento (morale ${it.morale}): parlagli." }

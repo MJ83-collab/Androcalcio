@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.Infortuni
 import it.androcalcio.ui.components.Stelle
 import android.app.Activity
 
@@ -1247,9 +1248,9 @@ private fun RosaTable(
                 HeadCell("RUOLO", AC.PaperText, Modifier.width(74.dp))
             }
             // Sezioni come nell'originale: titolari, convocati (panchina), non convocati (infortunati)
-            val tit = players.filter { it.starter && it.injuredRounds == 0 }
-            val conv = players.filter { !it.starter && it.injuredRounds == 0 }
-            val fuori = players.filter { it.injuredRounds > 0 }
+            val tit = players.filter { it.starter && Infortuni.convocabile(it) }
+            val conv = players.filter { !it.starter && Infortuni.convocabile(it) }
+            val fuori = players.filter { !Infortuni.convocabile(it) }
             // Tre fasce colorate ben distinte: in campo (verde), in panchina (arancio), indisponibili (rosso)
             val sezioni = listOf(
                 Triple("IN CAMPO · TITOLARI ${tit.size}/11", tit, AC.ColGreen),
@@ -1270,9 +1271,9 @@ private fun RosaTable(
                 }
                 val i = idx++
                 PaperRow(i, Modifier.clickable { onOpen(p) }) {
-                    Text(when { p.injuredRounds > 0 -> "✚"; p.starter -> "T"; else -> "P" },
-                        Modifier.width(24.dp).padding(2.dp).background(when { p.injuredRounds > 0 -> AC.ColEn; p.starter -> AC.ColGreen; else -> AC.ColOrange })
-                            .clickable(enabled = p.injuredRounds == 0) { onToggleStarter(p) },
+                    Text(when { !Infortuni.convocabile(p) -> "✚"; p.starter -> "T"; else -> "P" },
+                        Modifier.width(24.dp).padding(2.dp).background(when { !Infortuni.convocabile(p) -> AC.ColEn; p.starter -> AC.ColGreen; else -> AC.ColOrange })
+                            .clickable(enabled = Infortuni.convocabile(p)) { onToggleStarter(p) },
                         color = Color.White, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                     Text(if (p.numero > 0) "${p.numero}" else "-", Modifier.width(26.dp), textAlign = TextAlign.Center,
                         fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = AC.PaperText)
@@ -1558,7 +1559,7 @@ private fun FormazioneCard(
                 "Titolari ${xi.size}/11 · " + need.entries.joinToString("  ") { (r, n) -> "$r ${xi.count { it.role == r }}/$n" },
                 color = if (ok) AC.Ok else AC.Warn, style = MaterialTheme.typography.bodySmall
             )
-            if (xi.any { it.injuredRounds > 0 }) Text(
+            if (xi.any { !Infortuni.convocabile(it) }) Text(
                 "Hai titolari infortunati: in partita l'allenatore li sostituisce.",
                 color = AC.Danger, style = MaterialTheme.typography.bodySmall
             )
