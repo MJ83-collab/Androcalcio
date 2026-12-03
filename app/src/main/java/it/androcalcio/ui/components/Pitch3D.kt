@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import it.androcalcio.engine.Falso3D
 import it.androcalcio.engine.Meteo
 import it.androcalcio.engine.OminiVolto
@@ -62,6 +63,8 @@ data class Omino3D(
     val aspetto: OminiVolto.Aspetto? = null,
     val barba: Color = capelli, val fascia: Color = Color.White,
     val scarpe: Color = Color(0xFF111111), val guanti: Color = Color.White,
+    // Gesto di esultanza (salto, capriola, giro...): vedi Esultanza.pose
+    val pose: it.androcalcio.engine.Esultanza.Pose = it.androcalcio.engine.Esultanza.Pose.FERMA,
 )
 
 /**
@@ -389,17 +392,26 @@ private fun DrawScope.omino(o: Omino3D, piedi: Offset, px: Float) {
     val y0 = piedi.y - lato * Falso3D.PIXEL_ALTO
     val a = o.aspetto
     val passo = Falso3D.passo(o.x, o.y)
+    val pz = o.pose
+    // Salto e capriola: l'omino si alza, ruota attorno ai piedi e si schiaccia o si gira (giro su se stesso)
+    val alza = pz.dy * lato * Falso3D.PIXEL_ALTO
     val sopra = if (a == null) 0 else OminiVolto.SOPRA   // i tagli alti escono sopra la testa
-    for (tr in if (a == null) Falso3D.TRATTI[passo] else OminiVolto.tratti(a)[passo]) {
-        val col = when (tr.tipo) {
-            'H' -> o.capelli; 'h' -> ombra(o.capelli); 'S' -> o.pelle; 's' -> ombra(o.pelle)
-            'E', 'G' -> Color(0xFF111111); 'B' -> o.scarpe; 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
-            'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini)
-            'b' -> o.barba; 'd' -> ombra(o.barba); 'z' -> lerp(o.pelle, o.barba, 0.45f)
-            'V' -> Color(0xFF29B6F6); 'F' -> o.fascia; 'O' -> Color(0xFFFFD54F)
-            'W' -> o.guanti; 'w' -> ombra(o.guanti); else -> continue
+    withTransform({
+        translate(0f, -alza)
+        if (pz.rot != 0f) rotate(pz.rot, Offset(piedi.x, piedi.y))
+        if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, Offset(piedi.x, piedi.y))
+    }) {
+        for (tr in if (a == null) Falso3D.TRATTI[passo] else OminiVolto.tratti(a)[passo]) {
+            val col = when (tr.tipo) {
+                'H' -> o.capelli; 'h' -> ombra(o.capelli); 'S' -> o.pelle; 's' -> ombra(o.pelle)
+                'E', 'G' -> Color(0xFF111111); 'B' -> o.scarpe; 'M', 'K' -> o.maglia; 'm' -> ombra(o.maglia); 'N' -> o.numero
+                'C' -> o.calzoncini; 'c' -> ombra(o.calzoncini)
+                'b' -> o.barba; 'd' -> ombra(o.barba); 'z' -> lerp(o.pelle, o.barba, 0.45f)
+                'V' -> Color(0xFF29B6F6); 'F' -> o.fascia; 'O' -> Color(0xFFFFD54F)
+                'W' -> o.guanti; 'w' -> ombra(o.guanti); else -> continue
+            }
+            drawRect(col, Offset(x0 + tr.colonna * lato, y0 + (tr.riga - sopra) * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
         }
-        drawRect(col, Offset(x0 + tr.colonna * lato, y0 + (tr.riga - sopra) * lato), Size(tr.lungo * lato + 0.5f, lato + 0.5f))
     }
 }
 

@@ -185,6 +185,15 @@ fun MangaPitch(
             campo.mapValues { (_, o) -> it.androcalcio.engine.Esultanza.Pt(o.x, o.y) })
             .forEach { (i, q) -> esuMappa[i] = Offset(q.x, q.y) }
     }
+    // Tempo dall'inizio dell'esultanza (secondi) e gesto di ogni omino: salto, capriola, giro, ginocchia...
+    val esuT = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val esultanzaOra = androidx.compose.runtime.rememberUpdatedState(esultanza)
+    fun poseDi(pl: Player, casa: Boolean, k: Int): it.androcalcio.engine.Esultanza.Pose {
+        val e = esultanza ?: return it.androcalcio.engine.Esultanza.Pose.FERMA
+        if (e.casa != casa) return it.androcalcio.engine.Esultanza.Pose.FERMA
+        return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.pose(e.tipo.gesto, esuT.floatValue)
+        else it.androcalcio.engine.Esultanza.poseCompagno(e.tipo, esuT.floatValue, k)
+    }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -192,6 +201,7 @@ fun MangaPitch(
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
             val dt = if (prima == 0L) 0.016f else ((ns - prima) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
             prima = ns
+            esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dt else 0f
             val tg = bersagliOra.value
             for (i in 0 until 22) {
                 val esu = esuMappa[i]
@@ -223,7 +233,8 @@ fun MangaPitch(
                 aspetto = OminiVolto.aspetto(volto, Fisico.corporatura(pl), portiere),
                 barba = coloreBarba(volto), fascia = coloreFascia(volto),
                 scarpe = Color(OminiVolto.coloreScarpini(volto[AvatarGen.SCARPINI])),
-                guanti = Color(OminiVolto.coloreGuanti(volto[AvatarGen.GUANTI])))
+                guanti = Color(OminiVolto.coloreGuanti(volto[AvatarGen.GUANTI])),
+                pose = poseDi(pl, casa, pos))
         }
         it.androcalcio.ui.components.Campo3D(
             omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
@@ -302,7 +313,9 @@ fun MangaPitch(
         // Giocatori come pallini numerati (stile Football Manager). Si muovono con l'azione: chi attacca sale,
         // chi difende arretra e si stringe verso la palla, e i vicini alla palla le vanno incontro.
         val bTerra = p(bx, by)
-        fun pallino(pl: Player, c: Offset, maglia: Pair<Color, Color>, numero: Int, casa: Boolean) {
+        fun pallino(pl: Player, cBase: Offset, maglia: Pair<Color, Color>, numero: Int, casa: Boolean) {
+            val pz = poseDi(pl, casa, numero)
+            val c = Offset(cBase.x, cBase.y - pz.dy * r * 2.2f)    // salto del marcatore (e dei compagni che saltano)
             val portiere = pl.role == "P"
             val col = if (portiere) (if (casa) Color(0xFFF4D03F) else Color(0xFF7CD957)) else maglia.first
             val rp = r * 0.95f

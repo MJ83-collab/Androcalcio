@@ -186,7 +186,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             scopeEsultanza.launch {
                 kotlinx.coroutines.delay(it.androcalcio.engine.Esultanza.DURATA_MS.toLong())
                 esultanza = null
-                if (!eraInPausa) vm.setLivePaused(false)
+                // Replay automatico del gol (sempre saltabile con "Salta replay"); non a velocità alta né se eri già in pausa
+                if (!eraInPausa && info.speed < 4) replay = g else if (!eraInPausa) vm.setLivePaused(false)
             }
         }
     }
@@ -250,7 +251,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                         ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! })) }
             esultanza?.let { e ->
                 item {
-                    Text("🎉 ${e.tipo.nome}!", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("🎉 ${e.tipo.nome}!" + if (e.tipo.scritta.isNotEmpty()) "  ·  ${e.tipo.scritta}" else "", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             item {

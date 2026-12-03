@@ -34,8 +34,25 @@ class EsultanzaTest {
 
     @Test
     fun scegliDaTutteEVuotoSeNessuno() {
-        val viste = (1..200).map { Esultanza.scegli(Random(it)) }.toSet()
+        val viste = (1..5000).map { Esultanza.scegli(Random(it)) }.toSet()
         assertEquals(Esultanza.Tipo.values().toSet(), viste)
         assertTrue(Esultanza.bersagli(Esultanza.Tipo.TRENINO, true, 1, emptyMap()).isEmpty())
+    }
+}
+
+class EsultanzeCinquantaTest {
+    @Test fun cinquantaEsultanzeConNomiDiversi() {
+        val t = Esultanza.Tipo.values()
+        assertEquals(50, t.size)
+        assertEquals(50, t.map { it.nome }.toSet().size)
+    }
+
+    @Test fun gestiSiMuovonoESiFermano() {
+        assertEquals(Esultanza.Pose.FERMA, Esultanza.pose(Esultanza.Gesto.NESSUNO, 1f))
+        assertTrue(Esultanza.pose(Esultanza.Gesto.SALTO, 0.19f).dy > 0.3f)
+        val mezza = Esultanza.pose(Esultanza.Gesto.CAPRIOLA, 0.9f)
+        assertTrue(mezza.rot in 150f..210f && mezza.dy > 0.5f)
+        assertTrue(Esultanza.pose(Esultanza.Gesto.SDRAIATO, 2f).rot > 80f)
+        assertTrue(Esultanza.pose(Esultanza.Gesto.GINOCCHIA, 2f).sy < 0.8f)
     }
 }

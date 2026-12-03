@@ -62,7 +62,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
                 neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f)
         },
-        confirmButton = { TextButton(onClick = onChiudi) { Text("Chiudi") } },
+        confirmButton = { TextButton(onClick = onChiudi) { Text("Salta replay ⏭") } },
         dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }
     )
 }

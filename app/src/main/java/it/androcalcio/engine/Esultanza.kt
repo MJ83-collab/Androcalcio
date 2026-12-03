@@ -10,13 +10,93 @@ object Esultanza {
     /** Punto del campo (0..1). */
     data class Pt(val x: Float, val y: Float)
 
-    enum class Tipo(val nome: String) {
-        ABBRACCIO("Abbraccio di gruppo"),
-        BANDIERINA("Corsa alla bandierina"),
-        PANCHINA("Tutti verso la panchina"),
-        SCIVOLATA("Scivolata sul prato"),
-        TRENINO("Trenino a centrocampo"),
-        CURVA("Sotto la curva")
+    /** Come si muovono i compagni (le posizioni). */
+    enum class Schema { ABBRACCIO, BANDIERINA, PANCHINA, SCIVOLATA, TRENINO, CURVA, CERCHIO, FILA, VOLO, PIRAMIDE, SALTI,
+        CORSA_PORTA, INSEGUIMENTO, FOTO, DISTANZA }
+
+    /** Gesto del marcatore (e di qualche compagno): salti, capriole, giri, ginocchia a terra... Vedi [pose]. */
+    enum class Gesto { NESSUNO, SALTO, CAPRIOLA, GIRO, GINOCCHIA, SDRAIATO, TREMA, BRACCIA, DONDOLA }
+
+    /** 50 esultanze: movimento dei compagni + gesto del marcatore + scritta in stile manga (vuota = nessuna). */
+    enum class Tipo(val nome: String, val schema: Schema, val gesto: Gesto = Gesto.NESSUNO, val scritta: String = "") {
+        ABBRACCIO("Abbraccio di gruppo", Schema.ABBRACCIO),
+        BANDIERINA("Corsa alla bandierina", Schema.BANDIERINA),
+        PANCHINA("Tutti verso la panchina", Schema.PANCHINA),
+        SCIVOLATA("Scivolata sul prato", Schema.SCIVOLATA, Gesto.GINOCCHIA),
+        TRENINO("Trenino a centrocampo", Schema.TRENINO),
+        CURVA("Sotto la curva", Schema.CURVA, Gesto.BRACCIA),
+        CAPRIOLA("Capriola", Schema.ABBRACCIO, Gesto.CAPRIOLA),
+        SALTO_MORTALE("Salto mortale alla bandierina", Schema.BANDIERINA, Gesto.CAPRIOLA, "SALTO MORTALE!"),
+        GIRO("Giro su se stesso", Schema.CERCHIO, Gesto.GIRO),
+        AEROPLANO("Aeroplano a braccia aperte", Schema.VOLO, Gesto.BRACCIA, "VOLO!"),
+        SILENZIO("Silenzio ai tifosi", Schema.DISTANZA, Gesto.BRACCIA, "SILENZIO!"),
+        ORECCHIE("Mani alle orecchie", Schema.CURVA, Gesto.BRACCIA, "CHE RUMORE!"),
+        GINOCCHIA("In ginocchio a braccia larghe", Schema.SCIVOLATA, Gesto.GINOCCHIA),
+        PALLONE_MAGLIA("Pallone sotto la maglia", Schema.DISTANZA, Gesto.DONDOLA, "ARRIVA UN FIGLIO!"),
+        DEDICA_CIELO("Dedica al cielo", Schema.DISTANZA, Gesto.BRACCIA, "PER TE!"),
+        CULLA("La culla", Schema.FILA, Gesto.DONDOLA, "NINNA NANNA"),
+        BALLETTO("Balletto con la bandierina", Schema.BANDIERINA, Gesto.GIRO, "BALLETTO!"),
+        DANZA("Danza di squadra", Schema.CERCHIO, Gesto.SALTO, "BALLIAMO!"),
+        PIRAMIDE("Piramide di compagni", Schema.PIRAMIDE, Gesto.SALTO),
+        PILA("Pila di abbracci", Schema.PIRAMIDE, Gesto.TREMA),
+        SALTI_CERCHIO("Salti in cerchio", Schema.CERCHIO, Gesto.SALTO),
+        SALTO_GIOIA("Salto di gioia", Schema.SALTI, Gesto.SALTO),
+        BRACCIA_APERTE("Tutti a braccia aperte", Schema.VOLO, Gesto.BRACCIA),
+        CORSA_PORTA("Corsa verso la porta", Schema.CORSA_PORTA, Gesto.SALTO, "FORZA!"),
+        INSEGUIMENTO("Tutti all'inseguimento", Schema.INSEGUIMENTO),
+        FOTO_GRUPPO("Foto di gruppo", Schema.FOTO, Gesto.NESSUNO, "CHEESE!"),
+        POSA("Posa da modello", Schema.FOTO, Gesto.BRACCIA, "STILE!"),
+        FILA_INDIANA("Fila indiana", Schema.FILA),
+        TRENINO_CAPRIOLA("Trenino con capriola", Schema.TRENINO, Gesto.CAPRIOLA),
+        ONDA("Onda di squadra", Schema.FILA, Gesto.SALTO, "ONDA!"),
+        GINOCCHIA_CURVA("In ginocchio sotto la curva", Schema.CURVA, Gesto.GINOCCHIA),
+        TUFFO("Tuffo a pancia in giù", Schema.SCIVOLATA, Gesto.SDRAIATO),
+        ROTOLATA("Rotolata sul prato", Schema.SCIVOLATA, Gesto.GIRO),
+        PIANTO("A terra dalla gioia", Schema.DISTANZA, Gesto.SDRAIATO),
+        CUORE("Cuore con le mani", Schema.CURVA, Gesto.DONDOLA, "❤"),
+        BACIO_STEMMA("Bacio allo stemma", Schema.CURVA, Gesto.BRACCIA, "BACIO!"),
+        SSSH("Dito sulla bocca", Schema.DISTANZA, Gesto.GINOCCHIA, "SSSH!"),
+        COOL("Braccia incrociate", Schema.FILA, Gesto.NESSUNO, "COOL"),
+        GELO("Freddezza assoluta", Schema.DISTANZA, Gesto.TREMA, "GELO"),
+        SALUTO("Saluto militare", Schema.FILA, Gesto.BRACCIA, "AGLI ORDINI!"),
+        REMATA("Remata di squadra", Schema.FILA, Gesto.DONDOLA, "REMA!"),
+        CHITARRA("Chitarra immaginaria", Schema.DISTANZA, Gesto.DONDOLA, "ROCK!"),
+        ARCIERE("L'arciere", Schema.VOLO, Gesto.BRACCIA, "FRECCIA!"),
+        PUGNO("Pugno al cielo", Schema.CURVA, Gesto.SALTO),
+        URLO("Urlo liberatorio", Schema.DISTANZA, Gesto.SALTO, "AAARGH!"),
+        CORSA_PAZZA("Corsa pazza a centrocampo", Schema.TRENINO, Gesto.SALTO),
+        GIROTONDO("Girotondo", Schema.CERCHIO, Gesto.GIRO, "GIROTONDO!"),
+        TUFFO_PANCHINA("Tuffo davanti alla panchina", Schema.PANCHINA, Gesto.SDRAIATO),
+        GRAZIE_MISTER("Abbraccio al mister", Schema.PANCHINA, Gesto.SALTO, "GRAZIE MISTER!"),
+        CAPRIOLE_TUTTI("Capriole per tutti", Schema.SALTI, Gesto.CAPRIOLA, "CAPRIOLE!")
+    }
+
+    /** Trasformazione dell'omino in un istante: [dy] salto in altezze d'omino, [rot] gradi attorno ai piedi, [sx]/[sy] scala. */
+    data class Pose(val dy: Float = 0f, val rot: Float = 0f, val sx: Float = 1f, val sy: Float = 1f) {
+        companion object { val FERMA = Pose() }
+    }
+
+    /** Gesto del marcatore al secondo [t] dall'inizio dell'esultanza. */
+    fun pose(g: Gesto, t: Float): Pose = when (g) {
+        Gesto.NESSUNO -> Pose.FERMA
+        Gesto.SALTO -> Pose(dy = 0.55f * Math.abs(Math.sin(2 * Math.PI * 1.3 * t)).toFloat())
+        Gesto.CAPRIOLA -> {
+            val u = ((t - 0.4f) % 2.0f).let { if (it < 0f) 0f else it }
+            if (t >= 0.4f && u < 1.0f) Pose(dy = 0.9f * Math.sin(Math.PI * u).toFloat(), rot = 360f * u) else Pose.FERMA
+        }
+        Gesto.GIRO -> Pose(sx = Math.abs(Math.cos(2 * Math.PI * 2.0 * t)).toFloat().coerceAtLeast(0.15f), dy = 0.12f * Math.abs(Math.sin(2 * Math.PI * 2.0 * t)).toFloat())
+        Gesto.GINOCCHIA -> if (t >= 0.6f) Pose(sy = 0.72f) else Pose.FERMA
+        Gesto.SDRAIATO -> if (t >= 0.7f) Pose(rot = 82f, sy = 0.9f) else Pose(rot = 82f * (t / 0.7f))
+        Gesto.TREMA -> Pose(rot = 5f * Math.sin(2 * Math.PI * 8.0 * t).toFloat())
+        Gesto.BRACCIA -> Pose(dy = 0.14f * Math.abs(Math.sin(2 * Math.PI * 1.5 * t)).toFloat(), sy = 1.06f)
+        Gesto.DONDOLA -> Pose(rot = 12f * Math.sin(2 * Math.PI * 1.2 * t).toFloat())
+    }
+
+    /** Anche i compagni saltano in alcune esultanze (ognuno un po' sfasato, [k] = suo numero). */
+    fun poseCompagno(tipo: Tipo, t: Float, k: Int): Pose = when (tipo.schema) {
+        Schema.SALTI, Schema.CERCHIO, Schema.PIRAMIDE, Schema.TRENINO -> pose(Gesto.SALTO, t + 0.13f * k)
+        Schema.VOLO -> pose(Gesto.BRACCIA, t + 0.1f * k)
+        else -> Pose.FERMA
     }
 
     const val DURATA_MS = 4500
@@ -40,15 +120,15 @@ object Esultanza {
         val lato = if (pm.y < 0.5f) -1f else 1f           // lato del campo più vicino al marcatore
         val avanti = if (casa) 1f else -1f
         val r = HashMap<Int, Pt>()
-        when (tipo) {
-            Tipo.ABBRACCIO -> {
+        when (tipo.schema) {
+            Schema.ABBRACCIO -> {
                 r[m] = pm
                 altri.forEachIndexed { k, i ->
                     val a = 2 * Math.PI * k / altri.size
                     r[i] = dentro(Pt(pm.x + (0.045f * Math.cos(a)).toFloat(), pm.y + (0.07f * Math.sin(a)).toFloat()))
                 }
             }
-            Tipo.BANDIERINA -> {
+            Schema.BANDIERINA -> {
                 val angolo = Pt(if (casa) 0.96f else 0.04f, if (lato < 0) 0.07f else 0.93f)
                 r[m] = angolo
                 altri.forEachIndexed { k, i ->
@@ -56,25 +136,72 @@ object Esultanza {
                     r[i] = dentro(Pt(angolo.x - avanti * 0.05f * (1 + k % 3) , angolo.y - lato * 0.06f * (1 + k / 3) + 0.0f * t))
                 }
             }
-            Tipo.PANCHINA -> {
+            Schema.PANCHINA -> {
                 r[m] = dentro(Pt(0.5f, 0.93f))
                 altri.forEachIndexed { k, i -> r[i] = dentro(Pt(0.5f + (k - altri.size / 2f) * 0.06f, 0.86f - 0.03f * (k % 2))) }
             }
-            Tipo.SCIVOLATA -> {
+            Schema.SCIVOLATA -> {
                 r[m] = dentro(Pt(pm.x - avanti * 0.04f, if (lato < 0) 0.07f else 0.93f))
                 altri.forEachIndexed { k, i ->
                     val p = pos.getValue(i)
                     r[i] = dentro(Pt(pm.x - avanti * (0.10f + 0.03f * (k % 4)), p.y + (0.5f - p.y) * 0.1f))
                 }
             }
-            Tipo.TRENINO -> {
+            Schema.TRENINO -> {
                 r[m] = Pt(0.5f, 0.5f)
                 altri.forEachIndexed { k, i -> r[i] = dentro(Pt(0.5f - avanti * 0.035f * (k + 1), 0.5f + 0.02f * (if (k % 2 == 0) 1 else -1))) }
             }
-            Tipo.CURVA -> {
+            Schema.CURVA -> {
                 val fondo = if (casa) 0.94f else 0.06f
                 r[m] = dentro(Pt(fondo, 0.5f))
                 altri.forEachIndexed { k, i -> r[i] = dentro(Pt(fondo - avanti * 0.04f * (k % 2), 0.5f + (k - altri.size / 2f) * 0.055f)) }
+            }
+            Schema.CERCHIO -> {
+                r[m] = pm
+                altri.forEachIndexed { k, i ->
+                    val a = 2 * Math.PI * k / altri.size
+                    r[i] = dentro(Pt(pm.x + (0.10f * Math.cos(a)).toFloat(), pm.y + (0.16f * Math.sin(a)).toFloat()))
+                }
+            }
+            Schema.FILA -> {
+                r[m] = pm
+                altri.forEachIndexed { k, i -> r[i] = dentro(Pt(pm.x - avanti * 0.07f, 0.12f + 0.76f * (k + 0.5f) / altri.size)) }
+            }
+            Schema.VOLO -> {
+                r[m] = dentro(Pt(pm.x + avanti * 0.06f, pm.y))
+                altri.forEachIndexed { k, i -> r[i] = dentro(Pt(pm.x - avanti * (0.03f + 0.025f * (k / 2)), if (k % 2 == 0) 0.1f + 0.05f * (k / 2) else 0.9f - 0.05f * (k / 2))) }
+            }
+            Schema.PIRAMIDE -> {
+                r[m] = pm
+                altri.forEachIndexed { k, i ->
+                    val a = 2 * Math.PI * k / altri.size
+                    r[i] = dentro(Pt(pm.x + (0.018f * Math.cos(a)).toFloat(), pm.y + (0.03f * Math.sin(a)).toFloat()))
+                }
+            }
+            Schema.SALTI -> {
+                r[m] = pm
+                altri.forEach { i -> val p = pos.getValue(i); r[i] = dentro(Pt(p.x + (pm.x - p.x) * 0.35f, p.y + (pm.y - p.y) * 0.35f)) }
+            }
+            Schema.CORSA_PORTA -> {
+                val porta = Pt(if (casa) 0.93f else 0.07f, pm.y)
+                r[m] = dentro(porta)
+                altri.forEachIndexed { k, i -> r[i] = dentro(Pt(porta.x - avanti * (0.05f + 0.04f * (k / 3)), 0.25f + 0.25f * (k % 3))) }
+            }
+            Schema.INSEGUIMENTO -> {
+                val fine = Pt(pm.x - avanti * 0.25f, if (lato < 0) 0.06f else 0.94f)
+                r[m] = dentro(fine)
+                altri.forEachIndexed { k, i -> r[i] = dentro(Pt(fine.x + avanti * (0.04f + 0.035f * k), fine.y - lato * (0.03f + 0.02f * (k % 3)))) }
+            }
+            Schema.FOTO -> {
+                r[m] = Pt(0.5f, 0.5f)
+                altri.forEachIndexed { k, i ->
+                    val fila = k % 2
+                    r[i] = dentro(Pt(0.5f - avanti * 0.05f * (1 + fila), 0.5f + ((k / 2) - altri.size / 4f) * 0.09f + 0.045f * fila))
+                }
+            }
+            Schema.DISTANZA -> {
+                r[m] = dentro(Pt(pm.x + avanti * 0.04f, if (pm.y < 0.5f) 0.30f else 0.70f))
+                altri.forEach { i -> r[i] = pos.getValue(i) }              // i compagni restano dov'erano: il marcatore è solo
             }
         }
         return r
