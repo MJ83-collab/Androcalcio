@@ -93,18 +93,7 @@ fun IntroScena(onFine: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fine() },
         contentAlignment = Alignment.Center
     ) {
-        // Azione: il campo sfuma quando entra il titolo
-        val palla = Intro.lungo(Intro.PALLA, t)
-        val omini = Intro.GIOCATORI.mapIndexed { i, g ->
-            val p = Intro.lungo(g.tappe, t)
-            Omino3D(p.x, p.y, if (g.casa) MagliaCasa else MagliaOspiti, Color.White,
-                if (g.casa) Color.White else Color(0xFF111111), Pelli[i % Pelli.size], Capelli[i % Capelli.size],
-                casa = g.casa, num = g.numero)
-        }
-        val arbitro = Intro.lungo(listOf(Intro.Tappa(0f, 0.62f, 0.62f), Intro.Tappa(5f, 0.80f, 0.70f)), t)
-        Box(Modifier.fillMaxWidth().alpha(1f - 0.75f * Intro.titolo(t)), contentAlignment = Alignment.Center) {
-            Campo3D(omini, Offset(arbitro.x, arbitro.y), palla.x, palla.y, palla.q)
-        }
+        Box(Modifier.fillMaxSize().alpha(1f - 0.75f * Intro.titolo(t))) { StadioIntro(t, MagliaCasa, Color.White) }
         if (Intro.scrittaGol(t)) {
             val k = ((t - Intro.GOL) / 0.3f).coerceIn(0f, 1f)
             Titolone("GOL!", 64, Modifier.scale(2.2f - 1.2f * k).alpha(1f - Intro.titolo(t)))
