@@ -1,10 +1,10 @@
-# Androcalcio — report (aggiornato 03/12/2026, sono a 13 di 13 lavori: lavori 11, 12 e 13 fatti; resta solo la PROVA di Marco sul telefono, poi il 2D dei volti e le tarature)
+# Androcalcio — report (aggiornato 03/12/2026, sono a 14 di 14 lavori: lavori 11, 12, 13 e 14 fatti; resta solo la PROVA di Marco sul telefono, poi ritocchi, versione 0.9.4, 2D dei volti e tarature)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Versione **0.9.3 / 12** (release v0.9.3 al push di questo report): contiene lavoro 11 (volti 3D, 6a, 6b, 6c), lavoro 12 e lavoro 13. Build verdi su `main` e `feat/psicologo`. Database: **versione 27**.
+Versione **0.9.3 / 12** (release v0.9.3). Dopo la 0.9.3 sono stati fatti i lavori 14a e 14b e l'intro manga (commit fino a `dbf7746`): **non sono nella 0.9.3, solo su `main`**: dopo la prova di Marco alzare a 0.9.4 / 13. Contiene lavoro 11, 12, 13. Build verdi su `main` e `feat/psicologo`. Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 13", "Lavoro 12", "Decisioni prese" (151-160) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Chiedimi com'è andata la prova dell'APK 0.9.3 (intro, 3D in prospettiva, rigori e punizioni da dietro, esultanze, notti brave, staff, volti) e quali ritocchi voglio; poi l'ok per portare i volti nel 2D. Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 14", "Lavoro 13", "Lavoro 12", "Decisioni prese" (151-162) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Chiedimi com'è andata la prova dell'APK di `main` (intro manga, giocatori 3D animati, 3D in prospettiva, rigori e punizioni da dietro, esultanze, notti brave, staff, volti) e quali ritocchi voglio; poi l'ok per portare i volti nel 2D. Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Lavoro 11 e passo 6
 - ✔ **6a** `7fd01b8`: omini del falso 3D a 24x34. Resta la prova sul telefono.
@@ -18,6 +18,28 @@ Versione **0.9.3 / 12** (release v0.9.3 al push di questo report): contiene lavo
 - **Passo 3, 2D:** dopo che Marco ha guardato il 3D (decisione 131).
 - **Disegni di prova** di tagli 15-31 e barbe nuove in campo: `strumenti/volti_hd/prova_tagli_nuovi.py`.
 - Poi **6b** presidente 24x34, **6c** giocatore del giornale 24x34 (allenatore saltato), versione **0.9.3 (12)** a fine lavoro 11 (decisione 137), lavoro 12, lavoro 8.
+
+## Lavoro 14 ✔ (03/12, tutto da provare sul telefono; nulla visto girare dall'autore)
+- **Intro manga** (`ui/StadioIntro.kt`, chiamata da `IntroScena.kt`): stile Sakamoto Days, inchiostro nero, retino, linee di velocità; portiere in porta, bandiere che sventolano, pallone con cuciture, posa a gambe larghe prima del tiro. Tempi: posa 0-2,3 s, rincorsa 2,3-3,4, tiro 3,4, gol 4,9 (flash).
+- **14a Motore tarato** (Opus): `engine/Taratura.kt` (costanti), `LiveMatch` le usa; contatori solo-statistica con un generatore a parte (`rngS`) così i risultati non cambiano; `engine/StatExtra.kt` (falli, angoli, fuorigioco, `Conteggi`), `MatchReport.contaCasa/contaOspiti`. Test `CalibrazioneSerieATest`: 1000 partite a ogni build, stampa righe `CALIBRAZIONE` nel log CI. `CinicoTaraturaTest` allargato a 2,2-3,0 gol.
+  | Per partita | Gioco | Serie A |
+  |---|---|---|
+  | Gol | 2,55 | 2,56 |
+  | Tiri | 25,6 | ~25 |
+  | In porta | 8,8 | ~8,5 |
+  | Falli | 23,0 | ~24 |
+  | Angoli | 9,6 | ~9,5 |
+  | Fuorigioco | 3,6 | ~3,5 |
+  | Gialli | 3,71 | 3,8 |
+  | Rossi | 0,18 | 0,21 |
+  | Rigori | 0,30 | ~0,3 |
+  | Passaggi/squadra | 491 (83%) | ~470 (83%) |
+  Valori finali: `AZIONI_MINUTO` 0,59; `GOL_TIRO` 0,089 (0,03-0,20); `PARATE` 0,265; `GIALLI_MINUTO` 0,042; `ROSSO_DIRETTO_MINUTO` 0,0002; `AMMONITO_PRUDENTE` 0,5; `FALLI_MINUTO` 0,091; `ANGOLI_AZIONE` 0,175; `FUORIGIOCO_AZIONE` 0,066; `PASSAGGI_MINUTO` 8,5; `PASSAGGI_BASE` 0,64; `PASSAGGI_PA` 0,26. Solo gol, gialli e rossi vengono da fonti precise; il resto è stima.
+  - **Difetto aperto:** vittorie in casa 45,4% (obiettivo 40%), pareggi 24,5% (28%).
+  - Falli, angoli e fuorigioco sono contati ma **non ancora mostrati** nelle schermate STAT.
+- **Forze da classifica Sofascore del 03/12/2026**: Serie A, Serie B, Premier e Liga già con le squadre giuste; cambiato solo l'ordine in `assets/squadre.json` (media tra ordine vecchio e classifica di oggi). `assets/rose_fisse.csv` rigenerato (`06fce0c`): vale solo per le carriere nuove. Promozioni e retrocessioni reali non applicate.
+- **14b Giocatori 3D articolati** (`engine/Animazioni.kt`, `ui/components/Atleta3D.kt`, `Pitch3D.kt`): corpo snodato 1,83 m con proporzioni PES; corsa (passo dalla velocità, `PASSO_M` 2,2), calcio (0,45 s), scivolata (0,8 s, quando si ruba palla), tuffo del portiere (0,9 s); posa di esultanza da `o.pose`. Test `AnimazioniTest`. La vecchia `omino()` in `Pitch3D.kt` non è più usata (da togliere).
+- Ultimo commit `dbf7746`, build verdi su `main` e `feat/psicologo`.
 
 ## Lavoro 13 ✔ (03/12, tutto da provare sul telefono; nulla è stato visto girare dall'autore)
 - Vivaio scorre (`VivaioScreen`); GIOCA IN 2D/3D su due righe se stretto (`PartitaScreen`); 3D senza uscire dal riquadro.
@@ -519,6 +541,12 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 154. (03/12) Schieramento personalizzato guida il motore (Opus, alla fine di tutto).
 155. (03/12) Staff in scena: solo fisioterapista (infortunio grave) e osservatore (rientro).
 156. (03/12) Versione 0.9.3 (12) dopo i lavori 11, 12 e 13.
+157. (03/12) Intro in stile manga (Sakamoto Days), con portiere, bandiere, pallone con cuciture, linee di velocità, posa prima del tiro.
+158. (03/12) Giocatori 3D a figure articolate con proporzioni PES; animazioni corsa, passaggio, tiro, scivolata, tuffo.
+159. (03/12) Prima il motore, tarato su medie reali Serie A (simulate 1000 partite).
+160. (03/12) Aggiornare leghe e forze con le classifiche di oggi (ordine = media vecchio e reale).
+161. (03/12) Nuovo report.md e nuova chat dopo più di 5 domande sull'argomento.
+162. (03/12) Versione 0.9.4 (13) solo dopo la prova di Marco sul telefono.
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
 1. **Tifoserie** ✔ (resta la prova sul telefono)
@@ -564,6 +592,10 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
+34. Correggere vittorie in casa (45% → 40%) e pareggi (24,5% → 28%)? (Opus se tocca il motore.)
+35. Mostrare falli, angoli, fuorigioco nelle schermate STAT (Sonnet).
+36. Applicare promozioni e retrocessioni reali dalla classifica? Oggi no.
+37. Togliere la vecchia `omino()` inutilizzata in `Pitch3D.kt`.
 30. Allenatore in seconda in scena (con quali notizie)? Sagome diverse per i membri dello staff?
 31. Portare i nuovi volti nel 2D (Marco: nel 3D "troppo piccoli"); decidere dopo la prova.
 32. Tarare dopo la prova: grandi club 86-88 e Miami, limiti economici, notti brave (30%/3 partite), bonus morale preferenze, limiti del modulo libero 0,85-1,15.
