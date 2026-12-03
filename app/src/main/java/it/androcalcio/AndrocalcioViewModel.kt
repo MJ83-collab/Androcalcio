@@ -47,6 +47,7 @@ import it.androcalcio.engine.FormazioniSalvate
 import it.androcalcio.engine.Spareggi
 import it.androcalcio.engine.Analisi
 import it.androcalcio.engine.Leadership
+import it.androcalcio.engine.NottiBrave
 import it.androcalcio.engine.Bilancio
 import it.androcalcio.engine.Ampiezza
 import it.androcalcio.ui.theme.AC
@@ -5094,12 +5095,31 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (spinta != 0 || psico > 0) dao.updatePlayers(rosa.map {
             it.copy(morale = (it.morale + spinta + Relazioni.recuperoPsicologo(psico, it)).coerceIn(0, 100)) })
         personalitaDopoPartita(me, gf, gs)
+        if (evento && _evento.value == null) provaNotteBrava(me, rosa)
         if (evento && _evento.value == null) {
             val prep = dao.allStaff().any { it.teamId == me && it.role == Staffing.PREPARATORE }
             _evento.value = Spogliatoio.evento(rosa, clima, dao.statoInt(StatoKeys.FIDUCIA),
                 dao.statoInt(StatoKeys.TIFOSI), gf < gs, prep, kotlin.random.Random.Default)
         }
         refreshClub()
+    }
+
+    /** Lavoro 12: a volte uno con poca professionalità esce la sera; effetti subito, scelta tua (vedi engine/NottiBrave). */
+    private suspend fun provaNotteBrava(me: Long, rosa: List<Player>) {
+        val partite = dao.statoInt("c_partite")
+        if (partite - dao.statoInt(NottiBrave.KEY_ULTIMA) < NottiBrave.PARTITE_MIN) return
+        val rng = kotlin.random.Random.Default
+        if (rng.nextInt(100) >= NottiBrave.CHANCE) return
+        val delta = Mente.decode(dao.stato(Mente.KEY))
+        val p = NottiBrave.candidato(rosa, delta, rng) ?: return
+        val recidive = NottiBrave.decodeRecidive(dao.stato(NottiBrave.KEY_RECIDIVE))
+        val capId = dao.stato("capitano")?.toLongOrNull() ?: 0L
+        val capitano = rosa.firstOrNull { it.id == capId } ?: rosa.filter { it.role != "P" }.maxByOrNull { Leadership.punteggio(it) }
+        val n = NottiBrave.genera(p, delta, recidive[p.id] ?: 0, capitano, rng)
+        dao.updatePlayer(p.copy(condition = (p.condition + n.effetto.condizione).coerceIn(0, 100), pesoDelta = p.pesoDelta + n.effetto.pesoDecimi))
+        dao.setStato(Stato(NottiBrave.KEY_RECIDIVE, NottiBrave.encodeRecidive(recidive + (p.id to n.recidive))))
+        dao.setStatoInt(NottiBrave.KEY_ULTIMA, partite, 0, Int.MAX_VALUE)
+        _evento.value = n.evento
     }
 
     // ---- Testo e tutorial ----
@@ -6115,6 +6135,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val dm = if (p.id in e.giocatori) c.morale else if (e.giocatori.isEmpty()) c.morale else 0
                 p.copy(morale = (p.morale + dm).coerceIn(0, 100), condition = (p.condition + c.condizione).coerceIn(0, 100))
             })
+            val chi = rosa.firstOrNull { it.id == e.giocatori.firstOrNull() }
+            if (chi != null && c.multaPct > 0) {
+                val multa = NottiBrave.multa(chi.salary, c.multaPct)
+                val t = dao.team(me.id); val nuovo = t.budget - multa
+                dao.updateTeam(t.copy(budget = nuovo)); registra(me.id, "Multa a ${chi.name}", -multa, nuovo)
+            }
+            if (chi != null && c.fuoriRosa) dao.updatePlayer(dao.playersOnce(me.id).first { it.id == chi.id }.copy(starter = false))
             dao.setStatoInt(StatoKeys.CLIMA, dao.statoInt(StatoKeys.CLIMA) + c.clima)
             dao.setStatoInt(StatoKeys.FIDUCIA, dao.statoInt(StatoKeys.FIDUCIA) + c.fiducia)
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + c.tifosi)

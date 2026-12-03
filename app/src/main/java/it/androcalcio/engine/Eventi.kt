@@ -5,7 +5,11 @@ import kotlin.random.Random
 
 /** Effetto di una scelta: morale dei giocatori coinvolti, clima, fiducia dirigenza, tifosi, condizione rosa. */
 data class Scelta(val label: String, val morale: Int = 0, val clima: Int = 0, val fiducia: Int = 0,
-                  val tifosi: Int = 0, val condizione: Int = 0, val esito: String = "")
+                  val tifosi: Int = 0, val condizione: Int = 0, val esito: String = "",
+                  /** Multa in % dello stipendio mensile del giocatore dell'evento (0 = nessuna). */
+                  val multaPct: Int = 0,
+                  /** Il giocatore dell'evento esce dagli undici titolari. */
+                  val fuoriRosa: Boolean = false)
 
 data class Evento(val titolo: String, val testo: String, val giocatori: List<Long>, val scelte: List<Scelta>)
 
