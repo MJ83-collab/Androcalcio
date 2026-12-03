@@ -72,7 +72,8 @@ object DataIO {
                     .put("ti", p.ti).put("ri", p.ri)
                     .put("sec2", p.sec2).put("aff2", p.aff2).put("sec3", p.sec3).put("aff3", p.aff3)
                     .put("sec4", p.sec4).put("aff4", p.aff4)
-                    .put("ruoliExtra", JSONArray(extra)).put("mentalita", mj))
+                    .put("ruoliExtra", JSONArray(extra)).put("mentalita", mj)
+                    .put("infortunio", p.infortunio).put("altezzaAdulta", p.altezzaAdulta).put("pesoDelta", p.pesoDelta))
             }
             val sa = JSONArray()
             (staff[t.id] ?: emptyList()).sortedBy { it.role }.forEach { st ->
@@ -110,7 +111,9 @@ object DataIO {
                     .put("ruoloPartita", p.ruoloPartita).put("compito", p.compito).put("sec2", p.sec2).put("aff2", p.aff2)
                     .put("sec3", p.sec3).put("aff3", p.aff3).put("sec4", p.sec4).put("aff4", p.aff4).put("numero", p.numero)
                     .put("ruoliExtra", JSONArray(RuoliExtra.lista(p.ruoliExtra)))
-                    .put("tutorId", p.tutorId).put("tutorRuolo", p.tutorRuolo).put("tutorPartite", p.tutorPartite))
+                    .put("tutorId", p.tutorId).put("tutorRuolo", p.tutorRuolo).put("tutorPartite", p.tutorPartite)
+                    .put("injuredRounds", p.injuredRounds).put("infortunio", p.infortunio)
+                    .put("altezzaAdulta", p.altezzaAdulta).put("pesoDelta", p.pesoDelta))
             }
             val sa = JSONArray()
             (staff[t.id] ?: emptyList()).forEach { s ->
@@ -226,7 +229,11 @@ object DataIO {
         numero = o.optInt("numero", old?.numero ?: 0),
         ruoliExtra = ruoliExtraDa(o, old?.ruoliExtra ?: ""),
         // il tutor non sta nel file dell'editor: resta quello che c'era
-        tutorId = old?.tutorId ?: 0L, tutorRuolo = old?.tutorRuolo ?: "", tutorPartite = old?.tutorPartite ?: 0
+        tutorId = old?.tutorId ?: 0L, tutorRuolo = old?.tutorRuolo ?: "", tutorPartite = old?.tutorPartite ?: 0,
+        // fisico (v27): assente nei file vecchi = resta quello che c'era
+        altezzaAdulta = o.optInt("altezzaAdulta", old?.altezzaAdulta ?: 0),
+        pesoDelta = o.optInt("pesoDelta", old?.pesoDelta ?: 0),
+        infortunio = o.optString("infortunio", old?.infortunio ?: "")
     )
 
     /** "ruoliExtra" del file: lista di "TS=80" (o solo "TS", vecchi file: affinità di base). Assente = resta [vecchio]. */
@@ -389,7 +396,9 @@ object DataIO {
                     // il tutor resta solo se il suo id viene mantenuto
                     tutorId = g.optLong("tutorId", 0L).takeIf { it in idGiocatoriOk } ?: 0L,
                     tutorRuolo = if (g.optLong("tutorId", 0L) in idGiocatoriOk) g.optString("tutorRuolo", "") else "",
-                    tutorPartite = if (g.optLong("tutorId", 0L) in idGiocatoriOk) g.optInt("tutorPartite", 0) else 0
+                    tutorPartite = if (g.optLong("tutorId", 0L) in idGiocatoriOk) g.optInt("tutorPartite", 0) else 0,
+                    injuredRounds = g.optInt("injuredRounds", 0), infortunio = g.optString("infortunio", ""),
+                    altezzaAdulta = g.optInt("altezzaAdulta", 0), pesoDelta = g.optInt("pesoDelta", 0)
                 )
             }
             // "staff" manca nei file precedenti: in quel caso la squadra parte senza staff

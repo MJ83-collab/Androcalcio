@@ -72,7 +72,12 @@ data class Player(
     // Tutor (v25): compagno che insegna un ruolo in più; 0/"" = nessuno. tutorPartite = partite giocate insieme finora
     @ColumnInfo(defaultValue = "0") val tutorId: Long = 0,
     @ColumnInfo(defaultValue = "") val tutorRuolo: String = "",
-    @ColumnInfo(defaultValue = "0") val tutorPartite: Int = 0
+    @ColumnInfo(defaultValue = "0") val tutorPartite: Int = 0,
+    // Fisico (v27): altezza adulta in cm (0 = dal nome, vedi engine/Fisico), peso in decimi di kg rispetto
+    // al peso forma (0 = in forma), tipo di infortunio "CODICE:durata" (vedi engine/Infortuni; "" = generico)
+    @ColumnInfo(defaultValue = "0") val altezzaAdulta: Int = 0,
+    @ColumnInfo(defaultValue = "0") val pesoDelta: Int = 0,
+    @ColumnInfo(defaultValue = "") val infortunio: String = ""
 )
 
 @Entity(tableName = "staff")
