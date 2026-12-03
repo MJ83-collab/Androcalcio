@@ -63,13 +63,13 @@ object Scene {
             EventType.INJURY -> Scena(Tipo.INFORTUNIO, "INFORTUNIO!", "OOOH!", true, MAGGIORE_MS)
             EventType.SAVE -> when {
                 rigore -> Scena(Tipo.RIGORE_PARATO, "RIGORE PARATO!", "WHAM!", true, MAGGIORE_MS)
-                inizia(e, "Punizione") -> Scena(Tipo.PUNIZIONE, "PUNIZIONE!", "FWEEET!", false, MINORE_MS)
+                inizia(e, "Punizione") -> Scena(Tipo.PUNIZIONE, "PUNIZIONE!", "FWEEET!", true, MAGGIORE_MS)   // lavoro 13: sempre con la scena da dietro
                 inizia(e, "Calcio d'angolo") -> Scena(Tipo.ANGOLO, "ANGOLO!", "TOC!", false, MINORE_MS)
                 else -> null
             }
             EventType.MISS -> when {
                 rigore -> Scena(Tipo.RIGORE_SBAGLIATO, "RIGORE SBAGLIATO!", "NOOO!", true, MAGGIORE_MS)
-                inizia(e, "Punizione") -> Scena(Tipo.PUNIZIONE, "PUNIZIONE!", "FWEEET!", false, MINORE_MS)
+                inizia(e, "Punizione") -> Scena(Tipo.PUNIZIONE, "PUNIZIONE!", "FWEEET!", true, MAGGIORE_MS)   // lavoro 13: sempre con la scena da dietro
                 inizia(e, "Calcio d'angolo") -> Scena(Tipo.ANGOLO, "ANGOLO!", "TOC!", false, MINORE_MS)
                 else -> null
             }

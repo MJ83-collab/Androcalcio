@@ -375,7 +375,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     momento?.let { (ev, scena) ->
         val tutti = m.xiH + m.xiA + m.benchH + m.benchA
-        MomentoChiave(scena, ev.text, if (ev.home) m.home else m.away,
+        val pz = if (scena.tipo in setOf(it.androcalcio.engine.Scene.Tipo.GOL_RIGORE, it.androcalcio.engine.Scene.Tipo.RIGORE_PARATO,
+                it.androcalcio.engine.Scene.Tipo.RIGORE_SBAGLIATO, it.androcalcio.engine.Scene.Tipo.GOL_PUNIZIONE,
+                it.androcalcio.engine.Scene.Tipo.PUNIZIONE)) it.androcalcio.engine.Piazzato.piano(ev) else null
+        if (pz != null) CalcioPiazzato(ev, pz, if (ev.home) m.home else m.away, tutti.firstOrNull { it.id == ev.playerId }, { momento = null })
+        else MomentoChiave(scena, ev.text, if (ev.home) m.home else m.away,
             tutti.firstOrNull { it.id == ev.playerId }, { momento = null })
     }
     }
