@@ -59,6 +59,8 @@ class LiveMatch(
     private val campo = if (immersivo) Atmosfera.fattore(atmosfera) else 1.0
     val extraH = StatExtra()
     val extraA = StatExtra()
+    /** Flusso a parte per falli, angoli e fuorigioco: non cambia gol e risultati delle partite (taratura lavoro 14). */
+    private val rngS = Random(home.name.hashCode() * 31L + away.name.hashCode() * 7919L + home.id * 131 + away.id)
     private val vistaCasa = manualHome
     private val rngI: Random = if (immersivo) Random(rng.nextLong()) else rng   // flusso separato: non altera il resto della partita
 
@@ -399,6 +401,7 @@ class LiveMatch(
             val ph = h.mid * MatchEngine.HOME_BONUS * campo * pressH.poss * lineH.poss * ampH.poss * fxH.poss
             val pNow = ph / (ph + a.mid * pressA.poss * lineA.poss * ampA.poss * fxA.poss)
             val homeAtt = rng.nextDouble() < pNow
+            azione = if (homeAtt) 1 else 2
             val att = if (homeAtt) h else a
             val dfn = if (homeAtt) a else h
             val team = if (homeAtt) home else away
@@ -449,6 +452,7 @@ class LiveMatch(
                 }
             }
         }
+        contaMinuto()
         // Calci piazzati: rigore raro e in area, punizione più frequente dal limite
         if (rng.nextDouble() < MatchEngine.PENALTY_PER_MINUTE) setPiece(penalty = true)
         else if (rng.nextDouble() < MatchEngine.SHOT_FREEKICK_PER_MINUTE) setPiece(penalty = false)
@@ -498,6 +502,23 @@ class LiveMatch(
         if (immersivo) { statisticheMinuto(); registraCalore(); telecronaca(prima) }
     }
 
+    private var azione = 0   // 0 nessuna azione nel minuto, 1 casa, 2 ospiti
+
+    /** Falli (aggressività e pressing), angoli e fuorigioco delle azioni: solo conteggi, dal flusso [rngS]. */
+    private fun contaMinuto() {
+        fun aggr(xi: List<Player>) = if (xi.isEmpty()) 0.0 else xi.map { it.ag }.average() / 99.0
+        val fH = Taratura.FALLI_MINUTO * (0.75 + 0.5 * aggr(xiH)) * pressH.drain
+        val fA = Taratura.FALLI_MINUTO * (0.75 + 0.5 * aggr(xiA)) * pressA.drain
+        if (rngS.nextDouble() < fH) extraH.falli++
+        if (rngS.nextDouble() < fA) extraA.falli++
+        if (azione != 0) {
+            val e = if (azione == 1) extraH else extraA
+            if (rngS.nextDouble() < Taratura.ANGOLI_AZIONE) e.angoli++
+            if (rngS.nextDouble() < Taratura.FUORIGIOCO_AZIONE) e.fuorigioco++
+        }
+        azione = 0
+    }
+
     /** Mappa di calore: per ogni giocatore, i minuti passati in ciascuna zona (8 colonne x 5 righe, casa verso destra). */
     val calore = HashMap<Long, IntArray>()
 
@@ -531,8 +552,8 @@ class LiveMatch(
         }
         fun passaggi(e: StatExtra, xi: List<Player>, quota: Double) {
             if (xi.isEmpty()) return
-            val acc = (0.60 + 0.30 * xi.map { it.pa }.average() / 99.0).coerceIn(0.5, 0.92)
-            val n = (quota * 18 + rngI.nextInt(0, 4)).roundToInt()
+            val acc = (Taratura.PASSAGGI_BASE + Taratura.PASSAGGI_PA * xi.map { it.pa }.average() / 99.0).coerceIn(0.6, 0.93)
+            val n = (quota * Taratura.PASSAGGI_MINUTO + rngI.nextInt(0, 3)).roundToInt()
             repeat(n) { e.passaggi++; if (rngI.nextDouble() < acc) e.passaggiRiusciti++ }
         }
         corsa(extraH, xiH, ritmoH); corsa(extraA, xiA, ritmoA)
@@ -689,5 +710,20 @@ class LiveMatch(
     fun report() = MatchReport(home, away, hg, ag, hs, asht, (pHome * 100).toInt(), events.toList(), homeF, awayF,
         playedH.toSet(), playedA.toSet(), xiH.toList(), xiA.toList(),
         rated.values.toList(), finalRatings(), infortunati.toSet(), espulsi.toSet(),
-        if (immersivo) extraH else null, if (immersivo) extraA else null)
+        if (immersivo) extraH else null, if (immersivo) extraA else null,
+        conteggi(true), conteggi(false))
+
+    private fun conteggi(casa: Boolean): Conteggi {
+        val ev = events.filter { it.home == casa }
+        val e = if (casa) extraH else extraA
+        return Conteggi(
+            tiri = if (casa) hs else asht,
+            inPorta = ev.count { it.type == EventType.GOAL || it.type == EventType.SAVE },
+            falli = e.falli + ev.count { it.type == EventType.YELLOW || it.type == EventType.RED },
+            angoli = e.angoli + ev.count { it.text.startsWith("Calcio d'angolo") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) },
+            fuorigioco = e.fuorigioco + (if (casa) fuorigiocoH else fuorigiocoA),
+            gialli = ev.count { it.type == EventType.YELLOW },
+            rossi = ev.count { it.type == EventType.RED },
+            rigori = ev.count { it.text.startsWith("Rigore") && it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS) })
+    }
 }

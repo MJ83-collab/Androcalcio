@@ -39,7 +39,9 @@ data class MatchReport(
     val infortunati: Set<Long> = emptySet(),  // infortunati durante la partita
     val espulsi: Set<Long> = emptySet(),      // espulsi (rosso diretto o doppia ammonizione)
     val extraCasa: StatExtra? = null,         // passaggi, duelli e km (solo partita dal vivo)
-    val extraOspiti: StatExtra? = null
+    val extraOspiti: StatExtra? = null,
+    val contaCasa: Conteggi = Conteggi(),     // tiri, in porta, falli, angoli, fuorigioco, cartellini (sempre)
+    val contaOspiti: Conteggi = Conteggi()
 )
 
 /**

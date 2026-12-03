@@ -2,6 +2,10 @@ package it.androcalcio.engine
 
 /** Passaggi, duelli e chilometri di una squadra nella partita dal vivo (la simulazione rapida non li calcola). */
 class StatExtra {
+    // Lavoro 14 (taratura su Serie A): contati sempre, anche nelle partite simulate
+    var falli = 0
+    var angoli = 0
+    var fuorigioco = 0
     var passaggi = 0
     var passaggiRiusciti = 0
     var duelli = 0
@@ -32,3 +36,7 @@ object Atmosfera {
 
 /** Minuto per il tabellone e la cronaca: oltre il 90' è recupero ("90+3"). */
 fun etichettaMinuto(m: Int): String = if (m > 90) "90+${m - 90}" else "$m"
+
+/** Statistiche di base di una squadra in una partita (sempre calcolate): per la taratura e i tabellini. */
+data class Conteggi(val tiri: Int = 0, val inPorta: Int = 0, val falli: Int = 0, val angoli: Int = 0, val fuorigioco: Int = 0,
+                    val gialli: Int = 0, val rossi: Int = 0, val rigori: Int = 0)
