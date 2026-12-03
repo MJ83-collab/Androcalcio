@@ -34,11 +34,15 @@ def percussione(buf, inizio, kind):
         else: v = r.uniform(-1, 1)
         buf[n0 + i] += v * env * (0.45 if kind == "cassa" else 0.2)
 
-def salva(nome, buf):
+def salva(nome, buf, alta=False):
+    """alta = 16 bit (per l'intro); altrimenti 8 bit piccoli."""
     m = max(1e-9, max(abs(x) for x in buf))
-    dati = bytes(int(128 + 120 * x / max(m, 1.0)) & 0xFF for x in buf)
     with wave.open(os.path.join(OUT, nome + ".wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(1); w.setframerate(SR); w.writeframes(dati)
+        w.setnchannels(1); w.setframerate(SR)
+        if alta:
+            w.setsampwidth(2); w.writeframes(b"".join(struct.pack("<h", int(30000 * x / max(m, 1.0))) for x in buf))
+        else:
+            w.setsampwidth(1); w.writeframes(bytes(int(128 + 120 * x / max(m, 1.0)) & 0xFF for x in buf))
 
 def colonna_partita():
     """Tema brillante in La minore, 8 battute a 128 bpm, in loop."""
@@ -115,34 +119,99 @@ def boato(buf, inizio, durata):
         env = min(1.0, k / 0.08) * (1 - k) ** 0.7
         buf[n0 + i] += y * 1.6 * env
 
+def sega(fase):
+    f = fase % 1.0
+    return 2 * f - 1
+
+def chitarra(buf, inizio, durata, radice, vol, muta=False):
+    """Accordo di potenza distorto (radice, quinta, ottava): due onde a dente di sega scordate, tagliate dolcemente."""
+    n0 = int(inizio * SR); n = int(durata * SR)
+    quinta = radice + 7
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        t = i / SR
+        v = 0.0
+        for m, g in ((radice, 1.0), (quinta, 0.8), (radice + 12, 0.7)):
+            f = freq(m)
+            v += g * (sega(f * t) + sega(f * 1.006 * t + 0.3))
+        env = min(1.0, i / (0.004 * SR)) * (math.exp(-i / (0.07 * SR)) * 0.6 + 0.4 if muta else max(0.0, 1.0 - i / n) ** 0.35)
+        buf[n0 + i] += math.tanh(v * 0.55) * vol * env
+
+def basso(buf, inizio, durata, midi, vol):
+    n0 = int(inizio * SR); n = int(durata * SR); f = freq(midi); y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        y += 0.18 * (sega(f * i / SR) + 0.5 * onda("quadra", f * i / SR) - y)    # passa-basso: suono pieno
+        env = min(1.0, i / (0.005 * SR)) * max(0.0, 1.0 - i / n) ** 0.5
+        buf[n0 + i] += y * vol * env
+
+def solista(buf, inizio, durata, midi, vol):
+    """Voce principale: dente di sega con vibrato e un'ottava sotto, suono da chitarra solista."""
+    n0 = int(inizio * SR); n = int(durata * SR); f = freq(midi); ph = 0.0; y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        t = i / SR
+        ph += f * (1 + 0.006 * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t / 0.25)) / SR
+        y += 0.45 * (math.tanh(2.2 * (sega(ph) + 0.5 * sega(ph * 0.5))) - y)
+        env = min(1.0, i / (0.01 * SR)) * max(0.0, 1.0 - i / n) ** 0.3
+        buf[n0 + i] += y * vol * env
+
+def rullante(buf, inizio, forza=1.0):
+    n0 = int(inizio * SR); r = random.Random(int(inizio * 1319)); n = int(0.18 * SR)
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        env = (1 - i / n) ** 2.2
+        buf[n0 + i] += (r.uniform(-1, 1) * 0.7 + math.sin(2 * math.pi * 190 * i / SR) * 0.5) * env * 0.5 * forza
+
+def tom(buf, inizio, midi):
+    n0 = int(inizio * SR); n = int(0.22 * SR); f = freq(midi)
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        env = (1 - i / n) ** 1.6
+        buf[n0 + i] += math.sin(2 * math.pi * (f - 25 * i / n) * i / SR) * env * 0.55
+
+def piatto(buf, inizio, durata, vol=0.3):
+    """Crash: rumore con coda lunga."""
+    n0 = int(inizio * SR); n = int(durata * SR); r = random.Random(int(inizio * 733) + 5); y = 0.0
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        x = r.uniform(-1, 1); y = x - 0.6 * y     # un po' di acuto
+        buf[n0 + i] += y * vol * (1 - i / n) ** 1.8
+
 def intro():
-    """Intro di 10 secondi (tempi uguali a engine/Intro.kt): tema veloce in Re maggiore, fischio, tocchi, tiro,
-    boato del gol, poi accordo finale del titolo. Melodia originale."""
+    """Intro di 10 secondi (tempi uguali a engine/Intro.kt): rock da stadio in Mi minore con batteria, basso,
+    chitarre distorte e chitarra solista; fischio, tocchi, tiro, boato del gol, poi l'accordo pieno del titolo.
+    Brano originale: nessuna melodia esistente."""
     bpm = 150; q = 60 / bpm; tot = 10.0
     buf = [0.0] * int(tot * SR)
-    accordi = [(62, 66, 69), (59, 62, 66), (55, 59, 62), (57, 61, 64)] * 2   # D Bm G A
-    melodia = [(0, 1, 74), (1, .5, 78), (1.5, .5, 81), (2, 2, 78), (4, 1, 76), (5, .5, 74), (5.5, .5, 76), (6, 2, 71),
-               (8, 1, 74), (9, .5, 79), (9.5, .5, 83), (10, 2, 79), (12, 1, 81), (13, 1, 78), (14, 2, 76),
-               (16, 1, 78), (17, 1, 81), (18, 2, 86)]
-    for b, (r, t, qn) in enumerate(accordi[:4]):          # 4 battute = 6,4 s di azione
+    giro = [40, 36, 43, 38]                    # Mi, Do, Sol, Re (radici di basso, MIDI): Em C G D
+    for b, r in enumerate(giro):               # 4 battute = 6,4 s di azione
         t0 = b * 4 * q
-        for k in range(8):
-            nota(buf, t0 + k * q / 2, q / 2 * 0.9, (r, t, qn)[k % 3] + 12, 0.09, "impulso")
-        nota(buf, t0, 2 * q, r - 12, 0.26, "triangolo"); nota(buf, t0 + 2 * q, 2 * q, r - 5, 0.26, "triangolo")
+        for k in range(8):                     # chitarra a ottavi (le prime due battute smorzate, poi aperte)
+            chitarra(buf, t0 + k * q / 2, q / 2 * (0.95 if b < 2 else 0.9), r + 12, 0.16 if b < 2 else 0.19, muta=b < 2)
+            basso(buf, t0 + k * q / 2, q / 2 * 0.9, r, 0.34)
         for k in range(4):
-            percussione(buf, t0 + k * q, "cassa" if k % 2 == 0 else "hat"); percussione(buf, t0 + k * q + q / 2, "hat")
+            if k in (0, 2): percussione(buf, t0 + k * q, "cassa")
+            else: rullante(buf, t0 + k * q)
+            percussione(buf, t0 + k * q, "hat"); percussione(buf, t0 + k * q + q / 2, "hat")
+        percussione(buf, t0 + 2.5 * q, "cassa")                    # sincope
+        if b == 0: piatto(buf, 0.0, 1.2, 0.22)
+    melodia = [(2, .5, 76), (2.5, .5, 79), (3, 1, 83), (4, 1.5, 81), (5.5, .5, 79), (6, 2, 76),      # battute 1-2
+               (8, .5, 79), (8.5, .5, 83), (9, 1, 86), (10, 1.5, 83), (11.5, .5, 81), (12, 2, 79),     # battute 3-4
+               (14, .5, 83), (14.5, .5, 86), (15, 1, 88)]
     for t, d, m in melodia:
-        if t * q < 6.6: nota(buf, t * q, d * q * 0.95, m, 0.2, "quadra")
+        if t * q < 6.6: solista(buf, t * q, d * q * 0.95, m, 0.22)
     fischio(buf, 0.15)
     for t in (1.1, 1.8, 3.2): calcio(buf, t)
     calcio(buf, 4.3, 1.0)                                   # tiro
     boato(buf, 4.9, 3.6)
-    # Titolo: accordo pieno a 7,0 s, rullata e ultimo accordo che sfuma
-    for k in range(6): percussione(buf, 6.6 + k * 0.066, "cassa")
-    for m in (62, 66, 69, 74, 78):
-        nota(buf, 7.0, 0.5, m, 0.16, "quadra")
-        nota(buf, 7.55, 2.3, m, 0.14, "quadra")
-    nota(buf, 7.0, 2.8, 50, 0.3, "triangolo")
+    # Titolo: rullata di tom, crash e accordo di potenza pieno a 7,0 s che sfuma
+    for k, m in enumerate((55, 52, 48, 45, 43, 40)): tom(buf, 6.45 + k * 0.09, m)
+    piatto(buf, 7.0, 2.8, 0.38)
+    for r in (40, 52, 64):
+        chitarra(buf, 7.0, 2.9, r, 0.2)
+    solista(buf, 7.0, 2.8, 88, 0.2); basso(buf, 7.0, 2.8, 28, 0.5)
+    percussione(buf, 7.0, "cassa")
     return buf
 
 # Melodie di pubblico dominio (semplificate, prime frasi). In Do maggiore. 60 = Do centrale.
@@ -156,7 +225,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     random.seed(1)
     if sys.argv[1:] == ["intro"]:            # solo l'intro: gli altri file restano come sono
-        salva("intro", intro()); print("fatto"); sys.exit(0)
+        SR = 22050                           # più nitido per la chitarra e i piatti
+        salva("intro", intro(), alta=True); print("fatto"); sys.exit(0)
     salva("musica_partita", colonna_partita())
     salva("folla_loop", folla())
     salva("inno_inghilterra", inno(GOD_SAVE, 140))
