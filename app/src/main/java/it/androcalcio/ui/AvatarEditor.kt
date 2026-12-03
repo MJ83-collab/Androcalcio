@@ -50,7 +50,9 @@ fun AvatarEditorDialog(
                     TextButton(onClick = { spec = AvatarGen.casuale(kotlin.random.Random.Default) }) { Text("Casuale") }
                     TextButton(onClick = { spec = AvatarGen.daNome(nome) }) { Text("Dal nome") }
                 }
-                AvatarGen.CAMPI.forEachIndexed { i, campo ->
+                Text("Scarpini e guanti si vedranno in campo con il prossimo aggiornamento grafico.", fontSize = 11.sp, color = AC.PaperText)
+                AvatarGen.ORDINE.forEach { i ->
+                    val campo = AvatarGen.CAMPI[i]
                     Text(campo.etichetta.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AC.PaperText)
                     val colori = campo.colori
                     if (colori != null) {
