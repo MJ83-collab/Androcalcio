@@ -26,17 +26,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import it.androcalcio.engine.PresidenteMomenti
 
-/** Presidente in pixel 12x17 (disegno in `PresidenteMomenti.DISEGNO`); la cravatta ha il colore della squadra. */
+/** Presidente in pixel HD 24x34 (disegno in `PresidenteMomenti.DISEGNO`); la cravatta ha il colore della squadra. */
 @Composable
 fun PresidentePixel(cravatta: Color, modifier: Modifier = Modifier.size(72.dp, 102.dp)) {
     Canvas(modifier) {
         val d = PresidenteMomenti.DISEGNO
-        val px = size.width / 12f
+        val px = size.width / 24f
         d.forEachIndexed { y, riga ->
             riga.forEachIndexed { x, c ->
                 val col = when (c) {
-                    'H' -> Color(0xFFC9C9C9); 'S' -> Color(0xFFE8B98F); 'A' -> Color(0xFF1E2A44)
-                    'W' -> Color.White; 'T' -> cravatta; 'K' -> Color(0xFF2B1B10); else -> null
+                    'H' -> Color(0xFFC9C9C9); 'S' -> Color(0xFFE8B98F); 's' -> Color(0xFFC99A70)
+                    'A' -> Color(0xFF1E2A44); 'a' -> Color(0xFF141C30); 'W' -> Color.White; 'T' -> cravatta
+                    'G' -> Color(0xFF3A3A3A); 'E' -> Color(0xFFFFFFFF); 'M' -> Color(0xFF8A4B3A)
+                    'K' -> Color(0xFF2B1B10); else -> null
                 }
                 if (col != null) drawRect(col, Offset(x * px, y * px), Size(px + 0.5f, px + 0.5f))
             }

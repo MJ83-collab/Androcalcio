@@ -90,24 +90,6 @@ object PresidenteMomenti {
     fun codificaVisti(s: Set<String>): String = s.joinToString("|")
     fun decodificaVisti(t: String?): Set<String> = t.orEmpty().split('|').filter { it.isNotBlank() }.toSet()
 
-    /** Disegno in pixel 12x17 del presidente. Lettere: H capelli, S pelle, A giacca, W camicia, T cravatta, K scarpe, . vuoto. */
-    val DISEGNO: List<String> = listOf(
-        "....HHHH....",
-        "...HHHHHH...",
-        "...HSSSSH...",
-        "...SSSSSS...",
-        "....SSSS....",
-        "...AWWWWA...",
-        ".AAAAWTWAAA.",
-        ".AAAAATAAAA.",
-        ".SAAAATAAAAS",
-        ".AAAAATAAAA.",
-        "..AAAAAAAA..",
-        "..AAAAAAAA..",
-        "...AAAAAA...",
-        "...AA..AA...",
-        "...AA..AA...",
-        "...KK..KK...",
-        "..KKK..KKK.."
-    )
+    /** Disegno in pixel HD 24x34 del presidente (passo 6b): vedi [DisegniHd.PRESIDENTE]. */
+    val DISEGNO: List<String> get() = DisegniHd.PRESIDENTE
 }

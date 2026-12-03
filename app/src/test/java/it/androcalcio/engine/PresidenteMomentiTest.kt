@@ -56,7 +56,12 @@ class PresidenteMomentiTest {
     }
 
     @Test fun disegnoDodiciPerDiciassette() {
-        assertEquals(17, PresidenteMomenti.DISEGNO.size)
-        PresidenteMomenti.DISEGNO.forEach { assertEquals(12, it.length) }
+        assertEquals(34, PresidenteMomenti.DISEGNO.size)
+        PresidenteMomenti.DISEGNO.forEach { assertEquals(24, it.length) }
+    }
+
+    @Test fun giocatoreDelGiornaleHd() {
+        assertEquals(34, DisegniHd.GIOCATORE.size)
+        DisegniHd.GIOCATORE.forEach { assertEquals(24, it.length) }
     }
 }

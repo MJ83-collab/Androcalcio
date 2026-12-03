@@ -117,13 +117,21 @@ private fun FotoPartita(mia: Team?) {
         drawRect(Color.White, Offset(px, py), Size(pw, ph), style = Stroke(5f))
         drawCircle(Color.White, h * 0.06f, Offset(px + pw * 0.7f, py + ph * 0.55f))   // palla in rete
         drawCircle(Inchiostro, h * 0.06f, Offset(px + pw * 0.7f, py + ph * 0.55f), style = Stroke(2f))
-        val gx = w * 0.25f; val gy = h * 0.62f                               // giocatore che esulta (sagoma)
-        drawCircle(c2, h * 0.045f, Offset(gx, gy))
-        drawRect(c1, Offset(gx - h * 0.05f, gy + h * 0.05f), Size(h * 0.1f, h * 0.16f))
-        drawLine(c1, Offset(gx - h * 0.05f, gy + h * 0.07f), Offset(gx - h * 0.13f, gy - h * 0.06f), 7f)
-        drawLine(c1, Offset(gx + h * 0.05f, gy + h * 0.07f), Offset(gx + h * 0.13f, gy - h * 0.06f), 7f)
-        drawLine(Inchiostro, Offset(gx - h * 0.03f, gy + h * 0.21f), Offset(gx - h * 0.06f, gy + h * 0.33f), 7f)
-        drawLine(Inchiostro, Offset(gx + h * 0.03f, gy + h * 0.21f), Offset(gx + h * 0.06f, gy + h * 0.33f), 7f)
+        // Giocatore che esulta: pixel HD 24x34 nei colori della squadra (passo 6c)
+        val d = it.androcalcio.engine.DisegniHd.GIOCATORE
+        val lato = h * 0.52f / d.size * 1.0f * 1.35f
+        val gx = w * 0.12f; val gy = h * 0.98f - lato * d.size
+        d.forEachIndexed { y, riga ->
+            riga.forEachIndexed { x, ch ->
+                val col = when (ch) {
+                    'H' -> Color(0xFF3A2A1A); 'S' -> Color(0xFFE8B98F); 's' -> Color(0xFFC99A70); 'E' -> Color(0xFF111111); 'O' -> Color(0xFF7A1F1F)
+                    'M' -> c1; 'm' -> Color(c1.red * 0.74f, c1.green * 0.74f, c1.blue * 0.74f); 'N' -> c2
+                    'C' -> c2; 'c' -> Color(c2.red * 0.74f, c2.green * 0.74f, c2.blue * 0.74f)
+                    'L' -> c1; 'B' -> Inchiostro; else -> null
+                }
+                if (col != null) drawRect(col, Offset(gx + x * lato, gy + y * lato), Size(lato + 0.5f, lato + 0.5f))
+            }
+        }
     }
 }
 
