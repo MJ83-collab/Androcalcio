@@ -13,6 +13,7 @@ Versione **0.9.3 / 12** (release v0.9.3). Dopo la 0.9.3 sono stati fatti i lavor
   ◦ strumenti/intro_ps1/render.py: motore 3D software (numpy + PIL): Mesh, segmento (arti a tronco di cono), sfera, trave, clip sul piano vicino, z-buffer, interpolazione corretta in prospettiva. Prova PS1 (bocciata).
   ◦ strumenti/intro_ps1/manga.py: stesso motore "a cartone": ombre a due toni (OMBRA_TINTA), contorni neri da id e profondità, folla a macchie, bandiere, porte, linee di velocità, faccia da anime disegnata sulla sfera della testa (occhi, sopracciglia, guance, bocca). Posa VOLO. "python3 manga.py shader out.png" = shader pixel: calcolo 480x1038, campionamento a 160x346, tavolozza fissa (TAVOLOZZA), contorni di 1 pixel, ingrandito x6. Marco: "3 tutto quanto magari prova in shader pixel" → terza prova mandata, risposta non ancora arrivata.
   ◦ Da sistemare: numero 9 sul petto illeggibile (mappa u/w in colore(), maglia_n); prato vuoto in basso (posto per il titolo). Limite detto a Marco: modello 3D colorato, i volti restano semplici; alternativa proposta: fotogrammi chiave disegnati in pixel.
+  ◦ Scaletta nuova di Marco (decisione 167, sostituisce il tiro al volo): 1) battito di cuore (suono) e primo piano del portiere con una goccia di sudore che scende; 2) rincorsa del rigorista; 3) inquadratura sul tiro al rallentatore; 4) il pallone arriva in porta (gol, da confermare); 5) bagliore; 6) titolo ANDROCALCIO. Portiere e rigorista inventati (rigorista = personaggio rosso n. 9; portiere da inventare, divisa diversa). Da chiedere a Marco: durata (proposta 10-12 s), gol sicuro o palla che si infila all'incrocio, musica dopo il bagliore.
   ◦ Passi: 1. prove di stile (in corso). 2. animazione: fotogrammi PNG generati dallo script in res/ (corsa, salto, tiro, palla in rete, GOL, titolo ANDROCALCIO; 10 s, saltabile), ui/IntroScena.kt li mostra al posto di StadioIntro. 3. versione 0.9.5 / 14 e release. Poi, dopo la prova di Marco: stesso stile per la partita 3D (decisione 166).
 
 Lavoro 11 e passo 6
@@ -560,6 +561,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 164. (03/12) Pixel leggeri, poi "shader pixel" (bassa risoluzione, tavolozza, contorni di 1 pixel).
 165. (03/12) Azione dell'intro: tiro al volo in corsa, gol, titolo.
 166. (03/12) Lo stile vale per tutto il gioco: prima l'intro, poi la partita 3D.
+167. (03/12) Intro = rigore: battito di cuore e goccia di sudore del portiere, rincorsa, tiro al rallentatore, palla in porta, bagliore, titolo.
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
 1. **Tifoserie** ✔ (resta la prova sul telefono)
