@@ -1,10 +1,10 @@
-# Androcalcio — report (aggiornato 03/12/2026, sono a 8 di 12 lavori: lavoro 11 fatto fino al passo 3 (3D), da guardare; poi 2D, 6b, 6c, lavoro 12 e lavoro 8)
+# Androcalcio — report (aggiornato 03/12/2026, sono a 13 di 13 lavori: lavori 11, 12 e 13 fatti; resta solo la PROVA di Marco sul telefono, poi il 2D dei volti e le tarature)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Ultimo commit di codice: `ae97cce` (lavoro 11 passo 3). Versione **0.9.2 / 11**, ultima release **v0.9.2** (non contiene il 6a né il lavoro 11). Database: **versione 27**.
+Versione **0.9.3 / 12** (release v0.9.3 al push di questo report): contiene lavoro 11 (volti 3D, 6a, 6b, 6c), lavoro 12 e lavoro 13. Build verdi su `main` e `feat/psicologo`. Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 11 e passo 6", "Lavoro 12", "Decisioni prese" (137-150) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Chiedimi com'è andata la prova dei volti in 3D e quali ritocchi voglio, poi l'ok per portarli nel 2D. Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Lavoro 13", "Lavoro 12", "Decisioni prese" (151-160) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore (un errore "adb: Broken pipe" nella prova su emulatore è un guasto di GitHub: rilancia la build). Chiedimi com'è andata la prova dell'APK 0.9.3 (intro, 3D in prospettiva, rigori e punizioni da dietro, esultanze, notti brave, staff, volti) e quali ritocchi voglio; poi l'ok per portare i volti nel 2D. Avvisami sempre di quale modello serve e chiedi se hai dubbi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
 ## Lavoro 11 e passo 6
 - ✔ **6a** `7fd01b8`: omini del falso 3D a 24x34. Resta la prova sul telefono.
@@ -19,7 +19,23 @@ Ultimo commit di codice: `ae97cce` (lavoro 11 passo 3). Versione **0.9.2 / 11**,
 - **Disegni di prova** di tagli 15-31 e barbe nuove in campo: `strumenti/volti_hd/prova_tagli_nuovi.py`.
 - Poi **6b** presidente 24x34, **6c** giocatore del giornale 24x34 (allenatore saltato), versione **0.9.3 (12)** a fine lavoro 11 (decisione 137), lavoro 12, lavoro 8.
 
-## Lavoro 12: spogliatoio e vita privata (deciso, da fare dopo 6b e 6c)
+## Lavoro 13 ✔ (03/12, tutto da provare sul telefono; nulla è stato visto girare dall'autore)
+- Vivaio scorre (`VivaioScreen`); GIOCA IN 2D/3D su due righe se stretto (`PartitaScreen`); 3D senza uscire dal riquadro.
+- Forza: grandi club 86-88 (`RoseFisse.BONUS_CLUB`, regola stella ≥85), Inter Miami = "Miami Fenicottero" ~75 con vecchia stella inventata (`slotMiami`). CSV congelato rigenerato dal log CI (`a59d9a3`); test economici allargati (A mediana ≥ 4,0M, minimo > -20M): da tarare dopo la prova.
+- Tattica: `engine/ModuloEffettivo.kt`: nome "4-3-3" o "Personalizzata d-c-a" sotto i moduli (`TatticaFm`). **Dal motore** (Opus): `MatchEngine.top/ratings/shooter` usano la linea in cui il giocatore è schierato (`lineaPartita`); bonus del modulo riconosciuto o calcolati dalle linee (`calcola`, limiti 0,85-1,15); con meno di 11 resta il modulo scelto. Test in `ModuloEffettivoTest`.
+- Musica di partita tolta (restano cori e fischi); intro con brano rock originale (`tools/genera_musica.py intro`) e nuova apertura stile Virtua Striker (`ui/StadioIntro.kt`: stadio di notte, giocatore di spalle, tiro, GOL!).
+- 50 esultanze (`engine/Esultanza.kt`, gesti nel 3D e nel 2D); replay automatico del gol sempre saltabile.
+- Rigori e punizioni da dietro il battitore: `engine/Piazzato.kt` + `ui/CalcioPiazzato.kt` (porta, barriera, portiere, esito GOL/PARATO/FUORI/PALO); `Scene.PUNIZIONE` ora sempre scena maggiore. Disegno a blocchi, da ritoccare dopo la prova.
+- 3D in prospettiva stile PES (`engine/Prospettiva.kt`, `Pitch3D.kt`): telecamera laterale che scorre, giocatori lontani più piccoli, tribuna con flash, cartelloni, nome sopra chi ha la palla. `Falso3D` resta per l'omino e per l'intro del vecchio modo.
+- 6b presidente e 6c giocatore del giornale in pixel HD 24x34 (`engine/DisegniHd.kt`; `PresidenteMomenti.DISEGNO` ora li legge da lì).
+- Staff in scena (`engine/StaffMomenti.kt`, `ui/StaffScena.kt`, Home): fisioterapista per infortunio grave di un titolare (≥6 giornate), osservatore al rientro con giocatori trovati; una volta sola, mai insieme al presidente. **L'allenatore in seconda NON c'è** (Marco ha scelto solo medico e osservatore): da chiedere se lo vuole e con quali notizie. Stessa sagoma del presidente con colori diversi.
+
+## Lavoro 12 ✔ (03/12, da provare)
+- 12a `engine/NottiBrave.kt` + `provaNotteBrava` nel ViewModel: ogni ≥3 partite, 30%, esce chi ha PR < 50. Effetti subito (condizione -10/-20, +0,5 kg); evento con richiamo, multa 10%/25% (detratta dal budget), fuori rosa, capitano che parla, lascio correre; reazioni per carattere ed età; alla 3ª recidiva (PR<40) richiesta di cessione. `Scelta` ha i campi `multaPct` e `fuoriRosa`. Recidive in `stato` (`notti_recidive`).
+- 12b `engine/Preferenze.kt`: squadra, allenatore e 2 compagni preferiti (da nome e nazionalità, nulla salvato, 1 su 5 indifferente); +morale a ogni partita (`dopoMiaPartita`), riga "Preferenze" nella scheda.
+- **Mancano:** fuori rosa dura una partita sola (puoi rimettere il giocatore); notti brave delle altre squadre come notizie; rischio infortunio più alto dopo la notte (decisione 148); voglia di firmare per club/allenatore preferito calcolata (`vogliaDiFirmare`) ma non collegata a rinnovi e mercato.
+
+## (vecchio) Lavoro 12: piano originale
 1. **Notti brave**: chi ha poca professionalità esce la sera; il giornale lo racconta; arriva tardi o salta l'allenamento. Tu puoi parlargli o multarlo/sospenderlo. Reazioni diverse per carattere, età ed esperienza. Puoi chiedere a capitano e vice di parlargli; le "mele marce" non cambiano e dopo un po' spogliatoio, tifosi e dirigenza chiedono la cessione.
 2. **Preferenze in stile FM**: per ogni giocatore squadra preferita, allenatore preferito, giocatori preferiti.
 Basi già presenti: `Mente` (professionalità PR, autocontrollo AU, leadership, spirito di squadra), `Personalita` (6 tipi), `Leadership` (capitano, vice), `Psicologo`, `Giornale`, `Relazioni`, `Tifoserie` (`ultras`), `Proprieta`. Probabilmente senza database nuovo (chiavi in `stato`). Modello: Sonnet; Opus solo se serve `closeSeason`. Numeri e sanzioni: decisioni 146-150.
@@ -497,6 +513,12 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 148. (03/12) Effetto di una notte brava: condizione −10/−20, +0,5 kg, rischio infortunio un po' più alto alla partita successiva.
 149. (03/12) Preferenze FM: cambiano morale, voglia di firmare per la squadra o l'allenatore preferito, intesa più alta con i compagni preferiti.
 150. (03/12) Lavoro 12 dopo 6b e 6c.
+151. (03/12) Lavoro 13: grafica PES "via di mezzo" in pixel HD (non vero 3D); grandi club 86-88; Inter Miami forte con vecchia stella inventata.
+152. (03/12) Musica di partita tolta (restano effetti); intro con brano originale rock; 50 esultanze scelte da me; replay sempre saltabile.
+153. (03/12) Rigori e punizioni da dietro il battitore.
+154. (03/12) Schieramento personalizzato guida il motore (Opus, alla fine di tutto).
+155. (03/12) Staff in scena: solo fisioterapista (infortunio grave) e osservatore (rientro).
+156. (03/12) Versione 0.9.3 (12) dopo i lavori 11, 12 e 13.
 
 ## Piano dei lavori (sono al 5 di 5: finiti)
 1. **Tifoserie** ✔ (resta la prova sul telefono)
@@ -542,6 +564,10 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 - Merge su `main` e nuova release: solo dopo la prova di Marco.
 
 ## Decisioni aperte
+30. Allenatore in seconda in scena (con quali notizie)? Sagome diverse per i membri dello staff?
+31. Portare i nuovi volti nel 2D (Marco: nel 3D "troppo piccoli"); decidere dopo la prova.
+32. Tarare dopo la prova: grandi club 86-88 e Miami, limiti economici, notti brave (30%/3 partite), bonus morale preferenze, limiti del modulo libero 0,85-1,15.
+33. Completare i punti mancanti del lavoro 12 (vedi sopra).
 22. Taratura dopo la prova: ricaduta 15%, malattie 0,4% a partita, ritorno al peso forma 0,5 kg a partita, vacanze +0,5-3 kg.
 8. Tattiche → "Marcatura a uomo": l'elenco avversari è ancora quello del prossimo di campionato (`caricaIstruzioni`), anche se prima c'è una coppa. Allinearlo?
 7. Proprietà: dare un effetto a "attenzione ai conti" (es. legato al fair play) e "spinta sul vivaio" (es. richiesta di giovani in rosa)? E le squadre del computer devono usare la proprietà (esoneri, budget)? Oggi no.
