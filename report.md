@@ -1,16 +1,16 @@
-# Androcalcio — report (aggiornato 02/12/2026, lavoro 9 al passo 6 di 6; meteo al passo 4 di 6)
+# Androcalcio — report (aggiornato 03/12/2026, sono a 8 di 10 lavori: meteo finito; prossimo lavoro 9 passo 6, poi lavoro 8)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Ultimo commit di codice: `9db9cb3`. Build verde su `9db9cb3`. Versione ancora 0.9.1 / 10: i commit dopo `d31e120` **non sono in una release** (alzare a 0.9.2 / 11 quando Marco vuole provarli). Database: **versione 26** (tabella `storico_giocatore`).
+Ultimo commit di codice: `b005c8b`. Build verde su `b005c8b`. Versione **0.9.2 / 11**, release **v0.9.2** pubblicata. Database: **versione 26** (tabella `storico_giocatore`).
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file)
-> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Piano richieste nuove" (lavoro 10 Meteo in corso, poi passo 6 del lavoro 9), "Decisioni prese" (115-128) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore. Poi continua il **Meteo dal passo 5** (grafica 3D), chiedendomi l'ok prima di ogni passo. Se hai dubbi chiedi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
+> Riparti da questo report.md. Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (serve accesso in scrittura per il push; `feat/psicologo` è uguale a `main`, tienili uguali con `git push origin HEAD:main HEAD:feat/psicologo`). Leggi "Piano richieste nuove" (lavoro 9 passo 6, poi lavoro 8), "Decisioni prese" (115-129) e "Decisioni aperte". Ricontrolla la repo (regola 1): prima di tutto guarda se l'ultima build su GitHub Actions è verde; se è rossa correggi l'errore. Poi fai il **passo 6 del lavoro 9 (pixel HD 24x34)**, chiedendomi l'ok prima di ogni passo. Se hai dubbi chiedi. Tienimi aggiornato con "sono al N di M lavori". A fine lavoro aggiorna questo report.md rispettando le regole permanenti.
 
-**Come si lavora (note pratiche):** la build locale non funziona (niente rete): si controlla solo su GitHub Actions dopo il push (circa 10 minuti; `gh run list`). Il tester dell'app è Marco, sul telefono. Ogni release richiede di alzare `versionName` e `versionCode` in `app/build.gradle.kts` (ora 0.9.1 / 10): la release parte da sola al push su `main`; due push ravvicinati con la stessa versione fanno fallire il secondo giro (tag già esistente), senza danni. L'app controlla le release da sola e propone "Aggiorna ora".
+**Come si lavora (note pratiche):** la build locale non funziona (niente rete): si controlla solo su GitHub Actions dopo il push (circa 10 minuti; `gh run list`). Il tester dell'app è Marco, sul telefono. Ogni release richiede di alzare `versionName` e `versionCode` in `app/build.gradle.kts` (ora 0.9.2 / 11): la release parte da sola al push su `main`; due push ravvicinati con la stessa versione fanno fallire il secondo giro (tag già esistente), senza danni. L'app controlla le release da sola e propone "Aggiorna ora".
 
-**Meteo (lavoro 10), stato:** passi 1-4 fatti. Prossimo: passo 5 (`Pitch3D.kt`). Già pronti: `Meteo.alMinuto`, `usuraPartita`, `pozzanghere`, `neveATerra`, `Condizioni.sera`; `MangaPitch` riceve già `sera`, `usura`, `pozze`, `neve` (vanno passati a `Campo3D`). Passo 6: evento `COMMENTO` che comincia con "Meteo:" in `Scene.kt`.
+**Meteo (lavoro 10): finito** (6 passi su 6), resta la prova sul telefono.
 
-**Modello consigliato:** Sonnet per i passi 3-6 del Meteo, il passo 6 del lavoro 9 e il lavoro 8 (grafica e schermate, nessuna modifica a `closeSeason` né al database). Opus solo se serve toccare `closeSeason`, fare il database 27 (altezza) o lo spostamento automatico delle partite.
+**Modello consigliato:** Sonnet per il passo 6 del lavoro 9 e il lavoro 8. Opus solo se serve toccare `closeSeason`, fare il database 27 (altezza) o lo spostamento automatico delle partite.
 
 ## Piano campionati e nazionali (sono al 7 di 7: finiti)
 1. **Bug annunci staff** ✔ (resta la prova sul telefono): ogni pubblicazione porta persone nuove (`Annunci.risposte` con `rng` casuale); chi è già nel tuo staff non compare. Il cambio di inizio mese resta fisso nel mese.
@@ -48,7 +48,7 @@ Forza reale di oggi (media 11 migliori): Premier 77, Serie A 76, Ligue 1 73, Bra
 2. ✔ `9d36141` **Staff**: nome intero e cognome da elenchi propri (`engine/NomiStaff.kt`, 124 nomi x 311 cognomi; nomi dei giocatori e file congelato invariati). Chi è stato nel tuo staff (anche licenziato o sostituito) non ricompare tra candidati e risposte agli annunci: chiave `staff_storico_<squadra>` in `stato` (nomi separati da `|`, non esportata da DataIO), `senzaGiaVisti` nel ViewModel dà un nome nuovo a chi coincide.
 3. ✔ `9be2cf5` **Schermo intero**: barre di sistema nascoste (in alto e in basso), si vedono trascinando dal bordo (`MainActivity.schermoIntero`).
 
-## Piano richieste nuove (sono al 7 di 10: lavori 1-7 finiti, lavoro 9 al passo 6 di 6, lavoro 10 Meteo al passo 4 di 6)
+## Piano richieste nuove (sono a 8 di 10: lavori 1-7 e 10 finiti, lavoro 9 al passo 5 di 6, lavoro 8 da fare)
 Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
 1. ✔ **Stelle = abilità e potenziale** (resta la prova sul telefono). Fatto: `f137a83` stelle nelle liste Mercato, Rosa, Allenamento (`StelleGiocatore`, `LocalPotenzialeStimato` fornito dalla radice, `Conoscenza.potenzialeMezze`; senza stima solo stelle piene; scala unica abilità ÷ 10, anche in Allenamento). `3a83a1a` + import: database 26, tabella `storico_giocatore` (playerId, giorno, abilità, potenziale veri), registrata in `salvaGiorni` (`registraStorico`: tuoi e osservati, solo se cambiano); grafico `GraficoStorico` nella scheda (sezione ANDAMENTO) col potenziale solo come stimato dallo staff; test `StoricoValoriTest`. Non esportato da DataIO (si perde con l'import). Dopo la chiusura stagione il cambio si registra al primo giorno vissuto. Testo originale: nelle liste (Mercato `MarketTable` ~325, Rosa, Allenamento) stelle piene = abilità attuale (`overall`), stelle vuote fino al potenziale, oltre niente. **Il potenziale è nascosto**: si vede solo quello stimato dagli osservatori (decisione 98); senza rapporto niente stelle vuote (o "?"). Anche i tuoi giocatori mostrano il potenziale stimato dal tuo staff (decisione 102). Nella scheda giocatore: **grafico con lo storico** di abilità e potenziale stimato nel tempo (serve salvare i valori a ogni cambiamento: chiave in `stato` o database 26, da valutare).
 2. ✔ **Osservatori: archivio e ricerche mirate** (resta la prova sul telefono). Fatto, build verde:
@@ -92,14 +92,19 @@ Ordine deciso da Marco (decisione 91). Chiedere l'ok a ogni passo.
    4. ✔ `82c1777` **Scheda giocatore** (build verde, resta la prova): in `PlayerSheet.kt` stelle abilità/potenziale grandi in alto (`StelleGiocatore`), attributi in tre colonne TECNICI / FISICI / MENTALI con valore in riquadro colorato come FM (`AttributiFm`, `coloreAttributo`); tolti il blocco nero con le stelle per fondamentale e la colonna Param (la funzione `Param` resta inutilizzata); campo posizioni invariato. Testo originale: stelle, dati, campo posizioni (c'è già `CampoRuoli`), attributi in colonne come FM. File: `ui/PlayerSheet.kt`.
    5. ✔ **Tattiche e istruzioni ai giocatori** (build verde, resta la prova). Le istruzioni base c'erano già (`IstrGiocatore`, `DialogRuolo`). `120c165`: marcatura a uomo e posizione libera: `engine/Istruzioni.kt` (chiave `istruzioni_<squadra>` in `stato`, test `IstruzioniTest`), ViewModel `istruzioni`, `avversariIstr` (migliori 11 del prossimo avversario di campionato), `caricaIstruzioni` (all'apertura di Tattiche), `setMarcatura`, `setLibera`; in `DialogRuolo` sezioni "Marcatura a uomo" (al massimo 2 marcatori) e "Posizione libera" (griglia 5x3, non per il portiere); sul campo pallino spostato e segni M, ▲, ▼. `53453e3`: effetto in partita (`Istruzioni.effetto`, `Istruzioni.attacco`): marcatura fino a -2% di attacco avversario per marcatore (più con entrate e aggressività alte e marcato forte), -0,6% di attacco a chi marca; posizione libera ±1% attacco/difesa per passo avanti/indietro (sinistra/destra solo grafica); tutto entro ±5%; solo la tua squadra, anche in amichevole. Non fatta la "lista rosa con ruolo attuale" del testo originale.
    6. **Pixel HD 24x34**: omini del falso 3D e personaggi (presidente, allenatore, giornale) a 24x34 invece di 12x17 (`Falso3D.PASSI`, `Pitch3D.kt`). Controllare che la partita 3D resti fluida.
-   Poi lavoro 10 (Meteo), poi il passo 6, poi lavoro 8 (test e build finali).
-10. **Meteo stile FM 27** (in corso, passi 1-2 fatti; decisioni 126-128). Nessuna modifica a `closeSeason` né al database.
+   Ora: passo 6, poi lavoro 8 (test e build finali).
+10. ✔ **Meteo stile FM 27** (finito, resta la prova; decisioni 126-129). Nessuna modifica a `closeSeason` né al database.
    1. ✔ `d7bd4b1` Motore (`engine/Meteo.kt`): `Zona` (mediterranea, temperata, atlantica, fredda, sud con stagioni rovesciate, tropicale) da `zona(nazione)`; `tempo(mese, zona, rng)`; `Cambio` (20%, tra il 25' e l'80', pioggia e neve nuove peggiorano il campo di un gradino); `sera` (coppe continentali sempre, altre 1 su 3 fisse per giornata e campo); `Effetti` (passaggi, dribbling, tiri da lontano, cross, portiere, fatica, infortuni) entro ±8%; `usura` del prato. Test `MeteoTest`.
    2. ✔ `976bb55` + `33e388a` Partita: `condizioni` usa il clima della nazione di casa, sera e cambio. `LiveMatch(meteo = ...)` e `MatchEngine.simulate(meteo = ...)`: `Meteo.peso` per squadra (pesa di più su chi dribbla, tira da lontano o gioca sulle fasce): centrocampo, attacco, portiere, fatica (calo di energia), infortuni; ricalcolato a ogni `refresh` e al cambio di tempo (riga "Meteo: ..." in telecronaca). Vale per le partite dal vivo e per il giro delle partite simulate; coppe simulate da `simulaEuropa` e simili senza meteo (solo `meteoGol` come prima). Il vecchio `Meteo.tempo(mese, rng)` resta ma non si usa più nel ViewModel.
    3. ✔ `f069ab3` + `76a585c` Previsioni e consiglio del vice (Home, Avversario, Giornale), sulla vera prossima partita; coppe e spareggi col clima del periodo giusto. `23be8ba`: Home e analisi avversario scelgono la partita come "gioca" (`Turni.prossima`, coppe comprese, Supercoppa esclusa).
    4. ✔ `23be8ba` + `7e86de6` + `9db9cb3` Grafica 2D e replay: sera con luci, chiazze di terra, pozzanghere, neve a terra, tempo che cambia (resta la prova sul telefono).
-   5. **Grafica 3D**: pioggia, neve, nebbia, caldo, sera e prato rovinato in `Pitch3D.kt`.
-   6. **Scena manga** al cambio di tempo (evento "Meteo:" in `Scene.kt`), poi test e build.
+   5. ✔ `1a036b3` Grafica 3D (`Pitch3D.kt`): cielo, sera con aloni, chiazze, pozzanghere, neve a terra, campo pesante. `ZONE_USURA` e `POSTI_POZZE` in comune col 2D.
+   6. ✔ `b005c8b` Scena manga al cambio di tempo (`Scene.Tipo.METEO`, icona e colori del cielo): passa davanti alle altre scene minori; se nello stesso minuto c'è una maggiore si mostra subito dopo (`meteoPendente`); non a x20. Test in `SceneTest`.
+
+## Sessione 03/12: cosa è stato fatto
+- Ricontrollata la repo: build verdi, nessun bug certo nel passo 4 del Meteo.
+- Meteo passi 5 (`1a036b3`) e 6 (`b005c8b`), build verdi. Release v0.9.2.
+- La grafica nuova non è stata vista girare: la prova la fa Marco.
 
 ## Sessione 02/12 (quinta parte): cosa è stato fatto
 - Ricontrollata la repo: `9012463` verde; `Istruzioni.kt` era già nel repo (il report diceva di no).
@@ -430,6 +435,7 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 126. (02/12) Meteo stile FM 27 (lavoro 10), dopo il passo 5 e prima del passo 6: effetti su gioco e giocatori, fatica e infortuni, tempo che cambia in partita, previsioni e consiglio, impatto visivo sul campo; grafica anche nel 3D, partite di sera, pozzanghere e campo rovinato, scena manga; clima diverso per zona.
 127. (02/12) Meteo: effetto massimo 8% per ogni aspetto.
 128. (02/12) Partite di sera: coppe continentali sempre, campionato e coppa nazionale 1 su 3.
+129. (03/12) Meteo passi 5 e 6 approvati; release 0.9.2.
 88. (01/12) Classifica: la scheda Campionato mostra solo la classifica (fatto).
 89. (01/12) Staff: nome intero e cognome, liste nuove solo per lo staff; mai chi è stato nel tuo staff (fatto).
 90. (01/12) App a schermo intero, barre in alto e in basso nascoste (fatto).
@@ -443,9 +449,9 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 5. **Nomi squadra protetti nei dati Tifoserie** ✔
 
 ## Cosa manca (oltre al piano)
-- **Release con i lavori nuovi**: alzare `versionName` 0.9.2 e `versionCode` 11 per avere Tattiche (marcatura, posizione libera) e meteo sul telefono.
+- **Aggiornare l'app a v0.9.2** ("Aggiorna ora", prima esportare i salvataggi): contiene Tattiche (marcatura, posizione libera) e meteo completo.
 - Prova sul telefono del passo 5: Tattiche (Stile FM) → tocco su un giocatore → "Marcatura a uomo" (al massimo 2) e "Posizione libera"; sul campo segni M/▲/▼ e pallino spostato; uscire e rientrare: le scelte restano.
-- Prova del meteo (dopo i passi 3-6): Nuova partita in Norvegia d'inverno (neve), in Argentina a gennaio (caldo), in Inghilterra (pioggia e vento); "Meteo: ..." in telecronaca quando il tempo cambia. Tarature possibili: probabilità per zona (`Meteo.PESI`), cambio 20% (`PROB_CAMBIO`), tetto 8%.
+- Prova del meteo: Nuova partita in Norvegia d'inverno (neve), in Argentina a gennaio (caldo), in Inghilterra (pioggia e vento); vista 2D e 3D, replay, coppe di sera; al cambio di tempo scena manga e riga "Meteo: ...". Tarature possibili: probabilità per zona (`Meteo.PESI`), cambio 20% (`PROB_CAMBIO`), tetto 8%, intensità di pioggia/nebbia/buio nel 3D.
 - Prova sul telefono del lavoro 6 (Nuova partita): Serie A 2026/27 (Como ricchissimo, Venezia/Frosinone/Monza/Lecce poveri), serie estere con le squadre nuove, rose senza troppi fenomeni, prezzi che salgono e scendono con i voti nel Mercato, nomi vari. Possibili tarature: ordine di forza estero, ricchezza dei club esteri, economia (troppo facile?), numero di stelle (ora molto poche: solo 2 giocatori con 88+ nel mondo; se sembrano troppo rare alzare le probabilità in `RoseFisse`).
 - Prova sul telefono della squadra manga: Nuova partita, Giappone → J2 League, squadra Hoshizora Ryu (ultima nella lista), aprire la scheda di R. Kaminari, S. Tetsukabe, K. Mikazuki (riquadro giallo con la storia); vedere se crescono giocando. Tarare abilità e potenziale se troppo forti o deboli.
 - Prova sul telefono dei suoni: effetti (fischio, gol, tiro, cartellino), musica e folla in partita, pausa, interruttore nelle Opzioni, inni nella presentazione di una finale. Tarature possibili: volumi (musica 0,35, folla da `Suoni.volumeFolla`), gusto della musica. Inno francese da verificare; inni di Italia, Germania, Brasile da aggiungere se Marco fornisce uno spartito.
@@ -496,4 +502,4 @@ File utili: `ui/EditorScreen.kt` (scheda Ruoli), `engine/EditorRuoli.kt`, `ui/Pl
 7. `closeSeason` è al limite di dimensione Java: non aggiungere nemmeno una riga dentro senza prima spostare fuori un blocco esistente. Verificare sempre la build su GitHub Actions dopo il push.
 
 ## Modello
-- Lavoro 9 (passi 3-6), lavoro 8, prove, grafica, merge e ritocchi: **Sonnet**. **Opus** solo per `closeSeason`, altezza dei giocatori (database 27) e spostamento automatico delle partite (database nuovo).
+- Lavoro 9 (passo 6), lavoro 8, prove, grafica, merge e ritocchi: **Sonnet**. **Opus** solo per `closeSeason`, altezza dei giocatori (database 27) e spostamento automatico delle partite (database nuovo).
