@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +57,7 @@ import it.androcalcio.engine.ModuloEffettivo
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
 import it.androcalcio.engine.Istruzioni
+import it.androcalcio.engine.Intesa
 import it.androcalcio.engine.PostoRuolo
 import it.androcalcio.engine.Lineup
 import it.androcalcio.engine.Passaggi
@@ -144,7 +146,8 @@ fun TatticaFmScreen(
     avversari: List<Player> = emptyList(),
     onMarca: (Player, Long?) -> Unit = { _, _ -> },
     onLibera: (Player, Int, Int) -> Unit = { _, _, _ -> },
-    onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> }
+    onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
+    onAllenaIntesa: () -> Unit = {}
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
@@ -216,7 +219,7 @@ fun TatticaFmScreen(
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item { CampoFm(xi, formation, piano, line, fase, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona) }
+            item { CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona) }
             item {
                 Text(
                     when (fase) {
@@ -227,7 +230,8 @@ fun TatticaFmScreen(
                     color = Fm.Dim, fontSize = 12.sp
                 )
             }
-            item { it.androcalcio.ui.components.SezioneIntesa(xi, formation, intesa) }
+            item { it.androcalcio.ui.components.PcAction(onClick = onAllenaIntesa, modifier = Modifier.fillMaxWidth()) { Text("Allenamento di intesa (+${Intesa.PASSO_ALLENAMENTO} all'undici, ogni ${Intesa.GIORNI_ALLENAMENTO} giorni)") } }
+            item { Text("Linee di intesa: verde forte 70+, verde 50-69, giallo 30-49, tratteggiata sotto 30. Il numero è l'intesa tra i due. Cresce giocando insieme.", color = Fm.Dim, fontSize = 11.sp) }
         } else {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -380,7 +384,7 @@ private fun ValutazioneStaff(st: StileTattico) {
 
 @Composable
 private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico, line: DefLine, fase: FaseVista,
-                    istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
+                    intesa: Map<Pair<Long, Long>, Int>, istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
                     onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> }) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
@@ -421,6 +425,29 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
             drawCircle(l, size.width * 0.12f, Offset(size.width / 2, size.height * 0.5f), style = st)
             drawRect(l, Offset(size.width * 0.27f, size.height * 0.02f), Size(size.width * 0.46f, size.height * 0.15f), style = st)
             drawRect(l, Offset(size.width * 0.27f, size.height * 0.83f), Size(size.width * 0.46f, size.height * 0.15f), style = st)
+            // Linee di intesa sempre visibili: verdi se buona, gialle se media, tratteggiate grigie se manca
+            val pos = punti.associate { it.first.id to Offset(size.width * it.second, size.height * it.third) }
+            val pnt = punti.map { Intesa.Punto(it.first.id, it.first.role, it.second, it.third) }
+            Intesa.collegamenti(pnt, intesa).sortedBy { it.third }.forEach { (a, b, v) ->
+                val pa = pos[a] ?: return@forEach; val pb = pos[b] ?: return@forEach
+                when {
+                    v >= 70 -> drawLine(Color(0xFF1FA34A), pa, pb, 6f * density / 2f, cap = StrokeCap.Round)
+                    v >= 50 -> drawLine(Color(0xFF9BE07A), pa, pb, 4f * density / 2f, cap = StrokeCap.Round)
+                    v >= 30 -> drawLine(Color(0xFFFFD54F), pa, pb, 2.5f * density / 2f, cap = StrokeCap.Round)
+                    else -> drawLine(Color.White.copy(alpha = 0.35f), pa, pb, 1.5f * density / 2f,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+                }
+            }
+        }
+        // Valore dell'intesa a metà di ogni linea
+        run {
+            val pnt = punti.map { Intesa.Punto(it.first.id, it.first.role, it.second, it.third) }
+            val xy = punti.associate { it.first.id to (it.second to it.third) }
+            Intesa.collegamenti(pnt, intesa).forEach { (a, b, v) ->
+                val pa = xy[a] ?: return@forEach; val pb = xy[b] ?: return@forEach
+                Text("$v", Modifier.offset(x = w * (pa.first + pb.first) / 2 - 8.dp, y = h * (pa.second + pb.second) / 2 - 7.dp),
+                    color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
         }
         punti.forEach { (p, xf, yf) ->
             val conPalla = TacticalRoles.assigned(p)

@@ -162,14 +162,14 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         for (o in tutti) {
             val piedi = s(o.x, o.y)
             val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
-            if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by)); pallaDisegnata = true }
+            if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE); pallaDisegnata = true }
             if (o === vicinoCasa) anello(piedi, AnelloCasa, px)
             if (o === vicinoOspiti) anello(piedi, AnelloOspiti, px)
             atleta(o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]])   // proporzioni e animazioni stile PES
             // Nome sopra chi ha la palla, come in PES
             if (o === conPalla && o.nome.isNotEmpty()) nomeSopra(o.nome, piedi, px, o.casa)
         }
-        if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by))
+        if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
     }
@@ -459,14 +459,12 @@ private fun DrawScope.anello(c: Offset, col: Color, px: Float) =
 private fun ombra(c: Color) = Color(c.red * 0.74f, c.green * 0.74f, c.blue * 0.74f, c.alpha)
 
 /** Pallone con ombra a terra: più è alto, più l'ombra resta lontana e piccola. */
-private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float) {
+private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float, neve: Boolean = false) {
     val q = quota.coerceIn(0f, 1f) * QUOTA_MAX
     val terra = s(bx, by, 0f)
     val aria = s(bx, by, q + 0.3f)
     val r = scala * 0.32f
     val om = 1f - 0.4f * quota.coerceIn(0f, 1f)
     drawOval(Color.Black.copy(alpha = 0.35f * om), Offset(terra.x - r * om, terra.y - r * 0.4f * om), Size(2 * r * om, 0.8f * r * om))
-    drawCircle(Color.White, r, aria)
-    drawCircle(Color(0xFF111111), r * 0.35f, aria)
-    drawCircle(Color(0xFF111111), r, aria, style = Stroke(width = r * 0.22f))
+    with(Pallone) { disegna(aria, r, bx * 30f + by * 8f, by * 22f + bx * 6f, neve) }
 }

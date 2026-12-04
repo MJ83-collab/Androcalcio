@@ -91,4 +91,21 @@ class IntesaTest {
         // sotto la soglia di 30 nessuna linea
         assertTrue(Intesa.linee(p, tutte.mapValues { 29 }).isEmpty())
     }
+
+    @Test fun collegamentiTengonoAncheLeCoppieDeboli() {
+        val p = listOf(Intesa.Punto(1, "D", 0.2f, 0.7f), Intesa.Punto(2, "D", 0.5f, 0.7f), Intesa.Punto(3, "C", 0.5f, 0.5f))
+        val c = Intesa.collegamenti(p, emptyMap())
+        assertTrue(c.isNotEmpty())
+        assertTrue(c.all { it.third == 0 })            // mai giocato insieme: valore 0 ma la linea c'è (tratteggiata)
+        assertTrue(Intesa.linee(p, emptyMap()).isEmpty())
+    }
+
+    @Test fun allenamentoDaPuntiAiVicini() {
+        val g = listOf(1L to "D", 2L to "D", 3L to "A")
+        val m = Intesa.allenamento(emptyMap(), g, oggi = 100L)
+        assertEquals(Intesa.PASSO_ALLENAMENTO, m[Intesa.coppia(1, 2)]?.valore)
+        assertNull(m[Intesa.coppia(1, 3)])             // difensore e attaccante non sono vicini
+        val dopo = Intesa.allenamento(m, g, oggi = 100L)
+        assertEquals(2 * Intesa.PASSO_ALLENAMENTO, dopo[Intesa.coppia(1, 2)]?.valore)
+    }
 }

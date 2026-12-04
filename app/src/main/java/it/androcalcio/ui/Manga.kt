@@ -400,16 +400,10 @@ fun MangaPitch(
         }
         val om = 1f - 0.3f * q
         drawOval(Color.Black.copy(alpha = 0.3f * (1f - 0.4f * q)), Offset(ball.x - r * 0.5f * om, ball.y + r * 0.45f), Size(r * om, r * 0.35f * om))
-        drawCircle(Color.White, rb, bc)
-        rotate(bx * 1800f + by * 900f, bc) {
-            for (k in 0..2) {
-                val an = (k * 120.0 + 20.0) * PI / 180.0
-                drawCircle(Inchiostro, rb * 0.28f, Offset(bc.x + (cos(an) * rb * 0.58).toFloat(), bc.y + (sin(an) * rb * 0.58).toFloat()))
-            }
-            drawCircle(Inchiostro, rb * 0.22f, bc)
-            drawLine(Inchiostro, bc, Offset(bc.x + rb, bc.y), 2f)
+        with(it.androcalcio.ui.components.Pallone) {
+            // rotazione proporzionale alla strada fatta: il pallone ruota mentre rotola e si ferma quando si ferma
+            disegna(bc, rb, (bx * 30f + by * 8f), (by * 22f + bx * 6f), neve = neve > 0f || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE, nero = Inchiostro)
         }
-        drawCircle(Inchiostro, rb, bc, style = Stroke(width = 2f))
 
         // Meteo e prato sul campo
         when (meteo) {

@@ -1246,6 +1246,26 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Posizione libera: (0, 0) toglie lo spostamento. */
     fun setLibera(p: Player, dy: Int, dx: Int) { salvaIstruzioni(Istruzioni.conLibera(_istruzioni.value, p.id, dy, dx)) }
 
+    /** Allenamento di intesa: +3 a ogni coppia di vicini dell'undici, al massimo una volta ogni 7 giorni di gioco. */
+    fun allenaIntesa() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            val oggi = oggiEpoch()
+            val kAll = "intesa_allen_${t.id}"
+            val ultimo = dao.stato(kAll)?.toLongOrNull() ?: Long.MIN_VALUE
+            val manca = Intesa.GIORNI_ALLENAMENTO - (oggi - ultimo)
+            if (ultimo != Long.MIN_VALUE && manca > 0) { _notice.value = "Allenamento di intesa già fatto: ripeti tra $manca ${if (manca == 1L) "giorno" else "giorni"}."; return@launch }
+            val rosa = dao.playersOnce(t.id)
+            val xi = Lineup.resolve(rosa, _formation.value).xi.map { it.id to it.role }
+            val k = Intesa.chiave(t.id)
+            val m = Intesa.allenamento(Intesa.decode(dao.stato(k)), xi, oggi)
+            dao.setStato(Stato(k, Intesa.encode(Intesa.pulisci(m, rosa.map { it.id }.toSet(), oggi))))
+            dao.setStato(Stato(kAll, oggi.toString()))
+            _intesaMia.value = intesaOggi(t.id, oggi)
+            _notice.value = "Allenamento di intesa fatto: +${Intesa.PASSO_ALLENAMENTO} a ogni coppia dell'undici."
+        }
+    }
+
     private suspend fun intesaOggi(teamId: Long, oggi: Long): Map<Pair<Long, Long>, Int> =
         Intesa.valori(Intesa.decode(dao.stato(Intesa.chiave(teamId))), oggi)
 

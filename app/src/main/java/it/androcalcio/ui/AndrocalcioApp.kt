@@ -716,7 +716,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     { a, b -> vm.scambiaPosti(a, b) },
                                     intesa, istruzioni, avversariIstr,
                                     { p, a -> vm.setMarcatura(p, a) }, { p, y, x -> vm.setLibera(p, y, x) },
-                                    { p, y, x, z -> vm.spostaInZona(p, y, x, z) }
+                                    { p, y, x, z -> vm.spostaInZona(p, y, x, z) },
+                                    { vm.allenaIntesa() }
                                 )
                             } else {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },

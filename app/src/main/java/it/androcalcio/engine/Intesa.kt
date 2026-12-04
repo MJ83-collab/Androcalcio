@@ -67,6 +67,17 @@ object Intesa {
         return scelte.mapNotNull { k -> valori[k]?.takeIf { it >= SOGLIA_LINEA }?.let { Triple(k.first, k.second, it) } }
     }
 
+    /** Come [linee], ma restano anche le coppie sotto soglia (valore 0 se mai giocato insieme): in Tattiche si vede dove manca l'intesa. */
+    fun collegamenti(punti: List<Punto>, valori: Map<Pair<Long, Long>, Int>, quanti: Int = 3): List<Triple<Long, Long, Int>> {
+        val scelte = LinkedHashSet<Pair<Long, Long>>()
+        punti.forEach { a ->
+            punti.filter { b -> b.id != a.id && vicini(a.reparto, b.reparto) }
+                .sortedBy { b -> (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) }
+                .take(quanti).forEach { b -> scelte += coppia(a.id, b.id) }
+        }
+        return scelte.map { k -> Triple(k.first, k.second, valori[k] ?: 0) }
+    }
+
     data class Punto(val id: Long, val reparto: String, val x: Float, val y: Float)
 
     fun coppia(a: Long, b: Long): Pair<Long, Long> = if (a < b) a to b else b to a
@@ -95,6 +106,24 @@ object Intesa {
             val k = coppia(g[i].first, g[j].first)
             val prima = out[k]?.let { valore(it, oggi) } ?: 0
             out[k] = Voce((prima + PASSO).coerceAtMost(MAX), oggi)
+        }
+        return out
+    }
+
+    /** Giorni minimi tra due allenamenti di intesa. */
+    const val GIORNI_ALLENAMENTO = 7
+    /** Punti dati da un allenamento di intesa a ogni coppia di vicini dell'undici. */
+    const val PASSO_ALLENAMENTO = 3
+
+    /** Allenamento di intesa: come [dopoPartita] ma con [PASSO_ALLENAMENTO] punti invece di [PASSO]. */
+    fun allenamento(m: Map<Pair<Long, Long>, Voce>, giocatori: List<Pair<Long, String>>, oggi: Long): Map<Pair<Long, Long>, Voce> {
+        val out = LinkedHashMap(m)
+        val g = giocatori.distinctBy { it.first }
+        for (i in g.indices) for (j in i + 1 until g.size) {
+            if (!vicini(g[i].second, g[j].second)) continue
+            val k = coppia(g[i].first, g[j].first)
+            val prima = out[k]?.let { valore(it, oggi) } ?: 0
+            out[k] = Voce((prima + PASSO_ALLENAMENTO).coerceAtMost(MAX), oggi)
         }
         return out
     }
