@@ -10,7 +10,7 @@ object Taratura {
     // Seconda prova: gol 2,43, tiri 25,9, in porta 8,9, falli 23,6, angoli 9,5, fuorigioco 3,6, gialli 3,76, rossi 0,40, passaggi 490 (83%)
     // Prima prova (1000 partite): gol 2,92, tiri 12, in porta 6,6, gialli 1,66, angoli 8,7, fuorigioco 3,3, passaggi 579 (85%)
     const val AZIONI_MINUTO = 0.59          // azioni d'attacco al minuto (era 0,26): più tiri, come in Serie A
-    const val GOL_TIRO = 0.089              // probabilità base di gol di un tiro su azione (era 0,22)
+    const val GOL_TIRO = 0.093              // probabilità base di gol di un tiro su azione (era 0,089: con meno bonus casa i gol erano scesi a 2,41)
     const val GOL_TIRO_MIN = 0.03
     const val GOL_TIRO_MAX = 0.20
     const val PARATE = 0.265                // tiri non a segno che finiscono in porta (parati); gli altri fuori
