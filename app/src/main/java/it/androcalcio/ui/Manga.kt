@@ -177,6 +177,11 @@ fun MangaPitch(
         it.androcalcio.engine.Cervello.reparti(hf.lines).forEachIndexed { i, v -> rep[i] = v }
         it.androcalcio.engine.Cervello.reparti(af.lines).forEachIndexed { i, v -> rep[11 + i] = v }
         it.androcalcio.engine.Cervello.applica(xs, ys, rep, pbx, pby, sp)
+        // Tiro in volo: il portiere di chi difende si tuffa verso il punto dove arriva la palla
+        sim?.tiroVerso?.let { t ->
+            val gk = if (t.x > 0.5f) 11 else 0
+            if (abs(t.x - 0.5f) > 0.3f) ys[gk] = ys[gk] + (t.y.coerceIn(0.30f, 0.70f) - ys[gk]) * 0.85f
+        }
         for (i in 0 until 22) bersagli[i] = Offset(xs[i], ys[i])
     }
     val bersagliOra = androidx.compose.runtime.rememberUpdatedState(bersagli)
@@ -601,6 +606,8 @@ class PallonePista {
     private var volo = false
     private var ricevente = -1
     private var mira = Offset.Zero
+    /** Punto dove sta andando un tiro in volo (null se la palla non è un tiro): il portiere si muove lì. */
+    val tiroVerso: Offset? get() = if (volo && ricevente < 0) mira else null
     private var vel = 1f
     private var picco = 0f
     private var dist0 = 1f
@@ -626,8 +633,13 @@ class PallonePista {
 
     /** Passaggio al compagno di `squadra` più vicino al punto `verso`; `picco` > 0 = palla alta. */
     suspend fun passa(squadra: IntRange, verso: Offset, velocita: Float, alto: Float = 0f) {
+        // Il ricevitore è il compagno più vicino al punto, ma uno marcato stretto da un avversario vale meno (passaggio al libero)
+        val avv = if (squadra.first == 0) 11..21 else 0..10
         val r = squadra.filter { it % 11 != 0 && it != possessore && it < pos.size }
-            .minByOrNull { distanza(pos[it], verso) }
+            .minByOrNull { c ->
+                val marcato = avv.any { a -> a < pos.size && distanza(pos[a], pos[c]) < 0.06f }
+                distanza(pos[c], verso) + if (marcato) 0.12f else 0f
+            }
         if (r == null) { x = verso.x; y = verso.y; z = 0f; return }
         val att = nuovo()
         portando = false; possessore = -1; ricevente = r; mira = verso
