@@ -58,8 +58,8 @@ object MatchEngine {
     internal const val PENALTY_PER_MINUTE = 0.0033
     /** Punizioni che finiscono in tiro: ~0,7 a partita. Nel terzo offensivo ne arrivano 3-4 a gara, tirate ~19,5% in Serie A. */
     internal const val SHOT_FREEKICK_PER_MINUTE = 0.0078
-    internal const val HOME_BONUS = 1.24
-    internal const val HOME_FINISH = 1.02   // chi gioca in casa finalizza un po' meglio (era 1,05: vittorie in casa 45% contro il 40% della Serie A)
+    internal const val HOME_BONUS = 1.18   // era 1,24: vittorie in casa 44,5% contro il 40% della Serie A
+    internal const val HOME_FINISH = 1.0   // neutro (era 1,05 poi 1,02)
 
     internal class Ratings(
         val atk: Double, val mid: Double, val def: Double, val gk: Double,

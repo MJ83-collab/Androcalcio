@@ -307,6 +307,8 @@ class LiveMatch(
         fixed != null -> fixed
         minute > 70 && mine < theirs -> Mentality.OFFENSIVA
         minute > 75 && mine - theirs == 1 -> Mentality.DIFENSIVA
+        // In parità nel finale chi non parte offensivo si accontenta (più pareggi, come in Serie A)
+        minute > 82 && mine == theirs && base != Mentality.OFFENSIVA -> Mentality.DIFENSIVA
         else -> base
     }
 
