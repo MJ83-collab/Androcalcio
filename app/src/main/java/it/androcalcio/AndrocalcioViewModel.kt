@@ -3716,6 +3716,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setRuoloPartita(p: Player, ruolo: String) { viewModelScope.launch(gestoreErrori) { dao.updatePlayer(p.copy(ruoloPartita = ruolo, compito = "")) } }
+    /** Trascinamento in una zona libera della Tattica FM: posizione libera + ruolo della zona, sul giocatore riletto dal database. */
+    fun spostaInZona(p: Player, dy: Int, dx: Int, zona: String) {
+        setLibera(p, dy, dx)
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val f = dao.playerById(p.id) ?: return@launch
+            val r = if (zona == f.pos) "" else zona
+            if (f.ruoloPartita != r) dao.updatePlayer(f.copy(ruoloPartita = r, compito = ""))
+            _notice.value = "${f.name}: ora gioca da $zona"
+        }
+    }
     /** Compito di ruolo scelto per il giocatore nel ruolo in cui gioca ("" = nessuno). */
     fun setCompito(p: Player, codice: String) { viewModelScope.launch(gestoreErrori) { dao.updatePlayer(p.copy(compito = codice)) } }
     fun deletePlayer(p: Player) { if (bloccatoDaChiusura()) return; viewModelScope.launch(gestoreErrori) { dao.deletePlayer(p) } }

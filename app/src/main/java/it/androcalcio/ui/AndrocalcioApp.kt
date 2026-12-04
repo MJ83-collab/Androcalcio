@@ -712,7 +712,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     { xiIds, esce, entra -> vm.scambiaTitolare(xiIds, esce, entra) },
                                     { a, b -> vm.scambiaPosti(a, b) },
                                     intesa, istruzioni, avversariIstr,
-                                    { p, a -> vm.setMarcatura(p, a) }, { p, y, x -> vm.setLibera(p, y, x) }
+                                    { p, a -> vm.setMarcatura(p, a) }, { p, y, x -> vm.setLibera(p, y, x) },
+                                    { p, y, x, z -> vm.spostaInZona(p, y, x, z) }
                                 )
                             } else {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },
@@ -729,7 +730,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         cambioCond = vm.cambioCond.collectAsStateWithLifecycle().value, onCambioCond = { vm.setCambioCond(it) },
                         fasce = vm.fasce.collectAsStateWithLifecycle().value, onFasce = { vm.setFasce(it) },
                         schema = vm.schemaPiazzati.collectAsStateWithLifecycle().value, onSchema = { vm.setSchemaPiazzati(it) },
-                        intesa = intesa)
+                        intesa = intesa, libera = vm.istruzioni.collectAsStateWithLifecycle().value.libera)
                             }
                         }
                     }

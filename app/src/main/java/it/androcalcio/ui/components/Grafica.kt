@@ -105,7 +105,8 @@ private fun cognome(nome: String): String = nome.trim().split(" ").lastOrNull().
 @Composable
 fun FormazioneAvatar(
     xi: List<Player>, formation: Formation, modifier: Modifier = Modifier,
-    squadra: Team? = null, titolo: String = "FORMAZIONE"
+    squadra: Team? = null, titolo: String = "FORMAZIONE",
+    libera: Map<Long, Pair<Int, Int>> = emptyMap()   // posizioni libere della Tattica FM (passi avanti, passi di lato)
 ) {
     val ordered = orderedXI(xi, formation)
     val coords = formation.coords()
@@ -151,8 +152,9 @@ fun FormazioneAvatar(
             ordered.forEachIndexed { i, p ->
                 val c = coords.getOrNull(i) ?: return@forEachIndexed
                 val norm = ((c.first - 0.05f) / 0.41f).coerceIn(0f, 1f)
-                val fx = 0.12f + c.second * 0.76f
-                val fy = 0.86f - norm * 0.72f
+                val (ly, lx) = libera[p.id] ?: (0 to 0)
+                val fx = (0.12f + (c.second + lx * 0.12f) * 0.76f).coerceIn(0.08f, 0.92f)
+                val fy = (0.86f - norm * 0.72f - ly * 0.07f).coerceIn(0.06f, 0.90f)
                 Column(
                     Modifier.offset(x = w * fx - cardW / 2, y = h * fy - 28.dp).width(cardW),
                     horizontalAlignment = Alignment.CenterHorizontally
