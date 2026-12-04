@@ -22,9 +22,16 @@ class MainActivity : ComponentActivity() {
 
     /** Schermo intero: barre di sistema nascoste (in alto ora e batteria, in basso tasti e icone); si vedono un momento trascinando dal bordo. */
     private fun schermoIntero() {
+        // Il contenuto arriva fino ai bordi dello schermo (anche sotto la barra delle app dei tablet) e si estende sotto l'eventuale notch
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            hide(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.navigationBars())
         }
     }
 
