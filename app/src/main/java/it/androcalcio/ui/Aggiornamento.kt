@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import it.androcalcio.engine.Aggiornamento
+import it.androcalcio.ui.components.PcAction
 import it.androcalcio.ui.components.PcChip
 import it.androcalcio.ui.theme.AC
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +133,12 @@ fun AggiornamentoSezione() {
         Text("Versione ${agg.attuale}", color = AC.Text, fontSize = 14.sp)
         when (val f = agg.fase) {
             is Fase.Inattivo, is Fase.Aggiornata, is Fase.Errore ->
-                PcChip(false, { scope.launch { agg.controlla(false) } }, { Text("Controlla aggiornamenti") })
+                PcAction(onClick = {
+                    scope.launch {
+                        agg.controlla(false)
+                        (agg.fase as? Fase.Nuova)?.let { n -> agg.aggiorna(n.r) }   // c'è una versione nuova: scarica e apre l'installazione
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("⬇ Scarica l'ultima versione di Androcalcio", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
             is Fase.Controllo -> Text("Controllo in corso…", color = AC.TextDim, fontSize = 12.sp)
             is Fase.Nuova -> {
                 Text("Nuova versione ${f.r.versione} disponibile.", color = AC.Text, fontSize = 13.sp)
