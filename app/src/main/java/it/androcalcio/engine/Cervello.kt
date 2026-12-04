@@ -38,13 +38,29 @@ object Cervello {
     private fun lim(v: Float) = v.coerceIn(0.03f, 0.97f)
 
     /**
+     * Indicazioni tattiche di una squadra, tutte da -1 a +1 (0 = normale):
+     * [pressing] (basso/alto), [linea] difensiva (bassa/alta), [ampiezza] (stretta/larga), [mentalita] (difensiva/offensiva).
+     */
+    data class Tattica(val pressing: Float = 0f, val linea: Float = 0f, val ampiezza: Float = 0f, val mentalita: Float = 0f) {
+        companion object {
+            val NORMALE = Tattica()
+            fun di(p: Pressing, l: DefLine, a: Ampiezza, m: Mentality) = Tattica(
+                when (p) { Pressing.BASSO -> -1f; Pressing.MEDIO -> 0f; Pressing.ALTO -> 1f },
+                when (l) { DefLine.BASSA -> -1f; DefLine.MEDIA -> 0f; DefLine.ALTA -> 1f },
+                when (a) { Ampiezza.STRETTA -> -1f; Ampiezza.NORMALE -> 0f; Ampiezza.LARGA -> 1f },
+                when (m) { Mentality.DIFENSIVA -> -1f; Mentality.EQUILIBRATA -> 0f; else -> 1f })
+        }
+    }
+
+    /**
      * Rifinisce i bersagli di 22 giocatori ([x], [y], modificati sul posto).
      * [pallaX], [pallaY]: palla. [spinta]: +1 la casa attacca, -1 attaccano gli ospiti, 0 gioco fermo.
      * [reparto]: reparto di ognuno (0 portiere, 1 difesa, 2 centrocampo, 3 attacco).
      * [pressione]: 0..1, intensità del pressing (0,5 = normale).
      */
     fun applica(x: FloatArray, y: FloatArray, reparto: IntArray, pallaX: Float, pallaY: Float,
-                spinta: Float, pressione: Float = 0.5f) {
+                spinta: Float, pressione: Float = 0.5f,
+                tatCasa: Tattica = Tattica.NORMALE, tatOspiti: Tattica = Tattica.NORMALE) {
         if (x.size < 22 || y.size < 22 || reparto.size < 22) return
         val base = x.copyOf() to y.copyOf()
         for (casa in booleanArrayOf(true, false)) {
@@ -53,6 +69,8 @@ object Cervello {
             val segno = if (casa) 1f else -1f
             val att = max(segno * spinta, 0f)
             val dif = max(-segno * spinta, 0f)
+            val tat = if (casa) tatCasa else tatOspiti
+            val pres = (pressione + 0.4f * tat.pressing).coerceIn(0f, 1f)
             // fuorigioco: gli attaccanti non vanno oltre l'ultimo difensore avversario (portiere escluso)
             var ultimo = if (casa) 0f else 1f
             for (k in 1..10) { val j = avv + k; ultimo = if (casa) max(ultimo, base.first[j]) else min(ultimo, base.first[j]) }
@@ -61,6 +79,14 @@ object Cervello {
             for (k in 1..10) { val j = da + k; val d = hypot(x[j] - pallaX, (y[j] - pallaY) * 0.7f); if (d < dMin) { dMin = d; portatore = j } }
 
             if (att >= 0.3f) {
+                for (k in 1..10) {
+                    val j = da + k
+                    // ampiezza: larga = esterni sulle fasce, stretta = gioco centrale
+                    if (reparto[j] != POR) y[j] = lim(0.5f + (y[j] - 0.5f) * (1f + 0.22f * tat.ampiezza * att))
+                    // la squadra accompagna l'azione: difensori centrali fino a metà campo, centrocampo più su se offensivi
+                    if (reparto[j] == DIF && abs(y[j] - 0.5f) <= 0.28f) x[j] = lim(x[j] + segno * (0.05f + 0.03f * tat.linea) * att)
+                    if (reparto[j] == CEN) x[j] = lim(x[j] + segno * 0.035f * (1f + tat.mentalita) * att)
+                }
                 for (k in 1..10) {
                     val j = da + k
                     if (j == portatore) continue
@@ -93,8 +119,9 @@ object Cervello {
             if (dif >= 0.3f) {
                 // pressing: il più vicino alla palla va sul portatore, il secondo lo copre
                 val ordine = (1..10).map { da + it }.sortedBy { hypot(x[it] - pallaX, (y[it] - pallaY) * 0.7f) }
-                ordine.take(1).forEach { j -> x[j] += (pallaX - x[j]) * 0.85f; y[j] += (pallaY - y[j]) * 0.85f }
-                val coprono = if (pressione >= 0.45f) 2 else 1
+                val corsa = 0.55f + 0.4f * pres   // pressing alto: si va dritti sul portatore; basso: si accorcia soltanto
+                ordine.take(1).forEach { j -> x[j] += (pallaX - x[j]) * corsa; y[j] += (pallaY - y[j]) * corsa }
+                val coprono = if (pres >= 0.45f) 2 else 1
                 if (coprono == 2) ordine.drop(1).take(1).forEach { j -> x[j] += (pallaX - x[j]) * 0.40f; y[j] += (pallaY - y[j]) * 0.40f }
                 val usati = ordine.take(coprono).toMutableSet()
                 // marcatura: ognuno prende l'attaccante avversario libero più vicino e si mette tra lui e la porta
@@ -115,9 +142,19 @@ object Cervello {
                 // la linea difensiva si allinea (fuorigioco) e gli attaccanti si fermano a metà campo
                 val dd = (1..10).map { da + it }.filter { reparto[it] == DIF }
                 if (dd.size >= 2) {
-                    val media = dd.map { x[it] }.average().toFloat()
-                    dd.forEach { x[it] += (media - x[it]) * 0.75f }
+                    // linea alta: la difesa sale (più fuorigioco, più spazio dietro); bassa: resta vicino all'area
+                    val media = dd.map { x[it] }.average().toFloat() + segno * 0.045f * tat.linea * dif
+                    dd.forEach { x[it] = lim(x[it] + (media - x[it]) * 0.75f) }
                 }
+                // tutto il blocco sale col pressing alto e si abbassa col pressing basso o la mentalità difensiva
+                val blocco = segno * 0.03f * (tat.pressing + 0.5f * tat.mentalita) * dif
+                for (k in 1..10) x[da + k] = lim(x[da + k] + blocco)
+                // senza palla la squadra si stringe in larghezza (meno con l'ampiezza larga)
+                val stringi = (0.18f - 0.06f * tat.ampiezza) * dif
+                for (k in 1..10) { val j = da + k; if (reparto[j] != ATT) y[j] += (0.5f + (pallaY - 0.5f) * 0.4f - y[j]) * stringi }
+                // gli attaccanti restano alti, pronti al contropiede
+                for (k in 1..10) { val j = da + k
+                    if (reparto[j] == ATT) x[j] += ((0.5f - segno * 0.04f) - x[j]) * 0.35f * dif }
             }
 
             // portiere: tra la palla e il centro della porta, esce a coprire lo spazio se la palla è lontana

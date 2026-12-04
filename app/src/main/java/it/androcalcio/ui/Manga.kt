@@ -100,7 +100,9 @@ fun MangaPitch(
     sera: Boolean = false,      // partita di sera: cielo scuro e luci dello stadio
     usura: Float = 0f,          // prato rovinato 0..1
     pozze: Int = 0,             // pozzanghere sul campo
-    neve: Float = 0f            // neve a terra 0..1
+    neve: Float = 0f,           // neve a terra 0..1
+    tatticaCasa: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,   // indicazioni tattiche: pressing, linea, ampiezza, mentalità
+    tatticaOspiti: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE
 ) {
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         meteo == it.androcalcio.engine.Meteo.Tempo.VENTO
@@ -176,7 +178,7 @@ fun MangaPitch(
         val rep = IntArray(22)
         it.androcalcio.engine.Cervello.reparti(hf.lines).forEachIndexed { i, v -> rep[i] = v }
         it.androcalcio.engine.Cervello.reparti(af.lines).forEachIndexed { i, v -> rep[11 + i] = v }
-        it.androcalcio.engine.Cervello.applica(xs, ys, rep, pbx, pby, sp)
+        it.androcalcio.engine.Cervello.applica(xs, ys, rep, pbx, pby, sp, tatCasa = tatticaCasa, tatOspiti = tatticaOspiti)
         // Tiro in volo: il portiere di chi difende si tuffa verso il punto dove arriva la palla
         sim?.tiroVerso?.let { t ->
             val gk = if (t.x > 0.5f) 11 else 0
@@ -208,6 +210,17 @@ fun MangaPitch(
         return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.pose(e.tipo.gesto, esuT.floatValue)
         else it.androcalcio.engine.Esultanza.poseCompagno(e.tipo, esuT.floatValue, k)
     }
+    // Velocità di corsa: dalla Velocità (VE) del giocatore, da 0,8 (lento) a 1,25 (velocissimo)
+    val passoGioc = remember(homeXI, awayXI, hf, af) {
+        FloatArray(22) { i ->
+            val nums = if (i < 11) homeNums else awayNums
+            val pl = nums.firstOrNull { it.first == (i % 11) + 1 }?.second
+            if (pl == null) 1f else 0.8f + 0.45f * (pl.ve.coerceIn(20, 99) - 20) / 79f
+        }
+    }
+    val idPerIndice = remember(homeXI, awayXI, hf, af) {
+        LongArray(22) { i -> (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second?.id ?: 0L }
+    }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -223,8 +236,12 @@ fun MangaPitch(
                 if (!partiti[i]) { posiz[i] = g; partiti[i] = true; continue }
                 val c = posiz[i]
                 var vx = (g.x - c.x) * 2.4f; var vy = (g.y - c.y) * 2.4f
-                val m = hypot(vx, vy); val vmax = if (esu != null) 0.22f else 0.16f
-                if (m > vmax) { vx *= vmax / m; vy *= vmax / m }
+                val colpito = sim != null && sim.aTerraId != 0L && sim.aTerraId == idPerIndice[i]
+                var vmax = (if (esu != null) 0.22f else 0.16f) * passoGioc[i]
+                if (sim?.fermo != null) vmax = 0.04f                       // gioco fermo: si cammina
+                if (colpito) vmax = if (sim!!.aTerraT < 3f) 0f else 0.05f   // a terra 3 secondi, poi zoppica
+                val m = hypot(vx, vy)
+                if (m > vmax) { if (vmax <= 0f) { vx = 0f; vy = 0f } else { vx *= vmax / m; vy *= vmax / m } }
                 val a = kotlin.math.min(1f, dt * 4.5f)
                 velocita[2 * i] += (vx - velocita[2 * i]) * a
                 velocita[2 * i + 1] += (vy - velocita[2 * i + 1]) * a
@@ -248,11 +265,24 @@ fun MangaPitch(
                 barba = coloreBarba(volto), fascia = coloreFascia(volto),
                 scarpe = Color(OminiVolto.coloreScarpini(volto[AvatarGen.SCARPINI])),
                 guanti = Color(OminiVolto.coloreGuanti(volto[AvatarGen.GUANTI])),
-                pose = poseDi(pl, casa, pos))
+                pose = if (sim != null && sim.aTerraId == pl.id && sim.aTerraT < 3f) it.androcalcio.engine.Esultanza.Pose(rot = 90f, sy = 0.6f)
+                    else poseDi(pl, casa, pos))
+        }
+        // Infortunio grave nel 3D: due medici (maglia bianca) vanno dal giocatore e tornano a bordo campo
+        fun medici(): List<it.androcalcio.ui.components.Omino3D> {
+            val punto = sim?.barella ?: return emptyList()
+            val tB = sim.barellaT
+            val k = when { tB < 3f -> tB / 3f; tB < 5f -> 1f; else -> 1f - (tB - 5f) / 4f }.coerceIn(0f, 1f)
+            val yy = 1.02f + (punto.y - 1.02f) * k
+            val bianco = Color.White; val rosso = Color(0xFFE53935)
+            return listOf(-0.025f, 0.025f).map { dx ->
+                it.androcalcio.ui.components.Omino3D(punto.x + dx, yy, bianco, rosso, bianco, Color(0xFFF1C9A0), Color(0xFF3A2A1A), true)
+            } + if (tB < 5f) listOf(it.androcalcio.ui.components.Omino3D(punto.x, punto.y, sim.barellaMaglia, Color.White, sim.barellaMaglia,
+                Color(0xFFF1C9A0), Color(0xFF3A2A1A), true, pose = it.androcalcio.engine.Esultanza.Pose(rot = 90f, sy = 0.6f))) else emptyList()
         }
         it.androcalcio.ui.components.Campo3D(
-            omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11),
-            Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
+            omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11) + medici(),
+            if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f) else Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
             bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve)
         return
@@ -329,13 +359,21 @@ fun MangaPitch(
         val bTerra = p(bx, by)
         fun pallino(pl: Player, cBase: Offset, maglia: Pair<Color, Color>, numero: Int, casa: Boolean) {
             val pz = poseDi(pl, casa, numero)
-            val c = Offset(cBase.x, cBase.y - pz.dy * r * 2.2f)    // salto del marcatore (e dei compagni che saltano)
+            val colp = sim != null && sim.aTerraId == pl.id && sim.aTerraId != 0L
+            val zoppo = if (colp && sim!!.aTerraT >= 3f) abs(sin(sim.aTerraT * 9f)) * r * 0.35f else 0f
+            val c = Offset(cBase.x, cBase.y - pz.dy * r * 2.2f - zoppo)    // salto del marcatore; chi zoppica sobbalza
             val portiere = pl.role == "P"
             val col = if (portiere) (if (casa) Color(0xFFF4D03F) else Color(0xFF7CD957)) else maglia.first
             val rp = r * 0.95f
             // La mia squadra: alone giallo sotto il pallino, così si riconosce subito
             if (mioCasa != null && casa == mioCasa) drawCircle(Color(0xFFFFE23D).copy(alpha = 0.55f), rp * 1.45f, c)
             drawCircle(Color.Black.copy(alpha = 0.3f), rp, Offset(c.x + r * 0.15f, c.y + r * 0.22f))
+            if (colp && sim!!.aTerraT < 3f) {
+                // a terra: pallino disteso
+                drawOval(col, Offset(c.x - rp * 1.3f, c.y - rp * 0.5f), Size(rp * 2.6f, rp))
+                drawOval(Inchiostro, Offset(c.x - rp * 1.3f, c.y - rp * 0.5f), Size(rp * 2.6f, rp), style = Stroke(width = r * 0.15f))
+                return
+            }
             drawCircle(col, rp, c)
             drawCircle(if (portiere) Inchiostro else maglia.second, rp, c, style = Stroke(width = r * 0.2f))
             // Chi ha la palla ha un anello giallo
@@ -381,13 +419,53 @@ fun MangaPitch(
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 9f)))
         }
 
-        // Arbitro: maglia gialla, segue l'azione a debita distanza
-        val arb = p((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f))
+        // Arbitro: maglia gialla, segue l'azione a debita distanza; al VAR va al monitor a bordo campo
+        val alVar = sim?.fermo?.startsWith("VAR") == true
+        if (alVar) {
+            val mon = p(0.5f, 1.03f)
+            drawRect(Color(0xFF222222), Offset(mon.x - r * 1.2f, mon.y - r * 0.9f), Size(r * 2.4f, r * 1.6f))
+            drawRect(Color(0xFF7FD0FF), Offset(mon.x - r, mon.y - r * 0.75f), Size(r * 2f, r * 1.2f))
+        }
+        val arb = if (alVar) p(0.5f, 0.97f) else p((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f))
         drawOval(Color.Black.copy(alpha = 0.3f), Offset(arb.x - r * 0.8f, arb.y + r * 0.85f), Size(r * 1.6f, r * 0.5f))
         drawRoundRect(Color(0xFFFFE23D), Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f))
         drawRoundRect(Inchiostro, Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f), style = Stroke(width = r * 0.16f))
         drawCircle(Color(0xFFF1C9A0), r * 0.48f, Offset(arb.x, arb.y - r * 0.55f))
         drawCircle(Inchiostro, r * 0.48f, Offset(arb.x, arb.y - r * 0.55f), style = Stroke(width = r * 0.14f))
+
+        // Infortunio grave: due medici con la barella arrivano dalla linea laterale, caricano il giocatore e lo portano fuori
+        sim?.barella?.let { punto ->
+            val tB = sim.barellaT
+            val bordo = Offset(punto.x, 1.04f)
+            val k = when { tB < 3f -> tB / 3f; tB < 5f -> 1f; else -> 1f - (tB - 5f) / 4f }.coerceIn(0f, 1f)
+            val qui = Offset(bordo.x + (punto.x - bordo.x) * k, bordo.y + (punto.y - bordo.y) * k)
+            val cq = p(qui.x, qui.y)
+            if (tB < 5f) {   // il giocatore a terra
+                val cp = p(punto.x, punto.y)
+                drawOval(sim.barellaMaglia, Offset(cp.x - r * 1.3f, cp.y - r * 0.5f), Size(r * 2.6f, r))
+            }
+            drawRect(Color(0xFFF2F2F2), Offset(cq.x - r * 1.6f, cq.y - r * 0.45f), Size(r * 3.2f, r * 0.9f))
+            if (tB >= 5f) drawOval(sim.barellaMaglia, Offset(cq.x - r * 1.2f, cq.y - r * 0.4f), Size(r * 2.4f, r * 0.8f))
+            for (lato in listOf(-1f, 1f)) {   // medici: maglia bianca con la croce rossa
+                val m0 = Offset(cq.x + lato * r * 2.1f, cq.y)
+                drawCircle(Color.White, r * 0.75f, m0); drawCircle(Inchiostro, r * 0.75f, m0, style = Stroke(width = r * 0.12f))
+                drawRect(Color(0xFFE53935), Offset(m0.x - r * 0.12f, m0.y - r * 0.4f), Size(r * 0.24f, r * 0.8f))
+                drawRect(Color(0xFFE53935), Offset(m0.x - r * 0.4f, m0.y - r * 0.12f), Size(r * 0.8f, r * 0.24f))
+            }
+        }
+        // Scritte: gioco fermo (fischio) e recupero palla
+        val stileFischio = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
+        sim?.fermo?.let { tf ->
+            val mm = textMeasurer.measure(tf, stileFischio)
+            val x0 = (w - mm.size.width) / 2f; val y0 = top + ph * 0.06f
+            drawRect(Color.Black.copy(alpha = 0.65f), Offset(x0 - 8f, y0 - 4f), Size(mm.size.width + 16f, mm.size.height + 8f))
+            drawText(mm, topLeft = Offset(x0, y0))
+        }
+        sim?.recupero?.let { (tr, dove) ->
+            val mm = textMeasurer.measure(tr, stileFischio.copy(color = Color(0xFFFFE23D), fontSize = 11.sp))
+            val q = p(dove.x, dove.y)
+            drawText(mm, topLeft = Offset(q.x - mm.size.width / 2f, q.y - r * 3.2f))
+        }
 
         // Pallone: gira mentre rotola; se è alto (pallonetto, lancio, tiro alto) si ingrandisce e l'ombra resta a terra
         val ball = bTerra + piede
@@ -617,6 +695,37 @@ class PallonePista {
     private var tempo = 0f
     private var fine: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
+    // ---- Realismo (lavoro 18) ----
+    /** Nei minuti senza episodio un avversario vicino può rubare palla (contrasto) o intercettare il passaggio. */
+    var contrasti = false
+    /** La squadra ha appena perso palla: l'azione in corso si interrompe. */
+    var persa = false
+    /** Scritta breve sul campo dopo un recupero ("CONTRASTO", "INTERCETTO") e dove. */
+    var recupero: Pair<String, Offset>? = null; private set
+    private var recuperoT = 0f
+    /** Gioco fermo (fischio): testo da mostrare; i giocatori camminano e la palla resta ferma. */
+    var fermo: String? = null; private set
+    private var fermoT = 0f; private var fermoDurata = 0f
+    /** Colpo leggero: id del giocatore e secondi passati (0-3 a terra, 3-9 zoppica). */
+    var aTerraId = 0L; private set
+    var aTerraT = 0f; private set
+    /** Infortunio grave: punto dove sta il giocatore, secondi passati, squadra e colore maglia (barella e medici). */
+    var barella: Offset? = null; private set
+    var barellaT = 0f; private set
+    var barellaMaglia: Color = Color.White; private set
+    private val caso = java.util.Random()
+
+    /** Fischio: la palla si ferma nel punto [dove] (null = dov'è) per [durata] secondi. */
+    suspend fun ferma(testo: String, dove: Offset?, durata: Float) {
+        val att = nuovo()
+        volo = false; portando = false; ricevente = -1; possessore = -1; z = 0f
+        if (dove != null) { x = dove.x; y = dove.y }
+        fermo = testo; fermoT = 0f; fermoDurata = durata
+        att.await()
+    }
+    fun colpo(id: Long) { aTerraId = id; aTerraT = 0f }
+    fun infortunioGrave(dove: Offset, maglia: Color) { barella = dove; barellaT = 0f; barellaMaglia = maglia }
+
     private fun nuovo(): kotlinx.coroutines.CompletableDeferred<Unit> {
         fine?.cancel()
         return kotlinx.coroutines.CompletableDeferred<Unit>().also { fine = it }
@@ -663,9 +772,38 @@ class PallonePista {
         att.await()
     }
 
+    private fun rubata(chi: Int, testo: String) {
+        volo = false; portando = false; ricevente = -1; z = 0f
+        possessore = chi; persa = true
+        recupero = testo to Offset(x, y); recuperoT = 0f
+        chiudi()
+    }
+
+    companion object { const val BARELLA_SECONDI = 9f }
+
     /** Un passo di simulazione, chiamato a ogni fotogramma dopo il movimento dei giocatori. */
     fun avanza(dt: Float, p: List<Offset>) {
         pos = p
+        if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
+        if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > 9f) aTerraId = 0L }
+        if (barella != null) { barellaT += dt; if (barellaT > BARELLA_SECONDI) barella = null }
+        if (fermo != null) {
+            fermoT += dt
+            if (fermoT >= fermoDurata) { fermo = null; chiudi() }
+            return
+        }
+        if (contrasti && volo && ricevente >= 0) {
+            // Intercetto: un avversario sulla traiettoria del passaggio
+            val avv = if (ricevente < 11) 11..21 else 0..10
+            val ruba = avv.firstOrNull { a -> a % 11 != 0 && a < p.size && distanza(p[a], Offset(x, y)) < 0.03f && z < 0.4f }
+            if (ruba != null && caso.nextFloat() < dt * 4f) { rubata(ruba, "INTERCETTO"); return }
+        } else if (contrasti && !volo && possessore in 0..21 && possessore % 11 != 0) {
+            // Contrasto: il difensore attaccato al portatore gli porta via la palla
+            val avv = if (possessore < 11) 11..21 else 0..10
+            val h = p.getOrNull(possessore)
+            val ruba = h?.let { hh -> avv.filter { a -> a < p.size }.minByOrNull { a -> distanza(p[a], hh) }?.takeIf { a -> distanza(p[a], hh) < 0.028f } }
+            if (ruba != null && caso.nextFloat() < dt * 0.9f) { rubata(ruba, "CONTRASTO"); return }
+        }
         if (volo) {
             val d = p.getOrNull(ricevente) ?: mira
             val dd = distanza(d, Offset(x, y))
@@ -718,6 +856,7 @@ fun rememberPalla(
 
     LaunchedEffect(idx) {
         val e = ultimo ?: return@LaunchedEffect
+        sim.contrasti = false; sim.persa = false
         inAzione = true; attacco = e.home
         val sq = if (e.home) 0..10 else 11..21
         val rnd = java.util.Random(e.minute * 17L + idx)
@@ -744,20 +883,55 @@ fun rememberPalla(
     LaunchedEffect(minuto) {
         if (inAzione || (ultimo != null && ultimo.minute == minuto)) return@LaunchedEffect
         val rnd = java.util.Random(minuto * 131L + possessoCasa)
-        val casaPalla = rnd.nextInt(100) < possessoCasa
+        val casaPalla = if (sim.possessore in 0..21) sim.possessore < 11 else rnd.nextInt(100) < possessoCasa
         val sq = if (casaPalla) 0..10 else 11..21
+        sim.contrasti = !veloce; sim.persa = false
         val mira = Offset((0.5f + (possessoCasa - 50) / 100f * 0.5f + (rnd.nextFloat() - 0.5f) * 0.5f).coerceIn(0.1f, 0.9f),
             0.15f + rnd.nextFloat() * 0.7f)
         scia.clear(); scia.add(Offset(sim.x, sim.y))
         inVolo = true
         if (sim.possessore !in sq) sim.passa(sq, Offset(sim.x, sim.y), 0.9f * ritmo)
-        if (!veloce) sim.porta(mira, 0.06f, 1.2f)
+        if (!veloce && !sim.persa) sim.porta(mira, 0.06f, 1.2f)
         val lungo = hypot(mira.x - sim.x, (mira.y - sim.y) * 0.55f) > 0.30f
-        sim.passa(sq, mira, 0.9f * ritmo, if (lungo) 0.6f else 0f)
+        if (!sim.persa) sim.passa(sq, mira, 0.9f * ritmo, if (lungo) 0.6f else 0f)
+        sim.contrasti = false
         scia.add(Offset(sim.x, sim.y))
         inVolo = false
         delay(if (veloce) 100L else 500L)
         if (!inAzione) scia.clear()
+    }
+    // Fischio dell'arbitro: fuorigioco, fallo con cartellino, infortunio. Il gioco si ferma, poi riparte con la palla all'altra squadra
+    val iFischio = events.indexOfLast { it.type in setOf(it.androcalcio.engine.EventType.OFFSIDE, it.androcalcio.engine.EventType.YELLOW,
+        it.androcalcio.engine.EventType.RED, it.androcalcio.engine.EventType.INJURY, it.androcalcio.engine.EventType.VAR) }
+    LaunchedEffect(iFischio) {
+        val e = events.getOrNull(iFischio) ?: return@LaunchedEffect
+        if (iFischio < 0 || e.minute < minuto - 1) return@LaunchedEffect   // eventi vecchi (schermata riaperta): niente fischio
+        val testo = when (e.type) {
+            it.androcalcio.engine.EventType.OFFSIDE -> "FUORIGIOCO"
+            it.androcalcio.engine.EventType.YELLOW -> "FALLO · GIALLO"
+            it.androcalcio.engine.EventType.RED -> "FALLO · ROSSO"
+            it.androcalcio.engine.EventType.VAR -> "VAR · L'ARBITRO RIVEDE AL MONITOR"
+            else -> "GIOCO FERMO · INFORTUNIO"
+        }
+        val dove = if (e.x != 0.5f || e.y != 0.5f) Offset(e.x, e.y) else null
+        sim.contrasti = false; scia.clear(); inVolo = false
+        sim.ferma(testo, dove, if (veloce) 0.4f else when (e.type) {
+            it.androcalcio.engine.EventType.INJURY -> 6f
+            it.androcalcio.engine.EventType.VAR -> 6.5f
+            else -> 2.5f
+        })
+        // Punizione o rimessa: la palla va alla squadra che ha subito il fallo (o che difendeva sul fuorigioco)
+        val chi = if (e.type == it.androcalcio.engine.EventType.OFFSIDE) !e.home else !e.home
+        sim.passa(if (chi) 0..10 else 11..21, Offset(sim.x, sim.y), 0.9f * ritmo)
+    }
+    // Colpi leggeri (a terra 3 secondi, poi zoppica) e infortuni gravi (barella e medici)
+    val iColpo = events.indexOfLast { (it.type == it.androcalcio.engine.EventType.COMMENTO && it.text.startsWith(it.androcalcio.engine.COLPO)) ||
+        it.type == it.androcalcio.engine.EventType.INJURY }
+    LaunchedEffect(iColpo) {
+        val e = events.getOrNull(iColpo) ?: return@LaunchedEffect
+        if (e.minute < minuto - 1 || veloce) return@LaunchedEffect
+        if (e.type == it.androcalcio.engine.EventType.INJURY) sim.infortunioGrave(Offset(sim.x, sim.y), if (e.home) Color(0xFF2F6BFF) else Color(0xFFFF8A1E))
+        else sim.colpo(e.playerId)
     }
     val tragitto = if (inVolo) scia.toList() + Offset(sim.x, sim.y) else scia.toList()
     return PallaAnimata(sim.x, sim.y, attacco, tragitto, sim.z, inVolo, sim)

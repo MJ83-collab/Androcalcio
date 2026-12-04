@@ -53,4 +53,14 @@ class PubblicoTest {
         assertTrue(Pubblico.densita(80, 80) > Pubblico.densita(20, 20))
         assertTrue(Pubblico.STRISCIONI.isNotEmpty() && Pubblico.striscione(-5).isNotEmpty())
     }
+
+    @Test fun trentaCoreografieSecondoUmore() {
+        assertEquals(30, Pubblico.Coreo.values().size)
+        val calde = (1..2000).map { Pubblico.scegli(90, false, Random(it)) }.toSet()
+        assertTrue(calde.size >= 20)
+        assertTrue(Pubblico.Coreo.CONTESTAZIONE !in calde)                 // una curva felice non contesta
+        val fredde = (1..2000).map { Pubblico.scegli(15, false, Random(it)) }.toSet()
+        assertTrue(Pubblico.Coreo.CONTESTAZIONE in fredde && Pubblico.Coreo.BANDIERA_GIGANTE !in fredde)
+    }
 }
+

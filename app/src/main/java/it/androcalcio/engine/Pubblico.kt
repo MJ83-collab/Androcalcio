@@ -8,16 +8,41 @@ import kotlin.random.Random
  * coreografia della curva di casa (chiave `coreo_storico`).
  */
 object Pubblico {
-    enum class Coreo(val nome: String) {
+    /**
+     * 30 coreografie della curva. [min]..[max] = umore (0..100) a cui la curva la fa; [testo] per striscioni e scritte a mosaico.
+     * Tutte usano i colori della squadra (disegno in ui/Spalti.kt).
+     */
+    enum class Coreo(val nome: String, val min: Int = 0, val max: Int = 100, val testo: String = "") {
         ONDA("Ola"),
-        BANDIERE("Bandieroni"),
-        MOSAICO("Mosaico coi colori sociali"),
-        FUMOGENI("Fumogeni colorati"),
+        BANDIERE("Bandieroni", 40),
+        MOSAICO("Mosaico coi colori sociali", 70),
+        FUMOGENI("Fumogeni colorati", 70),
         STRISCIONE("Striscione"),
-        TORCE("Torce dei telefoni"),
-        PALLONI("Palloni gonfiabili"),
-        SALTI("Chi non salta..."),
-        SCIARPE("Sciarpata")
+        TORCE("Torce dei telefoni", 70),
+        PALLONI("Palloni gonfiabili", 40),
+        SALTI("Chi non salta...", 40),
+        SCIARPE("Sciarpata"),
+        MOSAICO_STRISCE("Mosaico a strisce", 55),
+        MOSAICO_SCACCHI("Mosaico a scacchi", 55),
+        MOSAICO_DIAGONALE("Mosaico diagonale", 55),
+        MOSAICO_ONDE("Mosaico a onde", 60),
+        MOSAICO_CUORE("Mosaico: il cuore", 70),
+        MOSAICO_STELLA("Mosaico: la stella", 70),
+        MOSAICO_CERCHI("Mosaico a cerchi", 65),
+        SCRITTA_FORZA("Mosaico: FORZA", 65, testo = "FORZA"),
+        SCRITTA_SIAMO_NOI("Mosaico: SIAMO NOI", 75, testo = "SIAMO NOI"),
+        SCRITTA_OLE("Mosaico: OLE", 60, testo = "OLE"),
+        OLE("OLÉ OLÉ OLÉ!", 50),
+        CORIANDOLI("Pioggia di coriandoli", 70),
+        CARTONCINI("Cartoncini a intermittenza", 65),
+        BANDIERA_GIGANTE("Bandiera gigante", 80),
+        BATTIMANI("Battimani"),
+        BANDIERINE("Bandierine", 45),
+        FUMO_E_TORCE("Fumogeni e torce", 85),
+        SOSTEGNO("Striscione di sostegno", 45, testo = "NOI CI SIAMO SEMPRE"),
+        CONTESTAZIONE("Contestazione", 0, 35, testo = "SVEGLIATEVI!"),
+        ONORATE("Striscione per la squadra", 0, 40, testo = "ONORATE LA MAGLIA"),
+        SILENZIO("Braccia conserte: silenzio", 0, 25)
     }
 
     enum class Reazione(val grido: String) {
@@ -61,12 +86,8 @@ object Pubblico {
 
     /** Coreografia a caso adatta all'umore (0..100): curva calda = più spettacolo, curva fredda = poco. */
     fun scegli(umore: Int, derby: Boolean, rng: Random): Coreo {
-        val lista = when {
-            umore >= 70 -> listOf(Coreo.FUMOGENI, Coreo.TORCE, Coreo.MOSAICO, Coreo.BANDIERE, Coreo.STRISCIONE, Coreo.SALTI, Coreo.PALLONI, Coreo.SCIARPE)
-            umore >= 40 -> listOf(Coreo.BANDIERE, Coreo.ONDA, Coreo.STRISCIONE, Coreo.SCIARPE, Coreo.PALLONI, Coreo.SALTI)
-            else -> listOf(Coreo.ONDA, Coreo.STRISCIONE, Coreo.SCIARPE)
-        }
-        return if (derby && rng.nextInt(100) < 50) Coreo.FUMOGENI else lista[rng.nextInt(lista.size)]
+        val lista = Coreo.values().filter { umore in it.min..it.max }.ifEmpty { listOf(Coreo.ONDA) }
+        return if (derby && rng.nextInt(100) < 35) Coreo.FUMOGENI else lista[rng.nextInt(lista.size)]
     }
 
     /** Ogni 15 minuti di gioco la curva fa qualcosa per 5 minuti (0-4, 15-19, 30-34...). La preferita apre la partita. */

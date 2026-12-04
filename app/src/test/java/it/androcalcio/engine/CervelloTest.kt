@@ -67,4 +67,15 @@ class CervelloTest {
         for (a in 0 until 22) for (b in a + 1 until 22) minD = minOf(minD, hypot(x[a] - x[b], (y[a] - y[b]) * 0.7f))
         assertTrue(minD > 0.015f)
     }
+
+    @Test fun lineaAltaTieneLaDifesaPiuSu() {
+        fun difesaCasa(linea: Float): Float {
+            val x = FloatArray(22) { if (it < 11) 0.3f else 0.6f }; val y = FloatArray(22) { 0.2f + (it % 11) * 0.06f }
+            val rep = IntArray(22) { when (it % 11) { 0 -> 0; in 1..4 -> 1; in 5..8 -> 2; else -> 3 } }
+            Cervello.applica(x, y, rep, 0.7f, 0.5f, -1f, tatCasa = Cervello.Tattica(linea = linea))
+            return (1..4).map { x[it] }.average().toFloat()
+        }
+        assertTrue(difesaCasa(1f) > difesaCasa(-1f))
+    }
 }
+

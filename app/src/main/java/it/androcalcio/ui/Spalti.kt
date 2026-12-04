@@ -79,8 +79,13 @@ fun Spalti(
                 var bob = abs(sin(tt * (if (amp > ch * 0.4f) 2f else 1f) + seme * 0.7f)) * amp * giu
                 var colore = if (sede) (if (seme % 3 == 0) ospiti2 else ospiti) else when (seme % 4) { 0, 1 -> casa; 2 -> casa2; else -> Color.White }
 
+                if (!sede) mosaico(coreo, c, r, ospitiDa - 1, righe, t)?.let { pieno -> colore = if (pieno) casa else casa2 }
                 when (coreo) {
                     Coreo.SALTI -> bob = abs(sin(tt * 2f)) * ch * 0.7f
+                    Coreo.OLE -> if (!sede) { val x0 = (t * 3f % 1f) * (colonne + 10) - 5; sollevato = max(0f, 1f - abs(c - x0) / 3f); bob = sollevato * ch * 0.9f + abs(sin(tt * 3f)) * ch * 0.2f }
+                    Coreo.BATTIMANI -> if (!sede) bob = abs(sin(tt * 4f)) * ch * 0.15f
+                    Coreo.SILENZIO -> if (!sede) { bob = 0f; colore = colore.copy(alpha = 0.55f) }
+                    Coreo.CONTESTAZIONE -> if (!sede) bob = abs(sin(tt * 1.5f + seme)) * ch * 0.25f
                     Coreo.ONDA -> {
                         val x0 = t * (colonne + 10) - 5
                         sollevato = max(0f, 1f - abs(c - x0) / 4f)
@@ -95,8 +100,17 @@ fun Spalti(
                 if (bob > ch * 0.3f || sollevato > 0.3f)
                     drawLine(colore, Offset(cx, cy), Offset(cx + cw * 0.3f * sin(tt + seme), cy - ch * 0.45f), cw * 0.18f)
                 drawCircle(colore.copy(alpha = if (sollevato > 0.3f) 1f else 0.85f), cw * 0.34f, Offset(cx, cy))
+                if (coreo == Coreo.BATTIMANI && !sede) {
+                    val apre = abs(sin(tt * 4f + seme * 0.1f)) * cw * 0.25f
+                    drawLine(colore, Offset(cx - apre, cy - ch * 0.5f), Offset(cx, cy), cw * 0.14f)
+                    drawLine(colore, Offset(cx + apre, cy - ch * 0.5f), Offset(cx, cy), cw * 0.14f)
+                }
+                if (coreo == Coreo.BANDIERINE && !sede && seme % 2 == 0) {
+                    drawLine(Color(0xFFDDDDDD), Offset(cx, cy), Offset(cx, cy - ch * 0.8f), cw * 0.08f)
+                    drawRect(if (seme % 4 == 0) casa else casa2, Offset(cx, cy - ch * 0.8f), Size(cw * 0.7f + sin(tt * 3f + c) * cw * 0.15f, ch * 0.32f))
+                }
                 // Torce dei telefoni: puntini luminosi sparsi
-                if (coreo == Coreo.TORCE && seme % 3 == 0 && !sede) {
+                if ((coreo == Coreo.TORCE || coreo == Coreo.FUMO_E_TORCE) && seme % 3 == 0 && !sede) {
                     val lum = 0.55f + 0.45f * sin(tt * 3f + seme)
                     drawCircle(Color(0xFFFFF3B0).copy(alpha = 0.25f * lum), cw * 1.1f, Offset(cx, cy - ch * 0.2f))
                     drawCircle(Color(0xFFFFF8D6).copy(alpha = lum), cw * 0.2f, Offset(cx, cy - ch * 0.2f))
@@ -111,7 +125,7 @@ fun Spalti(
             }
 
             when (coreo) {
-                Coreo.FUMOGENI -> for (k in 0..3) {
+                Coreo.FUMOGENI, Coreo.FUMO_E_TORCE -> for (k in 0..3) {
                     val x = w * (0.12f + 0.22f * k)
                     val colori = listOf(casa, Color(0xFFFF5A36), casa2, Color(0xFFFFFFFF))
                     for (j in 0..5) {
@@ -135,6 +149,33 @@ fun Spalti(
                         drawLine(if (((x / (cw * 2)).toInt() + k) % 2 == 0) casa else casa2, a, b, ch * 0.28f)
                         x += cw * 2
                     }
+                }
+                Coreo.BANDIERA_GIGANTE -> {
+                    // telone dei colori sociali steso su tutta la curva, con le onde
+                    val larg = (ospitiDa - 1) * cw
+                    val p = androidx.compose.ui.graphics.Path()
+                    p.moveTo(0f, ch * 0.6f + sin(tt) * ch * 0.2f)
+                    var xx = 0f
+                    while (xx <= larg) { p.lineTo(xx, ch * 0.6f + sin(tt + xx / cw * 0.3f) * ch * 0.2f); xx += cw }
+                    p.lineTo(larg, h - ch * 0.3f); p.lineTo(0f, h - ch * 0.3f); p.close()
+                    drawPath(p, casa)
+                    drawRect(casa2, Offset(larg * 0.38f, ch * 0.5f), Size(larg * 0.24f, h - ch * 0.8f))
+                    drawPath(p, INK, style = Stroke(width = 2f))
+                }
+                Coreo.CORIANDOLI -> for (k in 0 until 60) {
+                    val cadu = ((t * 1.2f + k * 0.113f) % 1f)
+                    drawRect(listOf(casa, casa2, Color.White)[k % 3], Offset((k * 37f) % (w * 0.85f), cadu * h), Size(cw * 0.35f, cw * 0.2f))
+                }
+                Coreo.SOSTEGNO, Coreo.CONTESTAZIONE, Coreo.ONORATE -> {
+                    val bw = w * 0.74f; val bh = h * 0.30f
+                    val x0 = (w - bw) / 2; val y0 = h * 0.10f + sin(tt) * 2f
+                    val fondo = if (coreo == Coreo.CONTESTAZIONE) Color.Black else casa
+                    drawRect(fondo, Offset(x0, y0), Size(bw, bh))
+                    drawRect(INK, Offset(x0, y0), Size(bw, bh), style = Stroke(width = 3f))
+                    val chiaro = 0.299f * fondo.red + 0.587f * fondo.green + 0.114f * fondo.blue > 0.6f
+                    val stile = TextStyle(color = if (chiaro) INK else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    val m = misura.measure(coreo.testo, stile)
+                    drawText(m, topLeft = Offset(x0 + (bw - m.size.width) / 2, y0 + (bh - m.size.height) / 2))
                 }
                 Coreo.STRISCIONE -> {
                     val bw = w * 0.74f; val bh = h * 0.30f
@@ -163,3 +204,50 @@ fun Spalti(
 }
 
 private val INK = Color(0xFF111111)
+
+/** Lettere 3x5 per le scritte a mosaico (righe dall'alto, '#' = cartoncino del primo colore). */
+private val FONT = mapOf(
+    'F' to listOf("###", "#..", "##.", "#..", "#.."), 'O' to listOf("###", "#.#", "#.#", "#.#", "###"),
+    'R' to listOf("##.", "#.#", "##.", "#.#", "#.#"), 'Z' to listOf("###", "..#", ".#.", "#..", "###"),
+    'A' to listOf(".#.", "#.#", "###", "#.#", "#.#"), 'S' to listOf("###", "#..", "###", "..#", "###"),
+    'I' to listOf("###", ".#.", ".#.", ".#.", "###"), 'M' to listOf("#.#", "###", "###", "#.#", "#.#"),
+    'N' to listOf("#.#", "###", "###", "###", "#.#"), 'L' to listOf("#..", "#..", "#..", "#..", "###"),
+    'E' to listOf("###", "#..", "##.", "#..", "###"), ' ' to listOf("...", "...", "...", "...", "...")
+)
+
+/**
+ * Mosaico della curva: true = primo colore della squadra, false = secondo, null = nessun mosaico (colori a caso).
+ * [c], [r] = posto; [colonne] e [righe] = misura della curva di casa; [t] = tempo 0..1 (per i mosaici che si muovono).
+ */
+private fun mosaico(coreo: Coreo?, c: Int, r: Int, colonne: Int, righe: Int, t: Float): Boolean? {
+    val u = c / colonne.toFloat(); val v = r / (righe - 1f)
+    return when (coreo) {
+        Coreo.MOSAICO -> (c / 3 + r) % 2 == 0
+        Coreo.MOSAICO_STRISCE -> (c / 4) % 2 == 0
+        Coreo.MOSAICO_SCACCHI -> (c / 3 + r / 2) % 2 == 0
+        Coreo.MOSAICO_DIAGONALE -> ((c + r * 2) / 4) % 2 == 0
+        Coreo.MOSAICO_ONDE -> sin(u * 18f + t * 6.28f) * 2f + 2f > r
+        Coreo.MOSAICO_CERCHI -> (kotlin.math.hypot((u - 0.5f) * colonne, (v - 0.5f) * righe * 2.2f) / 3f).toInt() % 2 == 0
+        Coreo.MOSAICO_CUORE -> {
+            val x = (u - 0.5f) * 5.5f; val y = (0.55f - v) * 2.6f
+            val q = x * x + y * y - 1f
+            q * q * q - x * x * y * y * y > 0f
+        }
+        Coreo.MOSAICO_STELLA -> {
+            val x = (u - 0.5f) * colonne / 6f; val y = (v - 0.5f) * 2f
+            val ang = kotlin.math.atan2(y, x); val raggio = kotlin.math.hypot(x, y)
+            raggio > 0.55f + 0.45f * abs(kotlin.math.cos(ang * 2.5f))
+        }
+        Coreo.SCRITTA_FORZA, Coreo.SCRITTA_SIAMO_NOI, Coreo.SCRITTA_OLE -> {
+            val testo = coreo.testo
+            val largo = testo.length * 4 - 1
+            val x0 = (colonne - largo) / 2
+            val k = c - x0
+            if (k < 0 || k >= largo || k % 4 == 3) true
+            else FONT[testo[k / 4]]?.getOrNull(r)?.getOrNull(k % 4)?.let { it != '#' } ?: true
+        }
+        Coreo.CARTONCINI -> ((t * 4f).toInt() + c / 6) % 2 == 0
+        else -> null
+    }
+}
+

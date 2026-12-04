@@ -20,6 +20,9 @@ private const val ANGOLO_QUOTA = 0.4
 internal const val RIGORE_BASE = 0.64
 internal const val RIGORE_RI = 0.20
 
+/** Inizio del testo di un colpo leggero (COMMENTO): la grafica lo riconosce e mette il giocatore a terra. */
+const val COLPO = "Colpo:"
+
 class LiveMatch(
     val home: Team, homePlayers: List<Player>,
     val away: Team, awayPlayers: List<Player>,
@@ -187,6 +190,12 @@ class LiveMatch(
     val possessoCasa get() = (pHome * 100).toInt()
     /** Fine della partita: 90' più il recupero (calcolato al 90' solo nella partita dal vivo). */
     var fine = 90; private set
+    /** Recupero del primo tempo (solo partita dal vivo): minuti giocati restando al 45' prima dell'intervallo. */
+    var recuperoPrimo = 0; private set
+    var oltre45 = 0; private set
+    private var intervallo = false
+    /** Minuto da mostrare sull'orologio: 45+2, 90+3... */
+    val etichetta: String get() = if (minute == 45 && oltre45 > 0) "45+$oltre45" else etichettaMinuto(minute)
     val finished get() = minute >= fine
 
     // Mentalità iniziale delle squadre AI: in base al rapporto di forza
@@ -373,10 +382,12 @@ class LiveMatch(
     fun step() {
         if (finished) return
         val prima = events.size
-        minute++
+        // Recupero del primo tempo: si resta al 45' per i minuti di recupero
+        val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
+        if (nuovoMinuto) minute++ else oltre45++
         // Fatica minuto per minuto, per tutte le squadre: resistenza, forma, età, pressing, ritmo e stile
         // Il tempo cambia: avviso in telecronaca e nuovi effetti da subito
-        meteo?.cambio?.takeIf { it.minuto == minute }?.let { c ->
+        meteo?.cambio?.takeIf { nuovoMinuto && it.minuto == minute }?.let { c ->
             events += MatchEvent(minute, EventType.COMMENTO, true, Meteo.testoCambio(c), 0.5f, 0.5f)
             refresh()
         }
@@ -496,7 +507,20 @@ class LiveMatch(
             setPiece(penalty = true, forzaCasa = casa)
         }
         if (rng.nextDouble() < 0.0006 * meteoH.infortuni) infortunio(rng.nextBoolean())
-        if (minute == 45) events += MatchEvent(45, EventType.HALFTIME, true, "Fine primo tempo", 0.5f, 0.5f)
+        // Colpo leggero (solo partita dal vivo, flusso separato): resta a terra qualche secondo, poi riprende zoppicando
+        if (immersivo && rngI.nextDouble() < 0.004) colpo(rngI.nextBoolean())
+        if (minute == 45 && nuovoMinuto && immersivo) {
+            // VAR, infortuni e colpi del primo tempo fanno recuperare il tempo perso
+            val var1 = events.count { it.type == EventType.VAR && it.minute <= 45 }
+            val inf1 = events.count { (it.type == EventType.INJURY || (it.type == EventType.COMMENTO && it.text.startsWith(COLPO))) && it.minute <= 45 }
+            recuperoPrimo = (var1 + inf1 / 2 + rngI.nextInt(0, 2)).coerceIn(0, 4)
+            if (recuperoPrimo > 0) events += MatchEvent(45, EventType.COMMENTO, true,
+                "Recupero primo tempo: $recuperoPrimo ${if (recuperoPrimo == 1) "minuto" else "minuti"}", 0.5f, 0.5f)
+        }
+        if (minute == 45 && !intervallo && oltre45 >= recuperoPrimo) {
+            intervallo = true
+            events += MatchEvent(45, EventType.HALFTIME, true, "Fine primo tempo", 0.5f, 0.5f)
+        }
         if (minute == 90 && immersivo && fine == 90) {
             // Recupero: cambi, infortuni e controlli VAR fanno allungare la partita
             val rec = (1 + (subsH + subsA) / 3 + infortunati.size + events.count { it.type == EventType.VAR } / 2 + rngI.nextInt(0, 2)).coerceIn(1, 7)
@@ -685,6 +709,13 @@ class LiveMatch(
         val t = if (homeSide) home else away
         events += MatchEvent(minute, EventType.RED, homeSide, "Espulso ${p.name} (${t.shortName}): $motivo", 0.5f, 0.5f, p.id)
         refresh()
+    }
+
+    /** Colpo leggero: nessun effetto sul gioco, solo la scena in campo (giocatore a terra, poi zoppica). */
+    private fun colpo(homeSide: Boolean) {
+        val p = (if (homeSide) xiH else xiA).filter { it.role != "P" }.randomOrNull(rngI) ?: return
+        val t = if (homeSide) home else away
+        events += MatchEvent(minute, EventType.COMMENTO, homeSide, "$COLPO ${p.name} (${t.shortName}) resta a terra dopo un contrasto, poi si rialza", 0.5f, 0.5f, p.id)
     }
 
     /** Infortunio in campo: esce subito, entra il miglior panchinaro dello stesso ruolo se ci sono cambi. */
