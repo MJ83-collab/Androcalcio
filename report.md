@@ -1,10 +1,16 @@
-Androcalcio — report (aggiornato 04/12/2026: lavori 15 e 16 finiti, build verdi su main e feat/psicologo; versione 0.9.5 / 14; tutto da provare sul telefono)
+Androcalcio — report (aggiornato 04/12/2026: lavori 15, 16 e 17 finiti, build verdi su main e feat/psicologo; versione 0.9.6 / 15; tutto da provare sul telefono)
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Versione **0.9.5 / 14** (release v0.9.5 parte da sola al push su main). Contiene lavori 11-16. Build verdi su `main` e `feat/psicologo` (ebb0810). Database: **versione 27**.
+Versione **0.9.6 / 15** (release v0.9.5 parte da sola al push su main). Contiene lavori 11-17. Build verdi su `main` e `feat/psicologo` (ebb0810). Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**; Opus solo per tarare il motore)
-> Riparti da questo report.md. Leggi prima "Lavoro 16". Controlla che l'ultima build su GitHub Actions di `main` sia verde (se rossa, correggi; "adb: Broken pipe" = guasto GitHub, rilancia). Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (accesso in scrittura; tieni `feat/psicologo` uguale con `git push origin HEAD:main HEAD:feat/psicologo`). Chiedi a Marco com'è andata la prova dell'APK 0.9.5: intro del rigore, crash "Predefiniti" (se l'app si chiude, fatti incollare il testo della finestra con "Copia"), trascinamento in Tattica, velocità ×½/×1/×2/×4/×20, tasto Rivedi, suono del pubblico, movimento dei giocatori (Cervello). Poi: tarare vittorie in casa (44,5% contro 40%) e pareggi (25,8% contro 28%), migliorie rimaste (commento vocale, zoom camera 3D), ok di Marco per i volti nel 2D. Regole: closeSeason non va toccata (nemmeno una riga); verifica sempre la build; chiedi a Marco prima di cambiare; dì quale modello serve; "sono al N di M lavori".
+> Riparti da questo report.md. Leggi prima "Lavoro 17" e "Lavoro 16". Controlla che l'ultima build su GitHub Actions di `main` sia verde (se rossa, correggi; "adb: Broken pipe" = guasto GitHub, rilancia). Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (accesso in scrittura; tieni `feat/psicologo` uguale con `git push origin HEAD:main HEAD:feat/psicologo`). Chiedi a Marco com'è andata la prova dell'APK 0.9.6 (commento vocale, zoom 3D vicino all'area, testine nel 2D, risultati più realistici) e: intro del rigore, crash "Predefiniti" (se l'app si chiude, fatti incollare il testo della finestra con "Copia"), trascinamento in Tattica, velocità ×½/×1/×2/×4/×20, tasto Rivedi, suono del pubblico, movimento dei giocatori (Cervello). Poi i ritocchi che chiede. Regole: closeSeason non va toccata (nemmeno una riga); verifica sempre la build; chiedi a Marco prima di cambiare; dì quale modello serve; "sono al N di M lavori".
+
+## Lavoro 17 ✔ (04/12, Opus; tutto da provare sul telefono)
+• Taratura: HOME_BONUS 1,24→1,18, HOME_FINISH 1,0 (neutro), GOL_TIRO 0,089→0,093, in LiveMatch.live() chi pareggia dopo l'82' e non parte offensivo diventa difensivo. Risultato CI: Serie A gol 2,59, casa 37,6%, pareggi 29,6%, trasferta 32,8%; divisioni 1-3: casa 40,7/42,7/41,3%, pareggi 26,8/24,6/26,5%. TaraturaMotoreTest: casa ora 38-49% (era 41-49).
+• Commento vocale: engine/CommentoVocale.kt (gol con nome e risultato, rosso, VAR, intervallo, fine), letto con la sintesi vocale del telefono in LiveMatchScreen se i suoni sono accesi e velocità < ×20. Test CommentoVocaleTest. ATTENZIONE: esiste già engine/Telecronaca.kt (telecronisti scritti): non sovrascriverlo.
+• Zoom 3D: Prospettiva.zoom va piano a 1,3 quando la palla è vicino all'area (bx < 0,2 o > 0,8), torna a 1 altrove. Test zoomVicinoAllArea.
+• Volti nel 2D (decisione 131, ok di Marco 04/12): testina sopra ogni pallino con pelle, capelli, occhi, barba e fascia (Manga.kt, pallino).
 
 ## Lavoro 16 ✔ (04/12, tutto da provare sul telefono; nulla visto girare dall'autore)
 • Intro del rigore ✔ (decisioni di Marco: stile pixel ok, 10-12 s, portiere giallo, palla all'incrocio, musica dopo il bagliore): 70 fotogrammi in res/drawable-nodpi (strumenti/intro_ps1/rigore.py), ui/IntroScena.kt li mostra a 8 al secondo; battito, fischio, tiro, rete, bagliore, GOL, titolo, musica rock da 9,1 s (tools/genera_musica.py modo rigore).
@@ -17,7 +23,7 @@ Versione **0.9.5 / 14** (release v0.9.5 parte da sola al push su main). Contiene
 • Partita: righe Falli/Angoli/Fuorigioco. Giocatori 3D più robusti. Tolta la vecchia funzione omino().
 • Taratura dopo bonus casa 1,02: gol 2,56, casa 44,5% (obiettivo 40), pareggi 25,8% (28), trasferta 29,7% (32). **Resta da tarare** (Opus).
 • Già esistenti e non rifatte: energia nei cambi, consiglio del vice con Applica, radar. Non fatte: commento vocale, zoom camera 3D.
-• Decisioni aperte: ok volti nel 2D; dubbio sull'ampiezza dei centrocampisti nel 3-5-2.
+• Decisioni aperte: dubbio sull'ampiezza dei centrocampisti nel 3-5-2.
 
 ## Lavoro 14 ✔ (03/12, tutto da provare sul telefono; nulla visto girare dall'autore)
 - **Intro manga** (`ui/StadioIntro.kt`, chiamata da `IntroScena.kt`): stile Sakamoto Days, inchiostro nero, retino, linee di velocità; portiere in porta, bandiere che sventolano, pallone con cuciture, posa a gambe larghe prima del tiro. Tempi: posa 0-2,3 s, rincorsa 2,3-3,4, tiro 3,4, gol 4,9 (flash).
