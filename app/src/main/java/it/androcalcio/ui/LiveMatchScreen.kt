@@ -180,7 +180,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
                 it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
                 val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
-                it.androcalcio.engine.Telecronaca.frase(e, m.home.name, m.away.name,
+                it.androcalcio.engine.CommentoVocale.frase(e, m.home.name, m.away.name,
                     fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
                     ?.let { f -> try { voce[0]?.speak(f, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "t${e.minute}") } catch (_: RuntimeException) {} }
             }
