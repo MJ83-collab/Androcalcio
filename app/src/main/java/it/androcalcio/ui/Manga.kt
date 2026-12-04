@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import it.androcalcio.data.Player
 import it.androcalcio.data.Team
 import it.androcalcio.engine.AvatarGen
+import it.androcalcio.engine.COLPO
+import it.androcalcio.engine.EventType
 import it.androcalcio.engine.Formation
 import it.androcalcio.engine.Meteo
 import it.androcalcio.ui.components.AvatarSpec
@@ -901,36 +903,36 @@ fun rememberPalla(
         if (!inAzione) scia.clear()
     }
     // Fischio dell'arbitro: fuorigioco, fallo con cartellino, infortunio. Il gioco si ferma, poi riparte con la palla all'altra squadra
-    val iFischio = events.indexOfLast { it.type in setOf(it.androcalcio.engine.EventType.OFFSIDE, it.androcalcio.engine.EventType.YELLOW,
-        it.androcalcio.engine.EventType.RED, it.androcalcio.engine.EventType.INJURY, it.androcalcio.engine.EventType.VAR) }
+    val iFischio = events.indexOfLast { it.type in setOf(EventType.OFFSIDE, EventType.YELLOW,
+        EventType.RED, EventType.INJURY, EventType.VAR) }
     LaunchedEffect(iFischio) {
         val e = events.getOrNull(iFischio) ?: return@LaunchedEffect
         if (iFischio < 0 || e.minute < minuto - 1) return@LaunchedEffect   // eventi vecchi (schermata riaperta): niente fischio
         val testo = when (e.type) {
-            it.androcalcio.engine.EventType.OFFSIDE -> "FUORIGIOCO"
-            it.androcalcio.engine.EventType.YELLOW -> "FALLO · GIALLO"
-            it.androcalcio.engine.EventType.RED -> "FALLO · ROSSO"
-            it.androcalcio.engine.EventType.VAR -> "VAR · L'ARBITRO RIVEDE AL MONITOR"
+            EventType.OFFSIDE -> "FUORIGIOCO"
+            EventType.YELLOW -> "FALLO · GIALLO"
+            EventType.RED -> "FALLO · ROSSO"
+            EventType.VAR -> "VAR · L'ARBITRO RIVEDE AL MONITOR"
             else -> "GIOCO FERMO · INFORTUNIO"
         }
         val dove = if (e.x != 0.5f || e.y != 0.5f) Offset(e.x, e.y) else null
         sim.contrasti = false; scia.clear(); inVolo = false
         sim.ferma(testo, dove, if (veloce) 0.4f else when (e.type) {
-            it.androcalcio.engine.EventType.INJURY -> 6f
-            it.androcalcio.engine.EventType.VAR -> 6.5f
+            EventType.INJURY -> 6f
+            EventType.VAR -> 6.5f
             else -> 2.5f
         })
         // Punizione o rimessa: la palla va alla squadra che ha subito il fallo (o che difendeva sul fuorigioco)
-        val chi = if (e.type == it.androcalcio.engine.EventType.OFFSIDE) !e.home else !e.home
+        val chi = if (e.type == EventType.OFFSIDE) !e.home else !e.home
         sim.passa(if (chi) 0..10 else 11..21, Offset(sim.x, sim.y), 0.9f * ritmo)
     }
     // Colpi leggeri (a terra 3 secondi, poi zoppica) e infortuni gravi (barella e medici)
-    val iColpo = events.indexOfLast { (it.type == it.androcalcio.engine.EventType.COMMENTO && it.text.startsWith(it.androcalcio.engine.COLPO)) ||
-        it.type == it.androcalcio.engine.EventType.INJURY }
+    val iColpo = events.indexOfLast { (it.type == EventType.COMMENTO && it.text.startsWith(COLPO)) ||
+        it.type == EventType.INJURY }
     LaunchedEffect(iColpo) {
         val e = events.getOrNull(iColpo) ?: return@LaunchedEffect
         if (e.minute < minuto - 1 || veloce) return@LaunchedEffect
-        if (e.type == it.androcalcio.engine.EventType.INJURY) sim.infortunioGrave(Offset(sim.x, sim.y), if (e.home) Color(0xFF2F6BFF) else Color(0xFFFF8A1E))
+        if (e.type == EventType.INJURY) sim.infortunioGrave(Offset(sim.x, sim.y), if (e.home) Color(0xFF2F6BFF) else Color(0xFFFF8A1E))
         else sim.colpo(e.playerId)
     }
     val tragitto = if (inVolo) scia.toList() + Offset(sim.x, sim.y) else scia.toList()
