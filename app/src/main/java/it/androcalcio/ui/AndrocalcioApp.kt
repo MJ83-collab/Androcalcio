@@ -675,6 +675,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         onFocusUsato = { vm.staffFocus.value = null },
                         scala = vm.scalaStipendi.collectAsStateWithLifecycle().value,
                         onCorso = { vm.faiCorso(it) },
+                        onCorsiTutti = { vm.faiCorsiATutti() },
+                        rinnovoAuto = vm.rinnovoAutoStaff.collectAsStateWithLifecycle().value,
+                        onRinnovoAuto = { vm.impostaRinnovoAutoStaff(it) },
                         onArchivio = { screen = Screen.ARCHIVIO }
                     )
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.aggiornaCandidatiStaff() }

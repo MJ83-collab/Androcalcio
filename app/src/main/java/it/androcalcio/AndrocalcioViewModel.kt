@@ -3864,6 +3864,44 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Corso per tutto lo staff che non lo ha ancora fatto in questa stagione, in ordine, finché il budget regge. */
+    fun faiCorsiATutti() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val chiave = "corso_staff_${_season.value}"
+            var fatti = decodeIds(dao.stato(chiave))
+            val scala = scalaDi(me)
+            var tt = dao.team(me.id)
+            var n = 0; var speso = 0L; var saltati = mutableListOf<String>()
+            for (s in dao.staffOnce(me.id).sortedBy { it.skill }) {
+                if (s.id in fatti || s.skill >= 95) continue
+                val costo = Staffing.costoCorso(s.skill, scala)
+                if (tt.budget < costo) { saltati += s.name; continue }
+                tt = tt.copy(budget = tt.budget - costo)
+                registra(tt.id, "Corso di formazione: ${s.name}", -costo, tt.budget)
+                val nuova = (s.skill + Staffing.guadagnoCorso(s.skill)).coerceAtMost(95)
+                dao.updateStaffs(listOf(s.copy(skill = nuova)))
+                if (s.role == Staffing.SCOUT) syncScoutSkill(me.id) else syncTeamSkill(me.id, s.role, nuova)
+                fatti = fatti + s.id; n++; speso += costo
+            }
+            dao.updateTeam(tt)
+            dao.setStato(Stato(chiave, fatti.joinToString(";")))
+            _notice.value = when {
+                n == 0 && saltati.isEmpty() -> "Tutto lo staff ha già fatto il corso questa stagione."
+                saltati.isEmpty() -> "Corso fatto a $n figure: ${money(speso)} in totale."
+                else -> "Corso fatto a $n figure (${money(speso)}). Budget insufficiente per: ${saltati.joinToString(", ")}."
+            }
+        }
+    }
+
+    /** Rinnovo automatico dello staff: a fine contratto (fine stagione) rinnova per 3 anni. Salvato nel database della carriera. */
+    val rinnovoAutoStaff: StateFlow<Boolean> = osserva("stato") {
+        selectedTeam.value != null && dao.stato("rinnovo_auto_staff") == "1"
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    fun impostaRinnovoAutoStaff(on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato("rinnovo_auto_staff", if (on) "1" else "")) }
+    }
+
     // ---- Annunci per lo staff: pubblichi, rispondono gli interessati, le risposte si rinnovano ogni mese ----
     val annunci: StateFlow<List<Annunci.Annuncio>> = osserva("stato") {
         val t = selectedTeam.value
@@ -4728,7 +4766,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             aggiornaTrofei()
 
             // Staff: un anno di contratto in meno; chi arriva a zero lascia la squadra
-            val staffNext = staffAll.map { it.copy(contract = it.contract - 1) }
+            val autoRinnovo = dao.stato("rinnovo_auto_staff") == "1"
+            val staffNext = staffAll.map { s0 ->
+                val c = s0.copy(contract = s0.contract - 1)
+                if (autoRinnovo && c.contract <= 0 && c.teamId == me.id)
+                    c.copy(contract = 3, salary = Annunci.nuovoIngaggio(c, 3, scalaDi(me)))
+                else c
+            }
             dao.updateStaffs(staffNext.filter { it.contract > 0 })
             dao.deleteStaffs(staffNext.filter { it.contract <= 0 })
             dao.deleteMissions(dao.missionsOnce().filter { m -> staffNext.none { it.id == m.staffId && it.contract > 0 } })

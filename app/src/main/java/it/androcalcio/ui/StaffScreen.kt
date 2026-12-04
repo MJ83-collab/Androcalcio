@@ -1,6 +1,7 @@
 package it.androcalcio.ui
 
 import it.androcalcio.ui.components.PcAction
+import it.androcalcio.ui.components.PcChip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +69,9 @@ fun StaffScreen(
     annunci: List<Annunci.Annuncio> = emptyList(),
     risposte: List<Staff> = emptyList(),
     onPubblica: (String, String) -> Unit = { _, _ -> },
+    onCorsiTutti: () -> Unit = {},
+    rinnovoAuto: Boolean = false,
+    onRinnovoAuto: (Boolean) -> Unit = {},
     onRitira: (Annunci.Annuncio) -> Unit = {},
     onRinnova: (Staff, Int) -> Unit = { _, _ -> },
     focus: Staffing.Posto? = null,
@@ -148,6 +152,14 @@ fun StaffScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { Text("Staff", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            PcAction(onClick = onCorsiTutti, modifier = Modifier.fillMaxWidth()) {
+                Text("🎓 Corso di formazione a tutto lo staff", fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            PcChip(rinnovoAuto, { onRinnovoAuto(!rinnovoAuto) }, { Text(if (rinnovoAuto) "Rinnovo automatico: ATTIVO (3 anni)" else "Rinnovo automatico: spento") }, Modifier.fillMaxWidth())
+        }
         item {
             Text(
                 "Tocca una figura per vedere bonus e malus. Lo stipendio si paga a fine stagione, " +
