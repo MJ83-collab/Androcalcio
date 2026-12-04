@@ -3498,6 +3498,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val askStartup = MutableStateFlow(false)
     /** true = l'app è stata riaperta dopo aver caricato uno slot: niente intro e niente menu iniziale. */
     val dopoCaricamento: Boolean = prefs.getBoolean("dopo_caricamento", false).also { if (it) prefs.edit().remove("dopo_caricamento").commit() }
+    /** C'è una carriera in corso (letto subito dalle preferenze, senza aspettare il database): serve alla conferma di "Nuova carriera". */
+    val carrieraInCorso: Boolean get() = prefs.contains("team_id")
     /** "Nuova carriera" del menu iniziale. */
     fun nuovaCarriera() { if (customFile.exists()) askStartup.value = true else chooseStartup(1) }
 
@@ -4307,6 +4309,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** Staff a fine stagione: un anno di contratto in meno; col rinnovo automatico il mio staff in scadenza rinnova per 3 anni. Fuori da closeSeason (limite di dimensione). */
+    private suspend fun staffAFineStagione(staffAll: List<Staff>, me: Team): List<Staff> {
+        val auto = dao.stato("rinnovo_auto_staff") == "1"
+        val scala = scalaDi(me)
+        return staffAll.map { s0 ->
+            val c = s0.copy(contract = s0.contract - 1)
+            if (auto && c.contract <= 0 && c.teamId == me.id) c.copy(contract = 3, salary = Annunci.nuovoIngaggio(c, 3, scala)) else c
+        }
+    }
+
     fun closeSeason() {
         if (!_chiusura.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -4786,13 +4798,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             aggiornaTrofei()
 
             // Staff: un anno di contratto in meno; chi arriva a zero lascia la squadra
-            val autoRinnovo = dao.stato("rinnovo_auto_staff") == "1"
-            val staffNext = staffAll.map { s0 ->
-                val c = s0.copy(contract = s0.contract - 1)
-                if (autoRinnovo && c.contract <= 0 && c.teamId == me.id)
-                    c.copy(contract = 3, salary = Annunci.nuovoIngaggio(c, 3, scalaDi(me)))
-                else c
-            }
+            val staffNext = staffAFineStagione(staffAll, me)
             dao.updateStaffs(staffNext.filter { it.contract > 0 })
             dao.deleteStaffs(staffNext.filter { it.contract <= 0 })
             dao.deleteMissions(dao.missionsOnce().filter { m -> staffNext.none { it.id == m.staffId && it.contract > 0 } })

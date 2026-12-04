@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -51,7 +53,10 @@ class MainActivity : ComponentActivity() {
         schermoIntero()
         setContent {
             AndrocalcioTheme {
-                AndrocalcioApp()
+                // Schermo intero, ma niente sotto il foro della fotocamera dei telefoni (sui tablet di solito non c'è)
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+                ) { AndrocalcioApp() }
             }
         }
     }

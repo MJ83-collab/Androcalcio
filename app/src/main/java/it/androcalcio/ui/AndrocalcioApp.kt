@@ -1617,7 +1617,7 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
     var menu by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!vm.dopoCaricamento) }
     if (menu) {
         MenuIniziale(
-            ultima = vm.selectedTeam.collectAsStateWithLifecycle().value?.name,
+            ultima = vm.selectedTeam.collectAsStateWithLifecycle().value?.name ?: if (vm.carrieraInCorso) "in corso" else null,
             slots = vm.slots.collectAsStateWithLifecycle().value,
             onNuova = { vm.nuovaCarriera(); menu = false },
             onContinua = { menu = false },
