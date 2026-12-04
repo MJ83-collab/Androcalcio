@@ -694,8 +694,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa(); vm.caricaIstruzioni() }
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            PcChip(stileFm, { stileFm = true }, { Text("Stile FM") })
-                            PcChip(!stileFm, { stileFm = false }, { Text("Classica (tutte le impostazioni)") })
+                            // Una sola vista tattica (Stile FM); le impostazioni che solo la vecchia Classica aveva stanno in "Altre impostazioni"
+                            if (stileFm) PcButton("Altre impostazioni: rigoristi, premio, cambi, formazioni salvate ›", { stileFm = false }, Modifier.fillMaxWidth())
+                            else PcButton("‹ Torna alla tattica", { stileFm = true }, Modifier.fillMaxWidth())
                         }
                         Box(Modifier.weight(1f)) {
                             if (stileFm) {
@@ -730,7 +731,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         cambioCond = vm.cambioCond.collectAsStateWithLifecycle().value, onCambioCond = { vm.setCambioCond(it) },
                         fasce = vm.fasce.collectAsStateWithLifecycle().value, onFasce = { vm.setFasce(it) },
                         schema = vm.schemaPiazzati.collectAsStateWithLifecycle().value, onSchema = { vm.setSchemaPiazzati(it) },
-                        intesa = intesa, libera = vm.istruzioni.collectAsStateWithLifecycle().value.libera)
+                        intesa = intesa, libera = vm.istruzioni.collectAsStateWithLifecycle().value.libera, soloExtra = true)
                             }
                         }
                     }
