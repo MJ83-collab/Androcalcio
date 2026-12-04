@@ -31,8 +31,8 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
     val corsa = min(1f, vel / 7f)
     val fase = s?.fase ?: 0f
     val verso = s?.verso ?: 1f
-    val gesto = s?.gesto ?: Animazioni.Gesto.NESSUNO
-    val t = s?.t ?: 0f
+    val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
+    val t = if (o.forza != null) o.forzaT else s?.t ?: 0f
     val busta = sin(PI.toFloat() * t.coerceIn(0f, 1f))          // 0 → 1 → 0 durante il gesto
     val pz = o.pose
     val portiere = o.ruolo == "P"
@@ -59,7 +59,7 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             braccioA = -1.2f * busta; braccioB = 1.6f * busta; gomito = 0.4f
         }
         Animazioni.Gesto.TUFFO -> {
-            rot = 80f * busta * (s?.lato ?: 1f) * verso; alza = 0.45f * busta
+            rot = 80f * busta * (if (o.forza != null) o.forzaLato else s?.lato ?: 1f) * verso; alza = 0.45f * busta
             braccioA = 2.9f * busta; braccioB = 2.7f * busta; gomito = 0.1f
             gambaA = -0.2f * busta; gambaB = 0.3f * busta; piegaA = 0.2f; piegaB = 0.5f
         }

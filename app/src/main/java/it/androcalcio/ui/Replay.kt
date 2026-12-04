@@ -5,6 +5,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
@@ -24,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import it.androcalcio.engine.LiveMatch
 import it.androcalcio.engine.MatchEvent
 import it.androcalcio.engine.Meteo
+import it.androcalcio.engine.ScenaTiro
 import it.androcalcio.engine.etichettaMinuto
 import kotlin.math.PI
 import kotlin.math.hypot
@@ -31,11 +34,15 @@ import kotlin.math.sin
 
 /** Replay di un gol: la palla ripercorre l'azione con la traiettoria blu tratteggiata. */
 @Composable
-fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
+fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, onChiudi: () -> Unit) {
     var giro by remember { mutableStateOf(0) }
     // Ad ogni "Rivedi" l'animazione e il campo ripartono da zero (stato nuovo, non solo un valore riportato a 0)
     val prog = remember(e, giro) { Animatable(0f) }
-    LaunchedEffect(prog) { prog.animateTo(1f, tween(4000, easing = LinearEasing)) }
+    val dopo = remember(e, giro) { Animatable(0f) }   // secondi dopo il calcio
+    LaunchedEffect(prog) {
+        prog.animateTo(1f, tween(4000, easing = LinearEasing))
+        dopo.animateTo(2.3f, tween(2300, easing = LinearEasing))
+    }
     val pts = remember(e) {
         val base = e.percorso.map { Offset(it.first, it.second) }
         if (base.size >= 2) base else listOf(Offset(0.5f, 0.5f)) + base + Offset(e.x, e.y)
@@ -47,7 +54,17 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
     val a = pts[i]; val b = pts[i + 1]
     val bx = a.x + (b.x - a.x) * f
     val by = a.y + (b.y - a.y) * f
-    val scia = pts.take(i + 1) + Offset(bx, by)
+    // Tiro finale: calcio, volo fino in rete, portiere in tuffo
+    val esito = ScenaTiro.esitoDi(e.type)
+    val da = pts.last()
+    val (ax, ay) = ScenaTiro.bersaglio(esito, e.home, da.y, Vista3D.attiva)
+    val volo = 0.4f
+    val tTiro = if (prog.value < 1f) -(1f - prog.value) * 4f else dopo.value
+    val tiro = ScenaTiro.Tiro(e.home, esito, da.x, da.y, ax, ay, tTiro, volo, e.playerId)
+    val k = (dopo.value / volo).coerceIn(0f, 1f)
+    val px = if (prog.value < 1f) bx else da.x + (ax - da.x) * k
+    val py = if (prog.value < 1f) by else da.y + (ay - da.y) * k
+    val scia = pts.take(i + 1) + Offset(bx, by) + (if (prog.value < 1f) emptyList() else listOf(Offset(px, py)))
     val lungo = hypot(b.x - a.x, (b.y - a.y) * 0.55f) > 0.30f
     val quota = if (lungo) sin(PI * f).toFloat() else 0f
     AlertDialog(
@@ -58,10 +75,13 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, onChiudi: () -> Unit) {
         text = {
             val c = m.meteo
             val ora = c?.let { Meteo.alMinuto(it, e.minute) }
-            androidx.compose.runtime.key(giro) { MangaPitch(m.home, m.away, bx, by, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, quota, prog.value < 1f,
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+            curva()
+            androidx.compose.runtime.key(giro) { MangaPitch(m.home, m.away, px, py, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, if (prog.value < 1f) quota else 0f, prog.value < 1f || k < 1f, tiroScena = tiro,
                 meteo = ora?.first, prato = ora?.second, vista3D = Vista3D.attiva, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
                 neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f) }
+            }
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Salta replay ⏭") } },
         dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }

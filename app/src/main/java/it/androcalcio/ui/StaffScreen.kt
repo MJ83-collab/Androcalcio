@@ -72,6 +72,8 @@ fun StaffScreen(
     onCorsiTutti: () -> Unit = {},
     rinnovoAuto: Boolean = false,
     onRinnovoAuto: (Boolean) -> Unit = {},
+    delegati: Set<String> = emptySet(),
+    onDelega: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onRitira: (Annunci.Annuncio) -> Unit = {},
     onRinnova: (Staff, Int) -> Unit = { _, _ -> },
     focus: Staffing.Posto? = null,
@@ -159,6 +161,20 @@ fun StaffScreen(
         }
         item {
             PcChip(rinnovoAuto, { onRinnovoAuto(!rinnovoAuto) }, { Text(if (rinnovoAuto) "Rinnovo automatico: ATTIVO (3 anni)" else "Rinnovo automatico: spento") }, Modifier.fillMaxWidth())
+        }
+        item {
+            val tutte = it.androcalcio.engine.Delega.FIGURE.map { f -> f.first }.toSet()
+            val on = delegati.containsAll(tutte)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionTitle("Delega")
+                Text("Chi è delegato fa da solo i suoi compiti e spende finché c'è budget. Il riassunto arriva nella posta.",
+                    style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+                PcChip(on, { onDelega(tutte, !on) }, { Text(if (on) "Tutto lo staff: DELEGATO" else "Delega tutto lo staff") }, Modifier.fillMaxWidth())
+                it.androcalcio.engine.Delega.FIGURE.forEach { (ruolo, nome, cosa) ->
+                    val acceso = ruolo in delegati
+                    PcChip(acceso, { onDelega(setOf(ruolo), !acceso) }, { Text("$nome: ${if (acceso) "delegato" else "faccio io"} · $cosa") }, Modifier.fillMaxWidth())
+                }
+            }
         }
         item {
             Text(

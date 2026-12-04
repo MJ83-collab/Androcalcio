@@ -42,7 +42,8 @@ object Pubblico {
         SOSTEGNO("Striscione di sostegno", 45, testo = "NOI CI SIAMO SEMPRE"),
         CONTESTAZIONE("Contestazione", 0, 35, testo = "SVEGLIATEVI!"),
         ONORATE("Striscione per la squadra", 0, 40, testo = "ONORATE LA MAGLIA"),
-        SILENZIO("Braccia conserte: silenzio", 0, 25)
+        SILENZIO("Braccia conserte: silenzio", 0, 25),
+        FIGURA("La figura della curva", 30)
     }
 
     enum class Reazione(val grido: String) {
@@ -90,13 +91,20 @@ object Pubblico {
         return if (derby && rng.nextInt(100) < 35) Coreo.FUMOGENI else lista[rng.nextInt(lista.size)]
     }
 
-    /** Ogni 15 minuti di gioco la curva fa qualcosa per 5 minuti (0-4, 15-19, 30-34...). La preferita apre la partita. */
-    fun inCorso(minuto: Int, seme: Long, umore: Int, derby: Boolean, preferita: Coreo?): Coreo? {
-        if (minuto % 15 >= 5) return null
-        val blocco = minuto / 15
+    /**
+     * La curva non si ferma mai (richiesta di Marco 04/12): cambia ogni 4 minuti. La preferita apre la partita;
+     * con curva non fredda si alternano olé e figure generate.
+     */
+    fun inCorso(minuto: Int, seme: Long, umore: Int, derby: Boolean, preferita: Coreo?): Coreo {
+        val blocco = minuto / 4
         if (blocco == 0 && preferita != null) return preferita
+        if (umore >= 50 && blocco % 4 == 1) return Coreo.OLE
+        if (umore >= 30 && blocco % 4 == 3) return Coreo.FIGURA
         return scegli(umore, derby, Random(seme * 31 + blocco))
     }
+
+    /** Ogni quanti secondi parte un coro: da 9 (curva caldissima) a 30 (curva fredda). */
+    fun pausaCori(umore: Int): Int = 30 - umore.coerceIn(0, 100) * 21 / 100
 
     /** Reazione del pubblico agli eventi appena arrivati: gol > espulsione > ammonizione > rigore o occasione. */
     fun reazione(nuovi: List<MatchEvent>): Reazione? {

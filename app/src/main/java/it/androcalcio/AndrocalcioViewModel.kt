@@ -137,6 +137,7 @@ import it.androcalcio.engine.Tifoserie
 import it.androcalcio.engine.Tutoraggio
 import it.androcalcio.engine.Nomi
 import it.androcalcio.engine.Psicologo
+import it.androcalcio.engine.Delega
 import it.androcalcio.engine.Mente
 import it.androcalcio.engine.VivaioClub
 import it.androcalcio.engine.Mentori
@@ -3924,6 +3925,160 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato("rinnovo_auto_staff", if (on) "1" else "")) }
     }
 
+    // ---- Delega allo staff ----
+    val delegati: StateFlow<Set<String>> = osserva("stato") { Delega.decode(dao.stato(Delega.KEY)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    /** Accende o spegne la delega di [ruoli]; chi viene acceso lavora subito. */
+    fun impostaDelega(ruoli: Set<String>, on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val ora = Delega.decode(dao.stato(Delega.KEY))
+            dao.setStato(Stato(Delega.KEY, Delega.encode(if (on) ora + ruoli else ora - ruoli)))
+            if (on) {
+                eseguiDeleghe()
+                _notice.value = "Delega attiva: quello che fa lo staff arriva nella posta."
+            }
+        }
+    }
+
+    /** I delegati svolgono i loro compiti. Un messaggio in posta riassume cosa hanno fatto. */
+    private suspend fun eseguiDeleghe() {
+        val attivi = Delega.decode(dao.stato(Delega.KEY))
+        if (attivi.isEmpty()) return
+        val id = selectedTeam.value?.id ?: return
+        val staff = dao.staffOnce(id)
+        val oggi = oggiEpoch()
+        val rng = kotlin.random.Random.Default
+        val fatto = ArrayList<String>()
+        fun ha(r: String) = r in attivi && staff.any { it.role == r }
+        suspend fun paga(costo: Long, cosa: String): Boolean {
+            val t = dao.team(id)
+            if (costo > t.budget) return false
+            dao.updateTeam(t.copy(budget = t.budget - costo))
+            registra(id, cosa, -costo, t.budget - costo)
+            return true
+        }
+
+        if (ha(Staffing.PSICOLOGO)) {
+            var st = statoPsi()
+            for (pb in st.problemi) {
+                if ((st.attesa[pb.chiave] ?: 0) > 0) continue
+                if (!paga(Psicologo.costoSeduta(st.skill, pb.tipo), "Psicologo (delega): ${pb.tipo.azione.lowercase()}")) break
+                val rosa = dao.playersOnce(id)
+                val es = Psicologo.seduta(pb, rosa, st.skill, rng)
+                var mente = st.mente
+                es.mente.forEach { (pid, a, q) -> rosa.firstOrNull { it.id == pid }?.let { mente = Mente.aggiungi(mente, it, a, q) } }
+                dao.setStato(Stato(Mente.KEY, Mente.encode(mente)))
+                dao.updatePlayers(rosa.filter { it.id in es.morale }.map { it.copy(morale = (it.morale + es.morale.getValue(it.id)).coerceIn(0, 100)) })
+                if (es.clima != 0) dao.setStatoInt(StatoKeys.CLIMA, (st.clima + es.clima).coerceIn(0, 100))
+                dao.setStatoInt("psi_interventi", dao.statoInt("psi_interventi") + 1)
+                segnaCd(pb.chiave)
+                fatto += "Psicologo: ${es.testo}"
+                st = statoPsi()
+            }
+            val ultimo = dao.stato("delega_psi_lavoro")?.toLongOrNull()
+            if (ultimo == null || oggi - ultimo >= 7) {
+                val p = dao.playersOnce(id).filter { (st.attesa["lav_${it.id}"] ?: 0) <= 0 }.minByOrNull { Mente.valori(it, st.mente).min() }
+                if (p != null && paga(Psicologo.costoLavoro(st.skill), "Psicologo (delega): lavoro su ${p.name}")) {
+                    val v = Mente.valori(p, st.mente)
+                    val a = Mente.Attr.values().minByOrNull { v[it.ordinal] }!!
+                    val q = Psicologo.lavoro(v, a, st.skill, rng)
+                    if (q > 0) dao.setStato(Stato(Mente.KEY, Mente.encode(Mente.aggiungi(st.mente, p, a, q))))
+                    dao.setStatoInt("psi_interventi", dao.statoInt("psi_interventi") + 1)
+                    segnaCd("lav_${p.id}")
+                    dao.setStato(Stato("delega_psi_lavoro", oggi.toString()))
+                    fatto += "Psicologo: lavoro su ${p.name}" + if (q > 0) " (+$q ${a.nome.lowercase()})" else " (nessun miglioramento)"
+                }
+            }
+        }
+
+        if (ha(Staffing.FISIOTERAPISTA)) {
+            val stagione = _season.value
+            for (p in dao.playersOnce(id).filter { it.injuredRounds >= Delega.TURNI_OPERAZIONE }) {
+                if (dao.stato(Fisio.chiaveOperato(p.id)) == stagione) continue
+                if (!paga(Fisio.costoOperazione(p, p.injuredRounds), "Operazione (delega): ${p.name}")) continue
+                val (turni, ricaduta) = Fisio.opera(p.injuredRounds, fisioSkill(Staffing.RECUPERO), rng)
+                dao.updatePlayers(listOf(p.copy(injuredRounds = turni)))
+                dao.setStato(Stato(Fisio.chiaveOperato(p.id), stagione))
+                fatto += "Fisio: ${p.name} operato, " + (if (ricaduta) "ricaduta, " else "") + "stop di $turni turni"
+            }
+            val sk = fisioSkill(Staffing.PREVENZIONE)
+            val daTestare = dao.playersOnce(id).firstOrNull { it.starter && it.injuredRounds == 0 && dao.stato(Fisio.chiaveTest(it.id)).isNullOrEmpty() }
+            if (daTestare != null && paga(Fisio.costoTest(sk), "Test fisico (delega): ${daTestare.name}")) {
+                val esito = Fisio.esegui(daTestare, sk, rng)
+                dao.setStato(Stato(Fisio.chiaveTest(daTestare.id), esito))
+                fatto += "Fisio: ${daTestare.name}, ${Fisio.testo(esito)}"
+            }
+        }
+
+        if (ha(Staffing.PREPARATORE)) {
+            dao.setStato(Stato(PreparatoreCapo.KEY_AUTO, "1"))
+            val coppie = Analisi.riposo(dao.playersOnce(id), Disciplina.decode(dao.stato("squal")).keys)
+            coppie.forEach { (esce, entra) ->
+                dao.updatePlayer(esce.copy(starter = false))
+                dao.updatePlayer(entra.copy(starter = true))
+            }
+            if (coppie.isNotEmpty()) fatto += "Preparatori: riposo " + coppie.joinToString(", ") { "${it.first.name} → ${it.second.name}" }
+        }
+
+        if (ha(Staffing.ASSISTENTE)) {
+            val kAmich = "delega_amich_${_season.value}"
+            if (dao.stato(kAmich) != "1") {
+                dao.setStato(Stato(kAmich, "1"))
+                delegaAmichevoli()
+                fatto += "Vice: organizza le amichevoli"
+            }
+            val ultimo = dao.stato("intesa_allen_$id")?.toLongOrNull()
+            if (ultimo == null || oggi - ultimo >= Intesa.GIORNI_ALLENAMENTO) {
+                val rosa = dao.playersOnce(id)
+                val xi = Lineup.resolve(rosa, _formation.value).xi.map { it.id to it.role }
+                val k = Intesa.chiave(id)
+                val m = Intesa.allenamento(Intesa.decode(dao.stato(k)), xi, oggi)
+                dao.setStato(Stato(k, Intesa.encode(Intesa.pulisci(m, rosa.map { it.id }.toSet(), oggi))))
+                dao.setStato(Stato("intesa_allen_$id", oggi.toString()))
+                fatto += "Vice: allenamento di intesa"
+            }
+        }
+
+        if (ha(Staffing.TUTTOFARE)) {
+            val cura = Delega.curaPrato(dao.statoInt(Prato.KEY))
+            if (cura != dao.statoInt(Prato.KEY_CURA)) {
+                dao.setStatoInt(Prato.KEY_CURA, cura, 0, 2)
+                fatto += "Giardiniere: cura del prato ${Prato.CURE[cura].lowercase()}"
+            }
+        }
+
+        if (ha(Staffing.SCOUT)) {
+            val inMissione = dao.missionsOnce().map { it.staffId }.toSet()
+            staff.filter { it.role == Staffing.SCOUT && it.id !in inMissione }.forEach { s ->
+                val area = Missioni.AREE.random(rng).nome
+                val giornate = Missioni.durata(s.skill)
+                dao.saveMissions(listOf(ScoutMission(teamId = id, staffId = s.id, area = area, giornate = giornate)))
+                fatto += "Osservatore ${s.name}: parte per $area"
+            }
+        }
+
+        if (ha(Staffing.TECNICO)) {
+            val rosa = dao.playersOnce(id)
+            val vivi = rosa.map { it.id }.toSet()
+            val m = Fondamentali.decode(dao.stato(Fondamentali.KEY)).mapValues { e -> e.value.filter { it in vivi } }.toMutableMap()
+            var presi = 0
+            staff.filter { it.role == Staffing.TECNICO }.forEach { all ->
+                val gia = m[all.specialita].orEmpty()
+                val occupati = m.values.flatten().toSet()
+                val nuovi = rosa.filter { it.id !in occupati && it.role != "P" }.sortedBy { it.age }
+                    .take((Fondamentali.posti(all.skill) - gia.size).coerceAtLeast(0)).map { it.id }
+                if (nuovi.isNotEmpty()) { m[all.specialita] = gia + nuovi; presi += nuovi.size }
+            }
+            if (presi > 0) {
+                dao.setStato(Stato(Fondamentali.KEY, Fondamentali.encode(m)))
+                fatto += "Fondamentali: $presi giocatori assegnati"
+            }
+        }
+
+        if (fatto.isNotEmpty()) salvaPosta(listOf(Posta.Messaggio(oggi, Posta.Cat.STAFF, "Staff delegato · " + fatto.joinToString(" · "), "DELEGA")))
+    }
+
     // ---- Annunci per lo staff: pubblichi, rispondono gli interessati, le risposte si rinnovano ogni mese ----
     val annunci: StateFlow<List<Annunci.Annuncio>> = osserva("stato") {
         val t = selectedTeam.value
@@ -5436,6 +5591,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato(CalendarioGiorni.KEY_OGGI + s, nuovoOggi.toEpochDay().toString()))
         registraStorico(nuovoOggi.toEpochDay())
         capoMensile(nuovoOggi, diario)
+        eseguiDeleghe()
     }
 
     /** Registra abilità e potenziale dei tuoi giocatori e di quelli osservati, solo se sono cambiati dall'ultima volta. */

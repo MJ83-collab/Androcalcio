@@ -162,6 +162,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, suoniOn) { if (info.speed < 20 && suoniOn) suoni.pausaSottofondo(info.paused || m.finished) }
+    // Cori della curva ripetuti: più spesso con l'umore alto; fermi in pausa, a fine partita e ad alta velocità
+    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, info.speed, suoniOn, datiPub) {
+        while (suoniOn && !info.paused && !m.finished && info.speed < 20) {
+            kotlinx.coroutines.delay(it.androcalcio.engine.Pubblico.pausaCori(datiPub.umore) * 1000L)
+            suoni.suona(it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO)
+        }
+    }
     var sintesi by remember { mutableStateOf<Pair<List<it.androcalcio.engine.MatchEvent>, Int>?>(null) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
@@ -229,6 +236,16 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     Box(Modifier.fillMaxSize().fondoApp(Brush.verticalGradient(listOf(AC.Night, AC.NightHi)))) {
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+        // Curva con coreografie: sopra il campo, nella partita e nel replay
+        val curva: @Composable () -> Unit = {
+                val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
+                val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
+                Spalti(ch, Color(m.home.colorSecondary), if (simile) Color(m.away.colorSecondary) else oc, if (simile) oc else Color(m.away.colorSecondary),
+                    it.androcalcio.engine.Pubblico.densita(it.androcalcio.engine.Pubblico.valoreAtmosfera(info.atmosfera), datiPub.umore), datiPub.umore,
+                    it.androcalcio.engine.Pubblico.inCorso(m.minute, m.home.id * 1000L + m.away.id, datiPub.umore, datiPub.derby, datiPub.preferita),
+                    reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id),
+                    figura = m.home.id * 100L + m.minute / 4)
+                    }
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item { Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, "${m.etichetta}'" + if (info.paused) " · pausa" else "") }
             item { PossessoBar(m.possessoCasa) }
@@ -254,14 +271,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
         }
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-            item {
-                val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
-                val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
-                Spalti(ch, Color(m.home.colorSecondary), if (simile) Color(m.away.colorSecondary) else oc, if (simile) oc else Color(m.away.colorSecondary),
-                    it.androcalcio.engine.Pubblico.densita(it.androcalcio.engine.Pubblico.valoreAtmosfera(info.atmosfera), datiPub.umore), datiPub.umore,
-                    it.androcalcio.engine.Pubblico.inCorso(m.minute, m.home.id * 1000L + m.away.id, datiPub.umore, datiPub.derby, datiPub.preferita),
-                    reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id))
-            }
+            item { curva() }
             item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
@@ -397,13 +407,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     replay?.let { ev ->
-        it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
+        it.androcalcio.ui.ReplayGol(ev, m, curva) { replay = null; vm.setLivePaused(false) }
     }
     // Sintesi a fine partita: i gol uno dopo l'altro (ogni "Salta replay" passa al successivo)
     sintesi?.let { (lista, k) ->
         val ev = lista.getOrNull(k)
         if (ev == null) sintesi = null
-        else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
+        else it.androcalcio.ui.ReplayGol(ev, m, curva) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
     }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {

@@ -462,7 +462,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.PSICOLOGO -> {
                     LaunchedEffect(Unit) { vm.caricaPsi() }
                     SchedaPsicologo(vm.staff.collectAsStateWithLifecycle().value, players, vm.psi.collectAsStateWithLifecycle().value,
-                        { screen = Screen.STAFF }, { vm.psiSeduta(it) }, { p, a -> vm.psiLavoro(p, a) }, { vm.psiReport() })
+                        { screen = Screen.STAFF }, { vm.psiSeduta(it) }, { p, a -> vm.psiLavoro(p, a) }, { vm.psiReport() },
+                        delegato = it.androcalcio.engine.Staffing.PSICOLOGO in vm.delegati.collectAsStateWithLifecycle().value,
+                        onDelega = { on -> vm.impostaDelega(setOf(it.androcalcio.engine.Staffing.PSICOLOGO), on) })
                 }
                 Screen.GIARDINIERE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
@@ -678,6 +680,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         onCorsiTutti = { vm.faiCorsiATutti() },
                         rinnovoAuto = vm.rinnovoAutoStaff.collectAsStateWithLifecycle().value,
                         onRinnovoAuto = { vm.impostaRinnovoAutoStaff(it) },
+                        delegati = vm.delegati.collectAsStateWithLifecycle().value,
+                        onDelega = { r, on -> vm.impostaDelega(r, on) },
                         onArchivio = { screen = Screen.ARCHIVIO }
                     )
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.aggiornaCandidatiStaff() }

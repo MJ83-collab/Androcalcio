@@ -41,12 +41,13 @@ import kotlin.math.sin
 @Composable
 fun Spalti(
     casa: Color, casa2: Color, ospiti: Color, ospiti2: Color,
-    densita: Float, umore: Int, coreo: Coreo?, reazione: Pubblico.Reazione?, striscione: String
+    densita: Float, umore: Int, coreo: Coreo?, reazione: Pubblico.Reazione?, striscione: String,
+    figura: Long = 0L   // seme della figura generata
 ) {
     val t by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart))
     val misura = rememberTextMeasurer()
-    Box(Modifier.fillMaxWidth().height(86.dp).border(3.dp, INK)) {
-        Canvas(Modifier.fillMaxWidth().height(86.dp)) {
+    Box(Modifier.fillMaxWidth().height(128.dp).border(3.dp, INK)) {
+        Canvas(Modifier.fillMaxWidth().height(128.dp)) {
             val w = size.width; val h = size.height
             drawRect(Color(0xFF14172E), Offset.Zero, Size(w, h))
             val colonne = 56; val righe = 5
@@ -79,7 +80,12 @@ fun Spalti(
                 var bob = abs(sin(tt * (if (amp > ch * 0.4f) 2f else 1f) + seme * 0.7f)) * amp * giu
                 var colore = if (sede) (if (seme % 3 == 0) ospiti2 else ospiti) else when (seme % 4) { 0, 1 -> casa; 2 -> casa2; else -> Color.White }
 
-                if (!sede) mosaico(coreo, c, r, ospitiDa - 1, righe, t)?.let { pieno -> colore = if (pieno) casa else casa2 }
+                if (!sede) mosaico(coreo, c, r, ospitiDa - 1, righe, t, figura)?.let { pieno ->
+                    colore = if (pieno) casa else casa2
+                    // cartoncino pieno dietro al tifoso: la figura si legge anche da lontano
+                    drawRect(colore, Offset(c * cw, (r + 0.55f) * ch), Size(cw + 1f, ch + 1f))
+                    colore = Color.White.copy(alpha = 0.35f)
+                }
                 when (coreo) {
                     Coreo.SALTI -> bob = abs(sin(tt * 2f)) * ch * 0.7f
                     Coreo.OLE -> if (!sede) { val x0 = (t * 3f % 1f) * (colonne + 10) - 5; sollevato = max(0f, 1f - abs(c - x0) / 3f); bob = sollevato * ch * 0.9f + abs(sin(tt * 3f)) * ch * 0.2f }
@@ -219,7 +225,7 @@ private val FONT = mapOf(
  * Mosaico della curva: true = primo colore della squadra, false = secondo, null = nessun mosaico (colori a caso).
  * [c], [r] = posto; [colonne] e [righe] = misura della curva di casa; [t] = tempo 0..1 (per i mosaici che si muovono).
  */
-private fun mosaico(coreo: Coreo?, c: Int, r: Int, colonne: Int, righe: Int, t: Float): Boolean? {
+private fun mosaico(coreo: Coreo?, c: Int, r: Int, colonne: Int, righe: Int, t: Float, figura: Long): Boolean? {
     val u = c / colonne.toFloat(); val v = r / (righe - 1f)
     return when (coreo) {
         Coreo.MOSAICO -> (c / 3 + r) % 2 == 0
@@ -245,6 +251,14 @@ private fun mosaico(coreo: Coreo?, c: Int, r: Int, colonne: Int, righe: Int, t: 
             val k = c - x0
             if (k < 0 || k >= largo || k % 4 == 3) true
             else FONT[testo[k / 4]]?.getOrNull(r)?.getOrNull(k % 4)?.let { it != '#' } ?: true
+        }
+        // Figura generata: un disegno di 9 posti, specchiato e ripetuto, diverso a ogni seme
+        Coreo.FIGURA -> {
+            val k = c % 10
+            if (k == 9) false else {
+                val m = minOf(k, 8 - k)
+                java.util.Random(figura * 7919L + r * 31L + m).nextBoolean()
+            }
         }
         Coreo.CARTONCINI -> ((t * 4f).toInt() + c / 6) % 2 == 0
         else -> null

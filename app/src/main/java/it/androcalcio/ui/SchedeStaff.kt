@@ -238,7 +238,8 @@ fun SchedaAnalista(staff: List<Staff>, analisi: it.androcalcio.engine.AnalistaPa
 @Composable
 fun SchedaPsicologo(
     staff: List<Staff>, rosa: List<Player>, st: AndrocalcioViewModel.PsiStato, onStaff: () -> Unit,
-    onSeduta: (String) -> Unit, onLavoro: (Player, Mente.Attr) -> Unit, onReport: () -> Unit
+    onSeduta: (String) -> Unit, onLavoro: (Player, Mente.Attr) -> Unit, onReport: () -> Unit,
+    delegato: Boolean = false, onDelega: (Boolean) -> Unit = {}
 ) {
     val psi = staff.firstOrNull { s -> s.role == Staffing.PSICOLOGO }
     var scelto by remember { mutableStateOf<Player?>(null) }
@@ -287,6 +288,8 @@ fun SchedaPsicologo(
                 }
             }
         }
+        it.androcalcio.ui.components.PcChip(delegato, { onDelega(!delegato) },
+            { Text(if (delegato) "Delega: lo psicologo agisce da solo" else "Delega allo psicologo") }, Modifier.fillMaxWidth())
         SectionTitle("Problemi rilevati")
         if (st.problemi.isEmpty()) Text("Nessun problema in vista.", color = AC.TextDim, fontSize = 12.sp)
         if (st.nascosti > 0) Text("Potrebbero essercene altri ${st.nascosti}: uno psicologo più bravo li vedrebbe.", color = AC.TextDim, fontSize = 11.sp)

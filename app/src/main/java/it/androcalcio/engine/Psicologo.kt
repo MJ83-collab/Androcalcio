@@ -72,7 +72,9 @@ object Psicologo {
         return out.sortedByDescending { it.gravita }
     }
 
-    fun costoSeduta(skill: Int, tipo: Tipo): Long = (if (tipo == Tipo.GRUPPO) 60_000L else 20_000L) + skill * 400L
+    /** Prezzo fisso di una seduta (richiesta di Marco, 04/12). */
+    const val COSTO_SEDUTA = 500L
+    fun costoSeduta(skill: Int, tipo: Tipo): Long = COSTO_SEDUTA
     fun costoLavoro(skill: Int): Long = 40_000L + skill * 800L
     fun probabilita(skill: Int, extra: Int = 0): Int = (35 + skill / 2 + extra).coerceIn(20, 92)
 

@@ -67,6 +67,8 @@ data class Omino3D(
     val scarpe: Color = Color(0xFF111111), val guanti: Color = Color.White,
     // Gesto di esultanza (salto, capriola, giro...): vedi Esultanza.pose
     val pose: it.androcalcio.engine.Esultanza.Pose = it.androcalcio.engine.Esultanza.Pose.FERMA,
+    // Gesto imposto dalla scena del tiro (calcio o tuffo): vince su quello calcolato dai movimenti
+    val forza: Animazioni.Gesto? = null, val forzaT: Float = 0f, val forzaLato: Float = 1f,
 )
 
 /**
@@ -109,7 +111,8 @@ internal val POSTI_POZZE = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f
 fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: Float, modifier: Modifier = Modifier,
             hud: Hud3D? = null,
             meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
-            sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f) {
+            sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
+            reteCasaAttacca: Boolean = true, rete: Float = 0f) {
     val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile PES (lavoro 13)
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
@@ -134,8 +137,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         strisce(::s)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
-        porta(::s, 0f, metro(0f, 0.5f))
-        porta(::s, 1f, metro(1f, 0.5f))
+        porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
+        porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 
@@ -438,7 +441,7 @@ private fun DrawScope.linee(s: Proietta, scala: Float) {
 }
 
 /** Porta in piedi: pali alti 2,44 m, larga 7,32 m, rete dietro. */
-private fun DrawScope.porta(s: Proietta, x: Float, scala: Float) {
+private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float = 0f) {
     val mezza = 3.66f / Falso3D.LARGHEZZA
     val h = 2.44f
     val dietro = if (x == 0f) -2f / Falso3D.LUNGHEZZA else 2f / Falso3D.LUNGHEZZA
@@ -446,6 +449,14 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float) {
     val rete = Color.White.copy(alpha = 0.28f)
     quad(s(x, y0, h), s(x, y1, h), s(x + dietro, y1, h * 0.8f), s(x + dietro, y0, h * 0.8f), rete)
     quad(s(x + dietro, y0, h * 0.8f), s(x + dietro, y1, h * 0.8f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), rete)
+    if (gonfia > 0f) {   // gol: il fondo della rete sporge
+        val fuori = dietro * (1f + 1.1f * gonfia)
+        val sacca = Color.White.copy(alpha = 0.40f)
+        val m0 = y0 + (y1 - y0) * 0.2f; val m1 = y1 - (y1 - y0) * 0.2f
+        quad(s(x + dietro, y0, h * 0.8f), s(x + fuori, m0, h * 0.6f), s(x + fuori, m1, h * 0.6f), s(x + dietro, y1, h * 0.8f), sacca)
+        quad(s(x + fuori, m0, h * 0.6f), s(x + fuori, m1, h * 0.6f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), sacca)
+        for (k in 0..4) { val yy = m0 + (m1 - m0) * k / 4f; drawLine(Color.White, s(x + fuori, yy, h * 0.6f), s(x + dietro, yy, 0f), 2f) }
+    }
     val pw = scala * 0.22f
     drawLine(Color.White, s(x, y0, 0f), s(x, y0, h), pw)
     drawLine(Color.White, s(x, y1, 0f), s(x, y1, h), pw)
