@@ -31,9 +31,9 @@ class PubblicoTest {
     @Test
     fun finestreDiCoreografia() {
         assertEquals(Pubblico.Coreo.TORCE, Pubblico.inCorso(2, 7, 80, false, Pubblico.Coreo.TORCE))   // la preferita apre la partita
-        assertNull(Pubblico.inCorso(7, 7, 80, false, null))                                            // fuori finestra
-        assertTrue(Pubblico.inCorso(31, 7, 80, false, null) != null)                                   // 30-34: finestra
-        assertEquals(Pubblico.inCorso(31, 7, 80, false, null), Pubblico.inCorso(33, 7, 80, false, null))   // stessa coreografia per tutta la finestra
+        assertEquals(Pubblico.Coreo.OLE, Pubblico.inCorso(5, 7, 80, false, null))                       // curva sempre attiva: olé
+        assertEquals(Pubblico.Coreo.FIGURA, Pubblico.inCorso(13, 7, 80, false, null))                   // poi la figura generata
+        assertEquals(Pubblico.inCorso(8, 7, 80, false, null), Pubblico.inCorso(11, 7, 80, false, null))   // stessa coreografia per 4 minuti
     }
 
     @Test
@@ -55,7 +55,7 @@ class PubblicoTest {
     }
 
     @Test fun trentaCoreografieSecondoUmore() {
-        assertEquals(30, Pubblico.Coreo.values().size)
+        assertEquals(31, Pubblico.Coreo.values().size)
         val calde = (1..2000).map { Pubblico.scegli(90, false, Random(it)) }.toSet()
         assertTrue(calde.size >= 20)
         assertTrue(Pubblico.Coreo.CONTESTAZIONE !in calde)                 // una curva felice non contesta
