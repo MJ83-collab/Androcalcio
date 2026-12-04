@@ -39,4 +39,12 @@ class ProspettivaTest {
         val c = cam()
         assertTrue(c.proietta(0.6f, 0.5f).x > c.proietta(0.4f, 0.5f).x)
     }
+
+    @Test fun zoomVicinoAllArea() {
+        val c = cam()
+        repeat(200) { c.segui(0.95f, 0.5f) }
+        assertTrue(c.zoom > 1.2f)
+        repeat(300) { c.segui(0.5f, 0.5f) }
+        assertTrue(c.zoom < 1.02f)
+    }
 }

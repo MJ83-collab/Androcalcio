@@ -23,7 +23,7 @@ class Prospettiva(
     private fun bersaglio(bx: Float, by: Float): Pair<Float, Float> {
         val mx = (bx - 0.5f) * Falso3D.LUNGHEZZA
         val my = (by - 0.5f) * Falso3D.LARGHEZZA
-        val lim = Falso3D.LUNGHEZZA / 2 - vistaMetri * 0.42f
+        val lim = Falso3D.LUNGHEZZA / 2 - vista() * 0.42f
         return mx.coerceIn(-lim, lim) to my * 0.55f
     }
 
@@ -31,7 +31,13 @@ class Prospettiva(
     fun segui(bx: Float, by: Float) {
         val (a, b) = bersaglio(bx, by)
         tx += (a - tx) * inseguimento; ty += (b - ty) * inseguimento
+        // Zoom sulle azioni pericolose: palla vicina all'area, la telecamera si avvicina piano
+        val obiettivo = if ((bx < 0.2f || bx > 0.8f) && by in 0.2f..0.8f) ZOOM_PERICOLO else 1f
+        zoom += (obiettivo - zoom) * 0.03f
     }
+    /** 1 = inquadratura normale, fino a ZOOM_PERICOLO vicino all'area. */
+    var zoom = 1f; private set
+    private fun vista() = vistaMetri / zoom
     fun schermo(w: Float, h: Float) { larghezzaPx = w; altezzaPx = h }
 
     /** Proietta (x, y) del campo 0..1 e la quota in metri. */
@@ -50,7 +56,8 @@ class Prospettiva(
         val prof = dy * ay + dz * az
         val alto = dy * uy + dz * uz
         val p = if (prof < 0.5f) 0.5f else prof
-        val focale = larghezzaPx * fl / vistaMetri
+        val focale = larghezzaPx * fl / vista()
         return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
     }
+    companion object { const val ZOOM_PERICOLO = 1.3f }
 }

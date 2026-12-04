@@ -107,6 +107,16 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val ctxAudio = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val suoni = androidx.compose.runtime.remember { it.androcalcio.audio.Riproduttore(ctxAudio) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { suoni.rilascia() } }
+    // Commento vocale (sintesi vocale del telefono): gol, rossi, VAR, intervallo e fine
+    val voce = androidx.compose.runtime.remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        voce[0] = try {
+            android.speech.tts.TextToSpeech(ctxAudio) { st ->
+                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = java.util.Locale.ITALIAN; setSpeechRate(1.1f) }
+            }
+        } catch (_: RuntimeException) { null }
+        onDispose { voce[0]?.let { v -> try { v.stop(); v.shutdown() } catch (_: RuntimeException) {} } }
+    }
     var replay by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var subOpen by remember { mutableStateOf(false) }
     var pausaPrima by remember { mutableStateOf(false) }   // per riprendere da sola dopo il cambio
@@ -169,6 +179,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             if (info.speed < 20 && suoniOn) nuovi.forEach { e ->
                 it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
                 it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
+                val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
+                it.androcalcio.engine.Telecronaca.frase(e, m.home.name, m.away.name,
+                    fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
+                    ?.let { f -> try { voce[0]?.speak(f, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "t${e.minute}") } catch (_: RuntimeException) {} }
             }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {
