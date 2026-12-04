@@ -173,6 +173,17 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
 
+    // Curva con coreografie: sopra il campo, nella partita e nel replay
+    val curva: @Composable () -> Unit = {
+            val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
+            val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
+            Spalti(ch, Color(m.home.colorSecondary), if (simile) Color(m.away.colorSecondary) else oc, if (simile) oc else Color(m.away.colorSecondary),
+                it.androcalcio.engine.Pubblico.densita(it.androcalcio.engine.Pubblico.valoreAtmosfera(info.atmosfera), datiPub.umore), datiPub.umore,
+                it.androcalcio.engine.Pubblico.inCorso(m.minute, m.home.id * 1000L + m.away.id, datiPub.umore, datiPub.derby, datiPub.preferita),
+                reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id),
+                figura = m.home.id * 100L + m.minute / 4)
+                }
+
     // Scene a tutto schermo (engine/Scene): gol, rigori, cartellini, VAR, recupero... (non a velocità ×20)
     var momento by remember { mutableStateOf<Pair<it.androcalcio.engine.MatchEvent, it.androcalcio.engine.Scene.Scena>?>(null) }
     var visti by remember { mutableStateOf(events.size) }
@@ -236,16 +247,6 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     Box(Modifier.fillMaxSize().fondoApp(Brush.verticalGradient(listOf(AC.Night, AC.NightHi)))) {
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
-        // Curva con coreografie: sopra il campo, nella partita e nel replay
-        val curva: @Composable () -> Unit = {
-                val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
-                val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
-                Spalti(ch, Color(m.home.colorSecondary), if (simile) Color(m.away.colorSecondary) else oc, if (simile) oc else Color(m.away.colorSecondary),
-                    it.androcalcio.engine.Pubblico.densita(it.androcalcio.engine.Pubblico.valoreAtmosfera(info.atmosfera), datiPub.umore), datiPub.umore,
-                    it.androcalcio.engine.Pubblico.inCorso(m.minute, m.home.id * 1000L + m.away.id, datiPub.umore, datiPub.derby, datiPub.preferita),
-                    reazionePub, it.androcalcio.engine.Pubblico.striscione(m.home.id * 31L + m.away.id),
-                    figura = m.home.id * 100L + m.minute / 4)
-                    }
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item { Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, "${m.etichetta}'" + if (info.paused) " · pausa" else "") }
             item { PossessoBar(m.possessoCasa) }
