@@ -206,12 +206,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         AlertDialog(
             onDismissRequest = {},
             title = { Text("Quali dati vuoi usare?") },
-            text = { Text("Hai una copia personalizzata. Nessuna copia viene sovrascritta.") },
+            text = { Text("Nuova carriera: hai una copia personalizzata dei dati. Quale vuoi usare?") },
             confirmButton = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PcAction(onClick = { vm.chooseStartup(0) }, modifier = Modifier.fillMaxWidth()) { Text("Personalizzati") }
                     PcAction(onClick = { vm.chooseStartup(1) }, modifier = Modifier.fillMaxWidth()) { Text("Predefiniti") }
-                    TextButton(onClick = { vm.chooseStartup(2) }, modifier = Modifier.fillMaxWidth()) { Text("Continua come ora") }
                 }
             }
         )
@@ -1608,8 +1607,19 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
     val avviata by vm.started.collectAsStateWithLifecycle()
     val dens = androidx.compose.ui.platform.LocalDensity.current
     // Intro di 10 secondi a ogni avvio dell'app (non dopo una rotazione); un tocco la salta
-    var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!vm.dopoCaricamento) }
     if (intro) { IntroScena { intro = false }; return }
+    // Menu iniziale: solo Nuova carriera e Carica carriera
+    var menu by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!vm.dopoCaricamento) }
+    if (menu) {
+        MenuIniziale(
+            ultima = vm.selectedTeam.collectAsStateWithLifecycle().value?.name,
+            slots = vm.slots.collectAsStateWithLifecycle().value,
+            onNuova = { vm.nuovaCarriera(); menu = false },
+            onContinua = { menu = false },
+            onCaricaSlot = { vm.loadSlot(it) })
+        return
+    }
     CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * testoPct / 100f),
         LocalApriGiocatore provides { schedaAperta = it },

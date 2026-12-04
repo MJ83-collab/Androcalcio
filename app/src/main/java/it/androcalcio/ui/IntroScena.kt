@@ -108,14 +108,14 @@ fun IntroScena(onFine: () -> Unit) {
         if (!pronti) return@LaunchedEffect
         val zero = withFrameNanos { it }
         var annunciato = false
-        while (t < Rig.DURATA) {
+        // Dopo il titolo resta fermo su "TOCCA PER GIOCARE": si va avanti solo toccando lo schermo
+        while (true) {
             withFrameNanos { ns -> t = (ns - zero) / 1e9f }
             if (!annunciato && t >= Rig.ANNUNCIO) {
                 annunciato = true
                 tts[0]?.speak("Androcalcio!", TextToSpeech.QUEUE_FLUSH, null, "intro")
             }
         }
-        fine()
     }
 
     Box(
@@ -158,6 +158,8 @@ private fun Titolo(t: Float) {
         listOf(Color(0xFFD62828), Color.White, Color(0xFF1FA84F)).forEachIndexed { i, col ->
             Box(Modifier.fillMaxWidth(k).height(5.dp).offset(x = (-i * 10).dp).background(col))
         }
+        Text("by Marco Jannino", Modifier.padding(top = 10.dp).alpha(k), color = Color.White,
+            fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
         if (t > Rig.ANNUNCIO + 0.4f) {
             val lampeggia = ((t * 2.5f).toInt() % 2 == 0)
             Text("TOCCA PER GIOCARE", Modifier.padding(top = 18.dp).alpha(if (lampeggia) 1f else 0.25f),
@@ -168,7 +170,7 @@ private fun Titolo(t: Float) {
 
 /** Scritta grande con bordo spesso: otto copie scure spostate sotto quella colorata. */
 @Composable
-private fun Titolone(testo: String, dimensione: Int, modifier: Modifier = Modifier) {
+internal fun Titolone(testo: String, dimensione: Int, modifier: Modifier = Modifier) {
     val base = TextStyle(fontSize = dimensione.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
         fontFamily = FontFamily.SansSerif, letterSpacing = 1.sp)
     Box(modifier.graphicsLayer { rotationZ = -4f }, contentAlignment = Alignment.Center) {

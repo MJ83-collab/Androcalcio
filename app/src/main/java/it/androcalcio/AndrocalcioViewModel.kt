@@ -3474,7 +3474,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val askStartup = MutableStateFlow(customFile.exists())
+    /** Domanda personalizzati/predefiniti: solo dopo "Nuova carriera" nel menu iniziale, se c'è una copia personalizzata. */
+    val askStartup = MutableStateFlow(false)
+    /** true = l'app è stata riaperta dopo aver caricato uno slot: niente intro e niente menu iniziale. */
+    val dopoCaricamento: Boolean = prefs.getBoolean("dopo_caricamento", false).also { if (it) prefs.edit().remove("dopo_caricamento").commit() }
+    /** "Nuova carriera" del menu iniziale. */
+    fun nuovaCarriera() { if (customFile.exists()) askStartup.value = true else chooseStartup(1) }
 
     /** 0 = personalizzati, 1 = predefiniti, 2 = continua come ora. Nessuna copia viene sovrascritta. */
     fun chooseStartup(choice: Int) {
@@ -6337,6 +6342,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 _notice.value = "Slot $n non caricabile."
                 return@launch
             }
+            prefs.edit().putBoolean("dopo_caricamento", true).commit()
             val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
             i?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             if (i != null) ctx.startActivity(i)
