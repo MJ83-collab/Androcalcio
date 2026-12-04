@@ -338,6 +338,20 @@ fun MangaPitch(
             val stile = TextStyle(color = if (luminanza(col) > 0.6f) Inchiostro else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
             val mm = textMeasurer.measure(numero.toString(), stile)
             drawText(textMeasurer, numero.toString(), topLeft = Offset(c.x - mm.size.width / 2f, c.y - mm.size.height / 2f), style = stile)
+            // Volto come nella scheda (decisione 131): testa sopra il pallino con pelle, capelli, occhi e barba
+            val (capelli, pelle) = colori[pl.id] ?: (Color(0xFF3A2A1A) to Color(0xFFF1C9A0))
+            val volto = volti[pl.id]
+            val rt = rp * 0.55f
+            val tv = Offset(c.x, c.y - rp - rt * 0.55f)
+            drawCircle(pelle, rt, tv)
+            drawArc(capelli, 180f, 180f, true, Offset(tv.x - rt, tv.y - rt), Size(rt * 2, rt * 1.5f))
+            if (volto != null && volto[AvatarGen.BARBA] > 0)
+                drawArc(coloreBarba(volto), 20f, 140f, true, Offset(tv.x - rt * 0.85f, tv.y - rt * 0.4f), Size(rt * 1.7f, rt * 1.35f))
+            drawCircle(Inchiostro, rt * 0.13f, Offset(tv.x - rt * 0.35f, tv.y + rt * 0.05f))
+            drawCircle(Inchiostro, rt * 0.13f, Offset(tv.x + rt * 0.35f, tv.y + rt * 0.05f))
+            if (volto != null && volto[AvatarGen.FASCIA] > 0)
+                drawRect(coloreFascia(volto), Offset(tv.x - rt, tv.y - rt * 0.45f), Size(rt * 2, rt * 0.28f))
+            drawCircle(Inchiostro, rt, tv, style = Stroke(width = r * 0.1f))
         }
         var lineaX = if (attaccoCasa == true) Float.MAX_VALUE else Float.MIN_VALUE   // ultimo difensore di chi non ha la palla
         hf.coords().forEachIndexed { i, _ ->
