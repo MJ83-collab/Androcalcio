@@ -16,6 +16,7 @@ import it.androcalcio.engine.Difficolta
 import it.androcalcio.engine.EffettiMiglioria
 import it.androcalcio.engine.Posta
 import it.androcalcio.engine.AnalistaPartita
+import it.androcalcio.engine.Iniziative
 import it.androcalcio.engine.Migliorie
 import it.androcalcio.engine.Maglie
 import it.androcalcio.engine.Abbonamenti
@@ -847,7 +848,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Migliorie di stadio e centro sportivo ----
     data class MigliorieStato(val fatte: Set<String> = emptySet(), val cantieri: Map<String, Int> = emptyMap(),
-                              val incassoStagione: Long = 0L, val incassoPerPosto: Double = 0.0)
+                              val incassoStagione: Long = 0L, val incassoPerPosto: Double = 0.0,
+                              val attesaEventi: Map<Iniziative.Categoria, Int> = emptyMap())
     private val _migliorie = MutableStateFlow(MigliorieStato())
     val migliorie: StateFlow<MigliorieStato> = _migliorie
 
@@ -856,7 +858,39 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val stagione = if (t == null) 0L else Economia.incassoStadio(t.stadiumCapacity, t.ticketPrice, 0.5, 20)
         val perPosto = if (t == null || t.stadiumCapacity <= 0) 0.0 else stagione.toDouble() / t.stadiumCapacity
         _migliorie.value = MigliorieStato(Migliorie.decodeFatte(dao.stato("migliorie_fatte")),
-            Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")), stagione, perPosto)
+            Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")), stagione, perPosto,
+            if (t == null) emptyMap() else attesaEventi(t))
+    }
+
+    private suspend fun giornataEventi(t: Team): Int =
+        dao.matchesOnce(key(t), _season.value).filter { !it.played && !Cup.isCup(it.round) }.minOfOrNull { it.round } ?: 99
+
+    private suspend fun attesaEventi(t: Team): Map<Iniziative.Categoria, Int> {
+        val ultime = Iniziative.decode(dao.stato(Iniziative.KEY))
+        val anno = prefs.getInt("season_year", 2026); val g = giornataEventi(t)
+        return Iniziative.Categoria.values().associateWith { c -> Iniziative.attesa(ultime[c], anno, g) }
+    }
+
+    /** Organizza un evento del club: costo o incasso subito, effetti su tifosi e morale. */
+    fun organizzaEvento(id: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val e = Iniziative.trova(id) ?: return@launch
+            val t = dao.team(me.id)
+            val attesa = attesaEventi(t)[e.categoria] ?: 0
+            if (attesa > 0) { _notice.value = "${e.categoria.nome}: riprova tra $attesa giornate."; return@launch }
+            val soldi = Iniziative.soldi(e, Sponsors.fama(dao.statoInt(StatoKeys.TIFOSI), dao.statoInt(StatoKeys.REPUTAZIONE)))
+            if (soldi < 0 && t.budget < -soldi) { _notice.value = "${e.nome}: budget insufficiente."; return@launch }
+            dao.updateTeam(t.copy(budget = t.budget + soldi))
+            registra(t.id, "Evento: ${e.nome}", soldi, t.budget + soldi)
+            if (e.tifosi != 0) dao.setStatoInt(StatoKeys.TIFOSI, (dao.statoInt(StatoKeys.TIFOSI) + e.tifosi).coerceIn(0, 100))
+            if (e.morale != 0) dao.updatePlayers(dao.playersOnce(t.id).map { p -> p.copy(morale = (p.morale + e.morale).coerceIn(0, 100)) })
+            val ultime = Iniziative.decode(dao.stato(Iniziative.KEY))
+            dao.setStato(Stato(Iniziative.KEY,
+                Iniziative.encode(ultime + (e.categoria to prefs.getInt("season_year", 2026) * 100 + giornataEventi(t)))))
+            _notice.value = "${e.nome}: fatto!"
+            caricaMigliorie(); refreshClub()
+        }
     }
 
     fun aggiornaMigliorie() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaMigliorie() } }
@@ -5882,10 +5916,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Cartelloni dello stadio: contratti e offerte, con la stagione in corso (anno di inizio). */
-    data class CartelloniStato(val dati: Cartelloni.Dati = Cartelloni.Dati(emptyList(), emptyList()), val anno: Int = 2026)
+    data class CartelloniStato(val dati: Cartelloni.Dati = Cartelloni.Dati(emptyList(), emptyList()), val anno: Int = 2026,
+                               val lcd: Boolean = false, val sponsor: List<String> = emptyList())
     val cartelloni: StateFlow<CartelloniStato> = osserva("stato") {
-        CartelloniStato(Cartelloni.decode(dao.stato(Cartelloni.KEY)), prefs.getInt("season_year", 2026))
+        CartelloniStato(Cartelloni.decode(dao.stato(Cartelloni.KEY)), prefs.getInt("season_year", 2026), haLcd(),
+            SponsorDeal.decode(dao.stato("sponsor")).map { d -> d.name })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CartelloniStato())
+
+    private suspend fun haLcd() = "lcd" in Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
 
     /** All'apertura della schermata Stadio: offerte nuove per i settori liberi, una volta per stagione. */
     fun preparaCartelloni() {
@@ -5893,18 +5931,22 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val me = selectedTeam.value ?: return@launch
             val anno = prefs.getInt("season_year", 2026)
             val d = Cartelloni.decode(dao.stato(Cartelloni.KEY))
-            if (!Cartelloni.servonoOfferte(d, anno)) return@launch
+            val lcd = haLcd()
+            val appenaLcd = lcd && dao.stato("cartelloni_lcd") == null   // appena montati gli LCD: arrivano altre offerte
+            if (!Cartelloni.servonoOfferte(d, anno) && !appenaLcd) return@launch
+            if (appenaLcd) dao.setStato(Stato("cartelloni_lcd", "1"))
             // base: sponsor di maglia firmato, altrimenti quanto ne offrirebbe uno oggi (3 anni)
             val maglia = SponsorDeal.decode(dao.stato("sponsor")).firstOrNull { it.tipo == "maglia" }?.annual
                 ?: Sponsors.annual(myStrength(me.id), 0, Sponsors.fama(dao.statoInt(StatoKeys.TIFOSI), dao.statoInt(StatoKeys.REPUTAZIONE)), 3)
-            dao.setStato(Stato(Cartelloni.KEY, Cartelloni.encode(Cartelloni.nuoveOfferte(d, anno, maglia, kotlin.random.Random.Default))))
+            dao.setStato(Stato(Cartelloni.KEY, Cartelloni.encode(Cartelloni.nuoveOfferte(d, anno, maglia, kotlin.random.Random.Default,
+                if (lcd) Cartelloni.MAX_LCD else 1))))
         }
     }
 
     fun accettaCartellone(o: Cartelloni.Voce) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val anno = prefs.getInt("season_year", 2026)
-            val nuovo = Cartelloni.accetta(Cartelloni.decode(dao.stato(Cartelloni.KEY)), o, anno)
+            val nuovo = Cartelloni.accetta(Cartelloni.decode(dao.stato(Cartelloni.KEY)), o, anno, if (haLcd()) Cartelloni.MAX_LCD else 1)
             if (nuovo == null) { _notice.value = "Offerta non più disponibile."; return@launch }
             dao.setStato(Stato(Cartelloni.KEY, Cartelloni.encode(nuovo)))
             val nome = Cartelloni.settore(o.settore)?.nome ?: o.settore

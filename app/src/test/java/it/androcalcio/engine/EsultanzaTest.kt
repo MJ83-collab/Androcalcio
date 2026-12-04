@@ -43,8 +43,8 @@ class EsultanzaTest {
 class EsultanzeCinquantaTest {
     @Test fun cinquantaEsultanzeConNomiDiversi() {
         val t = Esultanza.Tipo.values()
-        assertEquals(50, t.size)
-        assertEquals(50, t.map { it.nome }.toSet().size)
+        assertEquals(66, t.size)
+        assertEquals(66, t.map { it.nome }.toSet().size)
     }
 
     @Test fun gestiSiMuovonoESiFermano() {

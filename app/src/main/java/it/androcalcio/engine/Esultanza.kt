@@ -15,10 +15,14 @@ object Esultanza {
         CORSA_PORTA, INSEGUIMENTO, FOTO, DISTANZA }
 
     /** Gesto del marcatore (e di qualche compagno): salti, capriole, giri, ginocchia a terra... Vedi [pose]. */
-    enum class Gesto { NESSUNO, SALTO, CAPRIOLA, GIRO, GINOCCHIA, SDRAIATO, TREMA, BRACCIA, DONDOLA }
+    enum class Gesto { NESSUNO, SALTO, CAPRIOLA, GIRO, GINOCCHIA, SDRAIATO, TREMA, BRACCIA, DONDOLA, ROBOT, GALLINA, PESCE }
 
-    /** 50 esultanze: movimento dei compagni + gesto del marcatore + scritta in stile manga (vuota = nessuna). */
-    enum class Tipo(val nome: String, val schema: Schema, val gesto: Gesto = Gesto.NESSUNO, val scritta: String = "") {
+    /** Cosa si vede in più: oggetti, mister, arbitro, compagni che cadono o fanno la ola. */
+    enum class Extra { NESSUNO, TELEFONO, BIRILLI, CANNA, CULLA, MASCHERA, CHITARRA, TELECAMERA, FUMOGENI, MISTER, ARBITRO, OLA, GALLINE, ROBOT, RETRO }
+
+    /** 66 esultanze: movimento dei compagni + gesto del marcatore + scritta in stile manga (vuota = nessuna). */
+    enum class Tipo(val nome: String, val schema: Schema, val gesto: Gesto = Gesto.NESSUNO, val scritta: String = "",
+                    val extra: Extra = Extra.NESSUNO) {
         ABBRACCIO("Abbraccio di gruppo", Schema.ABBRACCIO),
         BANDIERINA("Corsa alla bandierina", Schema.BANDIERINA),
         PANCHINA("Tutti verso la panchina", Schema.PANCHINA),
@@ -68,7 +72,28 @@ object Esultanza {
         GIROTONDO("Girotondo", Schema.CERCHIO, Gesto.GIRO, "GIROTONDO!"),
         TUFFO_PANCHINA("Tuffo davanti alla panchina", Schema.PANCHINA, Gesto.SDRAIATO),
         GRAZIE_MISTER("Abbraccio al mister", Schema.PANCHINA, Gesto.SALTO, "GRAZIE MISTER!"),
-        CAPRIOLE_TUTTI("Capriole per tutti", Schema.SALTI, Gesto.CAPRIOLA, "CAPRIOLE!")
+        CAPRIOLE_TUTTI("Capriole per tutti", Schema.SALTI, Gesto.CAPRIOLA, "CAPRIOLE!"),
+        // Balletti di gruppo
+        BALLO_ROBOT("Il ballo del robot", Schema.CERCHIO, Gesto.ROBOT, "BIP BIP!", Extra.ROBOT),
+        GALLINA("La danza della gallina", Schema.CERCHIO, Gesto.GALLINA, "COCCODÈ!", Extra.GALLINE),
+        OLA_SQUADRA("La ola dei giocatori", Schema.FILA, Gesto.SALTO, "OLÉ!", Extra.OLA),
+        // Scenette
+        SELFIE("Selfie di squadra", Schema.FOTO, Gesto.BRACCIA, "SELFIE!", Extra.TELEFONO),
+        BOWLING("Bowling con i compagni", Schema.FILA, Gesto.GINOCCHIA, "STRIKE!", Extra.BIRILLI),
+        PESCA("La pesca miracolosa", Schema.ABBRACCIO, Gesto.DONDOLA, "ABBOCCA!", Extra.CANNA),
+        CULLA_GRUPPO("Culla di gruppo", Schema.FILA, Gesto.DONDOLA, "NANNA!", Extra.CULLA),
+        // Con oggetti
+        MASCHERA("La maschera da supereroe", Schema.VOLO, Gesto.BRACCIA, "SUPER!", Extra.MASCHERA),
+        BANDIERINA_ROCK("La bandierina diventa chitarra", Schema.BANDIERINA, Gesto.DONDOLA, "ROCK 'N' GOL!", Extra.CHITARRA),
+        IN_DIRETTA("Urlo nella telecamera", Schema.CORSA_PORTA, Gesto.SALTO, "CIAO MAMMA!", Extra.TELECAMERA),
+        // Con mister e tifosi
+        CORSA_IN_CURVA("Corsa sotto la curva in festa", Schema.CURVA, Gesto.SALTO, "SIAMO NOI!", Extra.FUMOGENI),
+        MISTER_IN_BRACCIO("In braccio al mister", Schema.PANCHINA, Gesto.SALTO, "MISTEEER!", Extra.MISTER),
+        BALLA_ARBITRO("Anche l'arbitro balla", Schema.CERCHIO, Gesto.ROBOT, "DAI ARBITRO!", Extra.ARBITRO),
+        // Stile calcio da sala giochi anni '90: movimenti a scatti
+        RETRO_BRACCIA("Anni '90: corsa a braccia alzate", Schema.INSEGUIMENTO, Gesto.BRACCIA, "GOOOL!", Extra.RETRO),
+        RETRO_SCIVOLATA("Anni '90: scivolata infinita", Schema.SCIVOLATA, Gesto.PESCE, "GOLAZO!", Extra.RETRO),
+        RETRO_CAPRIOLA("Anni '90: capriola a scatti", Schema.BANDIERINA, Gesto.CAPRIOLA, "WOW!", Extra.RETRO)
     }
 
     /** Trasformazione dell'omino in un istante: [dy] salto in altezze d'omino, [rot] gradi attorno ai piedi, [sx]/[sy] scala. */
@@ -90,13 +115,29 @@ object Esultanza {
         Gesto.TREMA -> Pose(rot = 5f * Math.sin(2 * Math.PI * 8.0 * t).toFloat())
         Gesto.BRACCIA -> Pose(dy = 0.14f * Math.abs(Math.sin(2 * Math.PI * 1.5 * t)).toFloat(), sy = 1.06f)
         Gesto.DONDOLA -> Pose(rot = 12f * Math.sin(2 * Math.PI * 1.2 * t).toFloat())
+        Gesto.ROBOT -> when ((t * 3f).toInt() % 4) {
+            0 -> Pose(rot = 18f); 1 -> Pose(sy = 0.8f); 2 -> Pose(rot = -18f); else -> Pose(sy = 1.12f, dy = 0.1f)
+        }
+        Gesto.GALLINA -> Pose(dy = 0.18f * Math.abs(Math.sin(2 * Math.PI * 3.0 * t)).toFloat(), sx = 1.2f, sy = 0.82f,
+            rot = 10f * Math.sin(2 * Math.PI * 3.0 * t).toFloat())
+        Gesto.PESCE -> Pose(rot = 82f, sy = 0.9f, dy = 0.3f * Math.abs(Math.sin(2 * Math.PI * 1.8 * t)).toFloat())
     }
 
+    /** Gesto del marcatore: quelle anni '90 si muovono a scatti. */
+    fun poseMarcatore(tipo: Tipo, t: Float): Pose = pose(tipo.gesto, if (tipo.extra == Extra.RETRO) (t * 6f).toInt() / 6f else t)
+
     /** Anche i compagni saltano in alcune esultanze (ognuno un po' sfasato, [k] = suo numero). */
-    fun poseCompagno(tipo: Tipo, t: Float, k: Int): Pose = when (tipo.schema) {
+    fun poseCompagno(tipo: Tipo, t: Float, k: Int): Pose = when (tipo.extra) {
+        Extra.OLA -> Pose(dy = 0.8f * Math.sin(2 * Math.PI * (0.8 * t - 0.09 * k)).toFloat().coerceAtLeast(0f))
+        Extra.BIRILLI -> if (t > 1.2f + 0.1f * k) Pose(rot = if (k % 2 == 0) 85f else -85f, sy = 0.85f) else Pose.FERMA   // strike!
+        Extra.ROBOT, Extra.ARBITRO -> pose(Gesto.ROBOT, t)
+        Extra.GALLINE -> pose(Gesto.GALLINA, t + 0.11f * k)
+        Extra.CULLA -> pose(Gesto.DONDOLA, t)
+        else -> when (tipo.schema) {
         Schema.SALTI, Schema.CERCHIO, Schema.PIRAMIDE, Schema.TRENINO -> pose(Gesto.SALTO, t + 0.13f * k)
         Schema.VOLO -> pose(Gesto.BRACCIA, t + 0.1f * k)
         else -> Pose.FERMA
+        }
     }
 
     const val DURATA_MS = 4500
@@ -104,7 +145,11 @@ object Esultanza {
     /** Esultanza in corso: [id] cambia a ogni gol, così il campo la riparte da capo. */
     data class Attiva(val id: Int, val tipo: Tipo, val casa: Boolean, val marcatoreId: Long)
 
-    fun scegli(rng: Random): Tipo = Tipo.values()[rng.nextInt(Tipo.values().size)]
+    /** Una volta su due una delle scenette con effetti, così si vedono spesso. */
+    fun scegli(rng: Random): Tipo {
+        val l = if (rng.nextBoolean()) Tipo.values().filter { it.extra != Extra.NESSUNO } else Tipo.values().toList()
+        return l[rng.nextInt(l.size)]
+    }
 
     private fun dentro(o: Pt) = Pt(o.x.coerceIn(0.03f, 0.97f), o.y.coerceIn(0.05f, 0.95f))
 

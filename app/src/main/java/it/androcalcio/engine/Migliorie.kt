@@ -32,6 +32,9 @@ data class Miglioria(
 object Migliorie {
     const val STADIO = "Stadio"
     const val CENTRO = "Centro sportivo"
+    const val SQUADRA = "Squadra"
+    const val GIOVANILI = "Giovanili"
+    val AREE = listOf(STADIO, CENTRO, SQUADRA, GIOVANILI)
     const val MAX_CANTIERI = 3
 
     private fun m(id: String, area: String, nome: String, icona: String, costoK: Int, gg: Int, e: EffettiMiglioria,
@@ -39,6 +42,22 @@ object Migliorie {
         e.copy(manutenzione = if (e.manutenzione != 0L) e.manutenzione else costoK * 30L), req.toList())
 
     val TUTTE: List<Miglioria> = listOf(
+        m("lcd", STADIO, "Cartelloni LCD a bordo campo", "🖥️", 3_000, 6, EffettiMiglioria()),
+        m("maxischermo2", STADIO, "Secondo maxischermo", "📺", 1_600, 4, EffettiMiglioria(incassoPct = 2, merchAnno = 90_000), "maxischermo"),
+        m("museo_int", STADIO, "Museo interattivo", "🕹️", 1_400, 6, EffettiMiglioria(merchAnno = 220_000, tifosi = 3), "museo"),
+        m("tunnel_vip", STADIO, "Tunnel con vetrata VIP", "🚪", 2_000, 6, EffettiMiglioria(incassoPct = 3, merchAnno = 120_000), "skybox"),
+        m("sintetico", CENTRO, "Campo sintetico", "🟩", 900, 4, EffettiMiglioria(crescitaPct = 2, infortuniPct = 2)),
+        m("portieri", CENTRO, "Campo per i portieri", "🧤", 600, 3, EffettiMiglioria(crescitaPct = 2)),
+        m("ipobarica", CENTRO, "Camera ipobarica", "🫁", 1_800, 5, EffettiMiglioria(infortuniPct = 6, crescitaPct = 1), "medico"),
+        m("sala_tattica", CENTRO, "Sala tattica", "📋", 700, 3, EffettiMiglioria(crescitaPct = 3), "video"),
+        m("pullman", SQUADRA, "Pullman di lusso", "🚌", 700, 2, EffettiMiglioria(morale = 4, infortuniPct = 2)),
+        m("cuoco", SQUADRA, "Cuoco personale", "👨‍🍳", 500, 1, EffettiMiglioria(morale = 3, infortuniPct = 3)),
+        m("mental", SQUADRA, "Mental coach di gruppo", "🧠", 400, 1, EffettiMiglioria(morale = 6)),
+        m("aereo", SQUADRA, "Viaggi in aereo privato", "✈️", 2_000, 2, EffettiMiglioria(morale = 5, infortuniPct = 4)),
+        m("viv_campi", GIOVANILI, "Campi del vivaio", "⚽", 800, 4, EffettiMiglioria(vivaio = 2)),
+        m("viv_scuola", GIOVANILI, "Scuola interna", "🏫", 1_000, 6, EffettiMiglioria(vivaio = 2, tifosi = 2)),
+        m("viv_estero", GIOVANILI, "Accademia all'estero", "🌍", 2_500, 10, EffettiMiglioria(vivaio = 3, merchAnno = 120_000), "viv_campi"),
+        m("viv_osservatori", GIOVANILI, "Rete di osservatori locali", "🔭", 600, 3, EffettiMiglioria(vivaio = 2)),
         m("curva_n", STADIO, "Curva nord ampliata", "🏟️", 2_400, 8, EffettiMiglioria(posti = 3_000)),
         m("curva_s", STADIO, "Curva sud ampliata", "🏟️", 2_400, 8, EffettiMiglioria(posti = 3_000), "curva_n"),
         m("anello", STADIO, "Anello superiore", "🏗️", 9_000, 20, EffettiMiglioria(posti = 8_000, tifosi = 5), "curva_n", "curva_s"),

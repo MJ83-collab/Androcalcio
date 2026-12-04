@@ -173,6 +173,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
     androidx.compose.runtime.LaunchedEffect(reazionePub) { if (reazionePub != null) { kotlinx.coroutines.delay(6000); reazionePub = null } }
 
+    // Cartelloni a bordo campo: in casa i tuoi (cartelloni firmati e sponsor del club); fuori casa non si vedono i tuoi
+    val cart by vm.cartelloni.collectAsState()
+    CartelliCampo.nomi = if (info.userHome)
+        (it.androcalcio.engine.Cartelloni.attivi(cart.dati, cart.anno).map { v -> v.societa } + cart.sponsor).distinct()
+    else listOf("Stadio ${m.home.name}", "Forza ${m.home.shortName}", "Sport TV")
+    CartelliCampo.lcd = info.userHome && cart.lcd
     // Curva con coreografie: sopra il campo, nella partita e nel replay
     val curva: @Composable () -> Unit = {
             val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)

@@ -14,6 +14,15 @@ import kotlin.random.Random
 object Cartelloni {
     const val KEY = "cartelloni"
     const val QUOTA = 0.05
+    /** Con i cartelloni LCD: sponsor per settore e valore di ogni contratto (in tre rendono circa il doppio abbondante). */
+    const val MAX_LCD = 3
+    const val QUOTA_LCD = 0.8
+    const val SECONDI_ROTAZIONE = 4
+
+    /** Nome sul cartellone [posto] al secondo [secondi]: i normali sono fissi, gli LCD ruotano. */
+    fun visibile(nomi: List<String>, posto: Int, secondi: Long, lcd: Boolean): String =
+        if (nomi.isEmpty()) "SPAZIO LIBERO"
+        else nomi[Math.floorMod(posto + if (lcd) (secondi / SECONDI_ROTAZIONE).toInt() else 0, nomi.size)]
 
     /** Settore della pianta: [posti] = parte dei posti dello stadio (curve 35% divise in due, distinti 25%, tribuna e VIP 40%). */
     data class Settore(val id: String, val nome: String, val zona: String, val posti: Double)
@@ -35,7 +44,9 @@ object Cartelloni {
         "Ferramenta Bianchi", "Pasticceria Aurora", "Autosalone Rapido", "Birrificio del Lago", "Assicurazioni Torre",
         "Elettrodomestici Volta", "Mobilificio Quercia", "Ottica Lince", "Pizzeria Vesuvio", "Edilizia Roccia",
         "Gelateria Polare", "Trasporti Freccia", "Farmacia Centrale", "Palestra Titano", "Caseificio Valle",
-        "Agenzia Viaggi Orizzonte", "Tipografia Gutenberg", "Vivaio Primavera", "Concessionaria Stella", "Banca del Borgo"
+        "Agenzia Viaggi Orizzonte", "Tipografia Gutenberg", "Vivaio Primavera", "Concessionaria Stella", "Banca del Borgo",
+        "Officina Saetta", "Salumificio Cime", "Libreria Faro", "Idraulica Marea", "Fioreria Girasole", "Oleificio Colle",
+        "Cartoleria Arcobaleno", "Lavanderia Nuvola"
     )
 
     fun encode(d: Dati): String = (d.contratti + d.offerte).joinToString(";") {
@@ -65,25 +76,29 @@ object Cartelloni {
     fun servonoOfferte(d: Dati, anno: Int) = d.offerte.none { it.anno == anno }
 
     /** Offerte nuove per i settori senza contratto valido: da 1 a 4 per settore, società diverse. */
-    fun nuoveOfferte(d: Dati, anno: Int, maglia: Long, rng: Random): Dati {
-        val occupati = attivi(d, anno).map { it.settore }.toSet()
+    fun nuoveOfferte(d: Dati, anno: Int, maglia: Long, rng: Random, max: Int = 1): Dati {
+        val quanti = attivi(d, anno).groupingBy { it.settore }.eachCount()
         val usati = attivi(d, anno).map { it.societa }.toSet()
         val nomi = NOMI.filter { it !in usati }.shuffled(rng).iterator()
-        val off = SETTORI.filter { it.id !in occupati }.flatMap { s ->
-            (1..rng.nextInt(1, 5)).mapNotNull {
+        val off = SETTORI.filter { (quanti[it.id] ?: 0) < max }.flatMap { s ->
+            val liberi = max - (quanti[s.id] ?: 0)
+            (1..if (max == 1) rng.nextInt(1, 5) else liberi + rng.nextInt(0, 3)).mapNotNull {
                 if (!nomi.hasNext()) return@mapNotNull null
                 val y = rng.nextInt(1, 4)
-                Voce(false, s.id, nomi.next(), importo(maglia, s, y, 0.85 + rng.nextDouble() * 0.3), y, anno)
+                val lcd = if (max > 1) QUOTA_LCD else 1.0
+                Voce(false, s.id, nomi.next(), importo(maglia, s, y, (0.85 + rng.nextDouble() * 0.3) * lcd), y, anno)
             }
         }
         return Dati(attivi(d, anno), off)
     }
 
     /** Accetta un'offerta: diventa contratto fino a [anno] + anni − 1; spariscono le altre offerte del settore. */
-    fun accetta(d: Dati, o: Voce, anno: Int): Dati? {
-        if (o !in d.offerte || attivi(d, anno).any { it.settore == o.settore }) return null
+    fun accetta(d: Dati, o: Voce, anno: Int, max: Int = 1): Dati? {
+        val gia = attivi(d, anno).count { it.settore == o.settore }
+        if (o !in d.offerte || gia >= max) return null
         val c = o.copy(contratto = true, anno = anno + o.anni - 1)
-        return Dati(attivi(d, anno) + c, d.offerte.filter { it.settore != o.settore })
+        // settore pieno: spariscono tutte le sue offerte; con gli LCD restano le altre
+        return Dati(attivi(d, anno) + c, d.offerte.filter { if (gia + 1 >= max) it.settore != o.settore else it != o })
     }
 
     /** Incasso di una partita in casa: somma degli annui validi divisa per le partite in casa. */

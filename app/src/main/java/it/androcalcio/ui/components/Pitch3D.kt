@@ -1,5 +1,9 @@
 package it.androcalcio.ui.components
 
+import it.androcalcio.ui.cartellone
+import it.androcalcio.ui.scenaEsultanza
+import it.androcalcio.ui.scrittaEsultanza
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,7 +116,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             hud: Hud3D? = null,
             meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
-            reteCasaAttacca: Boolean = true, rete: Float = 0f) {
+            reteCasaAttacca: Boolean = true, rete: Float = 0f,
+            festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null) {
     val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile PES (lavoro 13)
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
@@ -173,6 +178,10 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (o === conPalla && o.nome.isNotEmpty()) nomeSopra(o.nome, piedi, px, o.casa)
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
+        festa?.let { (tipo, dove, t) ->
+            scenaEsultanza(tipo, s(dove.x, dove.y), metro(dove.x, dove.y) * 0.11f * 17f, t)
+            scrittaEsultanza(tipo.scritta, t, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
+        }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
     }
@@ -292,9 +301,8 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) 
     drawRect(Color(0xFF0D47A1), Offset(0f, c1.y), Size(size.width, (c0.y - c1.y).coerceAtLeast(2f)))
     var mx = cam.tx - 30f; mx -= mx % 8f
     while (mx < cam.tx + 30f) {
-        val p0 = cam.metri(mx, Falso3D.LARGHEZZA / 2 + 3f, 0.15f); val p1 = cam.metri(mx + 7f, Falso3D.LARGHEZZA / 2 + 3f, 0.85f)
-        val ii = ((mx / 8f).toInt() and 3)
-        drawRect(listOf(Color(0xFFFFD600), Color.White, Color(0xFFE53935), Color(0xFF00C853))[ii], Offset(p0.x, p1.y), Size(p1.x - p0.x, p0.y - p1.y))
+        val p0 = cam.metri(mx, Falso3D.LARGHEZZA / 2 + 3f, 0.05f); val p1 = cam.metri(mx + 7.6f, Falso3D.LARGHEZZA / 2 + 3f, 1.15f)
+        cartellone(kotlin.math.abs((mx / 8f).toInt()), p0.x, p1.y, p1.x - p0.x, (p0.y - p1.y).coerceAtLeast(4f))
         mx += 8f
     }
 }

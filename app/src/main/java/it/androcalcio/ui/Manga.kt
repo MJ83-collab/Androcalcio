@@ -211,7 +211,7 @@ fun MangaPitch(
     fun poseDi(pl: Player, casa: Boolean, k: Int): it.androcalcio.engine.Esultanza.Pose {
         val e = esultanza ?: return it.androcalcio.engine.Esultanza.Pose.FERMA
         if (e.casa != casa) return it.androcalcio.engine.Esultanza.Pose.FERMA
-        return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.pose(e.tipo.gesto, esuT.floatValue)
+        return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.poseMarcatore(e.tipo, esuT.floatValue)
         else it.androcalcio.engine.Esultanza.poseCompagno(e.tipo, esuT.floatValue, k)
     }
     // Velocità di corsa: dalla Velocità (VE) del giocatore, da 0,8 (lento) a 1,25 (velocissimo)
@@ -303,10 +303,13 @@ fun MangaPitch(
         }
         it.androcalcio.ui.components.Campo3D(
             (omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11)).map { conGesto(it) } + medici(),
-            if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f) else Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
+            if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f)
+            else if (esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO && posiz.getOrNull(idPerIndice.indexOf(esultanza.marcatoreId)) != null)
+                posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
             bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve,
-            reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f)
+            reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
+            festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } })
         return
     }
     Canvas(Modifier.fillMaxWidth().aspectRatio(1.45f).border(3.dp, Inchiostro)) {
@@ -316,6 +319,7 @@ fun MangaPitch(
 
         tribuna(0f, top, mH.first, mA.first)
         tribuna(bottom, h - bottom, mA.first, mH.first)
+        for (i in 0 until 4) cartellone(i, i * w / 4f + 1f, top - h * 0.05f, w / 4f - 2f, h * 0.05f)
 
         // Prato: strisce del tosaerba, luce dei riflettori dall'alto, bordi più scuri
         val strisce = 14
@@ -491,7 +495,10 @@ fun MangaPitch(
             drawRect(Color(0xFF222222), Offset(mon.x - r * 1.2f, mon.y - r * 0.9f), Size(r * 2.4f, r * 1.6f))
             drawRect(Color(0xFF7FD0FF), Offset(mon.x - r, mon.y - r * 0.75f), Size(r * 2f, r * 1.2f))
         }
-        val arb = if (alVar) p(0.5f, 0.97f) else p((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f))
+        val marc = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId)) }
+        val arb = if (alVar) p(0.5f, 0.97f)
+            else if (marc != null && esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO) p((marc.x + 0.04f).coerceAtMost(0.97f), marc.y)
+            else p((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f))
         drawOval(Color.Black.copy(alpha = 0.3f), Offset(arb.x - r * 0.8f, arb.y + r * 0.85f), Size(r * 1.6f, r * 0.5f))
         drawRoundRect(Color(0xFFFFE23D), Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f))
         drawRoundRect(Inchiostro, Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f), style = Stroke(width = r * 0.16f))
@@ -517,6 +524,11 @@ fun MangaPitch(
                 drawRect(Color(0xFFE53935), Offset(m0.x - r * 0.12f, m0.y - r * 0.4f), Size(r * 0.24f, r * 0.8f))
                 drawRect(Color(0xFFE53935), Offset(m0.x - r * 0.4f, m0.y - r * 0.12f), Size(r * 0.8f, r * 0.24f))
             }
+        }
+        // Oggetti e scritta dell'esultanza
+        if (esultanza != null) {
+            if (marc != null) scenaEsultanza(esultanza.tipo, p(marc.x, marc.y) + Offset(0f, r), r * 3.4f, esuT.floatValue)
+            scrittaEsultanza(esultanza.tipo.scritta, esuT.floatValue, esultanza.tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         // Scritte: gioco fermo (fischio) e recupero palla
         val stileFischio = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)

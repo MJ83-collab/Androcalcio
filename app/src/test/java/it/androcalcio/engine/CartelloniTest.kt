@@ -45,6 +45,23 @@ class CartelloniTest {
         assertTrue(nuovo.offerte.any { it.settore == "N" })
     }
 
+    @Test fun conGliLcdTreSponsorPerSettore() {
+        var d = Cartelloni.nuoveOfferte(Cartelloni.Dati(emptyList(), emptyList()), 2026, 2_000_000L, Random(7), Cartelloni.MAX_LCD)
+        repeat(3) {
+            val o = d.offerte.first { it.settore == "N" }
+            d = Cartelloni.accetta(d, o, 2026, Cartelloni.MAX_LCD)!!
+        }
+        assertTrue(d.contratti.count { it.settore == "N" } == 3)
+        assertTrue(d.offerte.none { it.settore == "N" })
+    }
+
+    @Test fun iNormaliSonoFissiGliLcdRuotano() {
+        val n = listOf("a", "b")
+        assertTrue(Cartelloni.visibile(n, 0, 100, false) == "a")
+        assertTrue(Cartelloni.visibile(n, 0, 4, true) == "b")
+        assertTrue(Cartelloni.visibile(emptyList(), 3, 0, true) == "SPAZIO LIBERO")
+    }
+
     @Test fun datiRottiIgnorati() {
         val d = Cartelloni.decode("C|X|a|1|1|2026;O|N|b|zz|1|2026;;rotto")
         assertTrue(d.contratti.isEmpty() && d.offerte.isEmpty())

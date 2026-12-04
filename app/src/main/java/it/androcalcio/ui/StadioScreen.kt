@@ -89,12 +89,13 @@ fun StadioScreen(
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Cartelloni.SETTORI.forEach { se ->
-                    val c = attivi.firstOrNull { it.settore == se.id }
+                    val cc = attivi.filter { it.settore == se.id }
+                    val c = cc.firstOrNull()
                     val n = cart.dati.offerte.count { it.settore == se.id }
                     Row(Modifier.fillMaxWidth().clickable { sel = se.id }, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${se.nome} · ${se.zona}", color = if (sel == se.id) AC.Accent else AC.Text,
                             fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (c != null) "${money(c.annuo)} l'anno" else if (n > 0) "libero · $n offert${if (n == 1) "a" else "e"}" else "libero",
+                        Text(if (c != null) "${money(cc.sumOf { it.annuo })} l'anno" + (if (cart.lcd) " · ${cc.size}/3" else "") else if (n > 0) "libero · $n offert${if (n == 1) "a" else "e"}" else "libero",
                             color = if (c != null) AC.Accent else AC.TextDim, fontSize = 12.sp)
                     }
                 }
@@ -103,16 +104,18 @@ fun StadioScreen(
             }
         }
         Cartelloni.settore(sel ?: "")?.let { se ->
-            val c = attivi.firstOrNull { it.settore == se.id }
-            SectionTitle("Settore ${se.nome} (${se.zona})")
-            if (c != null) {
+            val cc = attivi.filter { it.settore == se.id }
+            val max = if (cart.lcd) Cartelloni.MAX_LCD else 1
+            SectionTitle("Settore ${se.nome} (${se.zona})" + if (cart.lcd) " · LCD ${cc.size}/$max" else "")
+            cc.forEach { c ->
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(c.societa, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                         Text("${money(c.annuo)} l'anno · fino alla stagione ${stagione(c.anno)}", color = AC.Text, fontSize = 13.sp)
                     }
                 }
-            } else {
+            }
+            if (cc.size < max) {
                 val off = cart.dati.offerte.filter { it.settore == se.id }
                 if (off.isEmpty()) Text("Nessuna offerta: ne arriveranno di nuove la prossima stagione.", color = AC.TextDim, fontSize = 12.sp)
                 off.forEach { o ->

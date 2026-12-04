@@ -390,7 +390,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.STRUTTURE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaMigliorie() }
-                    MigliorieScreen(team, mig) { vm.avviaMiglioria(it) }
+                    MigliorieScreen(team, mig, { vm.organizzaEvento(it) }) { vm.avviaMiglioria(it) }
                 }
                 Screen.EUROPA -> {
                     val eu by vm.europa.collectAsStateWithLifecycle()

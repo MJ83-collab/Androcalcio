@@ -75,7 +75,7 @@ object Psicologo {
     /** Prezzo fisso di una seduta (richiesta di Marco, 04/12). */
     const val COSTO_SEDUTA = 500L
     fun costoSeduta(skill: Int, tipo: Tipo): Long = COSTO_SEDUTA
-    fun costoLavoro(skill: Int): Long = 40_000L + skill * 800L
+    fun costoLavoro(skill: Int): Long = COSTO_SEDUTA
     fun probabilita(skill: Int, extra: Int = 0): Int = (35 + skill / 2 + extra).coerceIn(20, 92)
 
     data class Esito(val riuscito: Boolean, val morale: Map<Long, Int>, val mente: List<Triple<Long, Mente.Attr, Int>>, val clima: Int, val testo: String)

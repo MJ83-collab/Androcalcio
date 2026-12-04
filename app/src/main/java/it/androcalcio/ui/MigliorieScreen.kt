@@ -40,6 +40,9 @@ import it.androcalcio.data.Team
 import it.androcalcio.engine.EffettiMiglioria
 import it.androcalcio.engine.Miglioria
 import it.androcalcio.engine.Migliorie
+import it.androcalcio.engine.Iniziative
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import it.androcalcio.ui.components.PaperPanel
 import it.androcalcio.ui.components.PaperRow
 import it.androcalcio.ui.components.PcButton
@@ -51,12 +54,17 @@ import it.androcalcio.ui.theme.PcTitle
 
 /** Stadio e centro sportivo: disegno che cresce con i lavori, cantieri in corso e catalogo delle migliorie. */
 @Composable
-fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onAvvia: (String) -> Unit) {
+fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onAvvia: (String) -> Unit) {
     if (team == null) return
     var area by rememberSaveable { mutableStateOf(Migliorie.STADIO) }
     val tot = Migliorie.effetti(st.fatte)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { if (area == Migliorie.STADIO) StadioDisegno(st.fatte, st.cantieri.keys, team) else CentroDisegno(st.fatte, st.cantieri.keys, team) }
+        item {
+            when (area) {
+                Migliorie.STADIO -> StadioDisegno(st.fatte, st.cantieri.keys, team)
+                Migliorie.CENTRO, Migliorie.GIOVANILI -> CentroDisegno(st.fatte, st.cantieri.keys, team)
+            }
+        }
         item { Riepilogo(team, tot, st.fatte.size) }
         if (st.cantieri.isNotEmpty()) {
             item { SectionTitle("Cantieri aperti (${st.cantieri.size}/${Migliorie.MAX_CANTIERI})") }
@@ -66,8 +74,8 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onAvvi
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(Migliorie.STADIO, Migliorie.CENTRO).forEach { a ->
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (Migliorie.AREE + EVENTI).forEach { a ->
                     PcChip(selected = area == a, onClick = { area = a }, label = { Text(a) })
                 }
             }
@@ -77,6 +85,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onAvvi
             val ritorno = Migliorie.ritornoAnnuo(m, st.incassoStagione, st.incassoPerPosto)
             SchedaMiglioria(m, motivo, m.id in st.fatte, ritorno) { onAvvia(m.id) }
         }
+        if (area == EVENTI) items(Iniziative.TUTTI) { e -> SchedaEvento(e, st.attesaEventi[e.categoria] ?: 0) { onEvento(e.id) } }
     }
 }
 
@@ -164,7 +173,8 @@ private fun SchedaMiglioria(m: Miglioria, motivo: String?, fatta: Boolean, ritor
         Text(effettiTesto(m.effetti), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         val rip = Migliorie.stagioniPerRipagare(m, ritorno)
         Text(
-            if (rip != null) "Ritorno stimato ${money(ritorno)} l'anno · si ripaga in ${"%.1f".format(rip)} stagioni"
+            if (m.id == "lcd") "Fino a 3 sponsor a rotazione per settore: li firmi nella schermata Stadio"
+            else if (rip != null) "Ritorno stimato ${money(ritorno)} l'anno · si ripaga in ${"%.1f".format(rip)} stagioni"
             else "Investimento sportivo: rende in risultati, non in incassi",
             color = if (rip != null && rip <= 5) AC.Ok else AC.TextDim, fontSize = 11.sp
         )
@@ -177,6 +187,31 @@ private fun SchedaMiglioria(m: Miglioria, motivo: String?, fatta: Boolean, ritor
         }
     }
 }
+
+private const val EVENTI = "Eventi"
+
+@Composable
+private fun SchedaEvento(e: Iniziative.Evento, attesa: Int, onFai: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(AC.NavyTop, AC.NavyBottom)))
+            .border(1.5.dp, AC.NavyBorder, shape).padding(10.dp)
+    ) {
+        Text("${e.icona} ${e.nome}", color = Color.White, fontFamily = PcTitle, fontSize = 15.sp)
+        Text(e.categoria.nome + " · " + if (e.soldi < 0) "costa ${money(-e.soldi)}" else "incasso da ${money(e.soldi)} (cresce con la fama)",
+            color = AC.NavyText, fontSize = 12.sp)
+        Text(buildList {
+            if (e.tifosi != 0) add("tifosi ${segno(e.tifosi)}")
+            if (e.morale != 0) add("morale ${segno(e.morale)}")
+        }.joinToString(" · "), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PcButton("Organizza", onFai, main = true, enabled = attesa == 0)
+            if (attesa > 0) Text("tra $attesa giornate", color = AC.Warn, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+private fun segno(n: Int) = if (n > 0) "+$n" else "$n"
 
 private fun effettiTesto(e: EffettiMiglioria): String = buildList {
     if (e.posti > 0) add("+${e.posti} posti")
