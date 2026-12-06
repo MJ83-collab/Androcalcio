@@ -1,7 +1,7 @@
-Androcalcio — report (aggiornato 04/12/2026: versione 0.9.20 / 29; lavori 1-20 finiti, build verdi su main e feat/psicologo; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 06/12/2026: versione 0.9.23 / 32; lavori 1-22 finiti, build verdi su main e feat/psicologo; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Versione **0.9.20 / 29** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-20 (verificare la build della 0.9.20). Database: **versione 27**.
+Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**; Opus solo per tarare il motore)
 > Riparti da questo report.md. Leggi prima "Lavoro 22", "Lavoro 21", "Lavoro 20" e "Lavoro 19". Controlla che l'ultima build su GitHub Actions di `main` sia verde (se rossa, correggi; "adb: Broken pipe" = guasto GitHub, rilancia). Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (accesso in scrittura; tieni `feat/psicologo` uguale con `git push origin HEAD:main HEAD:feat/psicologo`). Chiedi a Marco com'è andata la prova della 0.9.21 sul telefono a velocità ×1, prima di tutto la vista 3D stile ISS Deluxe (telecamera, giocatori, tabellone, radar, suoni, telecronaca italiana), poi: contrasti e intercetti, fischi (fuorigioco, fallo, infortunio), VAR, recupero 45+N, colpo leggero e barella, velocità di corsa, movimenti secondo la tattica, coreografie dei tifosi, volti nel 2D. Poi i ritocchi che chiede. Regole: closeSeason non va toccata (nemmeno una riga); verifica sempre la build; chiedi a Marco prima di cambiare; dì quale modello serve; "sono al N di M lavori". Modello: Sonnet; Opus solo per tarare il motore.
@@ -24,7 +24,8 @@ Versione **0.9.20 / 29** (la release parte da sola al push su main quando la ver
 - Nuovo `Flow.sicuro()` nel ViewModel prima di ogni `stateIn`: riprova 3 volte, poi salva l'errore e mostra un avviso invece di chiudere l'app. Ogni nuovo `stateIn` va scritto come `.sicuro().stateIn(...)`.
 - Controllo crash del resto del codice (`!!`, liste vuote, `nextInt(0)`): nessun altro crash certo.
 
-## Lavoro 21 (06/12, Opus; 0.9.21 / 30; da provare sul telefono)
+## Lavoro 21 (06/12, Opus; 0.9.21, uscito con la 0.9.23 / 32; da provare sul telefono)
+• 0.9.23: le release 0.9.21 e 0.9.22 non sono uscite: il compilatore Kotlin finiva la memoria (OutOfMemoryError) solo nel workflow Release. Alzata la memoria in gradle.properties (Gradle 4 GB, Kotlin 3 GB). Attenzione: due chat hanno lavorato insieme sul repo (Lavoro 21 e 22): prima di ogni push fare `git pull --rebase`.
 Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES), grafica, sonoro e animazioni. Decisioni: vista ISS **sostituisce** la 3D di prima; telecamera vicina (pochi giocatori grandi); telefono in orizzontale; telecronista in italiano. Niente grafica o suoni Konami: tutto disegnato e sintetizzato da noi.
 • Telecamera (engine/Prospettiva.kt): alta (~47°), vicina (vistaMetri 18), segue la palla anche in largo; `taglio` -0,62 inclina le linee trasversali come in ISS. ZOOM_PERICOLO 1,15. Test lineeTrasversaliInclinate.
 • Prato (Pitch3D.kt): 20 strisce trasversali (escono in diagonale), verdi brillanti, grana di puntini fissi sul terreno (`grana`), linee più spesse.
