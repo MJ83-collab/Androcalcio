@@ -204,6 +204,8 @@ import it.androcalcio.engine.AssistantCoach
 import it.androcalcio.engine.schemaAbituale
 import it.androcalcio.engine.schemaInPartita
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -215,6 +217,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx: Application = app
 
     /** Un errore in una coroutine di sfondo non chiude più l'app: viene registrato e mostrato come avviso. */
+    /**
+     * Protegge i flussi del database: un errore di lettura (es. CursorWindow) riprova 3 volte,
+     * poi mostra un avviso invece di chiudere l'app.
+     */
+    private fun <T> Flow<T>.sicuro(): Flow<T> = this
+        .retryWhen { e, tentativo ->
+            if (e is kotlinx.coroutines.CancellationException) false
+            else if (tentativo < 3) { kotlinx.coroutines.delay(300); true } else false
+        }
+        .catch { e ->
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            it.androcalcio.ui.UltimoErrore.salva(ctx, e)
+            _notice.value = "Errore di lettura: ${e.javaClass.simpleName}. Riapri la schermata.".take(300)
+        }
+
     private val gestoreErrori = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
         it.androcalcio.ui.UltimoErrore.salva(ctx, e)
         caricamentoDati.value = false
@@ -228,7 +245,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val customFile = File(app.filesDir, "custom.json")
 
     val teams: StateFlow<List<Team>> =
-        dao.teams().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        dao.teams().sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // La squadra scelta viene ricordata anche dopo la chiusura dell'app
     private val selectedId = MutableStateFlow<Long?>(
@@ -238,12 +255,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val selectedTeam: StateFlow<Team?> =
         combine(teams, selectedId) { list, id ->
             list.firstOrNull { it.id == id } ?: list.firstOrNull()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val players: StateFlow<List<Player>> =
         selectedTeam
             .flatMapLatest { t -> if (t == null) flowOf(emptyList()) else dao.playersOf(t.id) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun avvio1() {
         viewModelScope.launch(gestoreErrori) {
@@ -381,7 +398,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Movimenti di cassa: registrati solo per la squadra dell'utente. */
     val movimenti: StateFlow<List<Movimento>> =
         selectedTeam.flatMapLatest { t -> t?.let { dao.movimenti(it.id) } ?: flowOf(emptyList()) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private suspend fun registra(teamId: Long, label: String, importo: Long, saldo: Long) {
         if (teamId != selectedTeam.value?.id) return
@@ -458,14 +475,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val movimentiStagione: StateFlow<List<Movimento>> =
         combine(selectedTeam, _season) { t, s -> t to s }
             .flatMapLatest { (t, s) -> if (t == null) flowOf(emptyList()) else dao.movimentiStagione(t.id, s) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private fun key(t: Team) = "${t.nazione}|${t.campionato}"
 
     /** Consigli dell'allenatore in seconda: undici in forma e notizie sul prossimo avversario. */
     val assistantAdvice: StateFlow<AssistantCoach.Advice?> by lazy {
         combine(selectedTeam, matches, cupMatches, players) { t, ms, coppe, _ -> t to (ms + coppe) }
             .map { (t, ms) -> if (t == null) null else buildAssistantAdvice(t, ms) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
     private suspend fun buildAssistantAdvice(me: Team, ms: List<MatchResult>): AssistantCoach.Advice {
@@ -510,7 +527,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .flatMapLatest { (t, s) ->
                 if (t == null) flowOf(emptyList()) else dao.matches(key(t), s)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Amichevoli di precampionato della tua squadra (stagione corrente). */
     val friendlyMatches: StateFlow<List<MatchResult>> =
@@ -518,7 +535,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .flatMapLatest { (t, s) ->
                 if (t == null) flowOf(emptyList()) else dao.matches(Friendlies.key(t.id), s)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Coppa nazionale della tua squadra (tutte le divisioni della nazione). */
     val cupMatches: StateFlow<List<MatchResult>> =
@@ -530,7 +547,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     v[0] + v[1] + v.drop(2).flatMap { l -> l.filter { it.homeTeamId == t.id || it.awayTeamId == t.id } }
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun avvio2() {
         viewModelScope.launch(gestoreErrori) {
@@ -1237,7 +1254,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val analisiUltima: StateFlow<AnalistaPartita.Analisi> = osserva("stato") { AnalistaPartita.decode(dao.stato(AnalistaPartita.KEY)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalistaPartita.Analisi(emptyList(), emptyList(), emptyList()))
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalistaPartita.Analisi(emptyList(), emptyList(), emptyList()))
 
     private val _intesaMia = MutableStateFlow<Map<Pair<Long, Long>, Int>>(emptyMap())
     /** Intesa di coppia di oggi della tua squadra (per le linee in Tattiche). */
@@ -2071,7 +2088,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             .flatMapLatest { (t, r) ->
                 if (t == null) flowOf(emptyList()) else dao.market(t.id, r)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _offer = MutableStateFlow<OfferResult?>(null)
     val offerResult: StateFlow<OfferResult?> = _offer
@@ -2121,15 +2138,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.pendingClubOffers().mapNotNull { s ->
             s.chiave.removePrefix("pend_").toLongOrNull()?.takeIf { dao.statoInt(MK.clubOk(it)) == 1 }
         }.toSet()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Stagione mostrata nella scheda statistiche (null = stagione in corso). */
     private val _statSeason = MutableStateFlow<String?>(null)
     val statSeasonAttiva: StateFlow<String> = combine(_statSeason, _season) { a, b -> a ?: b }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _season.value)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _season.value)
     val playerStats: StateFlow<List<PlayerStat>> = statSeasonAttiva.flatMapLatest { s ->
         osserva("player_stats") { dao.statsOf(s) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** Voto medio per giocatore nella stagione mostrata (solo la tua squadra: i voti si registrano nelle tue partite). */
     val votiMedi: StateFlow<Map<Long, Double>> = combine(statSeasonAttiva, playerStats) { s, _ -> s }.mapLatest { s ->
         dao.stato("voti").orEmpty().split(";").mapNotNull { e ->
@@ -2140,19 +2157,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 if (id != null && n > 0) id to (x[2].toDouble() / 10.0 / n) else null
             } else null
         }.toMap()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-    val statSeasons: StateFlow<List<String>> = osserva("player_stats") { dao.statsSeasons() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val clausole: StateFlow<List<Clausola>> = osserva("clausole") { dao.clausoleOnce() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val scoutMissions: StateFlow<List<ScoutMission>> = osserva("scout_missions") { dao.missionsOnce() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val statSeasons: StateFlow<List<String>> = osserva("player_stats") { dao.statsSeasons() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val clausole: StateFlow<List<Clausola>> = osserva("clausole") { dao.clausoleOnce() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val scoutMissions: StateFlow<List<ScoutMission>> = osserva("scout_missions") { dao.missionsOnce() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun pickStatSeason(s: String) { _statSeason.value = s }
 
     /** Convocazioni e presenze in nazionale, per la schermata Nazionali. */
-    val convocazioniAll: StateFlow<List<Convocazione>> = osserva("convocazioni") { dao.allConvocazioni() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val nazionaleAll: StateFlow<List<NazionaleStat>> = osserva("nazionale_stats") { dao.allNazionaleStats() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val convocazioniAll: StateFlow<List<Convocazione>> = osserva("convocazioni") { dao.allConvocazioni() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val nazionaleAll: StateFlow<List<NazionaleStat>> = osserva("nazionale_stats") { dao.allNazionaleStats() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private val _nazStagione = MutableStateFlow<String?>(null)
     val nazStagione: StateFlow<String> = combine(_nazStagione, _season) { a, b -> a ?: b }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _season.value)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _season.value)
     fun pickNazStagione(s: String) { _nazStagione.value = s }
 
     /** Tiri della squadra: rigoristi, punizionisti, battitori d'angolo e capitano scelto (liste in ordine di priorità). */
@@ -2175,7 +2192,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     val tiriUser: StateFlow<SetPieces> = selectedTeam.flatMapLatest { t ->
         osserva("stato") { if (t == null) SetPieces.NONE else tiriDi(t.id) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetPieces.NONE)
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetPieces.NONE)
 
     /** Un ruolo diverso dal naturale si impara giocandoci: dopo [PARTITE_PER_RUOLO] partite rende al 100%. */
     private suspend fun apprendiRuolo(p: Player): Player {
@@ -2198,19 +2215,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Nazionale allenata dall'utente ("" = nessuna), offerta pendente e rosa convocabile. */
-    val nazioneAllenata: StateFlow<String> = osserva("stato") { dao.stato("nazione_allenata").orEmpty() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-    val offertaNazionale: StateFlow<String> = osserva("stato") { dao.stato("offerta_nazionale").orEmpty() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val nazioneAllenata: StateFlow<String> = osserva("stato") { dao.stato("nazione_allenata").orEmpty() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val offertaNazionale: StateFlow<String> = osserva("stato") { dao.stato("offerta_nazionale").orEmpty() }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
     val rosaNazionale: StateFlow<List<Player>> = osserva("rosa_nazionale", "players") {
         val ids = dao.rosaNazionale().map { it.playerId }.toSet()
         dao.allPlayers().filter { it.id in ids }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     /** Tutti i giocatori con la nazionalità della nazionale allenata: candidati alla convocazione. */
     val giocatoriNazionalita: StateFlow<List<Player>> = nazioneAllenata.flatMapLatest { n ->
         osserva("players", "teams") {
             val asIds = dao.allTeams().filter { AllStar.isAllStar(it) }.map { it.id }.toSet()
             if (n.isEmpty()) emptyList() else dao.allPlayers().filter { it.nationality == n && it.teamId !in asIds }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun aggiungiConvocato(p: Player) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -2656,23 +2673,23 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val youths: StateFlow<List<Youth>> =
         selectedTeam.flatMapLatest { t ->
             if (t == null) flowOf(emptyList()) else dao.youths(t.id)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val scouted: StateFlow<List<Player>> =
         selectedTeam.flatMapLatest { t ->
             if (t == null) flowOf(emptyList()) else dao.scouted(t.id)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Ragazzi dei vivai degli altri club osservati dai tuoi scout. */
     val scoutedGiovani: StateFlow<List<Youth>> =
         selectedTeam.flatMapLatest { t ->
             if (t == null) flowOf(emptyList()) else dao.scoutedYouths(t.id)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val reports: StateFlow<List<ScoutReport>> =
         selectedTeam.flatMapLatest { t ->
             if (t == null) flowOf(emptyList()) else dao.reports(t.id)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice
@@ -3252,7 +3269,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val squadraEd: StateFlow<SquadraEd> = edTeam.flatMapLatest { id ->
         if (id == null) flowOf(SquadraEd())
         else combine(dao.playersDiSquadra(id), dao.staffOf(id)) { p, s -> SquadraEd(p.sortedBy { it.name }, s) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SquadraEd())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SquadraEd())
 
     fun salvaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.updateStaffs(listOf(s)) } }
     fun eliminaStaffEd(s: Staff) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.deleteStaffs(listOf(s)) } }
@@ -3262,7 +3279,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Psicologo e mentalità ----
     val menteDelta: StateFlow<Map<Long, IntArray>> = osserva("stato") { Mente.decode(dao.stato(Mente.KEY)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Editor: fissa i valori mentali assoluti di un giocatore. */
     fun salvaMente(p: Player, assoluti: IntArray) {
@@ -3861,20 +3878,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val goals: StateFlow<List<Goal>> =
         combine(selectedTeam, _season) { t, s -> t to s }
             .flatMapLatest { (t, s) -> if (t == null) flowOf(emptyList()) else dao.goals(key(t), s) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // Senza i giocatori All Star: non si possono ingaggiare, cercare né confrontare
     val allPlayers: StateFlow<List<Player>> =
         combine(osserva("players") { dao.allPlayers() }, teams) { ps, ts ->
             val asIds = ts.filter { AllStar.isAllStar(it) }.map { it.id }.toSet()
             ps.filter { it.teamId !in asIds }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // ---- Staff: allenatore e preparatore della tua squadra ----
     val staff: StateFlow<List<Staff>> =
         selectedTeam.flatMapLatest { t ->
             if (t == null) flowOf(emptyList()) else dao.staffOf(t.id)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _candidates = MutableStateFlow(Staffing.candidates(kotlin.random.Random.Default))
     val candidates: StateFlow<List<Staff>> = _candidates
@@ -3954,14 +3971,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Rinnovo automatico dello staff: a fine contratto (fine stagione) rinnova per 3 anni. Salvato nel database della carriera. */
     val rinnovoAutoStaff: StateFlow<Boolean> = osserva("stato") {
         selectedTeam.value != null && dao.stato("rinnovo_auto_staff") == "1"
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     fun impostaRinnovoAutoStaff(on: Boolean) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato("rinnovo_auto_staff", if (on) "1" else "")) }
     }
 
     // ---- Delega allo staff ----
     val delegati: StateFlow<Set<String>> = osserva("stato") { Delega.decode(dao.stato(Delega.KEY)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     /** Accende o spegne la delega di [ruoli]; chi viene acceso lavora subito. */
     fun impostaDelega(ruoli: Set<String>, on: Boolean) {
@@ -4117,12 +4134,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val annunci: StateFlow<List<Annunci.Annuncio>> = osserva("stato") {
         val t = selectedTeam.value
         if (t == null) emptyList() else Annunci.decodeAnnunci(dao.stato(Annunci.KEY_ANNUNCI + t.id))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val candidatiAnnunci: StateFlow<List<Staff>> = osserva("stato") {
         val t = selectedTeam.value
         if (t == null) emptyList() else Annunci.decodeCand(dao.stato(Annunci.KEY_CAND + t.id))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Posto da cercare scelto altrove (es. toccando "Allenatore in seconda" nella rosa): la schermata Staff propone l'annuncio. */
     val staffFocus = MutableStateFlow<Staffing.Posto?>(null)
@@ -5019,7 +5036,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Albo d'oro: campioni per stagione. */
     val albo: StateFlow<List<AlboEntry>> =
-        dao.albo().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        dao.albo().sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Chiede un'amichevole per uno dei due posti: l'avversario può accettare o rifiutare. */
     fun requestFriendly(opponentId: Long) {
@@ -5045,7 +5062,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Come si scelgono le amichevoli quest'anno: "ASS" (delega all'allenatore in seconda), "IO" o null se non ancora chiesto. */
     val sceltaAmichevoli: StateFlow<String?> = osserva("stato") { dao.stato(kScelta(_season.value)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun scegliAmichevoli(delega: Boolean) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -5191,7 +5208,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         all.groupBy { it.teamId }.mapValues { (_, ps) ->
             TeamInfo(ps.map { it.overall }.sortedDescending().take(11).average().toInt(), ps.sumOf { it.salary })
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     // ---- Dirigenza: fiducia, tifosi, reputazione e richieste di fondi ----
     data class ClubState(val fiducia: Int, val tifosi: Int, val reputazione: Int, val clima: Int,
@@ -5532,11 +5549,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     val preferiti: StateFlow<Set<Long>> = osserva("stato") { decodeIds(dao.stato("preferiti")).toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     /** Capitano scelto (0 = automatico). */
     val capitanoScelto: StateFlow<Long> = osserva("stato") { dao.stato("capitano")?.toLongOrNull() ?: 0L }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
     fun scegliCapitano(p: Player?) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val id = p?.id ?: 0L
@@ -5548,7 +5565,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Vicecapitano (0 = nessuno). */
     val viceScelto: StateFlow<Long> = osserva("stato") { dao.stato("vicecapitano")?.toLongOrNull() ?: 0L }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
     fun scegliVice(p: Player?) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val id = p?.id ?: 0L
@@ -5565,7 +5582,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.playersOnce(tid).mapNotNull { p ->
             Forma.media(Forma.leggi(dao.stato(Forma.key(p.id))))?.let { p.id to it }
         }.toMap()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     /** Giocatore del mese: miglior media delle ultime cinque partite (almeno tre voti). */
     val giocatoreDelMese: StateFlow<String?> = osserva("stato") {
@@ -5574,7 +5591,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val v = Forma.leggi(dao.stato(Forma.key(p.id)))
             if (v.size >= 3) p.name to v.average() else null
         }.maxByOrNull { it.second }?.let { (nome, m) -> "$nome · media ${"%.1f".format(m).replace('.', ',')} nelle ultime partite" }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Posizione attuale in classifica della tua squadra nel campionato in corso (null se non disponibile). */
     val posizioneOggi: StateFlow<Int?> = osserva("matches", "teams") {
@@ -5582,7 +5599,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val lega = dao.allTeams().filter { it.nazione == t.nazione && it.campionato == t.campionato }
         val cl = standings(lega, dao.matchesOnce(key(t), _season.value).filter { !Cup.isCup(it.round) })
         cl.indexOfFirst { it.team.id == t.id }.takeIf { it >= 0 }?.plus(1)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Calendario a giorni: oggi, data e avversario della prossima giornata, diario delle attività e preparazione. */
     data class GiornoStato(
@@ -5612,7 +5629,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val giorno: StateFlow<GiornoStato?> = osserva("stato", "matches") { calcolaGiorno() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Salva l'esito dei giorni vissuti: rosa, preparazione, diario e nuovo giorno corrente. */
     private suspend fun salvaGiorni(rosa: List<Player>, prep: Int, diario: Map<Long, CalendarioGiorni.Attivita>, nuovoOggi: java.time.LocalDate) {
@@ -5741,7 +5758,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Casella messaggi (persistita in Stato "posta"). */
     val posta: StateFlow<List<Posta.Messaggio>> =
         osserva("stato") { Posta.decode(dao.stato(Posta.KEY)) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private suspend fun fotoPosta(): Posta.Snapshot? {
         val t = selectedTeam.value ?: return null
@@ -5876,7 +5893,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val formazioniSalvate: StateFlow<List<FormazioniSalvate.Preset?>> = osserva("stato") { FormazioniSalvate.decode(dao.stato(FormazioniSalvate.KEY)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(FormazioniSalvate.POSTI) { null })
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(FormazioniSalvate.POSTI) { null })
     fun salvaFormazione(posto: Int) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val xi = players.value.filter { it.starter }.map { it.id }
@@ -5905,7 +5922,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Allenamento individuale: un giocatore segue un focus diverso dalla squadra (null = come la squadra). */
     val allenamentoInd: StateFlow<Map<Long, Int>> = osserva("stato") { Training.decodeInd(dao.stato("allen_ind")).mapValues { it.value.ordinal } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     fun setAllenamentoInd(p: Player, focus: Int?) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val m = Training.decodeInd(dao.stato("allen_ind")).toMutableMap()
@@ -5921,7 +5938,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val cartelloni: StateFlow<CartelloniStato> = osserva("stato") {
         CartelloniStato(Cartelloni.decode(dao.stato(Cartelloni.KEY)), prefs.getInt("season_year", 2026), haLcd(),
             SponsorDeal.decode(dao.stato("sponsor")).map { d -> d.name })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CartelloniStato())
+    }.sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CartelloniStato())
 
     private suspend fun haLcd() = "lcd" in Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
 
@@ -5956,7 +5973,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Allenatori dei fondamentali: assegnazioni salvate (specialità -> giocatori). */
     val fondamentali: StateFlow<Map<String, List<Long>>> = osserva("stato") { Fondamentali.decode(dao.stato(Fondamentali.KEY)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     /** Assegna un giocatore all'allenatore di un fondamentale (null = nessuno), se l'allenatore c'è e ha posto. */
     fun setFondamentale(p: Player, spec: String?) {

@@ -5,12 +5,14 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AndrocalcioDao {
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM teams ORDER BY id")
     fun teams(): Flow<List<Team>>
 
@@ -29,6 +31,7 @@ interface AndrocalcioDao {
     @Update
     suspend fun updateMatch(match: MatchResult)
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM matches WHERE league = :league AND season = :season ORDER BY round, id")
     fun matches(league: String, season: String): Flow<List<MatchResult>>
 
@@ -41,7 +44,8 @@ interface AndrocalcioDao {
     @Query("SELECT COUNT(*) FROM teams")
     suspend fun teamCount(): Int
 
-    @Query("SELECT * FROM players WHERE teamId != :teamId AND role LIKE :role AND teamId NOT IN (SELECT id FROM teams WHERE nazione = 'All Star') ORDER BY overall DESC")
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
+    @Query("SELECT * FROM players WHERE teamId != :teamId AND role LIKE :role AND teamId NOT IN (SELECT id FROM teams WHERE nazione = 'All Star') ORDER BY overall DESC LIMIT 400")
     fun market(teamId: Long, role: String): Flow<List<Player>>
 
     @Update
@@ -191,11 +195,13 @@ interface AndrocalcioDao {
     @Insert
     suspend fun insertGoals(list: List<Goal>)
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM goals WHERE league = :league AND season = :season")
     fun goals(league: String, season: String): Flow<List<Goal>>
 
     @Query("DELETE FROM goals") suspend fun clearGoals()
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM players")
     fun allPlayersFlow(): Flow<List<Player>>
 
@@ -212,12 +218,14 @@ interface AndrocalcioDao {
     @Query("DELETE FROM albo WHERE season = :season") suspend fun deleteAlboSeason(season: String)
     @Query("DELETE FROM albo") suspend fun clearAlbo()
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM albo ORDER BY season DESC, id")
     fun albo(): Flow<List<AlboEntry>>
 
     @Query("SELECT * FROM movimenti WHERE teamId = :teamId AND season = :season")
     suspend fun movimentiStagioneOnce(teamId: Long, season: String): List<Movimento>
 
+    @Transaction // lettura coerente anche se il gioco scrive nel frattempo (crash CursorWindow)
     @Query("SELECT * FROM movimenti WHERE teamId = :teamId AND season = :season ORDER BY id")
     fun movimentiStagione(teamId: Long, season: String): Flow<List<Movimento>>
 
