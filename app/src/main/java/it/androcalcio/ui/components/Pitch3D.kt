@@ -92,12 +92,14 @@ private const val RAPPORTO = 1.45f
 /** Altezza massima della palla in metri (quota 1). */
 private const val QUOTA_MAX = 6f
 
-private val ErbaA = Color(0xFF3E9C3A)
-private val ErbaB = Color(0xFF358A33)
-private val Fuori = Color(0xFF2B6E2A)
-private val Linea = Color.White.copy(alpha = 0.9f)
-private val AnelloCasa = Color(0xFF2F6BFF)
-private val AnelloOspiti = Color(0xFFFF8A1E)
+// Prato stile ISS Deluxe: verde chiaro e brillante, strisce larghe, grana fine
+private val ErbaA = Color(0xFF63B54C)
+private val ErbaB = Color(0xFF55A443)
+private val Fuori = Color(0xFF4C9139)
+private val GranaChiara = Color(0xFF8ACB6A).copy(alpha = 0.55f)
+private val GranaScura = Color(0xFF3B7F2E).copy(alpha = 0.55f)
+private val Linea = Color.White.copy(alpha = 0.92f)
+private val AnelloPalla = Color(0xFFFF9A1E)
 
 /** Zone che si rovinano per prime (aree di porta, centrocampo, fasce), in coordinate campo: uguali in 2D e 3D. */
 internal val ZONE_USURA = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f, 0.14f to 0.50f, 0.86f to 0.50f,
@@ -118,7 +120,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
             reteCasaAttacca: Boolean = true, rete: Float = 0f,
             festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null) {
-    val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile PES (lavoro 13)
+    val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile ISS Deluxe (lavoro 19)
     val palla = rememberUpdatedState(bx to by)
     val fotogramma = remember { mutableLongStateOf(0L) }
     val animazioni = remember { Animazioni.Memoria() }   // corsa e gesti (lavoro 14b)
@@ -140,6 +142,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         tribuna(cam, ns)
         drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         strisce(::s)
+        grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
@@ -148,8 +151,6 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (sera) luciSera3D()
 
         // Omini dal fondo verso lo schermo: chi è più in basso copre chi è dietro; più lontano = più piccolo
-        val vicinoCasa = omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
-        val vicinoOspiti = omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) }
         val arb = Omino3D(arbitro.x, arbitro.y, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111),
             Color(0xFFF1C9A0), Color(0xFF3A2A1A), casa = false)
         // Animazioni: chiave = id del giocatore (o posto nella lista), arbitro a parte
@@ -159,8 +160,10 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (ns != animazioni.ultimoNs) {
             Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
                 Animazioni.Giocatore(chiave(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P")
-            }, bx * Falso3D.LUNGHEZZA, by * Falso3D.LARGHEZZA, dt)
+            }, bx * Falso3D.LUNGHEZZA, by * Falso3D.LARGHEZZA, dt, quota.coerceIn(0f, 1f) * QUOTA_MAX)
             animazioni.ultimoNs = ns
+            // Rumore del tocco di palla (passaggi e tiri), come in ISS
+            if (animazioni.calci > 0) it.androcalcio.engine.Suoni.campo.suona(it.androcalcio.engine.Suoni.Effetto.TOCCO)
         }
         val chiavi = elenco.withIndex().associate { (i, o) -> o to chiave(o, i) }
         val tutti = elenco.sortedBy { s(it.x, it.y).y }
@@ -171,11 +174,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val piedi = s(o.x, o.y)
             val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
             if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE); pallaDisegnata = true }
-            if (o === vicinoCasa) anello(piedi, AnelloCasa, px)
-            if (o === vicinoOspiti) anello(piedi, AnelloOspiti, px)
-            atleta(o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]])   // proporzioni e animazioni stile PES
-            // Nome sopra chi ha la palla, come in PES
-            if (o === conPalla && o.nome.isNotEmpty()) nomeSopra(o.nome, piedi, px, o.casa)
+            // Anello arancione sotto chi ha la palla, come in ISS
+            if (o === conPalla && hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 3f) anello(piedi, AnelloPalla, px)
+            atleta(o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]])
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         festa?.let { (tipo, dove, t) ->
@@ -185,55 +186,65 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
     }
-    if (hud != null) Scritte3D(hud, omini.minByOrNull { hypot(it.x - bx, it.y - by) })
+    if (hud != null) Scritte3D(hud, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
+        omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
     }
 }
 
-private val Pannello = Color(0xFF0B1E4A).copy(alpha = 0.88f)
-private val Bordo = Color(0xFF8FB4FF)
-private val Pixel = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, color = Color.White,
-    shadow = Shadow(Color.Black, Offset(2f, 2f), 0f))
-
-private fun nomeRuolo(r: String) = when (r) {
-    "P" -> "PORTIERE"; "D" -> "DIFENSORE"; "C" -> "CENTROCAMPISTA"; "A" -> "ATTACCANTE"; else -> r
-}
-
-/** Scritte sopra il campo: tabellone in alto, pannello di chi ha la palla, scritte grandi degli eventi. */
+/** Testo stile ISS: bianco pieno con bordo viola. */
+private val ViolaIss = Color(0xFF3A1FA8)
 @Composable
-private fun BoxScope.Scritte3D(hud: Hud3D, conPalla: Omino3D?) {
-    // In alto: bandiere, sigle, punteggio; a destra icona del tempo e cronometro
-    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.background(Pannello).border(1.dp, Bordo).padding(horizontal = 6.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            FlagBox(hud.casa.nazione)
-            Text(hud.casa.shortName.uppercase(), style = Pixel, fontSize = 12.sp)
-            Text("${hud.golCasa}-${hud.golOspiti}", style = Pixel.copy(color = Color(0xFFFFE23D)), fontSize = 14.sp)
-            Text(hud.ospiti.shortName.uppercase(), style = Pixel, fontSize = 12.sp)
-            FlagBox(hud.ospiti.nazione)
+private fun TestoIss(t: String, dim: Float, colore: Color = Color.White, mod: Modifier = Modifier) {
+    val base = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = dim.sp)
+    Box(mod) {
+        Text(t, style = base.copy(color = ViolaIss, drawStyle = Stroke(width = dim * 0.55f)))
+        Text(t, style = base.copy(color = colore))
+    }
+}
+
+private fun sigla(r: String) = when (r) { "P" -> "POR"; "D" -> "DIF"; "C" -> "CEN"; "A" -> "ATT"; else -> r.uppercase() }
+
+/**
+ * Scritte stile ISS Deluxe (lavoro 19): in alto bandiere con il nome sotto e punteggio grande, a destra tempo e minuto;
+ * in basso due fasce azzurre con il giocatore più vicino alla palla di ogni squadra (il radar sta in mezzo, nel Canvas).
+ */
+@Composable
+private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: Omino3D?) {
+    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                FlagBox(hud.casa.nazione, Modifier.size(34.dp, 22.dp))
+                TestoIss(hud.casa.shortName.uppercase(), 11f)
+            }
+            TestoIss("${hud.golCasa}-${hud.golOspiti}", 26f)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                FlagBox(hud.ospiti.nazione, Modifier.size(34.dp, 22.dp))
+                TestoIss(hud.ospiti.shortName.uppercase(), 11f)
+            }
         }
-        Row(Modifier.background(Pannello).border(1.dp, Bordo).padding(horizontal = 6.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(hud.meteo, fontSize = 12.sp)
-            Text(hud.minuto, style = Pixel, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Icona del tempo di gioco: spicchio che si riempie nel tempo, con 1 o 2
+            val min = hud.minuto.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+            val secondo = min > 45
+            val frazione = ((if (secondo) min - 45 else min) / 45f).coerceIn(0f, 1f)
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(ViolaIss)
+                    drawArc(Color(0xFFFFD23D), -90f, 360f * frazione, true)
+                    drawCircle(Color.White, style = Stroke(width = 2.5f))
+                }
+                TestoIss(if (secondo) "2" else "1", 11f)
+            }
+            Text(hud.meteo, fontSize = 13.sp)
+            TestoIss(hud.minuto, 20f)
         }
     }
-    // In basso a sinistra: numero, nome, ruolo e cartellino di chi è più vicino alla palla
-    if (conPalla != null && conPalla.nome.isNotEmpty()) {
-        Row(Modifier.align(Alignment.BottomStart).padding(6.dp).background(Pannello)
-            .border(1.dp, if (conPalla.casa) Color(0xFF2F6BFF) else Color(0xFFFF8A1E)).padding(horizontal = 6.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(conPalla.num.toString(), style = Pixel.copy(color = Color(0xFFFFE23D)), fontSize = 16.sp)
-            Column {
-                Text(conPalla.nome.uppercase(), style = Pixel, fontSize = 11.sp)
-                Text(nomeRuolo(conPalla.ruolo), style = Pixel.copy(color = Bordo), fontSize = 9.sp)
-            }
-            when (hud.cartellini[conPalla.id]) {
-                1 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFFFE23D)))
-                2 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFE53935)))
-                else -> {}
-            }
-        }
+    // In basso: fasce azzurre con nome, ruolo e numero dei due giocatori più vicini alla palla
+    Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+        Fascia(vicinoCasa, hud, Modifier.weight(1f), Alignment.End)
+        Box(Modifier.weight(1.05f))   // posto del radar
+        Fascia(vicinoOspiti, hud, Modifier.weight(1f), Alignment.Start)
     }
     // Scritta grande al centro per 2,5 secondi (non all'apertura, solo per gli eventi nuovi)
     val primo = remember { hud.scritta?.first }
@@ -247,26 +258,29 @@ private fun BoxScope.Scritte3D(hud: Hud3D, conPalla: Omino3D?) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             r.forEach { riga ->
                 val col = when (riga) { "GOL!", "AMMONITO" -> Color(0xFFFFE23D); "ESPULSO" -> Color(0xFFFF3B3B); else -> Color.White }
-                Text(riga, style = Pixel.copy(color = col, shadow = Shadow(Color.Black, Offset(4f, 4f), 0f)),
-                    fontSize = if (riga == "GOL!") 44.sp else 30.sp)
+                TestoIss(riga, if (riga == "GOL!") 48f else 30f, col)
             }
         }
     }
 }
 
-/** Nome del giocatore con la palla, sopra la testa (testo nativo: nessuna dipendenza in più). */
-private fun DrawScope.nomeSopra(nome: String, piedi: Offset, px: Float, casa: Boolean) {
-    val paint = android.graphics.Paint().apply {
-        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
-        textSize = (px * 4.2f).coerceIn(22f, 44f); typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
-        color = android.graphics.Color.WHITE; setShadowLayer(3f, 2f, 2f, android.graphics.Color.BLACK)
+@Composable
+private fun Fascia(o: Omino3D?, hud: Hud3D, mod: Modifier, lato: Alignment.Horizontal) {
+    Box(mod.padding(horizontal = 4.dp)) {
+        if (o == null || o.nome.isEmpty()) return@Box
+        Column(Modifier.fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 2.dp),
+            horizontalAlignment = lato) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                TestoIss(o.nome.substringAfterLast(' ').replaceFirstChar { it.uppercase() }, 18f)
+                when (hud.cartellini[o.id]) {
+                    1 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFFFE23D)))
+                    2 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFE53935)))
+                    else -> {}
+                }
+            }
+            TestoIss("${sigla(o.ruolo)}  ${o.num}", 11f)
+        }
     }
-    val y = piedi.y - px * 19.5f
-    val testo = nome.substringAfterLast(' ').uppercase()
-    val larga = paint.measureText(testo) / 2 + 8f
-    drawRect(if (casa) AnelloCasa.copy(alpha = 0.75f) else AnelloOspiti.copy(alpha = 0.75f),
-        Offset(piedi.x - larga, y - paint.textSize), Size(larga * 2, paint.textSize * 1.25f))
-    drawContext.canvas.nativeCanvas.drawText(testo, piedi.x, y, paint)
 }
 
 /** Tribuna sul lato lontano e cielo, stile PES: muro di pubblico a puntini colorati, con piccoli flash. */
@@ -283,8 +297,8 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) 
         val alto = (a.y - a2.y).coerceAtLeast(2f)
         drawRect(Color(0xFF1C2541), Offset(0f, a2.y), Size(size.width, alto + 1f))
         val passo = 1.4f
-        var mx = cam.tx - 30f; mx -= mx % passo
-        while (mx < cam.tx + 30f) {
+        var mx = cam.tx - 50f; mx -= mx % passo
+        while (mx < cam.tx + 50f) {
             val p = cam.metri(mx, yy + 0.8f, z + 0.5f)
             if (p.x in -10f..size.width + 10f) {
                 val k = ((mx / passo).toInt() * 7 + r * 13).let { if (it < 0) -it else it }
@@ -299,25 +313,34 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) 
     // Cartelloni pubblicitari a bordo campo
     val c0 = cam.metri(-L - 5f, Falso3D.LARGHEZZA / 2 + 3f, 0f); val c1 = cam.metri(-L - 5f, Falso3D.LARGHEZZA / 2 + 3f, 1f)
     drawRect(Color(0xFF0D47A1), Offset(0f, c1.y), Size(size.width, (c0.y - c1.y).coerceAtLeast(2f)))
-    var mx = cam.tx - 30f; mx -= mx % 8f
-    while (mx < cam.tx + 30f) {
+    var mx = cam.tx - 50f; mx -= mx % 8f
+    while (mx < cam.tx + 50f) {
         val p0 = cam.metri(mx, Falso3D.LARGHEZZA / 2 + 3f, 0.05f); val p1 = cam.metri(mx + 7.6f, Falso3D.LARGHEZZA / 2 + 3f, 1.15f)
         cartellone(kotlin.math.abs((mx / 8f).toInt()), p0.x, p1.y, p1.x - p0.x, (p0.y - p1.y).coerceAtLeast(4f))
         mx += 8f
     }
 }
 
-/** Radar in basso a destra: campo visto dall'alto, pallini blu (casa) e arancio (ospiti), palla bianca. */
+/** Radar stile ISS in basso al centro: riquadro azzurro trasparente, linee a puntini, quadratini blu e rossi. */
 private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float) {
-    val rw = size.width * 0.24f
+    val rw = size.width * 0.30f
     val rh = rw * Falso3D.LARGHEZZA / Falso3D.LUNGHEZZA
-    val o = Offset(size.width - rw - size.width * 0.015f, size.height - rh - size.width * 0.015f)
-    drawRect(Color(0xFF0B1E4A).copy(alpha = 0.75f), o, Size(rw, rh))
-    drawRect(Color(0xFF8FB4FF), o, Size(rw, rh), style = Stroke(width = 2f))
-    drawLine(Color(0xFF8FB4FF).copy(alpha = 0.6f), Offset(o.x + rw / 2, o.y), Offset(o.x + rw / 2, o.y + rh), 1.5f)
-    val r = rw * 0.022f
-    for (g in omini) drawCircle(if (g.casa) AnelloCasa else AnelloOspiti, r, Offset(o.x + g.x * rw, o.y + g.y * rh))
-    drawCircle(Color.White, r * 1.1f, Offset(o.x + bx * rw, o.y + by * rh))
+    val o = Offset((size.width - rw) / 2, size.height - rh - size.height * 0.015f)
+    drawRect(Color(0xFF8DB4D8).copy(alpha = 0.55f), o, Size(rw, rh))
+    val tratto = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
+    val lin = Stroke(width = 2f, pathEffect = tratto)
+    val bianco = Color.White.copy(alpha = 0.9f)
+    drawRect(bianco, o, Size(rw, rh), style = lin)
+    drawLine(bianco, Offset(o.x + rw / 2, o.y), Offset(o.x + rw / 2, o.y + rh), 2f, pathEffect = tratto)
+    drawCircle(bianco, rh * 9.15f / Falso3D.LARGHEZZA, Offset(o.x + rw / 2, o.y + rh / 2), style = lin)
+    val aw = rw * 16.5f / Falso3D.LUNGHEZZA; val ah = rh * 40.3f / Falso3D.LARGHEZZA
+    drawRect(bianco, Offset(o.x, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
+    drawRect(bianco, Offset(o.x + rw - aw, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
+    val q = rw * 0.026f
+    for (g in omini) drawRect(if (g.casa) Color(0xFF1F3BFF) else Color(0xFFE52B2B),
+        Offset(o.x + g.x * rw - q / 2, o.y + g.y * rh - q / 2), Size(q, q))
+    drawCircle(Color.Black, q * 0.8f, Offset(o.x + bx * rw, o.y + by * rh))
+    drawCircle(Color.White, q * 0.55f, Offset(o.x + bx * rw, o.y + by * rh))
 }
 
 private typealias Proietta = (Float, Float, Float) -> Offset
@@ -327,13 +350,40 @@ private fun DrawScope.quad(a: Offset, b: Offset, c: Offset, d: Offset, col: Colo
     drawPath(p, col)
 }
 
-/** Prato a strisce lungo il campo. */
+/** Prato a strisce trasversali: con la telecamera ISS escono in diagonale, parallele alla metà campo. */
 private fun DrawScope.strisce(s: Proietta) {
-    val n = 14
+    val n = 20
     for (i in 0 until n) {
         val x0 = i / n.toFloat(); val x1 = (i + 1) / n.toFloat()
         quad(s(x0, 0f, 0f), s(x1, 0f, 0f), s(x1, 1f, 0f), s(x0, 1f, 0f), if (i % 2 == 0) ErbaA else ErbaB)
     }
+}
+
+/** Grana dell'erba: puntini chiari e scuri fissi sul terreno (si muovono col campo), solo intorno alla telecamera. */
+private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float) {
+    val chiari = ArrayList<Offset>(400); val scuri = ArrayList<Offset>(400)
+    val passo = 1.25f
+    val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
+    var x = ((cam.tx - 30f) / passo).toInt() * passo
+    while (x < cam.tx + 30f) {
+        var y = ((cam.ty - 24f) / passo).toInt() * passo
+        while (y < cam.ty + 24f) {
+            if (x in -L..L && y in -W..W) {
+                val k = ((x * 7.13f).toInt() * 73856093) xor ((y * 5.71f).toInt() * 19349663)
+                val r = Math.floorMod(k, 7)
+                val sx = Math.floorMod(k shr 4, 100) / 100f * passo; val sy = Math.floorMod(k shr 9, 100) / 100f * passo
+                if (r < 3) {
+                    val p = cam.metri(x + sx, y + sy, 0f)
+                    if (p.x in 0f..size.width && p.y in 0f..size.height) (if (r == 0) chiari else scuri).add(Offset(p.x, p.y))
+                }
+            }
+            y += passo
+        }
+        x += passo
+    }
+    val w = (scala * 0.14f).coerceAtLeast(2f)
+    drawPoints(chiari, androidx.compose.ui.graphics.PointMode.Points, GranaChiara, w, StrokeCap.Square)
+    drawPoints(scuri, androidx.compose.ui.graphics.PointMode.Points, GranaScura, w, StrokeCap.Square)
 }
 
 /** Macchia rotonda sul terreno (raggio in metri): proiettata, quindi segue la prospettiva. */
@@ -425,7 +475,7 @@ private fun DrawScope.linea(s: Proietta, x0: Float, y0: Float, x1: Float, y1: Fl
 
 /** Linee del campo in misure reali (area 16,5 m, area piccola 5,5 m, cerchio 9,15 m). */
 private fun DrawScope.linee(s: Proietta, scala: Float) {
-    val w = scala * 0.18f
+    val w = scala * 0.22f
     val L = Falso3D.LUNGHEZZA; val W = Falso3D.LARGHEZZA
     fun rett(x0: Float, y0: Float, x1: Float, y1: Float) {
         linea(s, x0, y0, x1, y0, w); linea(s, x1, y0, x1, y1, w); linea(s, x1, y1, x0, y1, w); linea(s, x0, y1, x0, y0, w)

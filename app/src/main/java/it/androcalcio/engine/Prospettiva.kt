@@ -3,16 +3,18 @@ package it.androcalcio.engine
 import kotlin.math.sqrt
 
 /**
- * Telecamera in prospettiva vera stile PES (lavoro 13): sta fuori dalla linea laterale vicina, alta e
- * un po' bassa sull'orizzonte, e scorre lungo il campo seguendo la palla. Solo calcoli, nessuna grafica.
+ * Telecamera stile ISS Deluxe (lavoro 19): alta, vicina all'azione (pochi giocatori grandi), e con le linee
+ * trasversali inclinate ([taglio]) come nei calcio SNES. Segue la palla in lungo e in largo. Solo calcoli.
  * Mondo in metri: x lungo il campo (-52,5..52,5), y largo (-34 lato vicino, +34 lato lontano), z in alto.
  */
 class Prospettiva(
     /** Metri di campo visibili in larghezza all'altezza della palla: meno = giocatori più grandi. */
-    val vistaMetri: Float = 34f,
-    val distanza: Float = 30f,       // metri oltre la linea laterale vicina
-    val altezza: Float = 17f,
-    val inseguimento: Float = 0.10f,
+    val vistaMetri: Float = 18f,
+    val distanza: Float = 8f,        // metri oltre la linea laterale vicina
+    val altezza: Float = 46f,
+    val inseguimento: Float = 0.12f,
+    /** Inclinazione delle linee trasversali: x sullo schermo scorre di [taglio] metri per metro di profondità. */
+    val taglio: Float = -0.62f,
 ) {
     var tx = 0f; private set          // punto guardato
     var ty = 0f; private set
@@ -23,8 +25,9 @@ class Prospettiva(
     private fun bersaglio(bx: Float, by: Float): Pair<Float, Float> {
         val mx = (bx - 0.5f) * Falso3D.LUNGHEZZA
         val my = (by - 0.5f) * Falso3D.LARGHEZZA
-        val lim = Falso3D.LUNGHEZZA / 2 - vista() * 0.42f
-        return mx.coerceIn(-lim, lim) to my * 0.55f
+        val lim = Falso3D.LUNGHEZZA / 2 - vista() * 0.30f
+        val limY = Falso3D.LARGHEZZA / 2 - vista() * 0.18f
+        return mx.coerceIn(-lim, lim) to my.coerceIn(-limY, limY)
     }
 
     fun salta(bx: Float, by: Float) { val (a, b) = bersaglio(bx, by); tx = a; ty = b }
@@ -45,19 +48,19 @@ class Prospettiva(
         metri((x - 0.5f) * Falso3D.LUNGHEZZA, (y - 0.5f) * Falso3D.LARGHEZZA, quota)
 
     fun metri(mx: Float, my: Float, mz: Float): Schermo {
-        // Telecamera in (tx, -34 - distanza, altezza) che guarda (tx, ty, 0)
-        val cy = -Falso3D.LARGHEZZA / 2 - distanza
+        // Telecamera alta, davanti al punto guardato, che guarda (tx, ty, 0)
+        val cy = ty - Falso3D.LARGHEZZA / 2 - distanza
         val fy = ty - cy; val fz = -altezza
         val fl = sqrt(fy * fy + fz * fz)
         val ay = fy / fl; val az = fz / fl                 // avanti (nessuna componente x)
         // destra = (1,0,0); su = destra × avanti
         val uy = -az; val uz = ay
-        val dx = mx - tx; val dy = my - cy; val dz = mz - altezza
+        val dx = mx - tx + taglio * (my - ty); val dy = my - cy; val dz = mz - altezza
         val prof = dy * ay + dz * az
         val alto = dy * uy + dz * uz
         val p = if (prof < 0.5f) 0.5f else prof
         val focale = larghezzaPx * fl / vista()
         return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
     }
-    companion object { const val ZOOM_PERICOLO = 1.3f }
+    companion object { const val ZOOM_PERICOLO = 1.15f }
 }

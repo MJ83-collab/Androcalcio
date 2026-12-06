@@ -112,7 +112,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     androidx.compose.runtime.DisposableEffect(Unit) {
         voce[0] = try {
             android.speech.tts.TextToSpeech(ctxAudio) { st ->
-                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = java.util.Locale.ITALIAN; setSpeechRate(1.1f) }
+                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = java.util.Locale.ITALIAN; setSpeechRate(1.2f); setPitch(1.08f) }
             }
         } catch (_: RuntimeException) { null }
         onDispose { voce[0]?.let { v -> try { v.stop(); v.shutdown() } catch (_: RuntimeException) {} } }
@@ -162,6 +162,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, suoniOn) { if (info.speed < 20 && suoniOn) suoni.pausaSottofondo(info.paused || m.finished) }
+    // Tocchi di palla del campo 3D: suonano solo dal vivo, con i suoni accesi e fuori pausa
+    androidx.compose.runtime.DisposableEffect(info.paused, m.finished, suoniOn, info.speed) {
+        it.androcalcio.engine.Suoni.campo = if (suoniOn && !info.paused && !m.finished && info.speed < 20) suoni else it.androcalcio.engine.Suoni.Silenzio
+        onDispose { it.androcalcio.engine.Suoni.campo = it.androcalcio.engine.Suoni.Silenzio }
+    }
     // Cori della curva ripetuti: più spesso con l'umore alto; fermi in pausa, a fine partita e ad alta velocità
     androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, info.speed, suoniOn, datiPub) {
         while (suoniOn && !info.paused && !m.finished && info.speed < 20) {
@@ -206,7 +211,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
                 it.androcalcio.engine.CommentoVocale.frase(e, m.home.name, m.away.name,
                     fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
-                    ?.let { f -> try { voce[0]?.speak(f, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "t${e.minute}") } catch (_: RuntimeException) {} }
+                    ?.let { f -> try {
+                        val v = voce[0]
+                        // Le frasi minori si saltano se il telecronista sta ancora parlando (niente coda lunga)
+                        if (v != null && (it.androcalcio.engine.CommentoVocale.importante(e) || !v.isSpeaking))
+                            v.speak(f, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "t${e.minute}${e.type}")
+                    } catch (_: RuntimeException) {} }
             }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             if (info.speed < 20) {

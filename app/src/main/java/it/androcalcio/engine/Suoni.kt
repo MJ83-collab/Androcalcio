@@ -9,8 +9,13 @@ object Suoni {
     enum class Effetto {
         FISCHIO_INIZIO, FISCHIO_FINALE, FOLLA, TIRO, PALO, GOL, FISCHIO_FALLO, CARTELLINO,
         /** Voci del pubblico, una per situazione */
-        FOLLA_BOATO, FOLLA_OOH, FOLLA_SOSPIRO, FOLLA_FISCHI, FOLLA_CORO, FOLLA_TENSIONE
+        FOLLA_BOATO, FOLLA_OOH, FOLLA_SOSPIRO, FOLLA_FISCHI, FOLLA_CORO, FOLLA_TENSIONE,
+        /** Tocco di palla nel campo 3D (passaggio o tiro) e parata */
+        TOCCO, PARATA
     }
+
+    /** Sorgente usata dal campo 3D per i tocchi di palla: la imposta la schermata della partita. */
+    @Volatile var campo: Sorgente = Silenzio
 
     /** Sorgente dei suoni: l'app ne usa una sola. Il Riproduttore reale sta in audio/. */
     interface Sorgente {
@@ -26,8 +31,8 @@ object Suoni {
         EventType.KICKOFF -> listOf(Effetto.FISCHIO_INIZIO)
         EventType.FULLTIME -> listOf(Effetto.FISCHIO_FINALE)
         EventType.GOAL -> listOf(Effetto.GOL, Effetto.FOLLA)
-        EventType.SAVE -> listOf(Effetto.TIRO)
-        EventType.MISS -> listOf(Effetto.TIRO, Effetto.PALO)
+        EventType.SAVE -> listOf(Effetto.PARATA)
+        EventType.MISS -> listOf(Effetto.TIRO)
         EventType.YELLOW, EventType.RED -> listOf(Effetto.CARTELLINO)
         EventType.OFFSIDE -> listOf(Effetto.FISCHIO_FALLO)
         else -> emptyList()

@@ -11,7 +11,10 @@ import kotlin.math.hypot
  * Misure in metri, tempi in secondi.
  */
 object Animazioni {
-    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f) }
+    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f) }
+
+    /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
+    const val PALLA_TIRO = 19f
 
     const val PASSO_M = 2.2f            // metri per un ciclo completo di corsa (due passi)
     const val PALLA_CALCIATA = 9f       // m/s: sopra questa velocità la palla è stata calciata
@@ -25,6 +28,8 @@ object Animazioni {
         var gesto = Gesto.NESSUNO
         var t = 0f                      // avanzamento del gesto 0..1
         var lato = 1f                   // lato del tuffo / della scivolata
+        /** Verso di corsa rispetto alla telecamera: +1 si allontana (schiena), -1 viene verso (faccia), 0 di lato. */
+        var frontale = 0f
         var nuovo = true
     }
 
@@ -34,6 +39,8 @@ object Animazioni {
         var palla = false
         var portatore = 0L; var portatoreCasa = true
         var ultimoNs = 0L
+        /** Calci partiti in questo fotogramma (per il suono del tocco). */
+        var calci = 0
     }
 
     data class Giocatore(val chiave: Long, val xm: Float, val ym: Float, val casa: Boolean, val portiere: Boolean)
@@ -41,7 +48,7 @@ object Animazioni {
     private fun avvia(s: Stato, g: Gesto, lato: Float = 1f) { if (s.gesto == Gesto.NESSUNO || s.t > 0.7f) { s.gesto = g; s.t = 0f; s.lato = lato } }
 
     /** Un passo di animazione: [gioc] e la palla ([bxm], [bym]) in metri, [dt] secondi dal fotogramma precedente. */
-    fun aggiorna(m: Memoria, gioc: List<Giocatore>, bxm: Float, bym: Float, dt: Float) {
+    fun aggiorna(m: Memoria, gioc: List<Giocatore>, bxm: Float, bym: Float, dt: Float, quotaM: Float = 0f) {
         if (dt <= 0f || dt > 0.5f) {   // primo fotogramma o pausa lunga: solo posizioni
             gioc.forEach { g -> m.st.getOrPut(g.chiave) { Stato() }.also { it.x = g.xm; it.y = g.ym; it.nuovo = false } }
             m.bx = bxm; m.by = bym; m.palla = true; m.bv = 0f
@@ -55,19 +62,26 @@ object Animazioni {
             s.vel += (d / dt - s.vel) * 0.25f
             s.fase = ((s.fase + d / PASSO_M * 2f * PI.toFloat()) % (2f * PI.toFloat()))
             if (abs(dx) > 0.01f) s.verso = if (dx > 0) 1f else -1f
+            // Corsa soprattutto in profondità: si vede di schiena o di faccia (come gli sprite di ISS)
+            if (d > 0.005f) s.frontale = when { abs(dy) > abs(dx) * 1.3f -> if (dy > 0) 1f else -1f; abs(dx) > abs(dy) * 0.9f -> 0f; else -> s.frontale }
             s.x = g.xm; s.y = g.ym
             if (s.gesto != Gesto.NESSUNO) {
                 s.t += dt / s.gesto.durata
                 if (s.t >= 1f) { s.gesto = Gesto.NESSUNO; s.t = 0f }
             }
         }
+        m.calci = 0
         if (m.palla) {
             val bv = hypot(bxm - m.bx, bym - m.by) / dt
             val vicino = gioc.minByOrNull { hypot(it.xm - m.bx, it.ym - m.by) }
             // Calcio: la palla era quasi ferma e ora corre, vicino a un giocatore
             if (bv > PALLA_CALCIATA && m.bv < PALLA_FERMA && vicino != null && hypot(vicino.xm - m.bx, vicino.ym - m.by) < 2.5f) {
                 val s = m.st[vicino.chiave]
-                if (s != null) { s.verso = if (bxm >= m.bx) 1f else -1f; avvia(s, Gesto.CALCIO) }
+                if (s != null) { s.verso = if (bxm >= m.bx) 1f else -1f; avvia(s, if (bv > PALLA_TIRO) Gesto.CALCIO else Gesto.PASSAGGIO); m.calci++ }
+            }
+            // Colpo di testa: palla alta (1,6-3 m) che cambia direzione vicino a un giocatore
+            if (quotaM in 1.6f..3.2f && bv > PALLA_FERMA && vicino != null && hypot(vicino.xm - bxm, vicino.ym - bym) < 1.4f && !vicino.portiere) {
+                m.st[vicino.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.TESTA) }
             }
             // Tuffo: palla veloce a meno di 6 m dal portiere
             if (bv > 12f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 6f }.forEach { p ->

@@ -43,4 +43,33 @@ class AnimazioniTest {
         assertEquals(Animazioni.Gesto.TUFFO, m.st[9]!!.gesto)
         assertEquals(1f, m.st[9]!!.lato, 0f)
     }
+
+    @Test fun pallaLentaEUnPassaggioEContaIlTocco() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(1, 10f))
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 0f)
+        Animazioni.aggiorna(m, gi, 10.5f, 0f, 0.1f)
+        Animazioni.aggiorna(m, gi, 11.7f, 0f, 0.1f)              // 12 m/s
+        assertEquals(Animazioni.Gesto.PASSAGGIO, m.st[1]!!.gesto)
+        assertEquals(1, m.calci)
+        Animazioni.aggiorna(m, gi, 12.9f, 0f, 0.1f)
+        assertEquals(0, m.calci)
+    }
+
+    @Test fun pallaAltaVicinaFaColpoDiTesta() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(1, 10f))
+        Animazioni.aggiorna(m, gi, 5f, 0f, 0f, 2.2f)
+        Animazioni.aggiorna(m, gi, 10.6f, 0f, 0.1f, 2.2f)
+        assertEquals(Animazioni.Gesto.TESTA, m.st[1]!!.gesto)
+    }
+
+    @Test fun chiCorreInProfonditaSiVedeDiSchiena() {
+        val m = Animazioni.Memoria()
+        Animazioni.aggiorna(m, listOf(g(1, 10f, 0f)), 0f, 0f, 0f)
+        Animazioni.aggiorna(m, listOf(g(1, 10f, 0.3f)), 0f, 0f, 0.05f)
+        assertEquals(1f, m.st[1]!!.frontale, 0f)
+        Animazioni.aggiorna(m, listOf(g(1, 10f, 0f)), 0f, 0f, 0.05f)
+        assertEquals(-1f, m.st[1]!!.frontale, 0f)
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
 import it.androcalcio.engine.Animazioni
 import kotlin.math.PI
 import kotlin.math.abs
@@ -25,8 +26,8 @@ private fun scuro(c: Color, k: Float = 0.72f) = Color(c.red * k, c.green * k, c.
  */
 internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazioni.Stato?) {
     val m = ppm
-    // Ombra a terra
-    drawOval(Color.Black.copy(alpha = 0.30f), Offset(piedi.x - 0.45f * m, piedi.y - 0.09f * m), Size(0.9f * m, 0.2f * m))
+    // Ombra netta stile ISS: macchia scura un po' spostata in diagonale
+    drawOval(Color(0xFF1C3A14).copy(alpha = 0.55f), Offset(piedi.x - 0.40f * m, piedi.y - 0.14f * m), Size(1.35f * m, 0.36f * m))
     val vel = (s?.vel ?: 0f)
     val corsa = min(1f, vel / 7f)
     val fase = s?.fase ?: 0f
@@ -36,6 +37,10 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
     val busta = sin(PI.toFloat() * t.coerceIn(0f, 1f))          // 0 → 1 → 0 durante il gesto
     val pz = o.pose
     val portiere = o.ruolo == "P"
+    // Corsa in profondità senza gesti: di schiena o di faccia, come gli sprite di ISS
+    val frontale = s?.frontale ?: 0f
+    if (frontale != 0f && pz == it.androcalcio.engine.Esultanza.Pose.FERMA && corsa > 0.15f &&
+        (gesto == Animazioni.Gesto.NESSUNO)) { atletaFronte(o, piedi, m, fase, corsa, frontale > 0f); return }
 
     // Angoli (radianti dalla verticale, positivo = in avanti) di gambe e braccia
     val amp = 0.12f + 0.6f * corsa
@@ -52,6 +57,20 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             piegaA = when { t < 0.35f -> 1.5f * (t / 0.35f); t < 0.6f -> 1.5f * (1f - (t - 0.35f) / 0.25f); else -> 0.1f }
             gambaB = -0.15f; piegaB = 0.25f
             braccioA = 0.9f; braccioB = -0.9f; gomito = 0.3f; inclina = -0.12f * busta
+        }
+        Animazioni.Gesto.PASSAGGIO -> {
+            // piatto: caricamento corto, gamba che accompagna bassa
+            gambaA = when { t < 0.4f -> -0.4f * (t / 0.4f); t < 0.65f -> -0.4f + 1.3f * ((t - 0.4f) / 0.25f); else -> 0.9f - 0.8f * ((t - 0.65f) / 0.35f) }
+            piegaA = when { t < 0.4f -> 0.9f * (t / 0.4f); else -> 0.2f }
+            gambaB = -0.1f; piegaB = 0.2f
+            braccioA = 0.5f; braccioB = -0.6f; gomito = 0.4f
+        }
+        Animazioni.Gesto.TESTA -> {
+            // salto, busto che va indietro e poi colpisce in avanti
+            alza = 0.45f * busta
+            inclina = if (t < 0.5f) -0.25f * (t / 0.5f) else -0.25f + 0.75f * ((t - 0.5f) / 0.5f)
+            gambaA = 0.25f; gambaB = -0.15f; piegaA = 0.9f * busta; piegaB = 1.2f * busta
+            braccioA = 1.3f * busta; braccioB = -1.1f * busta; gomito = 0.5f
         }
         Animazioni.Gesto.SCIVOLATA -> {
             rot = -70f * busta; alza = -0.05f * busta
@@ -133,4 +152,67 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
         drawCircle(Color(0xFF111111), 0.018f * m, Offset(testa.x + 0.06f * m, testa.y))   // occhio verso la direzione di corsa
         braccio(braccioA, false)
     }
+}
+
+/** Giocatore visto di schiena (con il numero) o di faccia, mentre corre verso il fondo o verso lo schermo. */
+private fun DrawScope.atletaFronte(o: Omino3D, piedi: Offset, m: Float, fase: Float, corsa: Float, schiena: Boolean) {
+    fun p(x: Float, y: Float) = Offset(piedi.x + x * m, piedi.y - y * m)
+    val sp = 0.035f * m
+    fun seg(a: Offset, b: Offset, w: Float, col: Color) {
+        drawLine(Contorno, a, b, w * m + sp * 2, StrokeCap.Round); drawLine(col, a, b, w * m, StrokeCap.Round)
+    }
+    val rimbalzo = abs(sin(fase)) * 0.05f * corsa
+    val alto = rimbalzo
+    // Gambe: una si alza (ginocchio su, piede su) mentre l'altra spinge
+    for (lato in listOf(-1f, 1f)) {
+        val su = max(0f, sin(fase) * lato) * corsa
+        val anca = p(0.11f * lato, 0.95f + alto)
+        val ginocchio = p(0.12f * lato, 0.52f + 0.22f * su + alto)
+        val piede = p(0.12f * lato, 0.06f + 0.34f * su + alto)
+        seg(anca, ginocchio, 0.18f, o.pelle)
+        seg(ginocchio, piede, 0.13f, o.maglia)
+        drawOval(o.scarpe, Offset(piede.x - 0.08f * m, piede.y - 0.04f * m), Size(0.16f * m, 0.1f * m))
+    }
+    // Braccia che oscillano in avanti e indietro (si accorciano viste di fronte)
+    for (lato in listOf(-1f, 1f)) {
+        val sw = sin(fase) * lato * corsa
+        val spalla = p(0.24f * lato, 1.43f + alto)
+        val gomito = p(0.29f * lato, 1.17f + alto + 0.08f * abs(sw))
+        val mano = p(0.27f * lato, 0.93f + alto + 0.25f * max(0f, if (schiena) -sw else sw))
+        seg(spalla, gomito, 0.12f, o.maglia)
+        seg(gomito, mano, 0.09f, if (o.ruolo == "P") o.guanti else o.pelle)
+    }
+    // Calzoncini e maglia
+    val pant = Path().apply {
+        val a = p(-0.21f, 1.0f + alto); moveTo(a.x, a.y)
+        p(0.21f, 1.0f + alto).let { lineTo(it.x, it.y) }; p(0.23f, 0.74f + alto).let { lineTo(it.x, it.y) }
+        p(-0.23f, 0.74f + alto).let { lineTo(it.x, it.y) }; close()
+    }
+    drawPath(pant, o.calzoncini); drawPath(pant, Contorno, style = Stroke(width = sp))
+    val busto = Path().apply {
+        val a = p(-0.24f, 1.47f + alto); moveTo(a.x, a.y)
+        p(0.24f, 1.47f + alto).let { lineTo(it.x, it.y) }; p(0.20f, 0.96f + alto).let { lineTo(it.x, it.y) }
+        p(-0.20f, 0.96f + alto).let { lineTo(it.x, it.y) }; close()
+    }
+    drawPath(busto, o.maglia); drawPath(busto, Contorno, style = Stroke(width = sp))
+    if (schiena && o.num > 0) {
+        val paint = android.graphics.Paint().apply {
+            isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+            textSize = 0.26f * m; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            color = android.graphics.Color.argb((o.numero.alpha * 255).toInt(), (o.numero.red * 255).toInt(), (o.numero.green * 255).toInt(), (o.numero.blue * 255).toInt())
+        }
+        val c = p(0f, 1.12f + alto)
+        drawContext.canvas.nativeCanvas.drawText(o.num.toString(), c.x, c.y, paint)
+    }
+    // Collo e testa
+    val testa = p(0f, 1.66f + alto)
+    seg(p(0f, 1.47f + alto), Offset(testa.x, testa.y + 0.08f * m), 0.09f, scuro(o.pelle, 0.9f))
+    drawCircle(o.pelle, 0.12f * m, testa)
+    if (schiena) drawCircle(o.capelli, 0.118f * m, Offset(testa.x, testa.y - 0.01f * m))
+    else {
+        drawArc(o.capelli, 180f, 180f, true, Offset(testa.x - 0.125f * m, testa.y - 0.135f * m), Size(0.25f * m, 0.2f * m))
+        drawCircle(Color(0xFF111111), 0.017f * m, Offset(testa.x - 0.045f * m, testa.y + 0.01f * m))
+        drawCircle(Color(0xFF111111), 0.017f * m, Offset(testa.x + 0.045f * m, testa.y + 0.01f * m))
+    }
+    drawCircle(Contorno, 0.12f * m, testa, style = Stroke(width = sp))
 }

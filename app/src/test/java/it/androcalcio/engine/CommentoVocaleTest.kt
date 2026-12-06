@@ -14,9 +14,12 @@ class CommentoVocaleTest {
         assertTrue(CommentoVocale.frase(ev(EventType.GOAL, "Gol su rigore! Verdi (MIL)"), "A", "B", 0, 1)!!.contains("Verdi"))
         assertTrue(CommentoVocale.frase(ev(EventType.RED, "Espulso Neri (INT): fallo"), "A", "B", 0, 0)!!.contains("Neri"))
     }
-    @Test fun eventiMinoriSenzaCommento() {
-        assertNull(CommentoVocale.frase(ev(EventType.YELLOW, "Giallo"), "A", "B", 0, 0))
-        assertNull(CommentoVocale.frase(ev(EventType.SAVE, "Parata"), "A", "B", 0, 0))
+    @Test fun eventiMinoriBreviENonImportanti() {
+        assertEquals("Ammonito Rossi!", CommentoVocale.frase(ev(EventType.YELLOW, "Ammonito Rossi (INT)"), "A", "B", 0, 0))
+        assertNotNull(CommentoVocale.frase(ev(EventType.SAVE, "Parata"), "A", "B", 0, 0))
+        assertFalse(CommentoVocale.importante(ev(EventType.SAVE, "Parata")))
+        assertTrue(CommentoVocale.importante(ev(EventType.GOAL, "Gol!")))
+        assertNull(CommentoVocale.frase(ev(EventType.SUB, "Cambio"), "A", "B", 0, 0))
         assertTrue(CommentoVocale.frase(ev(EventType.FULLTIME, "Fine partita 2-1", 90), "A", "B", 2, 1)!!.contains("A 2, B 1"))
     }
 }

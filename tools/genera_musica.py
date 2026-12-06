@@ -351,6 +351,51 @@ MARSIGLIESE = [(62,.5),(67,1.5),(67,.5),(67,1),(71,1),(72,1.5),(72,.5),(72,1),(6
 # Inno originale generico (fanfara) per tutte le altre squadre
 FANFARA = [(60,.5),(64,.5),(67,1),(67,.5),(72,.5),(71,1),(67,1),(64,1),(65,.5),(69,.5),(72,1),(71,1),(67,1),(72,3)]
 
+# --- Effetti di campo stile console anni '90 (lavoro 19): tutti originali, sintetizzati qui ---
+def _vuoto(sec): return [0.0] * int(sec * SR)
+
+def fischietto(buf, inizio, durata, vol=0.8):
+    """Fischietto vero: due toni vicini col trillo della pallina (battimento) e un filo d'aria."""
+    n0 = int(inizio * SR); n = int(durata * SR); r = random.Random(int(inizio * 31 + 7))
+    for i in range(n):
+        if n0 + i >= len(buf): break
+        t = i / SR
+        trillo = 0.55 + 0.45 * math.sin(2 * math.pi * 34 * t)
+        f = 2750 + 60 * math.sin(2 * math.pi * 34 * t)
+        env = min(1.0, i / (0.012 * SR)) * min(1.0, (n - i) / (0.03 * SR))
+        v = (math.sin(2 * math.pi * f * t) + 0.35 * math.sin(2 * math.pi * f * 1.012 * t)) * trillo + r.uniform(-1, 1) * 0.12
+        buf[n0 + i] += v * env * vol
+
+def sfx_fischio():
+    b = _vuoto(0.75); fischietto(b, 0.0, 0.7); return b
+def sfx_fischio_breve():
+    b = _vuoto(0.35); fischietto(b, 0.0, 0.28); return b
+def sfx_fischio_finale():
+    b = _vuoto(2.2); fischietto(b, 0.0, 0.35); fischietto(b, 0.5, 0.35); fischietto(b, 1.0, 1.1); return b
+def sfx_tocco():
+    b = _vuoto(0.14); tonfo(b, 0.0, 210, 0.11, 0.9); fruscio(b, 0.0, 0.06, 0.4, sale=False); return b
+def sfx_tiro():
+    b = _vuoto(0.45); tonfo(b, 0.0, 150, 0.16, 1.0); fruscio(b, 0.03, 0.4, 0.8); return b
+def sfx_parata():
+    b = _vuoto(0.3)
+    tonfo(b, 0.0, 120, 0.2, 1.0); fruscio(b, 0.0, 0.12, 0.6, sale=False); return b
+def sfx_rete():
+    """Palla che entra: tiro, poi la rete che frusta."""
+    b = _vuoto(0.9); tonfo(b, 0.0, 150, 0.15, 0.9); fruscio(b, 0.05, 0.3, 0.6)
+    n0 = int(0.32 * SR); r = random.Random(5); y = 0.0
+    for i in range(int(0.5 * SR)):
+        k = i / (0.5 * SR); y += 0.5 * (r.uniform(-1, 1) - y)
+        b[n0 + i] += y * (1 - k) ** 1.5 * 0.9
+    return b
+def sfx_palo():
+    """Palla sul palo: colpo metallico che vibra."""
+    b = _vuoto(0.8); n = len(b)
+    for i in range(n):
+        t = i / SR; e = math.exp(-t * 7)
+        b[i] += (math.sin(2 * math.pi * 820 * t) + 0.6 * math.sin(2 * math.pi * 1370 * t) + 0.3 * math.sin(2 * math.pi * 2210 * t)) * e * 0.5
+    tonfo(b, 0.0, 180, 0.1, 0.8); return b
+
+
 if __name__ == "__main__":
     import sys
     os.makedirs(OUT, exist_ok=True)
@@ -361,6 +406,12 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["rigore"]:           # solo l'intro del rigore: sostituisce intro.wav
         SR = 22050
         salva("intro", intro_rigore(), alta=True); print("fatto"); sys.exit(0)
+    if sys.argv[1:] == ["effetti"]:          # solo gli effetti di campo (lavoro 19)
+        SR = 22050
+        for nome, f in [("sfx_fischio", sfx_fischio), ("sfx_fischio_breve", sfx_fischio_breve), ("sfx_fischio_finale", sfx_fischio_finale),
+                        ("sfx_tocco", sfx_tocco), ("sfx_tiro", sfx_tiro), ("sfx_parata", sfx_parata), ("sfx_rete", sfx_rete), ("sfx_palo", sfx_palo)]:
+            salva(nome, f(), alta=True)
+        print("fatto"); sys.exit(0)
     if sys.argv[1:] == ["pubblico"]:         # solo le voci del pubblico: gli altri file restano come sono
         for nome, f in [("folla_boato", folla_boato), ("folla_ooh", folla_ooh), ("folla_sospiro", folla_sospiro),
                         ("folla_fischi", folla_fischi), ("folla_coro", folla_coro), ("folla_tensione", folla_tensione)]:

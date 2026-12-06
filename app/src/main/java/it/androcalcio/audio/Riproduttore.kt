@@ -1,46 +1,55 @@
 package it.androcalcio.audio
 
 import android.content.Context
-import android.media.AudioManager
+import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.ToneGenerator
+import android.media.SoundPool
+import it.androcalcio.R
 import it.androcalcio.engine.Suoni
 
 /**
- * Sorgente audio reale del gioco: usa i suoni di sistema del telefono (ToneGenerator),
- * senza file né librerie. Sostituibile: basta un'altra classe che implementa Suoni.Sorgente.
- * Il fischio della folla e gli inni arrivano nel passo successivo.
+ * Sorgente audio reale del gioco: effetti di campo (SoundPool), voci del pubblico e folla in loop (MediaPlayer),
+ * tutti generati da tools/genera_musica.py. Sostituibile: basta un'altra classe che implementa Suoni.Sorgente.
  */
 class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     private var musica: MediaPlayer? = null
     private var folla: MediaPlayer? = null
 
-    private val tono: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (e: RuntimeException) {
-        null   // dispositivo senza audio: il gioco va avanti in silenzio
+    // Effetti di campo (lavoro 19): fischietto, tocchi, tiri, parate, rete, palo da res/raw/sfx_* con SoundPool (bassa latenza)
+    private val pool: SoundPool? = try {
+        SoundPool.Builder().setMaxStreams(6).setAudioAttributes(
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+    } catch (e: RuntimeException) { null }
+    private val id = HashMap<Int, Int>()
+    init {
+        val c = contesto
+        if (c != null && pool != null) for (r in listOf(R.raw.sfx_fischio, R.raw.sfx_fischio_breve, R.raw.sfx_fischio_finale, R.raw.sfx_tocco,
+                R.raw.sfx_tiro, R.raw.sfx_parata, R.raw.sfx_rete, R.raw.sfx_palo))
+            try { id[r] = pool.load(c, r, 1) } catch (e: RuntimeException) {}
     }
+    private fun sfx(r: Int, vol: Float) { val s = id[r] ?: return; try { pool?.play(s, vol, vol, 1, 0, 1f) } catch (e: RuntimeException) {} }
 
     override fun suona(effetto: Suoni.Effetto) {
-        val t = when (effetto) {
-            Suoni.Effetto.FISCHIO_INIZIO, Suoni.Effetto.FISCHIO_FINALE, Suoni.Effetto.FISCHIO_FALLO -> ToneGenerator.TONE_PROP_BEEP2
-            Suoni.Effetto.GOL -> ToneGenerator.TONE_PROP_ACK
-            Suoni.Effetto.TIRO, Suoni.Effetto.PALO -> ToneGenerator.TONE_PROP_NACK
-            Suoni.Effetto.CARTELLINO -> ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE
-            Suoni.Effetto.FOLLA -> return
-            Suoni.Effetto.FOLLA_BOATO -> { voce(it.androcalcio.R.raw.folla_boato, 1.0f); return }
-            Suoni.Effetto.FOLLA_OOH -> { voce(it.androcalcio.R.raw.folla_ooh, 0.8f); return }
-            Suoni.Effetto.FOLLA_SOSPIRO -> { voce(it.androcalcio.R.raw.folla_sospiro, 0.7f); return }
-            Suoni.Effetto.FOLLA_FISCHI -> { voce(it.androcalcio.R.raw.folla_fischi, 0.8f); return }
-            Suoni.Effetto.FOLLA_CORO -> { voce(it.androcalcio.R.raw.folla_coro, 0.8f); return }
-            Suoni.Effetto.FOLLA_TENSIONE -> { voce(it.androcalcio.R.raw.folla_tensione, 0.7f); return }
+        when (effetto) {
+            Suoni.Effetto.FISCHIO_INIZIO -> sfx(R.raw.sfx_fischio, 0.8f)
+            Suoni.Effetto.FISCHIO_FINALE -> sfx(R.raw.sfx_fischio_finale, 0.8f)
+            Suoni.Effetto.FISCHIO_FALLO, Suoni.Effetto.CARTELLINO -> sfx(R.raw.sfx_fischio_breve, 0.75f)
+            Suoni.Effetto.GOL -> sfx(R.raw.sfx_rete, 1f)
+            Suoni.Effetto.TIRO -> sfx(R.raw.sfx_tiro, 0.9f)
+            Suoni.Effetto.PALO -> sfx(R.raw.sfx_palo, 0.9f)
+            Suoni.Effetto.PARATA -> sfx(R.raw.sfx_parata, 0.9f)
+            Suoni.Effetto.TOCCO -> sfx(R.raw.sfx_tocco, 0.55f)
+            Suoni.Effetto.FOLLA -> {}
+            Suoni.Effetto.FOLLA_BOATO -> voce(R.raw.folla_boato, 1.0f)
+            Suoni.Effetto.FOLLA_OOH -> voce(R.raw.folla_ooh, 0.8f)
+            Suoni.Effetto.FOLLA_SOSPIRO -> voce(R.raw.folla_sospiro, 0.7f)
+            Suoni.Effetto.FOLLA_FISCHI -> voce(R.raw.folla_fischi, 0.8f)
+            Suoni.Effetto.FOLLA_CORO -> voce(R.raw.folla_coro, 0.8f)
+            Suoni.Effetto.FOLLA_TENSIONE -> voce(R.raw.folla_tensione, 0.7f)
         }
-        tono?.startTone(t, 250)
     }
 
-    override fun ferma() {
-        tono?.stopTone()
-    }
+    override fun ferma() {}
 
     private fun anello(c: Context, risorsa: Int, volume: Float): MediaPlayer? = try {
         MediaPlayer.create(c, risorsa)?.apply { isLooping = true; setVolume(volume, volume); start() }
@@ -50,7 +59,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     fun avviaSottofondo(volumeFolla: Float) {
         val c = contesto ?: return
         // Musica di partita tolta (decisione di Marco, 03/12): restano effetti, cori e fischi
-        if (folla == null) folla = anello(c, it.androcalcio.R.raw.folla_loop, volumeFolla)
+        if (folla == null) folla = anello(c, R.raw.folla_loop, volumeFolla)
     }
 
     fun volumeFolla(v: Float) { folla?.setVolume(v, v) }
@@ -74,7 +83,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     }
 
     fun rilascia() {
-        tono?.release()
+        try { pool?.release() } catch (e: RuntimeException) {}
         listOfNotNull(musica, folla).forEach { try { it.release() } catch (e: IllegalStateException) {} }
         voci.forEach { try { it.release() } catch (e: IllegalStateException) {} }; voci.clear()
         musica = null; folla = null

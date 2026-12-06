@@ -35,6 +35,12 @@ class ProspettivaTest {
         assertTrue(porta.x in 0f..1000f)
     }
 
+    @Test fun lineeTrasversaliInclinate() {
+        // La linea di metà campo scende in diagonale come in ISS: il punto vicino è più a destra di quello lontano
+        val c = cam()
+        assertTrue(c.proietta(0.5f, 0.3f).x > c.proietta(0.5f, 0.7f).x + 20f)
+    }
+
     @Test fun lunghezzaOrizzontale() {
         val c = cam()
         assertTrue(c.proietta(0.6f, 0.5f).x > c.proietta(0.4f, 0.5f).x)
@@ -43,7 +49,7 @@ class ProspettivaTest {
     @Test fun zoomVicinoAllArea() {
         val c = cam()
         repeat(200) { c.segui(0.95f, 0.5f) }
-        assertTrue(c.zoom > 1.2f)
+        assertTrue(c.zoom > 1.1f)
         repeat(300) { c.segui(0.5f, 0.5f) }
         assertTrue(c.zoom < 1.02f)
     }
