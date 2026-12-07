@@ -129,7 +129,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
             reteCasaAttacca: Boolean = true, rete: Float = 0f,
             festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null,
-            focus: Offset? = null, zoom: Float? = null) {   // focus/zoom: telecamera scritta a mano (intro)
+            focus: Offset? = null, zoom: Float? = null,
+            /** Migliorie dello stadio da disegnare (null = stadio normale) e cantieri aperti (gru gialle). */
+            strutture: Set<String>? = null, cantieri: Set<String> = emptySet(),
+            /** Campo di allenamento: niente tribune, guardalinee e fotografi; siepe e coni. */
+            allenamento: Boolean = false, coni: List<Offset> = emptyList()) {   // focus/zoom: telecamera scritta a mano (intro)
     val cam = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     val focusOra = rememberUpdatedState(focus)
     val zoomOra = rememberUpdatedState(zoom)
@@ -169,8 +173,10 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
         fun metro(x: Float, y: Float) = cam.proietta(x, y).pxMetro   // pixel per metro in quel punto
         val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
-        if (cam.yaw == 0f) {
+        if (allenamento) drawRect(Color(0xFF2F5A26))
+        else if (cam.yaw == 0f) {
             tribuna(cam, ns)
+            if (strutture != null) struttureStadio(cam, strutture, cantieri, ns)
             drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         } else drawRect(Fuori)   // telecamera in diagonale (07/12): intorno al campo solo prato più scuro
         strisce(::s, cam.yaw == 0f)
@@ -189,7 +195,23 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             Color(0xFFF1C9A0), Color(0xFF3A2A1A), casa = false)
         // Animazioni: chiave = id del giocatore (o posto nella lista), arbitro a parte
         fun chiave(o: Omino3D, i: Int) = if (o === arb) -999L else if (o.id != 0L) o.id else -(i + 1L)
-        val elenco = omini + arb
+        // Guardalinee (uno per lato, seguono l'azione) e fotografi inginocchiati dietro le porte, come in ISS
+        val extra = ArrayList<Omino3D>()
+        if (!allenamento) {
+            extra += Omino3D((bx.coerceIn(0.52f, 0.97f)), 1.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = false, id = -801L)
+            extra += Omino3D((bx.coerceIn(0.03f, 0.48f)), -0.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFC68B5E), Color(0xFF111111), casa = false, id = -802L)
+            if (it.androcalcio.ui.Grafica.livello >= 1) for ((n, x) in listOf(-0.035f, 1.035f).withIndex()) for ((k, y) in listOf(0.2f, 0.27f, 0.34f, 0.66f, 0.73f, 0.8f).withIndex())
+                extra += Omino3D(x, y, if (k % 2 == 0) Color(0xFF37474F) else Color(0xFFFF8F00), Color.White, Color(0xFF263238),
+                    if (k % 3 == 0) Color(0xFFC68B5E) else Color(0xFFF1C9A0), Color(0xFF2A1F14), casa = false, id = -810L - n * 10 - k,
+                    forza = Animazioni.Gesto.PRESA, forzaT = 0.5f)
+        }
+        // Coni del campo di allenamento
+        for (c in coni) {
+            val p = s(c.x, c.y); val r = metro(c.x, c.y) * 0.18f
+            val cono = Path().apply { moveTo(p.x, p.y - r * 2.4f); lineTo(p.x + r, p.y); lineTo(p.x - r, p.y); close() }
+            drawPath(cono, Color(0xFFFF6D00)); drawLine(Color.White, Offset(p.x - r * 0.5f, p.y - r * 1.1f), Offset(p.x + r * 0.5f, p.y - r * 1.1f), (r * 0.3f).coerceAtLeast(1f))
+        }
+        val elenco = omini + arb + extra
         val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
         if (ns != animazioni.ultimoNs) {
             Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
@@ -232,6 +254,18 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             // Giocatore HD in 3D (07/12), anche il tuffo del portiere
             @Suppress("UNUSED_VARIABLE") val dt0 = dirTuffo
             atletaHD(oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]])
+            if (o.id <= -810L) {   // fotografo: macchina fotografica davanti al viso, ogni tanto il flash
+                val dentro = if (o.x < 0.5f) 0.006f else -0.006f
+                val c = s(o.x + dentro, o.y, 1.15f); val u = metro(o.x, o.y)
+                drawRect(Color(0xFF151515), Offset(c.x - 0.18f * u, c.y - 0.12f * u), Size(0.36f * u, 0.24f * u))
+                drawCircle(Color(0xFF555555), 0.08f * u, c)
+                if (((ns / 90_000_000L) + o.id * 7) % 41 == 0L) drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), c, 0.9f * u), 0.9f * u, c)
+            } else if (o.id == -801L || o.id == -802L) {   // guardalinee: bandierina rossa e gialla
+                val m0 = s(o.x + 0.004f, o.y, 1.0f); val m1 = s(o.x + 0.004f, o.y, 1.55f); val u = metro(o.x, o.y)
+                drawLine(Color(0xFFDDDDDD), m0, m1, (0.04f * u).coerceAtLeast(1f))
+                drawRect(Color(0xFFE53935), Offset(m1.x, m1.y), Size(0.22f * u, 0.15f * u))
+                drawRect(Color(0xFFFFEB3B), Offset(m1.x, m1.y + 0.075f * u), Size(0.22f * u, 0.075f * u))
+            }
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         festa?.let { (tipo, dove, t) ->
@@ -731,5 +765,64 @@ private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long)
             quad(pt(k + 1.2f, 0.38f), pt(k2 - 1.2f, 0.38f), pt(k2 - 1.2f, 0.62f), pt(k + 1.2f, 0.62f), Color.White.copy(alpha = 0.85f))
             k = k2; i++
         }
+    }
+}
+
+/**
+ * Migliorie dello stadio in 3D (07/12, richiesta di Marco): curve dietro le porte, anello superiore, copertura,
+ * maxischermo, torri faro, skybox; i cantieri aperti hanno una gru gialla. Visuale ISS (telecamera di lato).
+ */
+private fun DrawScope.struttureStadio(cam: it.androcalcio.engine.Prospettiva, f: Set<String>, cantieri: Set<String>, ns: Long) {
+    val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
+    fun q(x: Float, y: Float, z: Float): Offset { val p = cam.metri(x, y, z); return Offset(p.x, p.y) }
+    val y0 = W + 6f
+    // Anello superiore: altre file sopra la tribuna
+    if ("anello" in f) for (r in 10 until 15) {
+        val yy = y0 + r * 1.6f; val z = 1.2f + r * 1.1f + 1.5f
+        quad(q(-L - 14f, yy, z), q(L + 14f, yy, z), q(L + 14f, yy + 1.6f, z + 1.1f), q(-L - 14f, yy + 1.6f, z + 1.1f), if (r % 2 == 0) Color(0xFF3A4A6A) else Color(0xFF2E3C58))
+    }
+    // Skybox: fascia di vetro a metà tribuna
+    if ("skybox" in f) quad(q(-18f, y0 + 8.2f, 6.2f), q(18f, y0 + 8.2f, 6.2f), q(18f, y0 + 8.2f, 7.6f), q(-18f, y0 + 8.2f, 7.6f), Color(0xFF8FD3FF).copy(alpha = 0.85f))
+    // Tribuna coperta / copertura totale: tetto sopra le file
+    val alto = if ("anello" in f) 21f else 15f
+    if ("tribuna" in f || "copertura" in f) {
+        val da = if ("copertura" in f) -L - 14f else -28f; val a = if ("copertura" in f) L + 14f else 28f
+        quad(q(da, y0 + 2f, alto + 1.5f), q(a, y0 + 2f, alto + 1.5f), q(a, y0 + 26f, alto + 4f), q(da, y0 + 26f, alto + 4f), Color(0xFFB0BEC5))
+        quad(q(da, y0 + 2f, alto + 1.2f), q(a, y0 + 2f, alto + 1.2f), q(a, y0 + 2f, alto + 1.5f), q(da, y0 + 2f, alto + 1.5f), Color(0xFF78909C))
+    }
+    // Maxischermo sopra la tribuna, con il risultato che lampeggia
+    if ("maxischermo" in f) {
+        val a = q(-7f, y0 + 20f, alto + 5f); val b = q(7f, y0 + 20f, alto + 5f); val c = q(7f, y0 + 20f, alto + 10f); val d = q(-7f, y0 + 20f, alto + 10f)
+        quad(a, b, c, d, Color(0xFF111111))
+        val acceso = (ns / 400_000_000L) % 2 == 0L
+        quad(q(-6.3f, y0 + 20f, alto + 5.6f), q(6.3f, y0 + 20f, alto + 5.6f), q(6.3f, y0 + 20f, alto + 9.4f), q(-6.3f, y0 + 20f, alto + 9.4f),
+            if (acceso) Color(0xFF1565C0) else Color(0xFF0D47A1))
+    }
+    // Torri faro agli angoli (LED = luce più bianca e calda)
+    if ("faretti" in f || "led" in f) for (x in listOf(-L - 10f, L + 10f)) {
+        val base = q(x, y0 + 12f, 0f); val cima = q(x, y0 + 12f, alto + 12f)
+        drawLine(Color(0xFF90A4AE), base, cima, (cam.metri(x, y0, 0f).pxMetro * 0.6f).coerceAtLeast(2f))
+        val p = cam.metri(x, y0 + 12f, alto + 12f).pxMetro
+        drawRect(Color(0xFF37474F), Offset(cima.x - 2.5f * p, cima.y - 1.6f * p), Size(5f * p, 2.2f * p))
+        val luce = if ("led" in f) Color(0xFFFFFDE7) else Color(0xFFFFE082)
+        drawCircle(Brush.radialGradient(listOf(luce, Color.Transparent), cima, 6f * p), 6f * p, cima)
+    }
+    // Curve dietro le porte
+    for ((id, segno) in listOf("curva_n" to -1f, "curva_s" to 1f)) {
+        val costruita = id in f
+        val file = if (costruita) 8 else 3
+        for (r in file - 1 downTo 0) {
+            val x0 = segno * (L + 8f + r * 1.6f); val x1 = segno * (L + 8f + (r + 1) * 1.6f); val z = 1.0f + r * 1.1f
+            quad(q(x0, -W - 4f, z), q(x0, W + 4f, z), q(x1, W + 4f, z + 1.1f), q(x1, -W - 4f, z + 1.1f),
+                if (costruita) (if (r % 2 == 0) Color(0xFF2B3550) else Color(0xFF232C44)) else Color(0xFF4A4F57))
+        }
+    }
+    // Gru gialle sui cantieri aperti
+    cantieri.forEachIndexed { i, id ->
+        val x = -30f + (Math.floorMod(id.hashCode(), 60)).toFloat()
+        val base = q(x, y0 + 28f, 0f); val cima = q(x, y0 + 28f, alto + 22f); val braccio = q(x + 14f, y0 + 28f, alto + 22f)
+        val w = (cam.metri(x, y0 + 28f, 0f).pxMetro * 0.5f).coerceAtLeast(2f)
+        drawLine(Color(0xFFFFC107), base, cima, w); drawLine(Color(0xFFFFC107), cima, braccio, w)
+        drawLine(Color(0xFF424242), braccio, q(x + 14f, y0 + 28f, alto + 10f + 4f * kotlin.math.sin(ns / 1e9f + i)), (w * 0.3f).coerceAtLeast(1f))
     }
 }

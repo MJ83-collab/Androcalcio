@@ -57,12 +57,19 @@ import it.androcalcio.ui.theme.PcTitle
 fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onAvvia: (String) -> Unit) {
     if (team == null) return
     var area by rememberSaveable { mutableStateOf(Migliorie.STADIO) }
+    var vista3d by rememberSaveable { mutableStateOf(false) }   // 07/12: visuale 2D o 3D delle migliorie
     val tot = Migliorie.effetti(st.fatte)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PcChip(selected = !vista3d, onClick = { vista3d = false }, label = { Text("Vista 2D") })
+                PcChip(selected = vista3d, onClick = { vista3d = true }, label = { Text("Vista 3D") })
+            }
+        }
+        item {
             when (area) {
-                Migliorie.STADIO -> StadioDisegno(st.fatte, st.cantieri.keys, team)
-                Migliorie.CENTRO, Migliorie.GIOVANILI -> CentroDisegno(st.fatte, st.cantieri.keys, team)
+                Migliorie.STADIO -> if (vista3d) Stadio3D(st.fatte, st.cantieri.keys, team) else StadioDisegno(st.fatte, st.cantieri.keys, team)
+                Migliorie.CENTRO, Migliorie.GIOVANILI -> if (vista3d) Centro3D(st.fatte, team) else CentroDisegno(st.fatte, st.cantieri.keys, team)
             }
         }
         item { Riepilogo(team, tot, st.fatte.size) }
@@ -270,4 +277,61 @@ private fun CentroDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) 
             listOf(0.40f to 0.10f, 0.40f to 0.35f, 0.40f to 0.60f, 0.40f to 0.90f).forEach { (x, y) -> drawCircle(Color(0xFF1B4D24), h * 0.04f, Offset(w * x, h * y)) }
         }
     }
+}
+
+/** Tempo che scorre per le scene 3D di questa pagina. */
+@Composable
+private fun tempoScena(): Float {
+    var t by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val zero = androidx.compose.runtime.withFrameNanos { it }
+        while (true) androidx.compose.runtime.withFrameNanos { ns -> t = (ns - zero) / 1e9f }
+    }
+    return t
+}
+
+/** Stadio in 3D (07/12): la telecamera gira piano lungo il campo e mostra tribune, curve, tetto, maxischermo e cantieri. */
+@Composable
+private fun Stadio3D(fatte: Set<String>, inCorso: Set<String>, team: Team) {
+    val t = tempoScena()
+    val c = Color(team.colorPrimary.toInt())
+    val omini = List(6) { i ->
+        val a = t * 0.5f + i
+        it.androcalcio.ui.components.Omino3D(0.5f + 0.18f * kotlin.math.cos(a), 0.5f + 0.25f * kotlin.math.sin(a * 1.3f), c, Color.White, Color(0xFF1A1A1A),
+            Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = true, id = 300L + i, num = i + 2)
+    }
+    val fx = 0.5f + 0.32f * kotlin.math.sin(t * 0.15f)
+    it.androcalcio.ui.components.Campo3D(omini, Offset(0.5f, 0.4f), 0.5f + 0.18f * kotlin.math.cos(t * 0.5f), 0.5f, 0f,
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)), focus = Offset(fx, 0.75f), zoom = 0.42f,
+        strutture = fatte, cantieri = inCorso)
+}
+
+/** Centro di allenamento in 3D (07/12): giocatori che corrono tra i coni, torello e portieri; campo sintetico se costruito. */
+@Composable
+private fun Centro3D(fatte: Set<String>, team: Team) {
+    val t = tempoScena()
+    val c = Color(team.colorPrimary.toInt())
+    val coni = List(8) { i -> Offset(0.3f + i * 0.03f, 0.3f) } + List(5) { i -> Offset(0.62f + 0.05f * kotlin.math.cos(i * 1.26f), 0.6f + 0.08f * kotlin.math.sin(i * 1.26f)) }
+    val omini = ArrayList<it.androcalcio.ui.components.Omino3D>()
+    // Slalom tra i coni
+    for (i in 0 until 3) {
+        val k = ((t * 0.12f + i * 0.33f) % 1f)
+        omini += it.androcalcio.ui.components.Omino3D(0.3f + k * 0.21f, 0.3f + 0.012f * kotlin.math.sin(k * 40f), c, Color.White, Color(0xFF1A1A1A),
+            Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = true, id = 400L + i, num = 4 + i)
+    }
+    // Torello: 5 in cerchio e 2 in mezzo
+    for (i in 0 until 5) omini += it.androcalcio.ui.components.Omino3D(0.62f + 0.05f * kotlin.math.cos(i * 1.26f), 0.6f + 0.08f * kotlin.math.sin(i * 1.26f),
+        c, Color.White, Color(0xFF1A1A1A), Color(0xFFC68B5E), Color(0xFF111111), casa = true, id = 410L + i, num = 10 + i)
+    for (i in 0 until 2) omini += it.androcalcio.ui.components.Omino3D(0.62f + 0.015f * kotlin.math.cos(t * 2f + i * 3f), 0.6f + 0.03f * kotlin.math.sin(t * 2f + i * 3f),
+        Color(0xFFFFD21F), Color.Black, Color(0xFF1A1A1A), Color(0xFFF1C9A0), Color(0xFF5A3A1A), casa = false, id = 420L + i, num = 20 + i)
+    if ("portieri" in fatte) omini += it.androcalcio.ui.components.Omino3D(0.985f, 0.5f + 0.04f * kotlin.math.sin(t * 1.5f), Color(0xFF2E7D32), Color.White,
+        Color(0xFF1A1A1A), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = true, id = 430L, ruolo = "P", num = 1)
+    // Palla del torello: da uno all'altro del cerchio
+    val n = (t * 1.2f).toInt() % 5; val f = (t * 1.2f) % 1f
+    val a = n * 1.26f; val b = ((n + 2) % 5) * 1.26f
+    val bx = 0.62f + 0.05f * (kotlin.math.cos(a) + (kotlin.math.cos(b) - kotlin.math.cos(a)) * f)
+    val by = 0.6f + 0.08f * (kotlin.math.sin(a) + (kotlin.math.sin(b) - kotlin.math.sin(a)) * f)
+    it.androcalcio.ui.components.Campo3D(omini, Offset(0.5f, 0.2f), bx, by, 0f, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
+        focus = Offset(0.55f, 0.5f), zoom = 0.6f, allenamento = true, coni = coni,
+        prato = if ("sintetico" in fatte) it.androcalcio.engine.Meteo.Campo.OTTIMO else null)
 }

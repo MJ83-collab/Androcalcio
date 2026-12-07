@@ -64,6 +64,8 @@ internal val EN_NUOVE: Map<String, String> = mapOf(
     "FINALE · {}'+{} · {}-{}" to "FINAL · {}'+{} · {}-{}",
     "RIGORE!" to "PENALTY!",
     "● RALLENTATORE" to "● SLOW MOTION",
+    "Vista 2D" to "2D view",
+    "Vista 3D" to "3D view",
     "Grafica 3D" to "3D graphics",
     "Bassa" to "Low",
     "Media" to "Medium",
