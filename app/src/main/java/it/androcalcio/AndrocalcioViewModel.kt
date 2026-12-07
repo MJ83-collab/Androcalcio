@@ -1820,6 +1820,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
         m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
         m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
+        m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
@@ -2071,6 +2072,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun setAzioniGiocabili(on: Boolean) { _live.value?.m?.azioniGiocabili = on; bump() }
 
     fun rigoreLive(lato: Int) { _live.value?.m?.risolviRigore(lato); bump() }
+
+    /** Parate giocabili (miglioria 14): accese o spente, si ricorda per le prossime partite. */
+    fun setParateGiocabili(on: Boolean) { _live.value?.m?.parateGiocabili = on; prefs.edit().putBoolean("parate_giocabili", on).apply(); bump() }
+    fun parataLive(lato: Int) { _live.value?.m?.risolviParata(lato); bump() }
 
     fun scegliRigore(lato: Int) { _live.value?.rigori?.scegli(lato); bump() }
 

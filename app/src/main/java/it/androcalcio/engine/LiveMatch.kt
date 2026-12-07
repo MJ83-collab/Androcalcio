@@ -201,11 +201,11 @@ class LiveMatch(
     private var intervallo = false
     /** Minuto da mostrare sull'orologio: 45+2, 90+3... */
     val etichetta: String get() = if (minute == 45 && oltre45 > 0) "45+$oltre45" else etichettaMinuto(minute)
-    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null
+    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null
 
     /** Fischio finale scritto dopo l'ultima scelta (rigore o azione all'ultimo minuto), con il risultato giusto. */
     private fun fischioFinale() {
-        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && events.none { it.type == EventType.FULLTIME })
+        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && events.none { it.type == EventType.FULLTIME })
             events += MatchEvent(minute, EventType.FULLTIME, true, "Fine partita $hg-$ag", 0.5f, 0.5f)
     }
 
@@ -409,6 +409,54 @@ class LiveMatch(
         val tuAttacchi: Boolean, internal val giocatori: List<Player>, internal val difensori: List<Player>
     )
     var azioniGiocabili = false
+
+    /**
+     * Parate giocabili (miglioria 14, 07/12): sui tiri in porta degli avversari la partita si ferma e scegli dove
+     * tuffarti (0 sinistra, 1 centro, 2 destra). Il tiro va in [zona]: se indovini il gol vale la metà, se sbagli
+     * vale 1,25 volte; tirando a caso la media non cambia. [r] è il numero già estratto dal motore.
+     */
+    class ParataInAttesa(
+        val casaTira: Boolean, val tiratore: Player?, val zona: Int,
+        internal val pGoal: Double, internal val r: Double, internal val x: Float, internal val y: Float, internal val xi: List<Player>
+    )
+    var parateGiocabili = false
+    var parataInAttesa: ParataInAttesa? = null
+        private set
+
+    fun risolviParata(lato: Int) {
+        val pa = parataInAttesa ?: return
+        parataInAttesa = null
+        val inPorta = pa.pGoal + (1 - pa.pGoal) * Taratura.PARATE
+        val g = pa.pGoal / inPorta
+        val gEff = when { lato < 0 -> g; lato == pa.zona -> g * 0.5; else -> (g * 1.25).coerceAtMost(0.95) }
+        // Stesso numero del motore, rimesso in scala sui tiri in porta: gol se cade sotto la nuova probabilità
+        val rNuovo = if (pa.r / inPorta < gEff) 0.0 else pa.pGoal + 1e-9
+        esitoTiro(rNuovo, pa.pGoal, pa.casaTira, pa.tiratore, pa.xi, pa.x, pa.y)
+        if (lato >= 0) events += MatchEvent(minute, EventType.COMMENTO, pa.casaTira,
+            "Tuffo ${SerieRigori.nomeLato(lato).lowercase()}, tiro ${SerieRigori.nomeLato(pa.zona).lowercase()}", 0.5f, 0.5f)
+        fischioFinale()
+    }
+
+    /** Gol, parata o fuori per un tiro su azione, dato il numero estratto [r] (stessa regola di sempre). */
+    private fun esitoTiro(r: Double, pGoal: Double, homeAtt: Boolean, sh: Player?, giocatori: List<Player>, x: Float, y: Float) {
+        val team = if (homeAtt) home else away
+        val who = sh?.name ?: "Attaccante"
+        when {
+            r < pGoal && !golValido(homeAtt, team.shortName, who, x, y) -> Unit   // annullato: resta il tiro
+            r < pGoal -> {
+                if (homeAtt) hg++ else ag++
+                sh?.let { bump(it, 1.0) }
+                val ass = assistman(giocatori, sh)
+                ass?.let { bump(it, 0.4) }
+                events += MatchEvent(minute, EventType.GOAL, homeAtt,
+                    "Gol! $who (${team.shortName})" + (ass?.let { ", assist ${it.name}" } ?: ""),
+                    x, y, sh?.id ?: 0L, ass?.id ?: 0L, percorso(homeAtt, x to y))
+            }
+            r < pGoal + (1 - pGoal) * Taratura.PARATE -> events += MatchEvent(
+                minute, EventType.SAVE, homeAtt, "Tiro di $who, para il portiere", x, y, 0, 0, percorso(homeAtt, x to y))
+            else -> events += MatchEvent(minute, EventType.MISS, homeAtt, "Tiro di $who fuori", x, y, 0, 0, percorso(homeAtt, x to y))
+        }
+    }
     var azioneInAttesa: AzioneInAttesa? = null
         private set
 
@@ -473,7 +521,7 @@ class LiveMatch(
     /** Gioca un minuto. */
     fun step() {
         if (finished) return
-        if (rigoreInAttesa != null || azioneInAttesa != null) return   // si aspetta la tua scelta
+        if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null) return   // si aspetta la tua scelta
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
         val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
@@ -545,21 +593,10 @@ class LiveMatch(
                     azioneInAttesa = AzioneInAttesa(homeAtt, sh, pGoal, x, y, homeAtt == rigoriMiei, if (homeAtt) xiH else xiA, if (homeAtt) xiA else xiH)
                 } else {
                 val r = rng.nextDouble()
-                when {
-                    r < pGoal && !golValido(homeAtt, team.shortName, who, x, y) -> Unit   // annullato: resta il tiro
-                    r < pGoal -> {
-                        if (homeAtt) hg++ else ag++
-                        sh?.let { bump(it, 1.0) }
-                        val ass = assistman(att.players, sh)
-                        ass?.let { bump(it, 0.4) }
-                        events += MatchEvent(minute, EventType.GOAL, homeAtt,
-                            "Gol! $who (${team.shortName})" + (ass?.let { ", assist ${it.name}" } ?: ""),
-                            x, y, sh?.id ?: 0L, ass?.id ?: 0L, percorso(homeAtt, x to y))
-                    }
-                    r < pGoal + (1 - pGoal) * Taratura.PARATE -> events += MatchEvent(
-                        minute, EventType.SAVE, homeAtt, "Tiro di $who, para il portiere", x, y, 0, 0, percorso(homeAtt, x to y))
-                    else -> events += MatchEvent(minute, EventType.MISS, homeAtt, "Tiro di $who fuori", x, y, 0, 0, percorso(homeAtt, x to y))
-                }
+                if (immersivo && parateGiocabili && rigoriMiei != null && homeAtt != rigoriMiei && r < pGoal + (1 - pGoal) * Taratura.PARATE)
+                    // Parata giocabile (miglioria 14): tiro in porta degli avversari, scegli tu il tuffo
+                    parataInAttesa = ParataInAttesa(homeAtt, sh, ((r * 1_000_003).toLong() % 3).toInt(), pGoal, r, x, y, att.players)   // lato dalle cifre di r: nessun numero in più estratto
+                else esitoTiro(r, pGoal, homeAtt, sh, att.players, x, y)
                 }
             }
         }
@@ -863,6 +900,7 @@ class LiveMatch(
         manualHome = false; manualAway = false
         rigoriMiei = null; risolviRigore(-1)   // nessuno sceglie: rigori automatici
         azioniGiocabili = false; risolviAzione(-1)
+        parateGiocabili = false; risolviParata(-1)
         while (!finished) step()
     }
 

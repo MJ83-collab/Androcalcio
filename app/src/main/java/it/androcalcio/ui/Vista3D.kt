@@ -28,3 +28,21 @@ object Grafica {
         ctx.getSharedPreferences("androcalcio", 0).edit().putInt("grafica", livello).apply()
     }
 }
+
+/**
+ * Telecamere della partita 3D (miglioria 11, 07/12): ISS (di lato, vicina, come SNES), TV (di lato, larga, come in
+ * televisione), Alta (dall'alto, si vede mezzo campo), Dietro (alle spalle di chi attacca), Vicina (primo piano).
+ * Rigori e punizioni usano sempre la telecamera bassa dei piazzati. Si cambia col tasto 🎥 e si ricorda.
+ */
+object Telecamera {
+    enum class Tipo(val nome: String) { ISS("ISS"), TV("TV"), ALTA("Alta"), DIETRO("Dietro"), VICINA("Vicina") }
+    var tipo by mutableStateOf(Tipo.ISS)
+        private set
+    fun carica(ctx: Context) {
+        tipo = Tipo.values().getOrNull(ctx.getSharedPreferences("androcalcio", 0).getInt("telecamera", 0)) ?: Tipo.ISS
+    }
+    fun prossima(ctx: Context) {
+        tipo = Tipo.values()[(tipo.ordinal + 1) % Tipo.values().size]
+        ctx.getSharedPreferences("androcalcio", 0).edit().putInt("telecamera", tipo.ordinal).apply()
+    }
+}

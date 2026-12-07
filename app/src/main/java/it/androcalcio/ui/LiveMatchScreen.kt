@@ -362,6 +362,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("Vista 2D") })
                     PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("Vista 3D") })
+                    if (Vista3D.attiva) PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥 ${Telecamera.tipo.nome}") })
                     PcChip(selected = false, onClick = { SchermoPartita.intero = true }, label = { Text("⛶ Tutto schermo") })
                 }
             }
@@ -454,6 +455,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("2D") })
                     PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("3D") })
+                    if (Vista3D.attiva) PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥 ${Telecamera.tipo.nome}") })
                     PcChip(selected = true, onClick = { SchermoPartita.intero = false }, label = { Text("⤡ Riduci") })
                 }
                 TelecronacaBubble(events, m.minute)
@@ -492,6 +494,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 NeonTile(if (m.azioniGiocabili) "In campo" else "Entra", Icons.Filled.PlayArrow, m.azioniGiocabili, Modifier.weight(1f), glifo = "🎮") {
                     vm.setAzioniGiocabili(!m.azioniGiocabili)
                 }
+                NeonTile(if (m.parateGiocabili) "Parate ✓" else "Parate", Icons.Filled.PlayArrow, m.parateGiocabili, Modifier.weight(1f), glifo = "🧤") {
+                    vm.setParateGiocabili(!m.parateGiocabili)
+                }
                 NeonTile(if (info.paused) "Riprendi" else "Pausa", Icons.Filled.PlayArrow, info.paused, Modifier.weight(1f),
                     glifo = if (info.paused) null else "❚❚", colore = if (info.paused) AC.Ok else null) {
                     vm.setLivePaused(!info.paused)
@@ -512,13 +517,14 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var discorsoFatto by remember { mutableStateOf(false) }
     val intervalloVisto = events.any { it.type == EventType.HALFTIME } && mostrati >= tutti.size && !m.finished && m.minute <= 60
     androidx.compose.runtime.LaunchedEffect(intervalloVisto) { if (intervalloVisto && !discorsoFatto) vm.setLivePaused(true) }
-    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null) {
+    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null && m.parataInAttesa == null) {
         it.androcalcio.ui.DiscorsoIntervalloDialog(if (info.userHome) m.hg else m.ag, if (info.userHome) m.ag else m.hg) {
             vm.proDiscorso(it); discorsoFatto = true; vm.setLivePaused(false)
         }
     }
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
+    if (m.rigoreInAttesa == null) m.parataInAttesa?.let { pa -> ParataLiveDialog(pa) { vm.parataLive(it) } }
     // Tendina tra le scene (gol, intervallo, fine), come in ISS: strisce nere che chiudono e riaprono lo schermo
     val nScene = tutti.count { it.type == EventType.GOAL || it.type == EventType.HALFTIME || it.type == EventType.FULLTIME }
     val tendina = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }

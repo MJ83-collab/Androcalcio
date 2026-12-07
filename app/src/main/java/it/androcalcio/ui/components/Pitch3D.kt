@@ -149,12 +149,29 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
             lineeGuardalinee: Pair<Float, Float>? = null, bandiera: Int = 0,
             /** Dove cadrà la palla alta: cerchio arancione a terra, come in ISS (null = nessuno). */
-            caduta: Offset? = null) {
+            caduta: Offset? = null,
+            /** Chi attacca (telecamera "Dietro"): true = la squadra di casa verso destra. */
+            attaccoCasa: Boolean? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
     val camSx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (-Math.PI / 2).toFloat(), inseguimento = 0.2f) }
-    val cam = when (piazzato) { true -> camDx; false -> camSx; null -> camBase }
+    // Telecamere della partita (miglioria 11): solo con le scritte della partita (hud); intro e schermate restano ISS
+    val camTv = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 30f, distanza = 26f, altezza = 30f, taglio = 0f, inseguimento = 0.07f) }
+    val camAlta = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 34f, distanza = 0f, altezza = 95f, taglio = 0f, inseguimento = 0.08f) }
+    val camVicina = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 10f, distanza = 6f, altezza = 22f, inseguimento = 0.15f) }
+    val camDietroDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 30f, arretra = 24f, altezza = 16f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.1f) }
+    val camDietroSx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 30f, arretra = 24f, altezza = 16f, taglio = 0f, yaw = (-Math.PI / 2).toFloat(), inseguimento = 0.1f) }
+    val cam = when (piazzato) {
+        true -> camDx; false -> camSx
+        null -> if (hud == null || festa != null || focus != null) camBase else when (it.androcalcio.ui.Telecamera.tipo) {
+            it.androcalcio.ui.Telecamera.Tipo.ISS -> camBase
+            it.androcalcio.ui.Telecamera.Tipo.TV -> camTv
+            it.androcalcio.ui.Telecamera.Tipo.ALTA -> camAlta
+            it.androcalcio.ui.Telecamera.Tipo.VICINA -> camVicina
+            it.androcalcio.ui.Telecamera.Tipo.DIETRO -> if (attaccoCasa == false) camDietroSx else camDietroDx
+        }
+    }
     val focusOra = rememberUpdatedState(focus)
     val zoomOra = rememberUpdatedState(zoom)
     val palla = rememberUpdatedState(bx to by)
@@ -172,6 +189,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             // piazzati: guardano un punto tra il pallone e la porta
             camDx.segui(x + (1f - x) * 0.45f, y + (0.5f - y) * 0.45f)
             camSx.segui(x - x * 0.45f, y + (0.5f - y) * 0.45f)
+            camTv.segui(x, y); camAlta.segui(x, y); camVicina.segui(x, y)
+            // Dietro chi attacca: guarda un po' davanti alla palla, verso la porta attaccata
+            camDietroDx.segui(x + 0.08f, y); camDietroSx.segui(x - 0.08f, y)
             fotogramma.longValue = ns
         }
     }

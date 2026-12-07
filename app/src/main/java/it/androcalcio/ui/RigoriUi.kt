@@ -122,3 +122,30 @@ private fun FrecceMira(tuTiri: Boolean, onScegli: (Int) -> Unit) {
 /** Tocco sul riquadro: [scelta] riceve la x del tocco da 0 a 1. */
 private fun Modifier.pointerInputScelta(scelta: (Float) -> Unit): Modifier =
     this.then(Modifier.pointerInput(Unit) { detectTapGestures { o -> scelta(o.x / size.width) } })
+
+/**
+ * Parata giocabile (miglioria 14, 07/12): tiro in porta dell'avversario. Hai 4 secondi per scegliere il tuffo
+ * toccando una freccia; se non scegli, decide il computer.
+ */
+@Composable
+fun ParataLiveDialog(pa: it.androcalcio.engine.LiveMatch.ParataInAttesa, onScegli: (Int) -> Unit) {
+    val scelto = androidx.compose.runtime.remember(pa) { androidx.compose.runtime.mutableStateOf(false) }
+    val resta = androidx.compose.runtime.produceState(4f, pa) {
+        val t0 = System.nanoTime()
+        while (value > 0f) { androidx.compose.runtime.withFrameNanos { value = (4f - (it - t0) / 1e9f).coerceAtLeast(0f) } }
+        if (!scelto.value) { scelto.value = true; onScegli(-1) }
+    }
+    fun scegli(i: Int) { if (!scelto.value) { scelto.value = true; onScegli(i) } }
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text("🧤 Tiro di ${pa.tiratore?.name ?: "un attaccante"}!") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Dove si tuffa il tuo portiere? ${"%.1f".format(resta.value)} s", fontSize = 14.sp)
+                FrecceMira(false) { scegli(it) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { scegli(-1) }) { Text("Decide il computer") } }
+    )
+}

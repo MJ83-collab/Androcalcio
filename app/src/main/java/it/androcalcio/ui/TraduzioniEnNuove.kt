@@ -2,6 +2,12 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "Parate" to "Saves", "Parate ✓" to "Saves ✓",
+    "🧤 Tiro di {}!" to "🧤 Shot from {}!", "🧤 Tiro di un attaccante!" to "🧤 A shot from a forward!",
+    "Dove si tuffa il tuo portiere? {} s" to "Where does your goalkeeper dive? {} s",
+    "Tuffo {}, tiro {}" to "Dive {}, shot {}",
+    "sinistra" to "left", "centro" to "centre", "destra" to "right",
+    "🎥 {}" to "🎥 {}", "🎥 ISS" to "🎥 ISS", "🎥 TV" to "🎥 TV", "🎥 Alta" to "🎥 High", "🎥 Dietro" to "🎥 Behind", "🎥 Vicina" to "🎥 Close",
     "⚽ Calci piazzati personalizzati" to "⚽ Custom set pieces",
     "⚽ Calci piazzati: crea i tuoi schemi" to "⚽ Set pieces: create your routines",
     "⚽ Calci piazzati: {} · {}" to "⚽ Set pieces: {} · {}",

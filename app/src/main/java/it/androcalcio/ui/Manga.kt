@@ -378,7 +378,8 @@ fun MangaPitch(
             gestoArbitro = it.androcalcio.engine.Arbitri.gesto(sim?.fermo),
             lineeGuardalinee = it.androcalcio.engine.Arbitri.linea((11..21).map { posiz[it].x }, bx, true) to it.androcalcio.engine.Arbitri.linea((0..10).map { posiz[it].x }, bx, false),
             bandiera = if (sim?.fermo == "FUORIGIOCO") (if (bx >= 0.5f) 1 else 2) else 0,
-            caduta = sim?.caduta)
+            caduta = sim?.caduta,
+            attaccoCasa = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa)
         return
     }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
