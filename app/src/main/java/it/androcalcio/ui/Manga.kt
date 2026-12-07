@@ -233,6 +233,14 @@ fun MangaPitch(
     val idPerIndice = remember(homeXI, awayXI, hf, af) {
         LongArray(22) { i -> (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second?.id ?: 0L }
     }
+    // Duelli (lavoro B): caratteristiche vere dei 22 (entrate, dribbling, aggressività, velocità, qualità, altezza, peso)
+    val atletiDuello = remember(homeXI, awayXI, hf, af) {
+        Array<it.androcalcio.engine.Duelli.Atleta?>(22) { i ->
+            val pl = (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second
+            pl?.let { q -> it.androcalcio.engine.Duelli.Atleta(q.en, q.dr, q.ag, q.ve, q.qu, it.androcalcio.engine.Fisico.altezza(q), it.androcalcio.engine.Fisico.pesoForma(q)) }
+        }
+    }
+    if (sim != null) { sim.atleti = atletiDuello; sim.pressingCasa = tatticaCasa.pressing; sim.pressingOspiti = tatticaOspiti.pressing }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -265,6 +273,11 @@ fun MangaPitch(
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
                 if (sim?.fermo != null && !sim.inBarriera(i)) vmax = 0.04f   // gioco fermo: si cammina (la barriera si piazza)
                 if (colpito) vmax = if (sim!!.aTerraT < 3f) 0f else 0.05f   // a terra 3 secondi, poi zoppica
+                // Duelli: il difensore scatta sul portatore, chi ha la palla rallenta; il saltato e chi inciampa restano indietro
+                sim?.duello?.let { du -> if (!du.risolto) {
+                    if (i == du.dif) { vmax = 0.16f; vx *= 2.5f; vy *= 2.5f } else if (i == du.att) { vmax *= 0.65f } } }
+                if (sim != null && i == sim.saltato) vmax = if (sim.saltatoATerra && sim.saltatoT < 0.9f) 0f else 0.025f
+                if (sim != null && i == sim.inciampa && sim.inciampaT < 0.8f) vmax = 0.01f
                 val m = hypot(vx, vy)
                 if (m > vmax) { if (vmax <= 0f) { vx = 0f; vy = 0f } else { vx *= vmax / m; vy *= vmax / m } }
                 val a = kotlin.math.min(1f, dt * 4.5f)
@@ -308,6 +321,23 @@ fun MangaPitch(
         }
         // Calcio del tiratore e tuffo del portiere (gesti forzati sull'omino)
         fun conGesto(o: it.androcalcio.ui.components.Omino3D): it.androcalcio.ui.components.Omino3D {
+            val G = it.androcalcio.engine.Animazioni.Gesto
+            // Duelli (lavoro B): entrata, scivolata, spallata, stacco di testa in due; chi inciampa; il saltato a terra
+            sim?.duello?.let { d ->
+                val k = (d.t / d.tipo.durata).coerceIn(0f, 1f)
+                if (o.id == idPerIndice.getOrNull(d.dif)) return o.copy(forza = when (d.tipo) {
+                    it.androcalcio.engine.Duelli.Tipo.PIEDE -> G.CONTRASTO; it.androcalcio.engine.Duelli.Tipo.SCIVOLATA -> G.SCIVOLATA; it.androcalcio.engine.Duelli.Tipo.SPALLA -> G.SPALLATA; it.androcalcio.engine.Duelli.Tipo.AEREO -> G.TESTA
+                }, forzaT = k, forzaLato = d.lato)
+                if (o.id == idPerIndice.getOrNull(d.att)) when (d.tipo) {
+                    it.androcalcio.engine.Duelli.Tipo.SPALLA -> return o.copy(forza = G.SPALLATA, forzaT = k, forzaLato = -d.lato)
+                    it.androcalcio.engine.Duelli.Tipo.AEREO -> return o.copy(forza = G.TESTA, forzaT = k)
+                    else -> {}
+                }
+            }
+            if (sim != null && sim.inciampa >= 0 && o.id == idPerIndice.getOrNull(sim.inciampa))
+                return o.copy(forza = G.INCIAMPO, forzaT = sim.inciampaT.coerceIn(0f, 1f))
+            if (sim != null && sim.saltato >= 0 && sim.saltatoATerra && sim.saltatoT < 0.9f && o.id == idPerIndice.getOrNull(sim.saltato))
+                return o.copy(forza = G.SCIVOLATA, forzaT = 0.5f)
             val t = tiro ?: return o
             val k = t.calcio
             return when {
@@ -578,6 +608,26 @@ fun MangaPitch(
             val x0 = (w - mm.size.width) / 2f; val y0 = top + ph * 0.06f
             drawRect(Color.Black.copy(alpha = 0.65f), Offset(x0 - 8f, y0 - 4f), Size(mm.size.width + 16f, mm.size.height + 8f))
             drawText(mm, topLeft = Offset(x0, y0))
+        }
+        // Duello in 2D (lavoro B): nuvoletta di polvere e stelline al contatto, linea dello scontro
+        sim?.duello?.let { du ->
+            val pa = posiz.getOrNull(du.att); val pd = posiz.getOrNull(du.dif)
+            if (pa != null && pd != null && du.t < du.tipo.durata) {
+                val qa = p(pa.x, pa.y); val qd = p(pd.x, pd.y)
+                val cc = Offset((qa.x + qd.x) / 2f, (qa.y + qd.y) / 2f)
+                val k = (du.t / du.tipo.durata).coerceIn(0f, 1f)
+                val forte = kotlin.math.sin(Math.PI.toFloat() * k)
+                for (j in 0 until 6) {
+                    val a = j * 1.047f + k * 2f
+                    drawCircle(Color(0xFFD7C49E).copy(alpha = 0.55f * forte), r * (0.35f + 0.25f * forte),
+                        Offset(cc.x + kotlin.math.cos(a) * r * (0.6f + 0.9f * k), cc.y + kotlin.math.sin(a) * r * (0.4f + 0.6f * k)))
+                }
+                if (du.risolto) for (j in 0 until 4) {
+                    val a = j * 1.57f + du.t * 6f
+                    drawCircle(Color(0xFFFFE23D).copy(alpha = forte), r * 0.18f,
+                        Offset(cc.x + kotlin.math.cos(a) * r * 1.2f, cc.y - r * 1.1f + kotlin.math.sin(a) * r * 0.4f))
+                }
+            }
         }
         sim?.recupero?.let { (tr, dove) ->
             val mm = textMeasurer.measure(if (Lingua.inglese) Traduzioni.en(tr) else tr, stileFischio.copy(color = Color(0xFFFFE23D), fontSize = 11.sp))
@@ -865,7 +915,76 @@ class PallonePista {
     private fun distanza(a: Offset, b: Offset) = hypot(a.x - b.x, (a.y - b.y) * 0.55f)
 
     /** Se il giocatore `i` deve andare in un punto preciso (chi porta palla, chi sta per ricevere). */
-    fun forzato(i: Int): Offset? = when {
+    // ---- Duelli visibili (lavoro B, Marco 07/12) ----
+    /** Caratteristiche dei 22 per i duelli (stesso indice delle posizioni), date da MangaPitch. */
+    var atleti: Array<it.androcalcio.engine.Duelli.Atleta?> = arrayOfNulls(22)
+    /** Pressing delle due squadre (-1 basso .. +1 alto), dalla tattica. */
+    var pressingCasa = 0f; var pressingOspiti = 0f
+    class Duello(val att: Int, val dif: Int, val tipo: it.androcalcio.engine.Duelli.Tipo, val esito: it.androcalcio.engine.Duelli.Esito, val lato: Float) {
+        var t = 0f; var risolto = false
+    }
+    /** Il duello in corso: chi attacca, chi difende, che contrasto e come finirà (deciso dalle caratteristiche). */
+    var duello by androidx.compose.runtime.mutableStateOf<Duello?>(null); private set
+    /** Difensore saltato dal dribbling: rallenta (a terra se era in scivolata). */
+    var saltato = -1; private set
+    var saltatoT = 0f; private set
+    var saltatoATerra = false; private set
+    /** Attaccante che inciampa dopo l'entrata. */
+    var inciampa = -1; private set
+    var inciampaT = 0f; private set
+    private var persaAlArrivo = false
+    private var aereoFatto = false
+
+    private fun atleta(i: Int) = atleti.getOrNull(i) ?: it.androcalcio.engine.Duelli.Atleta()
+
+    /** Il duello arriva al contatto: palla rubata, contesa o attaccante che passa. */
+    private fun risolvi(d: Duello, p: List<Offset>) {
+        d.risolto = true
+        val a = p.getOrNull(d.att) ?: return; val b = p.getOrNull(d.dif) ?: return
+        val testo = it.androcalcio.engine.Duelli.scritta(d.tipo, d.esito)
+        when (d.esito) {
+            it.androcalcio.engine.Duelli.Esito.RUBATA -> {
+                if (d.tipo == it.androcalcio.engine.Duelli.Tipo.SCIVOLATA || (d.tipo == it.androcalcio.engine.Duelli.Tipo.PIEDE && caso.nextFloat() < 0.35f)) { inciampa = d.att; inciampaT = 0f }
+                if (possessore == d.att) rubata(d.dif, testo)
+            }
+            it.androcalcio.engine.Duelli.Esito.CONTESA -> {
+                // La palla schizza via tra i due: la prende chi ci arriva prima (velocità del giocatore)
+                val punto = Offset(((a.x + b.x) / 2f + (caso.nextFloat() - 0.5f) * 0.09f).coerceIn(0.05f, 0.95f),
+                    ((a.y + b.y) / 2f + (caso.nextFloat() - 0.5f) * 0.12f).coerceIn(0.05f, 0.95f))
+                val chi = (0 until minOf(22, p.size)).filter { it % 11 != 0 }
+                    .minByOrNull { distanza(p[it], punto) / (0.8f + atleta(it).ve / 250f) } ?: return
+                persaAlArrivo = (chi < 11) != (d.att < 11)
+                portando = false; possessore = -1; ricevente = chi; mira = punto
+                vel = 0.13f; picco = 0.22f; dist0 = maxOf(distanza(p[chi], Offset(x, y)), 0.01f); volo = true; curva = 0f
+                recupero = testo to punto; recuperoT = 0f
+            }
+            it.androcalcio.engine.Duelli.Esito.SALTATO -> {
+                saltato = d.dif; saltatoT = 0f; saltatoATerra = d.tipo == it.androcalcio.engine.Duelli.Tipo.SCIVOLATA
+                recupero = testo to Offset(x, y); recuperoT = 0f
+            }
+        }
+    }
+
+    fun forzato(i: Int): Offset? {
+        duello?.let { d ->
+            if (!d.risolto && i == d.dif) {
+                val a = pos.getOrNull(d.att)
+                if (d.tipo == it.androcalcio.engine.Duelli.Tipo.AEREO) return mira
+                if (a != null) {
+                    val dir = if (d.att < 11) 1f else -1f
+                    val me = pos.getOrNull(i) ?: a
+                    return when (d.tipo) {
+                        it.androcalcio.engine.Duelli.Tipo.SPALLA -> Offset(a.x, a.y + (if (me.y >= a.y) 0.011f else -0.011f))   // spalla a spalla
+                        it.androcalcio.engine.Duelli.Tipo.SCIVOLATA -> Offset(a.x + dir * 0.006f, a.y)                            // scivola sulla palla
+                        else -> Offset(a.x + dir * 0.012f, a.y + (me.y - a.y).coerceIn(-0.006f, 0.006f))   // di fronte, sul pallone
+                    }
+                }
+            }
+        }
+        return forzatoBase(i)
+    }
+
+    private fun forzatoBase(i: Int): Offset? = when {
         (fermo != null || scenaTiro != null) && barrieraPosti[i] != null -> barrieraPosti[i]
         portando && i == possessore -> mira
         volo && i == ricevente -> mira
@@ -884,7 +1003,7 @@ class PallonePista {
         if (r == null) { x = verso.x; y = verso.y; z = 0f; return }
         val att = nuovo()
         portando = false; possessore = -1; ricevente = r; mira = verso
-        vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true
+        vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true; aereoFatto = false; persaAlArrivo = false
         curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.05f else 0f
         att.await()
     }
@@ -964,6 +1083,16 @@ class PallonePista {
         if (scenaTiro == null && fermo == null && barrieraPosti.isNotEmpty()) barrieraPosti.clear()
         if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
         if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > 9f) aTerraId = 0L }
+        if (saltato >= 0) { saltatoT += dt; if (saltatoT > (if (saltatoATerra) 1.6f else 0.9f)) saltato = -1 }
+        if (inciampa >= 0) { inciampaT += dt; if (inciampaT > 1.0f) inciampa = -1 }
+        duello?.let { d ->
+            d.t += dt
+            if (!d.risolto && d.tipo != it.androcalcio.engine.Duelli.Tipo.AEREO && d.t >= d.tipo.durata * 0.55f) {
+                if (possessore == d.att && fermo == null) risolvi(d, p) else d.risolto = true
+                if (persa) { if (d.t >= d.tipo.durata) duello = null; return }
+            }
+            if ((d.risolto && d.t >= d.tipo.durata) || d.t > 3f) duello = null
+        }
         if (barella != null) { barellaT += dt; if (barellaT > BARELLA_SECONDI) barella = null }
         if (fermo != null) {
             fermoT += dt
@@ -975,18 +1104,40 @@ class PallonePista {
             val avv = if (ricevente < 11) 11..21 else 0..10
             val ruba = avv.firstOrNull { a -> a % 11 != 0 && a < p.size && distanza(p[a], Offset(x, y)) < 0.03f && z < 0.4f }
             if (ruba != null && caso.nextFloat() < dt * 4f) { rubata(ruba, "INTERCETTO"); return }
-        } else if (contrasti && !volo && possessore in 0..21 && possessore % 11 != 0) {
-            // Contrasto: il difensore attaccato al portatore gli porta via la palla
+        } else if (contrasti && !volo && duello == null && fermo == null && possessore in 0..21 && possessore % 11 != 0) {
+            // Duello (lavoro B): il difensore attaccato al portatore entra (piede, scivolata o spallata);
+            // l'esito è deciso subito dalle caratteristiche dei due e si vede al contatto
             val avv = if (possessore < 11) 11..21 else 0..10
             val h = p.getOrNull(possessore)
-            val ruba = h?.let { hh -> avv.filter { a -> a < p.size }.minByOrNull { a -> distanza(p[a], hh) }?.takeIf { a -> distanza(p[a], hh) < 0.028f } }
-            if (ruba != null && caso.nextFloat() < dt * 0.9f) { rubata(ruba, "CONTRASTO"); return }
+            val chi = h?.let { hh -> avv.filter { a -> a % 11 != 0 && a < p.size && a != saltato }.minByOrNull { a -> distanza(p[a], hh) }
+                ?.takeIf { a -> distanza(p[a], hh) < 0.035f } }
+            if (h != null && chi != null) {
+                val da = atleta(chi)
+                val press = if (chi < 11) pressingCasa else pressingOspiti
+                if (caso.nextFloat() < dt * it.androcalcio.engine.Duelli.voglia(da, (press + 1f) / 2f)) {
+                    val dir = if (possessore < 11) 1f else -1f
+                    val c = p[chi]
+                    val daDietro = (c.x - h.x) * dir < -0.004f
+                    val affiancati = kotlin.math.abs(c.x - h.x) < 0.012f
+                    val tipo = it.androcalcio.engine.Duelli.tipo(da, daDietro, affiancati, caso.nextFloat())
+                    duello = Duello(possessore, chi, tipo, it.androcalcio.engine.Duelli.esito(tipo, da, atleta(possessore), caso.nextFloat()), if (c.y >= h.y) 1f else -1f)
+                }
+            }
         }
         if (volo) {
             val d = p.getOrNull(ricevente) ?: mira
             val dd = distanza(d, Offset(x, y))
             val t = (1f - dd / dist0).coerceIn(0f, 1f)
             val passaggio = ricevente >= 0   // i tiri restano a velocità costante (la scena del portiere conta sui tempi)
+            // Duello aereo (lavoro B): sul lancio alto un avversario va a contendere il pallone a chi lo riceve
+            if (contrasti && passaggio && picco > 0.3f && !aereoFatto && duello == null && t > 0.55f) {
+                aereoFatto = true
+                val avv = if (ricevente < 11) 11..21 else 0..10
+                val rec = p.getOrNull(ricevente)
+                val chi = rec?.let { r -> avv.filter { a -> a % 11 != 0 && a < p.size }.minByOrNull { a -> distanza(p[a], r) }?.takeIf { a -> distanza(p[a], r) < 0.06f } }
+                if (chi != null && rec != null) duello = Duello(ricevente, chi, it.androcalcio.engine.Duelli.Tipo.AEREO,
+                    it.androcalcio.engine.Duelli.esito(it.androcalcio.engine.Duelli.Tipo.AEREO, atleta(chi), atleta(ricevente), caso.nextFloat()), if (p[chi].y >= rec.y) 1f else -1f)
+            }
             // Attrito: il passaggio rasoterra parte forte e rallenta; quello alto rallenta poco
             val passo = vel * dt * (if (!passaggio) 1f else if (picco <= 0f) 1.3f - 0.6f * t else 1.1f - 0.2f * t)
             // Palla alta: parabola fino all'80% del tragitto, poi un rimbalzo basso prima del controllo
@@ -1003,7 +1154,16 @@ class PallonePista {
             if (dd <= passo) {
                 dx = 0f; dy = 0f
                 x = d.x; y = d.y; z = 0f; volo = false
-                possessore = ricevente; ricevente = -1
+                var chiPrende = ricevente
+                duello?.let { dA ->
+                    if (dA.tipo == it.androcalcio.engine.Duelli.Tipo.AEREO && !dA.risolto && dA.att == ricevente) {
+                        dA.risolto = true
+                        recupero = it.androcalcio.engine.Duelli.scritta(dA.tipo, dA.esito) to Offset(x, y); recuperoT = 0f
+                        if (dA.esito == it.androcalcio.engine.Duelli.Esito.RUBATA) { chiPrende = dA.dif; persa = true }
+                    }
+                }
+                if (persaAlArrivo) { persa = true; persaAlArrivo = false }
+                possessore = chiPrende; ricevente = -1
                 chiudi()
             } else {
                 val f = passo / dd

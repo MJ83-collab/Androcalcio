@@ -271,6 +271,25 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
 
     // Campo (2D o 3D): riq = null nella schermata normale, dimensione data a tutto schermo
+    // Orologio con i secondi (Marco 07/12: col minuto fermo sembrava bloccato): i secondi scorrono sempre;
+    // se il minuto aspetta la fine dell'azione, gli ultimi secondi rallentano invece di fermarsi.
+    var secondi by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val pausaOrologio = androidx.compose.runtime.rememberUpdatedState(info.paused)
+    val velOrologio = androidx.compose.runtime.rememberUpdatedState(info.speed)
+    androidx.compose.runtime.LaunchedEffect(m.etichetta) {
+        secondi = 0
+        var trascorso = 0f
+        var prima = 0L
+        while (true) androidx.compose.runtime.withFrameNanos { ns ->
+            if (prima != 0L && !pausaOrologio.value) trascorso += (ns - prima) / 1e9f
+            prima = ns
+            val sp = velOrologio.value
+            val base = if (sp <= 0) 8f else 4f / sp
+            secondi = if (trascorso <= base) (trascorso / base * 52f).toInt()
+                else (52f + 7f * (1f - kotlin.math.exp(-(trascorso - base) / 2.5f))).toInt().coerceAtMost(59)
+        }
+    }
+    val orologio = if (info.speed >= 20) "${m.etichetta}'" else "${m.etichetta}:${secondi.toString().padStart(2, '0')}"
     val campo: @Composable (Modifier?) -> Unit = { riq ->
                 MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
@@ -288,7 +307,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     m.home, m.away,
                     if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
                     if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
-                    "${m.etichetta}'", tempoOra.icona,
+                    orologio, tempoOra.icona,
                     it.androcalcio.engine.Falso3D.cartellini(events),
                     events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
                         ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! }),
@@ -301,7 +320,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-            item { Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, "${m.etichetta}'" + if (info.paused) " · pausa" else "") }
+            item { Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, orologio + if (info.paused) " · pausa" else "") }
             item { PossessoBar(m.possessoCasa) }
         }
         val colB: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -417,7 +436,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (SchermoPartita.intero) {
             // Tutto schermo: solo campo, scelta della vista, telecronaca, pannello aperto e comandi in basso
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!Vista3D.attiva) Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, "${m.etichetta}'" + if (info.paused) " · pausa" else "")
+                if (!Vista3D.attiva) Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, orologio + if (info.paused) " · pausa" else "")
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val r = 1.45f
                     val riq = if (Vista3D.attiva) Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.25f))

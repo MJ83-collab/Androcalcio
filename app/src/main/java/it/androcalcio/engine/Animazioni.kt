@@ -11,7 +11,9 @@ import kotlin.math.hypot
  * Misure in metri, tempi in secondi.
  */
 object Animazioni {
-    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f) }
+    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f),
+        /** Duelli (lavoro B): contrasto col piede da davanti, spallata, attaccante che inciampa dopo l'entrata. */
+        CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.0f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f
@@ -112,12 +114,9 @@ object Animazioni {
             if (bv > 6f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 2.2f }.forEach { p ->
                 m.st[p.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.PRESA) }
             }
-            // Scivolata: chi conquista la palla strappandola all'altra squadra (una volta su due)
+            // Chi ha la palla (le entrate vere ora le decide il duello del campo: lavoro B, gesti forzati)
             val nuovo = gioc.minByOrNull { hypot(it.xm - bxm, it.ym - bym) }
             if (nuovo != null && hypot(nuovo.xm - bxm, nuovo.ym - bym) < 1.3f && bv < PALLA_FERMA) {
-                if (m.portatore != 0L && nuovo.chiave != m.portatore && nuovo.casa != m.portatoreCasa && !nuovo.portiere &&
-                    (nuovo.chiave + m.portatore) % 2L == 0L)
-                    m.st[nuovo.chiave]?.let { avvia(it, Gesto.SCIVOLATA, it.verso) }
                 m.portatore = nuovo.chiave; m.portatoreCasa = nuovo.casa
             }
             m.bv = bv

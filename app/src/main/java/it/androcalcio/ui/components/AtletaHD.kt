@@ -112,6 +112,26 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 0.5f * busta; ginS = 1.5f * busta
             braccioS = -0.6f * busta; braccioD = 0.4f; apriBr = 0.3f * busta + 0.05f
         }
+        Animazioni.Gesto.CONTRASTO -> {
+            // Contrasto col piede da davanti (lavoro B): si abbassa e allunga la gamba sulla palla, braccia larghe per l'equilibrio
+            bassa = 0.18f * busta; piega = 0.12f + 0.25f * busta
+            cosciaD = 1.15f * busta; ginD = 0.1f + 0.3f * (1f - busta); cosciaS = -0.15f * busta; ginS = 0.35f + 0.5f * busta
+            braccioS = 0.9f * busta; braccioD = -0.6f * busta; gomitoS = 0.3f; gomitoD = 0.3f; apriBr = 0.08f + 0.25f * busta
+        }
+        Animazioni.Gesto.SPALLATA -> {
+            // Spallata: corrono affiancati, il corpo si inclina sull'avversario e la spalla spinge
+            val lato = if (o.forza != null) o.forzaLato else s?.lato ?: 1f
+            rollio = 0.32f * busta * lato; piega = 0.18f + 0.1f * busta
+            braccioS = 0.25f + 0.4f * busta; braccioD = 0.25f; gomitoS = 0.9f; gomitoD = 0.9f; apriBr = 0.1f + 0.28f * busta
+            apriG = 0.06f * busta
+        }
+        Animazioni.Gesto.INCIAMPO -> {
+            // L'attaccante colpito inciampa: busto avanti, braccia avanti per attutire, a terra, poi si rialza
+            val giu = when { t < 0.45f -> t / 0.45f; t < 0.75f -> 1f; else -> 1f - (t - 0.75f) / 0.25f }
+            bassa = 0.5f * giu; piega = 0.2f + 1.0f * giu
+            braccioS = 1.0f + 1.0f * giu; braccioD = 1.0f + 1.0f * giu; gomitoS = 0.3f; gomitoD = 0.3f; apriBr = 0.18f
+            cosciaS = -0.3f * giu; cosciaD = -0.6f * giu; ginS = 0.6f * giu; ginD = 0.9f * giu
+        }
         Animazioni.Gesto.PRESA -> {
             cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.4f + 0.7f * busta; ginD = 0.4f + 0.7f * busta; piega = 0.35f * busta + 0.1f
             braccioS = 1.25f; braccioD = 1.25f; gomitoS = 1.2f * busta + 0.3f; gomitoD = gomitoS; apriBr = 0.08f
