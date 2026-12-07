@@ -146,7 +146,7 @@ class StagioniDiFilaTest {
                 perSquadra.getOrPut(m.awayTeamId) { ArrayList() }.add(k)
                 if (Cup.isCup(m.round) && m.round < Cup.BASE + Cup.SUPER_STAGE * 10) {
                     assertTrue("$s ${Turni.etichetta(m)} cade in una data delle nazionali (giornata ${Turni.giornata(k)})",
-                        Turni.giornata(k) !in Nazionali.DATE)
+                        Turni.giornata(k) + 1 !in Nazionali.DATE)
                 }
             }
             perSquadra.forEach { (id, chiavi) ->

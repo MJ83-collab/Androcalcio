@@ -268,8 +268,9 @@ class GiovaniliTest {
 }
 
 class NazionaliU21Test {
-    @Test fun dateU21NonCoincidonoConLeSenior() {
-        assertTrue(Nazionali.DATE_U21.none { it in Nazionali.DATE })
+    @Test fun dateU21NelleSoste() {
+        // Miglioria 18: l'Under 21 gioca nelle stesse soste delle nazionali maggiori (nessuno salta il club)
+        assertTrue(Nazionali.DATE_U21.all { it in Nazionali.DATE })
         assertTrue(Nazionali.DATE_U21.all { it in 1..38 })
     }
     @Test fun nomiEEta() {

@@ -759,7 +759,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val limite = if (all) Int.MAX_VALUE else (fino ?: miaProssima ?: Int.MAX_VALUE)
             val turni = ms.filter { !it.played }.map { Turni.chiave(it) }.distinct().sorted().filter { it <= limite }
             val rounds = ms.filter { !it.played && !Cup.isCup(it.round) && Turni.chiave(it) in turni }.map { it.round }.distinct()
-            rounds.forEach { giocaDataNazionali(_season.value, it); giocaDataU21(_season.value, it) }
+            rounds.forEach { giocaDataU21(_season.value, it); giocaDataNazionali(_season.value, it) }   // U21 prima: il rientro vale per tutti
             val assentiPerTurno: Map<Int, Set<Long>> = rounds.associateWith { r ->
                 dao.convocazioniData(_season.value, r).map { it.playerId }.toSet()
             }
@@ -3173,10 +3173,75 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.upsertNazionaleStats(acc.values.toList())
     }
 
-    /** Data internazionale (una giornata di campionato): le nazionali si affrontano; i convocati saltano il club. */
+    /**
+     * Sosta per le nazionali (miglioria 18): nella settimana prima della giornata [round] le nazionali giocano due
+     * partite; i convocati tornano per la giornata (non saltano più il club) con gli effetti di [Nazionali.rientro].
+     */
     private suspend fun giocaDataNazionali(season: String, round: Int) {
         if (round !in Nazionali.DATE) return
-        if (dao.convocazioniData(season, round).isNotEmpty()) return
+        if (dao.convocazioniData(season, Nazionali.chiave(round, 0)).isNotEmpty()) return
+        for (partita in 0..1) giocaUnaDataNazionali(season, round, partita)
+        rientroDallaSosta(season, round)
+    }
+
+    /** Gli effetti del rientro sui convocati della sosta; per la tua squadra un avviso con chi torna stanco, infortunato o migliorato. */
+    private suspend fun rientroDallaSosta(season: String, round: Int) {
+        val ids = (dao.convocazioniData(season, Nazionali.chiave(round, 0)) + dao.convocazioniData(season, Nazionali.chiave(round, 1)) +
+            dao.convocazioniData(season, Nazionali.chiaveU21(round))).map { it.playerId }.toSet()
+        if (ids.isEmpty()) return
+        val club = dao.allTeams().associateBy { it.id }
+        val rng = kotlin.random.Random(season.hashCode() * 31L + round)
+        val mio = selectedTeam.value?.id
+        val note = ArrayList<String>()
+        val aggiornati = dao.allPlayers().filter { it.id in ids }.map { p ->
+            val (q, nota) = Nazionali.rientro(p, Nazionali.lontano(p.nationality, club[p.teamId]?.nazione.orEmpty()), rng)
+            if (p.teamId == mio && nota != null) note += nota
+            q
+        }
+        dao.updatePlayers(aggiornati)
+        val miei = aggiornati.count { it.teamId == mio }
+        if (miei > 0) avviso("Fine della sosta per le nazionali: tornano $miei convocati." + if (note.isEmpty()) "" else " " + note.joinToString("; ") + ".")
+    }
+
+    /**
+     * Amichevole durante la sosta (miglioria 18): la tua squadra gioca con chi non è convocato contro un club della
+     * tua nazione di categoria simile. Una per sosta. Chi gioca perde un po' di condizione; il morale segue il risultato.
+     */
+    fun amichevoleSosta() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val s = _season.value
+            val prossima = dao.matchesOnce(key(me), s).filter { !it.played && (it.homeTeamId == me.id || it.awayTeamId == me.id) }
+                .minOfOrNull { it.round } ?: return@launch
+            if (prossima !in Nazionali.DATE) { _notice.value = "Non c'è una sosta prima della prossima giornata."; return@launch }
+            val chiave = "amich_sosta_${s}_$prossima"
+            if (dao.stato(chiave) == "1") { _notice.value = "Hai già giocato l'amichevole di questa sosta."; return@launch }
+            // Chi andrà in nazionale: i migliori 23 di ogni nazione
+            val convocati = nazioniPool().values.flatMap { Nazionali.convoca(it) }.map { it.id }.toSet()
+            val miei = Medical.available(dao.playersOnce(me.id)).filter { it.id !in convocati }
+            if (miei.size < Nazionali.MIN_ROSA) { _notice.value = "Restano solo ${miei.size} giocatori: troppo pochi per un'amichevole."; return@launch }
+            val forza = strengthOf()
+            val mia = forza[me.id] ?: 0.0
+            val avv = dao.allTeams().filter { it.id != me.id && it.nazione == me.nazione && !AllStar.isAllStar(it) }
+                .sortedBy { Math.abs((forza[it.id] ?: 0.0) - mia * 0.9) }.take(5).randomOrNull() ?: return@launch
+            val loro = Medical.available(dao.playersOnce(avv.id)).filter { it.id !in convocati }
+            if (loro.size < Nazionali.MIN_ROSA) { _notice.value = "${avv.name} non ha abbastanza giocatori: riprova."; return@launch }
+            val rng = kotlin.random.Random(s.hashCode() * 17L + prossima)
+            val xiMio = miei.sortedByDescending { it.overall }.take(16); val xiLoro = loro.sortedByDescending { it.overall }.take(16)
+            val r = Nazionali.gioca(me, xiMio, avv, xiLoro, rng)
+            val diff = r.homeGoals - r.awayGoals
+            val giocato = r.homePlayed.toSet()
+            dao.updatePlayers(miei.filter { it.id in giocato }.map { p ->
+                p.copy(condition = (p.condition - 5).coerceAtLeast(40), morale = (p.morale + diff.coerceIn(-1, 2)).coerceIn(0, 100))
+            })
+            dao.setStato(Stato(chiave, "1"))
+            _notice.value = "Amichevole durante la sosta: ${me.name} ${r.homeGoals}-${r.awayGoals} ${avv.name}. " +
+                (if (diff > 0) "Vittoria: il morale sale." else if (diff < 0) "Sconfitta: qualcuno è deluso." else "Pareggio.") +
+                " Chi ha giocato è un po' più stanco."
+        }
+    }
+
+    private suspend fun giocaUnaDataNazionali(season: String, round: Int, partita: Int) {
         val rng = kotlin.random.Random.Default
         val pool = nazioniPool().toMutableMap()
         val base = dao.allTeams().firstOrNull() ?: return
@@ -3195,7 +3260,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val ca = Nazionali.convoca(pool.getValue(a))
             val cb = Nazionali.convoca(pool.getValue(b))
             val r = Nazionali.gioca(Nazionali.squadra(base, a, 2 * i), ca, Nazionali.squadra(base, b, 2 * i + 1), cb, rng)
-            registraNazionale(season, "Amichevole internazionale", round, a, b, ca, cb, r)
+            registraNazionale(season, "Amichevole internazionale", Nazionali.chiave(round, partita), a, b, ca, cb, r)
         }
     }
 
@@ -3208,7 +3273,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun giocaDataU21(season: String, round: Int) {
         if (round !in Nazionali.DATE_U21) return
-        if (dao.convocazioniData(season, round).isNotEmpty()) return
+        if (dao.convocazioniData(season, Nazionali.chiaveU21(round)).isNotEmpty()) return
         val rng = kotlin.random.Random.Default
         val pool = poolU21()
         val base = dao.allTeams().firstOrNull() ?: return
@@ -3216,7 +3281,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val ca = Nazionali.convoca(pool.getValue(coppia[0]))
             val cb = Nazionali.convoca(pool.getValue(coppia[1]))
             val r = Nazionali.gioca(Nazionali.squadra(base, coppia[0], 2 * i), ca, Nazionali.squadra(base, coppia[1], 2 * i + 1), cb, rng)
-            registraNazionale(season, "Amichevole Under 21", round, coppia[0], coppia[1], ca, cb, r)
+            registraNazionale(season, "Amichevole Under 21", Nazionali.chiaveU21(round), coppia[0], coppia[1], ca, cb, r)
         }
     }
 

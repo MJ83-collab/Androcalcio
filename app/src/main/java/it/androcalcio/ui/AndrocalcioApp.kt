@@ -564,6 +564,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         onInvito = { vm.accettaInvito(it) },
                         forza = vm.teamInfo.collectAsStateWithLifecycle().value.mapValues { it.value.strength },
                         onSimulaFino = { vm.simulaFino(it) },
+                        onAmichevoleSosta = { vm.amichevoleSosta() },
                         giorno = vm.giorno.collectAsStateWithLifecycle().value,
                         onAttivita = { a ->
                             vm.viviGiorno(a)

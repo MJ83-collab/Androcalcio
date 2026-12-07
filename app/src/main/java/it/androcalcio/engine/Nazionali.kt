@@ -7,13 +7,42 @@ import kotlin.random.Random
 /** Nazionali: convocazioni alle date internazionali (giornate di campionato) e tornei a fine stagione. */
 object Nazionali {
     /**
-     * Giornate di campionato usate come date internazionali (due per finestra FIFA 2026-27):
-     * 21 set-6 ott 2026 → 5, 6 · 9-17 nov 2026 → 11, 12 · 22-30 mar 2027 → 29, 30 · 7-15 giu 2027 → 35, 36.
-     * I convocati non giocano il club in quella giornata.
+     * Soste per le nazionali (miglioria 18, 08/12): nella settimana prima di queste giornate il campionato si ferma
+     * e le nazionali giocano due partite. I convocati NON saltano più il club: tornano prima della giornata, a volte
+     * stanchi, raramente infortunati, spesso con il morale più alto (vedi [rientro]).
      */
-    val DATE = setOf(5, 6, 11, 12, 29, 30, 35, 36)
-    /** Date dell'Under 21 (giornate diverse dalle senior): amichevoli di preparazione e qualificazioni. */
-    val DATE_U21 = setOf(8, 14, 32)
+    val DATE = DateGiornate.SOSTE
+    /** Under 21: giocano nelle stesse soste (non tutte). */
+    val DATE_U21 = setOf(7, 12, 30)
+    /** Le partite delle nazionali si registrano con un turno proprio, così non tolgono nessuno al club. */
+    fun chiave(giornata: Int, partita: Int) = 1000 + giornata * 2 + partita
+    fun chiaveU21(giornata: Int) = 2000 + giornata
+
+    /**
+     * Rientro dalla sosta di un convocato: stanchezza (di più se ha viaggiato in un altro continente), piccolo rischio
+     * di infortunio (4%), morale più alto e a volte un punto di abilità (giocare in nazionale fa crescere).
+     * Ritorna il giocatore aggiornato e una nota breve (null se niente da dire).
+     */
+    fun rientro(p: Player, lontano: Boolean, rng: Random): Pair<Player, String?> {
+        val stanco = (6 + rng.nextInt(7) + (if (lontano) 6 else 0)).coerceAtMost(p.condition - 40).coerceAtLeast(0)
+        val infortunio = p.injuredRounds == 0 && rng.nextDouble() < 0.04
+        val cresce = p.overall < p.potential && p.age <= 27 && rng.nextDouble() < 0.08
+        val q = p.copy(
+            condition = p.condition - stanco,
+            injuredRounds = if (infortunio) 1 + rng.nextInt(3) else p.injuredRounds,
+            morale = (p.morale + 3 + rng.nextInt(4)).coerceAtMost(100),
+            overall = if (cresce) p.overall + 1 else p.overall)
+        val nota = when {
+            infortunio -> "${p.name} torna infortunato (${q.injuredRounds} turni)"
+            cresce -> "${p.name} cresce con la nazionale (+1)"
+            stanco >= 12 -> "${p.name} torna stanco${if (lontano) " dal viaggio" else ""}"
+            else -> null
+        }
+        return q to nota
+    }
+
+    /** Ha viaggiato lontano: nazionale e club in continenti diversi (Europa / resto del mondo). */
+    fun lontano(nazionalita: String, nazioneClub: String): Boolean = (nazionalita in EUROPA) != (nazioneClub in EUROPA)
     const val ETA_U21 = 21
     const val SUFFISSO_U21 = " U21"
     const val CONVOCATI = 23

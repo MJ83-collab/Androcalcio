@@ -2,6 +2,17 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "🌍 Sosta per le nazionali prima di questa giornata ({}/{}): i convocati tornano per la partita." to "🌍 International break before this matchday ({}/{}): call-ups return for the match.",
+    "Organizza un'amichevole durante la sosta" to "Arrange a friendly during the break",
+    "Fine della sosta per le nazionali: tornano {} convocati." to "End of the international break: {} call-ups return.",
+    "{} torna infortunato ({} turni)" to "{} returns injured ({} rounds)", "{} cresce con la nazionale (+1)" to "{} improves with the national team (+1)",
+    "{} torna stanco dal viaggio" to "{} returns tired from the trip", "{} torna stanco" to "{} returns tired",
+    "Non c'è una sosta prima della prossima giornata." to "There is no break before the next matchday.",
+    "Hai già giocato l'amichevole di questa sosta." to "You have already played this break's friendly.",
+    "Restano solo {} giocatori: troppo pochi per un'amichevole." to "Only {} players left: too few for a friendly.",
+    "{} non ha abbastanza giocatori: riprova." to "{} doesn't have enough players: try again.",
+    "Vittoria: il morale sale." to "Win: morale goes up.", "Sconfitta: qualcuno è deluso." to "Defeat: some are disappointed.", "Pareggio." to "Draw.",
+    "Chi ha giocato è un po' più stanco." to "Those who played are a bit more tired.",
     "Parate" to "Saves", "Parate ✓" to "Saves ✓",
     "🧤 Tiro di {}!" to "🧤 Shot from {}!", "🧤 Tiro di un attaccante!" to "🧤 A shot from a forward!",
     "Dove si tuffa il tuo portiere? {} s" to "Where does your goalkeeper dive? {} s",

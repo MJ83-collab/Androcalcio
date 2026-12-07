@@ -44,7 +44,8 @@ class TurniTest {
         val tutti = mutableListOf<Int>()
         for (stage in 0..9) for (gamba in 0..1) tutti += Turni.slot(Cup.BASE + stage * 10 + gamba, naz)!!
         for (stage in listOf(200, 201, 202, 203, 204, 205, 210, 211, 212, 213)) for (gamba in 0..1) tutti += Turni.slot(CoppeEuropee.round(stage, gamba), eur)!!
-        tutti.forEach { assertFalse("giornata $it è una data delle nazionali", it in Nazionali.DATE) }
+        // Con le soste (miglioria 18) la coppa dopo la giornata k si gioca a metà settimana: non deve cadere nella sosta prima di k+1
+        tutti.forEach { assertFalse("la coppa dopo la giornata $it cade nella sosta", it + 1 in Nazionali.DATE) }
     }
 
     @Test
@@ -104,7 +105,7 @@ class TurniTest {
         assertEquals(15, andata)
         assertEquals(17, ritorno)
         assertEquals(1, andata % 2)
-        assertFalse(andata in Nazionali.DATE || ritorno in Nazionali.DATE)
+        assertFalse(andata + 1 in Nazionali.DATE || ritorno + 1 in Nazionali.DATE)
         assertTrue(ritorno < Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_OTTAVI, 0), eur)!!)
         assertEquals("Europa" to "Sedicesimi", Turni.banner(m(CoppeEuropee.round(CoppeEuropee.STAGE_SEDICESIMI, 0), eur)))
     }
@@ -121,19 +122,19 @@ class TurniTest {
             sl(CoppeEuropee.STAGE_FINALE, 0)))
         val tutte = gironi + (39..45)
         // nessuna data delle nazionali
-        assertTrue(tutte.none { it in Nazionali.DATE })
+        assertTrue(tutte.none { it + 1 in Nazionali.DATE })
         // date tutte diverse e crescenti: una partita per mercoledì
         assertEquals(tutte.sorted(), tutte); assertEquals(tutte.size, tutte.toSet().size)
         // le coppe europee non cambiano
         assertEquals(37, Turni.slot(CoppeEuropee.round(CoppeEuropee.STAGE_FINALE), camp))
-        // banner e date: mercoledì; la finale (21 luglio) prima della Supercoppa
+        // banner e date: mercoledì; la finale (28 luglio, con le soste per le nazionali) prima della Supercoppa
         assertEquals("Sud America" to "Girone 1", Turni.banner(m(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI), sud)))
         val finale = Turni.data(2026, Turni.chiave(CoppeEuropee.round(CoppeEuropee.STAGE_FINALE), sud))
         assertEquals(java.time.DayOfWeek.WEDNESDAY, finale.dayOfWeek)
-        assertEquals(java.time.LocalDate.of(2027, 7, 21), finale)
+        assertEquals(java.time.LocalDate.of(2027, 7, 28), finale)
         val supercoppa = Turni.data(2026, Turni.chiave(Cup.BASE + Cup.SUPER_STAGE * 10, "SUPERCOPPA|Brasile"))
         assertTrue(supercoppa.isAfter(finale))
-        assertEquals(java.time.LocalDate.of(2027, 4, 14), Turni.data(2026, Turni.chiave(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI), sud)))
+        assertEquals(java.time.LocalDate.of(2027, 4, 21), Turni.data(2026, Turni.chiave(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI), sud)))
     }
 
     @Test

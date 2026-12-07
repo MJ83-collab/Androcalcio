@@ -89,7 +89,8 @@ fun CalendarioScreen(
     onMercato: () -> Unit = {},
     sceltaAmichevoli: String? = "IO",
     onSceltaAmichevoli: (Boolean) -> Unit = {},
-    forza: Map<Long, Int> = emptyMap()
+    forza: Map<Long, Int> = emptyMap(),
+    onAmichevoleSosta: () -> Unit = {}
 ) {
     var askNext by remember { mutableStateOf(false) }
     var chiediAmichevoli by remember { mutableStateOf(false) }
@@ -247,6 +248,15 @@ fun CalendarioScreen(
         } else if (tab == 0) {
             Text("Giornata $shown di $lastRound · ${DateGiornate.testo(DateGiornate.anno(season), shown)} · ${team.campionato}", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            // Sosta per le nazionali (miglioria 18): avviso e amichevole del club con chi resta
+            if (shown in it.androcalcio.engine.Nazionali.DATE) {
+                val sosta = it.androcalcio.engine.DateGiornate.dataSosta(DateGiornate.anno(season), shown)
+                Text("🌍 Sosta per le nazionali prima di questa giornata" + (sosta?.let { d -> " (${d.dayOfMonth}/${d.monthValue})" } ?: "") +
+                    ": i convocati tornano per la partita.", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                if (shown == nextRound) PcAction(onClick = onAmichevoleSosta, modifier = Modifier.fillMaxWidth()) {
+                    Text("Organizza un'amichevole durante la sosta")
+                }
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items((1..lastRound).toList()) { r ->
                     PcChip(selected = r == shown, onClick = { round = r }, label = { Text("$r") })
