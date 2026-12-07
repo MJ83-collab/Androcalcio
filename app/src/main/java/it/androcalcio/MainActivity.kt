@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         if (!pr.getBoolean("tema_v07", false)) pr.edit().putInt("tema_scelto", AC.PREFERENZA_PREDEFINITA).putBoolean("tema_nero", false).putBoolean("tema_v07", true).apply()
         AC.tema = AC.daPreferenza(pr.getInt("tema_scelto", if (pr.getBoolean("tema_nero", false)) 1 else AC.PREFERENZA_PREDEFINITA))
         it.androcalcio.ui.Vista3D.carica(this)
+        it.androcalcio.ui.Lingua.carica(this)
         schermoIntero()
         setContent {
             AndrocalcioTheme {

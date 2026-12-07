@@ -82,7 +82,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import it.androcalcio.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1614,6 +1614,9 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
     val tutorial by vm.tutorial.collectAsStateWithLifecycle()
     val avviata by vm.started.collectAsStateWithLifecycle()
     val dens = androidx.compose.ui.platform.LocalDensity.current
+    // Scelta della lingua: solo la prima volta (poi si cambia in Opzioni)
+    var linguaOk by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Lingua.scelta) }
+    if (!linguaOk) { SceltaLingua { linguaOk = true }; return }
     // Intro di 10 secondi a ogni avvio dell'app (non dopo una rotazione); un tocco la salta
     var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!vm.dopoCaricamento) }
     if (intro) { IntroScena { intro = false }; return }

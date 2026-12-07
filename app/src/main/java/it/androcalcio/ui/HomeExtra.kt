@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
+import it.androcalcio.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -126,6 +126,14 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
     ) {
         SectionTitle("Versione e aggiornamenti")
         AggiornamentoSezione()
+        SectionTitle("Lingua")
+        val ctxL = androidx.compose.ui.platform.LocalContext.current
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PcChip(selected = !Lingua.inglese, onClick = { Lingua.imposta(ctxL, false) },
+                label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraItalia(); androidx.compose.material3.Text("Italiano") } })
+            PcChip(selected = Lingua.inglese, onClick = { Lingua.imposta(ctxL, true) },
+                label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraInglese(); androidx.compose.material3.Text("English") } })
+        }
         SectionTitle("Difficoltà")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Difficolta.NOMI.forEachIndexed { i, nome ->
