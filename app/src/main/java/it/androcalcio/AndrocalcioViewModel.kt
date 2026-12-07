@@ -1789,6 +1789,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             meteo = cond
         )
         m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
+        m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
@@ -2028,6 +2029,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Rigore in partita: lato 0/1/2, -1 = lo lascio al computer. */
+    /** Azione giocata: esito per il motore (0 gol, 1 parata, 2 fuori, 3 palla persa, -1 computer). */
+    fun azioneLive(esito: Int, chi: Player?) { _live.value?.m?.risolviAzione(esito, chi); bump() }
+
+    /** Entra in campo o esci (lavoro 10): da ora le occasioni si giocano con i tasti. */
+    fun setAzioniGiocabili(on: Boolean) { _live.value?.m?.azioniGiocabili = on; bump() }
+
     fun rigoreLive(lato: Int) { _live.value?.m?.risolviRigore(lato); bump() }
 
     fun scegliRigore(lato: Int) { _live.value?.rigori?.scegli(lato); bump() }

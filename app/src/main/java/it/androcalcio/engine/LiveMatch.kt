@@ -23,6 +23,9 @@ internal const val RIGORE_RI = 0.20
 /** Inizio del testo di un colpo leggero (COMMENTO): la grafica lo riconosce e mette il giocatore a terra. */
 const val COLPO = "Colpo:"
 
+/** Scelta prima della partita (07/12): "Gioca in 3D" = tutte le occasioni si giocano con i tasti. */
+object ModoPartita { var giocaTutto = false }
+
 class LiveMatch(
     val home: Team, homePlayers: List<Player>,
     val away: Team, awayPlayers: List<Player>,
@@ -196,7 +199,13 @@ class LiveMatch(
     private var intervallo = false
     /** Minuto da mostrare sull'orologio: 45+2, 90+3... */
     val etichetta: String get() = if (minute == 45 && oltre45 > 0) "45+$oltre45" else etichettaMinuto(minute)
-    val finished get() = minute >= fine
+    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null
+
+    /** Fischio finale scritto dopo l'ultima scelta (rigore o azione all'ultimo minuto), con il risultato giusto. */
+    private fun fischioFinale() {
+        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && events.none { it.type == EventType.FULLTIME })
+            events += MatchEvent(minute, EventType.FULLTIME, true, "Fine partita $hg-$ag", 0.5f, 0.5f)
+    }
 
     // Mentalità iniziale delle squadre AI: in base al rapporto di forza
     private fun startMent(own: MatchEngine.Ratings, opp: MatchEngine.Ratings, bonus: Double): Mentality {
@@ -388,6 +397,45 @@ class LiveMatch(
         internal val pGoal: Double, internal val x: Float, internal val y: Float, internal val zona: String
     )
     var rigoriMiei: Boolean? = null
+
+    /**
+     * Azioni giocabili (lavori 9 e 10, 07/12): con [azioniGiocabili] attivo, ogni occasione da gol della partita dal vivo
+     * si ferma in [azioneInAttesa]: la giochi tu (attacco o difesa) e il risultato lo passi a [risolviAzione].
+     */
+    class AzioneInAttesa(
+        val casaAttacca: Boolean, val tiratore: Player?, val pGoal: Double, val x: Float, val y: Float,
+        val tuAttacchi: Boolean, internal val giocatori: List<Player>, internal val difensori: List<Player>
+    )
+    var azioniGiocabili = false
+    var azioneInAttesa: AzioneInAttesa? = null
+        private set
+
+    /** Esito dell'azione giocata: 0 gol, 1 parata, 2 fuori, 3 palla persa o recuperata; -1 = decide il computer. */
+    fun risolviAzione(esito: Int, marcatore: Player? = null) {
+        val a = azioneInAttesa ?: return
+        azioneInAttesa = null
+        val team = if (a.casaAttacca) home else away
+        val es = if (esito >= 0) esito else rngI.nextDouble().let { r ->
+            if (r < a.pGoal) 0 else if (r < a.pGoal + (1 - a.pGoal) * Taratura.PARATE) 1 else 2 }
+        val sh = marcatore ?: a.tiratore
+        val who = sh?.name ?: "Attaccante"
+        val perc = percorso(a.casaAttacca, a.x to a.y)
+        when (es) {
+            0 -> {
+                if (a.casaAttacca) hg++ else ag++
+                sh?.let { bump(it, 1.0) }
+                val ass = assistman(a.giocatori, sh)
+                ass?.let { bump(it, 0.4) }
+                events += MatchEvent(minute, EventType.GOAL, a.casaAttacca,
+                    "Gol! $who (${team.shortName})" + (ass?.let { ", assist ${it.name}" } ?: ""), a.x, a.y, sh?.id ?: 0L, ass?.id ?: 0L, perc)
+            }
+            1 -> events += MatchEvent(minute, EventType.SAVE, a.casaAttacca, "Tiro di $who, para il portiere", a.x, a.y, 0, 0, perc)
+            2 -> events += MatchEvent(minute, EventType.MISS, a.casaAttacca, "Tiro di $who fuori", a.x, a.y, 0, 0, perc)
+            else -> events += MatchEvent(minute, EventType.COMMENTO, a.casaAttacca,
+                if (a.tuAttacchi) "Azione sfumata: ${team.shortName} perde palla" else "Palla recuperata: azione di ${team.shortName} fermata", 0.5f, 0.5f)
+        }
+        fischioFinale()
+    }
     var rigoreInAttesa: RigoreInAttesa? = null
         private set
 
@@ -416,13 +464,14 @@ class LiveMatch(
                     "Gol su Rigore! ${r.tiratore.name} (${team.shortName})${r.zona}", r.x, r.y, r.tiratore.id, 0, scena)
             }
         }
+        fischioFinale()
         if (lato >= 0) events += MatchEvent(minute, EventType.COMMENTO, r.casaTira, dove.trim().removePrefix("(").removeSuffix(")").replaceFirstChar { it.uppercase() }, 0.5f, 0.5f)
     }
 
     /** Gioca un minuto. */
     fun step() {
         if (finished) return
-        if (rigoreInAttesa != null) return   // si aspetta la tua scelta
+        if (rigoreInAttesa != null || azioneInAttesa != null) return   // si aspetta la tua scelta
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
         val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
@@ -489,6 +538,10 @@ class LiveMatch(
                     (if (homeAtt) MatchEngine.HOME_FINISH else 1.0)).coerceIn(Taratura.GOL_TIRO_MIN, Taratura.GOL_TIRO_MAX) *
                     // Cinico: nel finale con il risultato in bilico finalizza meglio (vedi Tratti.fattoreFinale)
                     (sh?.let { Tratti.fattoreFinale(it, minute, if (homeAtt) hg else ag, if (homeAtt) ag else hg) } ?: 1.0)
+                if (immersivo && azioniGiocabili && rigoriMiei != null) {
+                    // Azione giocabile (lavori 9 e 10): la partita si ferma e l'occasione la giochi tu
+                    azioneInAttesa = AzioneInAttesa(homeAtt, sh, pGoal, x, y, homeAtt == rigoriMiei, if (homeAtt) xiH else xiA, if (homeAtt) xiA else xiH)
+                } else {
                 val r = rng.nextDouble()
                 when {
                     r < pGoal && !golValido(homeAtt, team.shortName, who, x, y) -> Unit   // annullato: resta il tiro
@@ -504,6 +557,7 @@ class LiveMatch(
                     r < pGoal + (1 - pGoal) * Taratura.PARATE -> events += MatchEvent(
                         minute, EventType.SAVE, homeAtt, "Tiro di $who, para il portiere", x, y, 0, 0, percorso(homeAtt, x to y))
                     else -> events += MatchEvent(minute, EventType.MISS, homeAtt, "Tiro di $who fuori", x, y, 0, 0, percorso(homeAtt, x to y))
+                }
                 }
             }
         }
@@ -569,7 +623,7 @@ class LiveMatch(
             fine = 90 + rec
             events += MatchEvent(90, EventType.COMMENTO, true, "Recupero: $rec ${if (rec == 1) "minuto" else "minuti"}", 0.5f, 0.5f)
         }
-        if (minute == fine) events += MatchEvent(minute, EventType.FULLTIME, true, "Fine partita $hg-$ag", 0.5f, 0.5f)
+        if (minute == fine) fischioFinale()
         if (immersivo) { statisticheMinuto(); registraCalore(); telecronaca(prima) }
     }
 
@@ -787,6 +841,7 @@ class LiveMatch(
     fun runToEnd() {
         manualHome = false; manualAway = false
         rigoriMiei = null; risolviRigore(-1)   // nessuno sceglie: rigori automatici
+        azioniGiocabili = false; risolviAzione(-1)
         while (!finished) step()
     }
 

@@ -455,6 +455,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 NeonTile("Stat", Icons.Filled.List, panel == LivePanel.STAT, Modifier.weight(1f)) {
                     panel = if (panel == LivePanel.STAT) LivePanel.NESSUNO else LivePanel.STAT
                 }
+                NeonTile(if (m.azioniGiocabili) "In campo" else "Entra", Icons.Filled.PlayArrow, m.azioniGiocabili, Modifier.weight(1f), glifo = "🎮") {
+                    vm.setAzioniGiocabili(!m.azioniGiocabili)
+                }
                 NeonTile(if (info.paused) "Riprendi" else "Pausa", Icons.Filled.PlayArrow, info.paused, Modifier.weight(1f),
                     glifo = if (info.paused) null else "❚❚", colore = if (info.paused) AC.Ok else null) {
                     vm.setLivePaused(!info.paused)
@@ -471,6 +474,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (ev == null) sintesi = null
         else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
     }
+    if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {

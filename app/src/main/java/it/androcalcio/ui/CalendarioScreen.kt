@@ -102,12 +102,12 @@ fun CalendarioScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PcAction(onClick = { askNext = false; onNext() }, modifier = Modifier.fillMaxWidth()) { Text("Simula partita") }
                 Text("Il risultato arriva subito.", fontSize = 11.sp)
-                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, false); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 2D") }
+                PcAction(onClick = { askNext = false; it.androcalcio.engine.ModoPartita.giocaTutto = false; Vista3D.imposta(ctx, false); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 2D") }
                 Text("La guardi dall'alto, con pausa, cambi e mentalità.", fontSize = 11.sp)
-                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, true); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 3D") }
-                Text("La guardi in 3D; (presto) puoi entrare in campo e giocarla.", fontSize = 11.sp)
-                PcAction(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Gioca in 3D · in arrivo") }
-                Text("Giochi tutta la partita con i tasti sullo schermo, come in ISS Deluxe.", fontSize = 11.sp)
+                PcAction(onClick = { askNext = false; it.androcalcio.engine.ModoPartita.giocaTutto = false; Vista3D.imposta(ctx, true); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 3D") }
+                Text("La guardi in 3D; con il tasto 🎮 Entra giochi tu le occasioni.", fontSize = 11.sp)
+                PcAction(onClick = { askNext = false; it.androcalcio.engine.ModoPartita.giocaTutto = true; Vista3D.imposta(ctx, true); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Gioca in 3D") }
+                Text("Giochi tu ogni occasione, in attacco e in difesa, con croce e tasti come in ISS Deluxe.", fontSize = 11.sp)
             }
         },
         confirmButton = {},
