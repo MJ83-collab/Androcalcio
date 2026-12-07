@@ -37,7 +37,15 @@ object Voci {
         val g = nome ?: "lui"
         val m = e.minute
         return when (e.type) {
-            EventType.GOAL -> when (v) {
+            EventType.GOAL -> TipoGol.di(e)?.takeIf { it.speciale }?.let { tipo ->
+                // Il racconto segue il tipo di gol (Marco 07/12: "se fa un gol in rovesciata deve commentare nel merito")
+                val racconto = TipoGol.racconto(tipo, g, rng) ?: return@let null
+                when (v) {
+                    Voce.FERRANDI -> "${tipo.nome}. Gol di $g."
+                    Voce.STREPPONI -> "GOOOL! $racconto Ma cosa ha fatto?!"
+                    else -> racconto
+                }
+            } ?: when (v) {
                 Voce.FERRANDI -> rng.uno(listOf("Rete. $g.", "$g. È gol.", "Segna $g. Semplice, pulito.", "Gol di $g. Bene così."))
                 Voce.STREPPONI -> rng.uno(listOf("GOOOL! $g! $g! $g! Ma cosa ha fatto?!", "Ce l'haaa fatta! $g! Incredibile, amici, incredibile!",
                     "Rete! Rete! Rete! È di $g! Non ci posso credere!"))
@@ -48,7 +56,13 @@ object Voci {
                     "Rete di $g: secondo i miei appunti è uno dei gol più belli visti qui da molte stagioni."))
                 else -> null
             }
-            EventType.SAVE -> when (v) {
+            EventType.SAVE -> TipoGol.di(e)?.takeIf { it == TipoGol.Tipo.ROVESCIATA || it == TipoGol.Tipo.TESTA || it == TipoGol.Tipo.DA_FUORI }?.let { tipo ->
+                if (v == Voce.FERRANDI) null else when (tipo) {
+                    TipoGol.Tipo.ROVESCIATA -> "$g tenta la rovesciata, il portiere ci arriva!"
+                    TipoGol.Tipo.TESTA -> "Colpo di testa di $g, il portiere la toglie dall'angolo!"
+                    else -> "Botta da fuori di $g, il portiere respinge!"
+                }
+            } ?: when (v) {
                 Voce.FERRANDI -> rng.uno(listOf("Para il portiere. Bene.", "Respinta. Attento."))
                 Voce.STREPPONI -> rng.uno(listOf("NOOO! Ma come ha fatto a pararla?! Miracolo!", "Che parata! Che parata, amici!"))
                 Voce.BUCCHETTI -> rng.uno(listOf("Il portiere vola come un airone e toglie il pallone dall'incrocio!", "Mano di velluto, il portiere chiude la saracinesca!"))

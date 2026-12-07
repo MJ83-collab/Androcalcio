@@ -64,7 +64,8 @@ object Telecronaca {
 
     /** Commento a caldo su un evento già successo. */
     fun reazione(e: MatchEvent, rng: Random): String? = when (e.type) {
-        EventType.GOAL -> rng.scegli(listOf("Che azione! Il pallone finisce in rete!", "Esplode lo stadio, è gol!", "Perfetta la conclusione, il portiere non può nulla."))
+        EventType.GOAL -> TipoGol.di(e)?.let { t -> TipoGol.racconto(t, e.text.substringAfter("! ").substringBefore(" (").ifBlank { "l'attaccante" }, rng) }
+            ?: rng.scegli(listOf("Che azione! Il pallone finisce in rete!", "Esplode lo stadio, è gol!", "Perfetta la conclusione, il portiere non può nulla."))
         EventType.SAVE -> rng.scegli(listOf("Gran parata! Il portiere è decisivo.", "Riflessi da campione, il pallone è fuori."))
         EventType.MISS -> rng.scegli(listOf("Che occasione sprecata!", "Di poco a lato, brividi per la difesa."))
         EventType.OFFSIDE -> "Bravi i difensori a salire insieme: fuorigioco."

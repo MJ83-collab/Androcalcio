@@ -28,15 +28,16 @@ object CommentoVocale {
                     e.minute <= 5 -> "An early goal!"
                     else -> ""
                 }
-                (if (chi != null) "$apri $chi scores! " else "$apri ") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
+                val tipo = TipoGol.di(e)?.let { TipoGol.gridoGol(it, true) }?.let { "$it " } ?: ""
+                (if (chi != null) "$apri $tipo$chi scores! " else "$apri $tipo") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
             }
             EventType.RED -> tra(e.text, "Espulso ", " (")?.let { "Red card! $it is sent off." } ?: "Red card!"
             EventType.VAR -> "Attention, the referee goes to review it on VAR."
             EventType.HALFTIME -> "Half time. $ris"
             EventType.FULLTIME -> "It's over! $ris"
             EventType.KICKOFF -> if (e.minute <= 1) "Here we go!" else "We're back underway!"
-            EventType.SAVE -> listOf("What a save!", "The goalkeeper saves!", "Parried by the goalkeeper!", "A miracle from the goalkeeper!", "Cleared off the line!")[Math.floorMod(e.minute, 5)]
-            EventType.MISS -> listOf("Wide!", "Just wide!", "Over the bar!", "A shot! Wide!", "What a wasted chance!", "It needed more precision!")[Math.floorMod(e.minute, 6)]
+            EventType.SAVE -> (TipoGol.di(e)?.let { TipoGol.gridoTiro(it, false, true) }?.let { "$it " } ?: "") + listOf("What a save!", "The goalkeeper saves!", "Parried by the goalkeeper!", "A miracle from the goalkeeper!", "Cleared off the line!")[Math.floorMod(e.minute, 5)]
+            EventType.MISS -> (TipoGol.di(e)?.let { TipoGol.gridoTiro(it, false, true) }?.let { "$it " } ?: "") + listOf("Wide!", "Just wide!", "Over the bar!", "A shot! Wide!", "What a wasted chance!", "It needed more precision!")[Math.floorMod(e.minute, 6)]
             EventType.YELLOW -> tra(e.text, "Ammonito ", " (")?.let { "$it is booked!" } ?: "Yellow card!"
             EventType.OFFSIDE -> "Offside!"
             EventType.INJURY -> "A player is down."
@@ -63,15 +64,16 @@ object CommentoVocale {
                     e.minute <= 5 -> "Subito in rete!"
                     else -> ""
                 }
-                (if (chi != null) "$apri Segna $chi! " else "$apri ") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
+                val tipo = TipoGol.di(e)?.let { TipoGol.gridoGol(it) }?.let { "$it " } ?: ""
+                (if (chi != null) "$apri ${tipo}Segna $chi! " else "$apri $tipo") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
             }
             EventType.RED -> tra(e.text, "Espulso ", " (")?.let { "Cartellino rosso! $it lascia il campo." } ?: "Cartellino rosso!"
             EventType.VAR -> "Attenzione, l'arbitro va a rivedere al VAR."
             EventType.HALFTIME -> "Fine primo tempo. $ris"
             EventType.FULLTIME -> "Finisce qui! $ris"
             EventType.KICKOFF -> if (e.minute <= 1) "Si parte!" else "Si riprende!"
-            EventType.SAVE -> listOf("Che parata!", "Para il portiere!", "Respinge il portiere!", "Miracolo del portiere!", "Si salva sulla linea!")[Math.floorMod(e.minute, 5)]
-            EventType.MISS -> listOf("Fuori!", "Di poco a lato!", "Alto sopra la traversa!", "Tiro! Fuori!", "Che occasione sprecata!", "Ci voleva più precisione!")[Math.floorMod(e.minute, 6)]
+            EventType.SAVE -> (TipoGol.di(e)?.let { TipoGol.gridoTiro(it, false) }?.let { "$it " } ?: "") + listOf("Che parata!", "Para il portiere!", "Respinge il portiere!", "Miracolo del portiere!", "Si salva sulla linea!")[Math.floorMod(e.minute, 5)]
+            EventType.MISS -> (TipoGol.di(e)?.let { TipoGol.gridoTiro(it, false) }?.let { "$it " } ?: "") + listOf("Fuori!", "Di poco a lato!", "Alto sopra la traversa!", "Tiro! Fuori!", "Che occasione sprecata!", "Ci voleva più precisione!")[Math.floorMod(e.minute, 6)]
             EventType.YELLOW -> tra(e.text, "Ammonito ", " (")?.let { "Ammonito $it!" } ?: "Cartellino giallo!"
             EventType.OFFSIDE -> "Fuorigioco!"
             EventType.INJURY -> "Giocatore a terra."
