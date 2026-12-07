@@ -49,7 +49,39 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     var piega = 0.06f + 0.24f * corsa             // busto in avanti
     var salto = 0f
     var bassa = 0f                                // abbassa le anche (scivolata)
+    var rollio = 0f                               // corpo che si inclina di lato (tuffo del portiere), + = verso sinistra
     when (gesto) {
+        Animazioni.Gesto.TUFFO -> {
+            // Tuffo del portiere: stacco, volo lungo la linea di porta, a terra, poi la reazione (tempi di ScenaTiro)
+            val tt = if (o.forza != null) o.forzaT else (s?.t ?: 0f) * gesto.durata
+            val lato = if (o.forza != null) o.forzaLato else s?.lato ?: 1f
+            val verso = if (lato * ly >= 0f) 1f else -1f                 // +v = sinistra del portiere
+            val stacco = it.androcalcio.engine.ScenaTiro.STACCO; val atterra = it.androcalcio.engine.ScenaTiro.ATTERRA
+            when {
+                tt < stacco -> { cosciaS = 0.25f; cosciaD = 0.25f; ginS = 1.0f; ginD = 1.0f; apriG = 0.14f; piega = 0.25f; braccioS = 1.0f; braccioD = 1.0f; apriBr = 0.15f }
+                tt < atterra -> {
+                    val f = (tt - stacco) / (atterra - stacco)
+                    if (o.forzaAlto) { rollio = 0.5f * sin(PI.toFloat() * f) * verso; salto = 0.9f * sin(PI.toFloat() * f) }
+                    else { rollio = 1.4f * min(1f, f * 1.8f) * verso; salto = 0.5f * sin(PI.toFloat() * f) }
+                    braccioS = 2.95f; braccioD = 2.95f; gomitoS = 0.05f; gomitoD = 0.05f; apriBr = 0.12f
+                    cosciaS = 0.1f; cosciaD = -0.15f; ginS = 0.25f; ginD = 0.5f; piega = 0f
+                }
+                tt < it.androcalcio.engine.ScenaTiro.REAZIONE -> if (o.forzaAlto) {
+                    cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.5f; ginD = 0.5f; braccioS = 0.9f; braccioD = 0.8f
+                } else {
+                    rollio = 1.45f * verso; piega = 0f
+                    if (o.forzaEsito == 1) { braccioS = 1.3f; braccioD = 1.3f; gomitoS = 1.7f; gomitoD = 1.7f }   // palla al petto
+                    else { braccioS = 2.9f; braccioD = 2.8f; gomitoS = 0.1f; gomitoD = 0.1f }
+                    cosciaS = 0.1f; cosciaD = -0.1f; ginS = 0.3f; ginD = 0.6f
+                }
+                o.forzaEsito == 0 -> {   // gol: seduto, mani in testa
+                    bassa = 0.45f; piega = 0.45f; cosciaS = 1.3f; cosciaD = 1.2f; ginS = 2.2f; ginD = 2.1f
+                    braccioS = 2.6f; braccioD = 2.6f; gomitoS = 2.1f; gomitoD = 2.1f; apriBr = 0.18f
+                }
+                o.forzaEsito == 1 -> { braccioS = 3.1f; gomitoS = 0.05f; braccioD = -0.3f; salto = 0.12f * abs(sin(tt * 7f)); piega = -0.08f }
+                else -> { braccioS = 0.4f; braccioD = 0.4f; gomitoS = 1.4f; gomitoD = 1.4f }
+            }
+        }
         Animazioni.Gesto.CALCIO -> {
             cosciaD = when { t < 0.35f -> -0.8f * (t / 0.35f); t < 0.6f -> -0.8f + 2.3f * ((t - 0.35f) / 0.25f); else -> 1.5f - 1.2f * ((t - 0.6f) / 0.4f) }
             ginD = when { t < 0.35f -> 1.6f * (t / 0.35f); t < 0.6f -> 1.6f * (1f - (t - 0.35f) / 0.25f); else -> 0.15f }
@@ -107,9 +139,6 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         return arrayOf(anca, gin, cav, punta)
     }
     val gS = gamba(1f, cosciaS, ginS); val gD = gamba(-1f, cosciaD, ginD)
-    // Piedi a terra: il corpo si alza o si abbassa perché il piede più basso tocchi il prato
-    val minimo = minOf(gS[2].z, gD[2].z, gS[3].z, gD[3].z)
-    val alza = 0.05f - minimo + salto
     // Busto inclinato in avanti (rotazione intorno al bacino)
     fun busto(u: Float, v: Float, z: Float): P {
         val dz = z - zAnca
@@ -126,8 +155,17 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     }
     val bS = braccio(spS, 1f, braccioS, gomitoS); val bD = braccio(spD, -1f, braccioD, gomitoD)
 
+    // Rollio (tuffo): il corpo ruota intorno ai piedi verso il lato del tuffo
+    val cr = cos(rollio); val sr = sin(rollio)
+    fun rv(p: P) = p.v * cr + p.z * sr
+    fun rz(p: P) = p.z * cr - p.v * sr
+    // Piedi a terra: il corpo si alza o si abbassa perché il punto più basso tocchi il prato
+    val chiave = mutableListOf(gS[2], gD[2], gS[3], gD[3])
+    if (abs(rollio) > 0.2f) chiave += listOf(spS, spD, testa, bS[2], bD[2], gS[1], gD[1], vitaS, vitaD)
+    val alza = (if (abs(rollio) > 0.2f) 0.1f else 0.05f) - chiave.minOf { rz(it) } + salto
+
     // ---- Proiezione ----
-    fun mondo(p: P) = Triple(wx + p.u * fx + p.v * lx, wy + p.u * fy + p.v * ly, p.z + alza)
+    fun mondo(p: P) = Triple(wx + p.u * fx + rv(p) * lx, wy + p.u * fy + rv(p) * ly, rz(p) + alza)
     fun sc(p: P): Offset { val (a, b, c) = mondo(p); val q = cam.metri(a, b, c); return Offset(q.x, q.y) }
     fun pr(p: P): Float { val (a, b, c) = mondo(p); return cam.prof(a, b, c) }
     val base = cam.metri(wx, wy, 0f)

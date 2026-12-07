@@ -162,10 +162,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (it.androcalcio.ui.Grafica.livello >= 1) grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
+        if (cam.yaw != 0f) stadio3D(cam, ns)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
         if (it.androcalcio.ui.Grafica.livello >= 1) bandierine(::s, scala)
-        if (it.androcalcio.ui.Grafica.livello >= 2) fotografi(::s, ::metro)
+        if (it.androcalcio.ui.Grafica.livello >= 2 && cam.yaw == 0f) fotografi(::s, ::metro)
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 
@@ -208,10 +209,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val ombraPalla = conPalla != null && o !== conPalla && o.casa != conPalla.casa &&
                 hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 14f
             val oo = if (ombraPalla && !o.attesa) o.copy(attesa = true) else o
-            // Giocatore HD in 3D (07/12); il tuffo del portiere resta disegnato con la vecchia scena
-            if (o.forza == Animazioni.Gesto.TUFFO || animazioni.st[chiavi[o]]?.gesto == Animazioni.Gesto.TUFFO)
-                atleta(oo, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]], dirTuffo)
-            else atletaHD(oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]])
+            // Giocatore HD in 3D (07/12), anche il tuffo del portiere
+            @Suppress("UNUSED_VARIABLE") val dt0 = dirTuffo
+            atletaHD(oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]])
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         festa?.let { (tipo, dove, t) ->
@@ -632,4 +632,59 @@ private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, sca
     val om = 1f - 0.4f * quota.coerceIn(0f, 1f)
     drawOval(Color.Black.copy(alpha = 0.35f * om), Offset(terra.x - r * om, terra.y - r * 0.4f * om), Size(2 * r * om, 0.8f * r * om))
     with(Pallone) { disegna(aria, r, bx * 30f + by * 8f, by * 22f + bx * 6f, neve) }
+}
+
+/**
+ * Stadio in 3D per la telecamera in diagonale (07/12): cartelloni a bordo campo e tribune con il pubblico,
+ * solo sui lati che la telecamera vede da davanti (quelli vicini resterebbero sopra il campo).
+ */
+private val ColoriTifo = listOf(Color(0xFFD62828), Color(0xFFF1FAEE), Color(0xFFFFB703), Color(0xFF3A86FF), Color(0xFF2A9D8F),
+    Color(0xFF6C757D), Color(0xFFE76F51), Color(0xFF264653))
+private val ColoriCartelli = listOf(Color(0xFF0D47A1), Color(0xFFC62828), Color(0xFF00897B), Color(0xFFF9A825), Color(0xFF4A148C))
+private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long) {
+    val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
+    val livello = it.androcalcio.ui.Grafica.livello
+    fun q(x: Float, y: Float, z: Float): Offset { val p = cam.metri(x, y, z); return Offset(p.x, p.y) }
+    data class Lato(val ax: Float, val ay: Float, val bx: Float, val by: Float, val nx: Float, val ny: Float)
+    val lati = listOf(Lato(-L, -W, L, -W, 0f, -1f), Lato(L, -W, L, W, 1f, 0f), Lato(L, W, -L, W, 0f, 1f), Lato(-L, W, -L, -W, -1f, 0f))
+    val fase = (ns / 120_000_000L).toInt()
+    for (l in lati) {
+        if (l.nx * cam.avantiX + l.ny * cam.avantiY < -0.25f) continue   // lato vicino: niente tribuna davanti al campo
+        val len = hypot(l.bx - l.ax, l.by - l.ay); val ux = (l.bx - l.ax) / len; val uy = (l.by - l.ay) / len
+        val estA = -6f; val estB = len + 6f
+        // Tribune: gradoni dal più alto al più basso
+        val file = if (livello >= 1) 9 else 5
+        for (r in file - 1 downTo 0) {
+            val d0 = 7f + r * 1.6f; val d1 = d0 + 1.6f; val z0 = 1.6f + r * 1.15f; val z1 = z0 + 1.15f
+            fun pt(k: Float, d: Float, z: Float) = q(l.ax + ux * k + l.nx * d, l.ay + uy * k + l.ny * d, z)
+            quad(pt(estA, d0, z0), pt(estB, d0, z0), pt(estB, d1, z1), pt(estA, d1, z1), if (r % 2 == 0) Color(0xFF2B3550) else Color(0xFF232C44))
+            quad(pt(estA, d0, z0 - 1.15f), pt(estB, d0, z0 - 1.15f), pt(estB, d0, z0), pt(estA, d0, z0), Color(0xFF161D30))
+            if (livello >= 1) {
+                var k = estA
+                while (k < estB) {
+                    val c = pt(k, d0 + 0.7f, z0 + 0.35f)
+                    if (c.x in -20f..size.width + 20f && c.y in -20f..size.height + 20f) {
+                        val pm = cam.metri(l.ax + ux * k, l.ay + uy * k, z0).pxMetro
+                        val h = ((k * 7.3f).toInt() * 31 + r * 17 + (l.nx * 3 + l.ny * 5).toInt() * 101).let { if (it < 0) -it else it }
+                        val salta = ((h + fase) % 23 == 0)
+                        val col = if ((h + fase) % 211 == 0) Color.White else ColoriTifo[h % ColoriTifo.size]
+                        val lato = pm * 0.42f
+                        drawRect(col, Offset(c.x - lato / 2, c.y - lato * (if (salta) 1.6f else 1.2f)), Size(lato, lato * 1.15f))
+                        drawCircle(Color(0xFFE8B98F), lato * 0.32f, Offset(c.x, c.y - lato * (if (salta) 1.85f else 1.45f)))
+                    }
+                    k += 1.3f
+                }
+            }
+        }
+        // Cartelloni pubblicitari a 3 metri dalla linea, alti 1 metro
+        var k = -4f; var i = 0
+        while (k < len + 4f) {
+            val k2 = minOf(k + 7.5f, len + 4f)
+            fun pt(kk: Float, z: Float) = q(l.ax + ux * kk + l.nx * 3.5f, l.ay + uy * kk + l.ny * 3.5f, z)
+            val col = ColoriCartelli[Math.floorMod(i + (l.nx * 2 + l.ny).toInt(), ColoriCartelli.size)]
+            quad(pt(k, 0f), pt(k2, 0f), pt(k2, 1f), pt(k, 1f), col)
+            quad(pt(k + 1.2f, 0.38f), pt(k2 - 1.2f, 0.38f), pt(k2 - 1.2f, 0.62f), pt(k + 1.2f, 0.62f), Color.White.copy(alpha = 0.85f))
+            k = k2; i++
+        }
+    }
 }
