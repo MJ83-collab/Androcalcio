@@ -38,51 +38,70 @@ import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.sin
 
-/** Replay di un gol: la palla ripercorre l'azione con la traiettoria blu tratteggiata. */
+/** Un fotogramma del replay registrato: giocatori, palla e scritte in quel momento (t = secondi di gioco). */
+class FotoReplay(
+    val t: Float, val pos: List<Offset>, val x: Float, val y: Float, val z: Float,
+    val attacco: Boolean?, val scia: List<Offset>, val inVolo: Boolean,
+    val tiro: ScenaTiro.Tiro?, val fermo: String?
+)
+
+/** Cerca il fotogramma al tempo t (ricerca binaria). */
+fun fotoAl(lista: List<FotoReplay>, t: Float): FotoReplay? {
+    if (lista.isEmpty()) return null
+    var a = 0; var b = lista.lastIndex
+    while (a < b) { val c = (a + b + 1) / 2; if (lista[c].t <= t) a = c else b = c - 1 }
+    return lista[a]
+}
+
+/**
+ * Replay di un gol (lavoro A, Marco 07/12): l'azione si rigioca con la palla vera come dal vivo
+ * (passaggi da giocatore a compagno, conduzione, tiro), con i moduli, le tattiche e la velocità dei giocatori.
+ * La prima visione si registra; poi la moviola (pausa, ×1 ×½ ×¼, salti di 1 s) lavora sulla registrazione.
+ */
 @Composable
 fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, onChiudi: () -> Unit) {
-    var giro by remember { mutableStateOf(0) }
-    // Ad ogni "Rivedi" l'animazione e il campo ripartono da zero (stato nuovo, non solo un valore riportato a 0)
-    // Moviola (07/12): orologio manuale con rallentatore (×1, ×½, ×¼), pausa e salti di 1 secondo.
-    // t = secondi di replay: 0..4 azione, poi 2,3 s dopo il calcio.
-    var t by remember(e, giro) { mutableFloatStateOf(0f) }
     var vel by remember { mutableFloatStateOf(1f) }
     var inPausa by remember { mutableStateOf(false) }
     val velOra = androidx.compose.runtime.rememberUpdatedState(vel)
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
-    LaunchedEffect(e, giro) {
+    // Azione da rigiocare: senza percorso si parte da metà campo e si tira dal punto del gol
+    val azione = remember(e) {
+        if (e.percorso.size >= 2) e
+        else e.copy(percorso = listOf((if (e.home) 0.55f else 0.45f) to 0.5f) + e.percorso.ifEmpty { listOf(e.x to e.y) })
+    }
+    val registro = remember(e) { ArrayList<FotoReplay>() }
+    var registrato by remember(e) { mutableStateOf(false) }
+    var tReg by remember(e) { mutableFloatStateOf(0f) }
+    var visto by remember(e) { mutableStateOf(false) }   // la scena del tiro è cominciata
+    // Prima visione: palla simulata e registrata
+    val palla = rememberPalla(listOf(azione), azione.minute, m.possessoCasa, false, m.homeF, m.awayF,
+        inPausa = inPausa, scalaTempo = vel, partenza = Offset(azione.percorso.first().first, azione.percorso.first().second))
+    val pallaOra = androidx.compose.runtime.rememberUpdatedState(palla)
+    val registra: (Float, List<Offset>) -> Unit = registra@{ dt, pos ->
+        if (registrato) return@registra
+        val s = pallaOra.value.sim ?: return@registra
+        val p = pallaOra.value
+        tReg += dt
+        registro.add(FotoReplay(tReg, pos.toList(), s.x + s.dx, s.y + s.dy, s.z, p.attacco, p.scia.toList(), p.inVolo, s.scenaTiro, s.fermo))
+        if (s.scenaTiro != null) visto = true
+        // fine: finita la scena del tiro (tuffo, rete, reazione), o 40 s di sicurezza
+        if ((visto && s.scenaTiro == null) || tReg > 40f) registrato = true
+    }
+    // Moviola sulla registrazione
+    var t by remember(e) { mutableFloatStateOf(0f) }
+    val vetrina = remember(e) { PallonePista() }
+    var foto by remember(e) { mutableStateOf<FotoReplay?>(null) }
+    LaunchedEffect(e, registrato) {
+        if (!registrato) return@LaunchedEffect
+        t = tReg   // alla fine della prima visione resta l'ultimo fotogramma
         var ultimo = 0L
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
-            if (ultimo != 0L && !pausaOra.value) t = (t + (ns - ultimo) / 1e9f * velOra.value).coerceIn(0f, 6.3f)
+            if (ultimo != 0L && !pausaOra.value) t = (t + (ns - ultimo) / 1e9f * velOra.value).coerceIn(0f, tReg)
             ultimo = ns
+            fotoAl(registro, t)?.let { f -> vetrina.ripristina(f.x, f.y, f.z, f.tiro, f.fermo); foto = f }
         }
     }
-    val progV = (t / 4f).coerceIn(0f, 1f)
-    val dopoV = (t - 4f).coerceIn(0f, 2.3f)
-    val pts = remember(e) {
-        val base = e.percorso.map { Offset(it.first, it.second) }
-        if (base.size >= 2) base else listOf(Offset(0.5f, 0.5f)) + base + Offset(e.x, e.y)
-    }
-    val n = pts.size - 1
-    val pos = progV * n
-    val i = pos.toInt().coerceIn(0, n - 1)
-    val f = (pos - i).coerceIn(0f, 1f)
-    val a = pts[i]; val b = pts[i + 1]
-    val bx = a.x + (b.x - a.x) * f
-    val by = a.y + (b.y - a.y) * f
-    // Tiro finale: calcio, volo fino in rete, portiere in tuffo
-    val esito = ScenaTiro.esitoDi(e.type)
-    val da = pts.last()
-    val (ax, ay) = ScenaTiro.bersaglio(esito, e.home, da.y, Vista3D.attiva)
-    val volo = 0.4f
-    val tTiro = if (progV < 1f) -(1f - progV) * 4f else dopoV
-    val tiro = ScenaTiro.Tiro(e.home, esito, da.x, da.y, ax, ay, tTiro, volo, e.playerId)
-    val k = (dopoV / volo).coerceIn(0f, 1f)
-    val px = if (progV < 1f) bx else da.x + (ax - da.x) * k
-    val py = if (progV < 1f) by else da.y + (ay - da.y) * k
-    val scia = pts.take(i + 1) + Offset(bx, by) + (if (progV < 1f) emptyList() else listOf(Offset(px, py)))
-    val lungo = hypot(b.x - a.x, (b.y - a.y) * 0.55f) > 0.30f
-    val quota = if (lungo) sin(PI * f).toFloat() else 0f
+    val f = if (registrato) (foto ?: registro.lastOrNull()) else null
     AlertDialog(
         onDismissRequest = onChiudi,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -100,15 +119,26 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, o
                 Text("◉ REPLAY", color = if (acceso) Color(0xFFFF5252) else Color(0xFF5A1A1A), fontSize = 16.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
             }
-            androidx.compose.runtime.key(giro) { MangaPitch(m.home, m.away, px, py, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, if (progV < 1f) quota else 0f, progV < 1f || k < 1f, tiroScena = tiro,
-                meteo = ora?.first, prato = ora?.second, vista3D = Vista3D.attiva, sera = c?.sera == true,
+            if (f == null) MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
+                ora?.first, ora?.second, m.lineH, m.lineA, palla.sim,
+                m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(),
+                vista3D = Vista3D.attiva, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
-                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f) }
+                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f,
+                tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
+                tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
+                ritmo = if (inPausa) 0f else vel, registra = registra)
+            else MangaPitch(m.home, m.away, f.x, f.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), f.attacco, f.scia, f.z, f.inVolo,
+                ora?.first, ora?.second, m.lineH, m.lineA, vetrina,
+                vista3D = Vista3D.attiva, sera = c?.sera == true,
+                usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
+                neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f,
+                ritmo = if (inPausa) 0f else vel, fotogramma = f.pos)
             // Comandi della moviola
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { t = (t - 1f).coerceAtLeast(0f) }) { Text("‹ 1 s") }
+                TextButton(onClick = { t = (t - 1f).coerceAtLeast(0f) }, enabled = registrato) { Text("‹ 1 s") }
                 TextButton(onClick = { inPausa = !inPausa }) { Text(if (inPausa) "▶" else "⏸") }
-                TextButton(onClick = { t = (t + 1f).coerceAtMost(6.3f) }) { Text("1 s ›") }
+                TextButton(onClick = { t = (t + 1f).coerceAtMost(tReg) }, enabled = registrato) { Text("1 s ›") }
                 listOf(1f to "×1", 0.5f to "×½", 0.25f to "×¼").forEach { (v, nome) ->
                     TextButton(onClick = { vel = v }) { Text(nome, fontWeight = if (vel == v) androidx.compose.ui.text.font.FontWeight.ExtraBold else null) }
                 }
@@ -116,7 +146,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, o
             }
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Salta replay ⏭") } },
-        dismissButton = { TextButton(onClick = { giro++ }) { Text("Rivedi") } }
+        dismissButton = { TextButton(onClick = { t = 0f; inPausa = false }, enabled = registrato) { Text("Rivedi") } }
     )
 }
 

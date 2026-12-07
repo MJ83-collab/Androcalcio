@@ -107,8 +107,12 @@ fun MangaPitch(
     tatticaOspiti: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,
     tiroScena: it.androcalcio.engine.ScenaTiro.Tiro? = null,  // replay: il tiro da disegnare (dal vivo lo dà sim)
     riquadro: Modifier? = null,  // tutto schermo: dimensione del campo decisa da fuori (null = larghezza piena, rapporto 1,45)
-    ritmo: Float = 1f            // velocità dell'animazione: ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 (Marco 07/12)
+    ritmo: Float = 1f,           // velocità dell'animazione: ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 (Marco 07/12)
+    fotogramma: List<Offset>? = null,   // replay registrato: posizioni dei 22 giocatori di questo fotogramma (niente simulazione)
+    registra: ((Float, List<Offset>) -> Unit)? = null   // replay: a ogni fotogramma simulato riceve il tempo di gioco e le posizioni
 ) {
+    val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
+    val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
     val ritmoOra = androidx.compose.runtime.rememberUpdatedState(ritmo)
     val tiro = tiroScena ?: sim?.scenaTiro
     val tiroOra = androidx.compose.runtime.rememberUpdatedState(tiro)
@@ -237,6 +241,11 @@ fun MangaPitch(
             val dtVero = if (prima == 0L) 0.016f else ((ns - prima) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
             prima = ns
             val dt = dtVero * ritmoOra.value   // tempo di gioco: corsa e palla seguono la velocità scelta
+            val fg = fotogrammaOra.value
+            if (fg != null) {   // replay registrato: i giocatori sono dove erano, nessuna simulazione
+                for (i in 0 until minOf(22, fg.size)) { posiz[i] = fg[i]; partiti[i] = true }
+                return@withFrameNanos
+            }
             esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dtVero else 0f
             val tg = bersagliOra.value
             for (i in 0 until 22) {
@@ -264,6 +273,7 @@ fun MangaPitch(
                 posiz[i] = Offset(c.x + velocita[2 * i] * dt, c.y + velocita[2 * i + 1] * dt)
             }
             sim?.avanza(dt, posiz)
+            if (dt > 0f) registraOra.value?.invoke(dt, posiz)
         }
     }
 
@@ -798,6 +808,14 @@ class PallonePista {
     private var mira = Offset.Zero
     /** Il tiro in corso (calcio, tuffo, rete); resta per 2,4 secondi. */
     var scenaTiro by androidx.compose.runtime.mutableStateOf<it.androcalcio.engine.ScenaTiro.Tiro?>(null)
+    /** Replay (lavoro A): palla ferma sul punto di partenza dell'azione. */
+    fun posa(p: Offset) { x = p.x; y = p.y; z = 0f; dx = 0f; dy = 0f }
+    /** Le posizioni dei 22 giocatori sono arrivate: si può passare la palla. */
+    val pronta: Boolean get() = pos.size >= 22
+    /** Replay registrato: rimette la palla e le scritte com'erano in quel fotogramma (nessuna fisica). */
+    fun ripristina(px: Float, py: Float, pz: Float, tiro: it.androcalcio.engine.ScenaTiro.Tiro?, testoFermo: String?) {
+        x = px; y = py; z = pz; dx = 0f; dy = 0f; scenaTiro = tiro; fermo = testoFermo
+    }
         private set
     private var vel = 1f
     private var picco = 0f
@@ -1019,7 +1037,8 @@ fun rememberPalla(
     fattoreTempo: Float = 1f,  // > 1 con pioggia, neve o prato pesante: la palla corre meno
     inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
     scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
-    onAzione: (Boolean) -> Unit = {}   // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
+    onAzione: (Boolean) -> Unit = {},  // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
+    partenza: Offset? = null           // replay: la palla parte da qui (primo punto dell'azione), non dal centro
 ): PallaAnimata {
     val scalaOra = androidx.compose.runtime.rememberUpdatedState(scalaTempo)
     suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
@@ -1039,6 +1058,7 @@ fun rememberPalla(
 
     LaunchedEffect(idx) {
         val e = ultimo ?: return@LaunchedEffect
+        if (partenza != null) { sim.posa(partenza); while (!sim.pronta) delay(16) }
         sim.contrasti = false; sim.persa = false
         inAzione = true; azioneOra.value(true); attacco = e.home
         val sq = if (e.home) 0..10 else 11..21
