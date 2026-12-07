@@ -181,7 +181,7 @@ object RoseFisse {
 
         val righe = mutableListOf<Riga>()
         squadre.forEachIndexed { idx, team ->
-            val rng = Random(team.nome.hashCode() + 7)
+            val rng = Random((if (team.nome == "Valce") "Valceresio" else team.nome).hashCode() + 7)   // Valce: stesso seme del vecchio nome (rose congelate)
             val southAm = team.nazione in SUDAMERICA
             val mista = team.nazione in NAZIONALITA_MISTE
             val n = leagueSize.getValue(leagueKey[idx])
