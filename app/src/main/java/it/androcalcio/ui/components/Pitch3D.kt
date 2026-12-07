@@ -139,8 +139,14 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Campo di allenamento: niente tribune, guardalinee e fotografi; siepe e coni. */
             allenamento: Boolean = false, coni: List<Offset> = emptyList(),
             /** false = il campo riempie tutto lo schermo, senza bande nere (intro in verticale, Marco 07/12). */
-            proporzioniIss: Boolean = true) {   // focus/zoom: telecamera scritta a mano (intro)
-    val cam = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
+            proporzioniIss: Boolean = true,   // focus/zoom: telecamera scritta a mano (intro)
+            /** Rigore o punizione (lavoro D): true = batte chi attacca a destra, false = a sinistra; telecamera bassa dietro il tiratore. */
+            piazzato: Boolean? = null) {
+    val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
+    // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
+    val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
+    val camSx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (-Math.PI / 2).toFloat(), inseguimento = 0.2f) }
+    val cam = when (piazzato) { true -> camDx; false -> camSx; null -> camBase }
     val focusOra = rememberUpdatedState(focus)
     val zoomOra = rememberUpdatedState(zoom)
     val palla = rememberUpdatedState(bx to by)
@@ -152,9 +158,12 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val (x, y) = palla.value
             val f = festaOra.value
             val fo = focusOra.value
-            if (f != null && fo == null) { cam.zoomForzato = 1.45f; cam.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
-            else if (fo != null) { cam.zoomForzato = zoomOra.value; cam.segui(fo.x, fo.y) }
-            else { cam.zoomForzato = null; cam.segui(x, y) }
+            if (f != null && fo == null) { camBase.zoomForzato = 1.45f; camBase.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
+            else if (fo != null) { camBase.zoomForzato = zoomOra.value; camBase.segui(fo.x, fo.y) }
+            else { camBase.zoomForzato = null; camBase.segui(x, y) }
+            // piazzati: guardano un punto tra il pallone e la porta
+            camDx.segui(x + (1f - x) * 0.45f, y + (0.5f - y) * 0.45f)
+            camSx.segui(x - x * 0.45f, y + (0.5f - y) * 0.45f)
             fotogramma.longValue = ns
         }
     }

@@ -320,6 +320,7 @@ fun MangaPitch(
                 Color(0xFFF1C9A0), Color(0xFF3A2A1A), true, pose = it.androcalcio.engine.Esultanza.Pose(rot = 90f, sy = 0.6f))) else emptyList()
         }
         // Calcio del tiratore e tuffo del portiere (gesti forzati sull'omino)
+        val t0 = tiro
         fun conGesto(o: it.androcalcio.ui.components.Omino3D): it.androcalcio.ui.components.Omino3D {
             // Duelli (lavoro B): entrata, scivolata, spallata, stacco di testa in due; chi inciampa; il saltato a terra
             sim?.duello?.let { d ->
@@ -332,6 +333,11 @@ fun MangaPitch(
                     it.androcalcio.engine.Duelli.Tipo.AEREO -> return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.TESTA, forzaT = k)
                     else -> {}
                 }
+            }
+            // Barriera (lavoro D): al calcio della punizione salta tutta insieme
+            if (sim != null && t0 != null && t0.t in 0f..0.6f) {
+                val i = idPerIndice.indexOf(o.id)
+                if (i >= 0 && sim.inBarriera(i)) return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.TESTA, forzaT = t0.t / 0.6f)
             }
             if (sim != null && sim.inciampa >= 0 && o.id == idPerIndice.getOrNull(sim.inciampa))
                 return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.INCIAMPO, forzaT = sim.inciampaT.coerceIn(0f, 1f))
@@ -356,7 +362,8 @@ fun MangaPitch(
             bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, hud = hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve,
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
-            festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } })
+            festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },
+            piazzato = sim?.piazzato)
         return
     }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
@@ -932,6 +939,8 @@ class PallonePista {
     var inciampa = -1; private set
     var inciampaT = 0f; private set
     private var persaAlArrivo = false
+    /** Rigore o punizione in corso (lavoro D): squadra che batte (true = casa), null = nessuno. */
+    var piazzato by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
     // Conduzione (lavoro C): posizione precedente del portatore, verso della corsa e fase del tocco
     private var condPrima = -1; private var condX = 0f; private var condY = 0f
     private var condDirX = 1f; private var condDirY = 0f; private var condCorsa = 0f; private var condFase = 0f
@@ -987,6 +996,9 @@ class PallonePista {
     }
 
     private fun forzatoBase(i: Int): Offset? = when {
+        // Punizione: il portiere si piazza sulla linea, verso il palo dalla parte del pallone (il rigore lo lascia al centro)
+        fermo == "PUNIZIONE" && piazzato != null && i == (if (piazzato == true) 11 else 0) ->
+            Offset(if (piazzato == true) 0.985f else 0.015f, 0.5f + (y - 0.5f) * 0.18f)
         (fermo != null || scenaTiro != null) && barrieraPosti[i] != null -> barrieraPosti[i]
         portando && i == possessore -> mira
         volo && i == ricevente -> mira
@@ -1255,6 +1267,7 @@ fun rememberPalla(
             // Calcio piazzato (lavoro 7): palla ferma sul punto, barriera sulle punizioni, poi cross o tiro diretto
             val (sx, sy) = e.percorso.first()
             if (piazzato == "PUNIZIONE") sim.preparaBarriera(Offset(sx, sy), !e.home)
+            if (piazzato != "CALCIO D'ANGOLO") sim.piazzato = e.home
             sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> 2.8f; else -> 1.8f })
             scia.clear(); scia.add(Offset(sim.x, sim.y))
             if (piazzato == "CALCIO D'ANGOLO") for (k in 1 until e.percorso.lastIndex) {
@@ -1267,6 +1280,8 @@ fun rememberPalla(
             if (piazzato == "RIGORE" && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = 0.5f + (e.percorso.last().second - 0.5f) * 0.6f
             sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId)
             scia.add(Offset(sim.x, sim.y))
+            aspetta(1400L)   // si vede la palla in rete (o la parata) dalla telecamera dietro il tiratore
+            sim.piazzato = null
         } else {
         if (sim.possessore !in sq) { sim.passa(sq, Offset(sim.x, sim.y), 0.24f * ritmo); scia.add(Offset(sim.x, sim.y)) }
         e.percorso.forEachIndexed { i, (px, py) ->
