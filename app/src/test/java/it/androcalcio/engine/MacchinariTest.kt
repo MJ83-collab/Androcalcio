@@ -1,0 +1,21 @@
+package it.androcalcio.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MacchinariTest {
+    @Test fun senzaMacchinariNienteCambia() {
+        assertEquals(10, Macchinari.durata(10, emptySet()))
+        assertEquals(0, Macchinari.bonusPrato(emptySet()))
+    }
+    @Test fun cantieriPiuCortiMaAlMassimo40() {
+        assertEquals(9, Macchinari.durata(10, setOf("escavatore")))   // 8,5 -> 9
+        assertEquals(6, Macchinari.durata(10, Macchinari.TUTTI.map { it.id }.toSet()))
+        assertEquals(1, Macchinari.durata(1, Macchinari.TUTTI.map { it.id }.toSet()))
+    }
+    @Test fun codificaERiletturaCoincidono() {
+        val s = setOf("gru", "lampade")
+        assertEquals(s, Macchinari.decode(Macchinari.encode(s)))
+        assertEquals(3, Macchinari.bonusPrato(s))
+    }
+}

@@ -1,6 +1,7 @@
 package it.androcalcio
 
 import androidx.room.withTransaction
+import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.StoricoValori
 import it.androcalcio.engine.AvatarGen
@@ -867,7 +868,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Migliorie di stadio e centro sportivo ----
     data class MigliorieStato(val fatte: Set<String> = emptySet(), val cantieri: Map<String, Int> = emptyMap(),
                               val incassoStagione: Long = 0L, val incassoPerPosto: Double = 0.0,
-                              val attesaEventi: Map<Iniziative.Categoria, Int> = emptyMap())
+                              val attesaEventi: Map<Iniziative.Categoria, Int> = emptyMap(),
+                              val macchinari: Set<String> = emptySet())
     private val _migliorie = MutableStateFlow(MigliorieStato())
     val migliorie: StateFlow<MigliorieStato> = _migliorie
 
@@ -877,7 +879,24 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val perPosto = if (t == null || t.stadiumCapacity <= 0) 0.0 else stagione.toDouble() / t.stadiumCapacity
         _migliorie.value = MigliorieStato(Migliorie.decodeFatte(dao.stato("migliorie_fatte")),
             Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")), stagione, perPosto,
-            if (t == null) emptyMap() else attesaEventi(t))
+            if (t == null) emptyMap() else attesaEventi(t), Macchinari.decode(dao.stato(Macchinari.KEY)))
+    }
+
+    /** Macchinari del giardiniere (Marco 07/12): si pagano una volta dal budget, migliorano il prato o accorciano i cantieri. */
+    fun compraMacchinario(id: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val mc = Macchinari.trova(id) ?: return@launch
+            val possedute = Macchinari.decode(dao.stato(Macchinari.KEY))
+            if (id in possedute) { _notice.value = "${mc.nome}: ce l'hai già."; return@launch }
+            val t = dao.team(me.id)
+            if (t.budget < mc.costo) { _notice.value = "${mc.nome}: budget insufficiente."; return@launch }
+            dao.updateTeam(t.copy(budget = t.budget - mc.costo))
+            registra(t.id, "Macchinario: ${mc.nome}", -mc.costo, t.budget - mc.costo)
+            dao.setStato(Stato(Macchinari.KEY, Macchinari.encode(possedute + id)))
+            _notice.value = "Comprato: ${mc.nome}. ${mc.descr}."
+            caricaMigliorie(); refreshClub()
+        }
     }
 
     private suspend fun giornataEventi(t: Team): Int =
@@ -1083,8 +1102,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (no != null) { _notice.value = "${m.nome}: $no."; return@launch }
             dao.updateTeam(t.copy(budget = t.budget - m.costo))
             registra(t.id, "Lavori: ${m.nome}", -m.costo, t.budget - m.costo)
-            dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(cantieri + (id to m.giornate))))
-            _notice.value = "Lavori avviati: ${m.nome}. Pronti tra ${m.giornate} giornate."
+            val gg = Macchinari.durata(m.giornate, Macchinari.decode(dao.stato(Macchinari.KEY)))
+            dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(cantieri + (id to gg))))
+            _notice.value = "Lavori avviati: ${m.nome}. Pronti tra $gg giornate."
             caricaMigliorie(); refreshClub()
         }
     }
@@ -1456,7 +1476,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             voti[k] = (s0 + Math.round(v * 10).toInt()) to (n0 + 1)
         }
         dao.setStato(Stato("voti", voti.entries.toList().takeLast(600).joinToString(";") { "${it.key}:${it.value.first}:${it.value.second}" }))
-        if (mioHome) dao.setStatoInt(Prato.KEY, Prato.dopoPartita(dao.statoInt(Prato.KEY), dao.statoInt(Prato.KEY_CURA), kotlin.random.Random.Default.nextDouble() < 0.25))
+        if (mioHome) dao.setStatoInt(Prato.KEY, (Prato.dopoPartita(dao.statoInt(Prato.KEY), dao.statoInt(Prato.KEY_CURA), kotlin.random.Random.Default.nextDouble() < 0.25)
+            + Macchinari.bonusPrato(Macchinari.decode(dao.stato(Macchinari.KEY)))).coerceAtMost(100))
         if (dao.stato(PremioPartita.KEY) == "1") {
             dao.setStato(Stato(PremioPartita.KEY, "")); _premio.value = false
             if (gf > gs) {

@@ -53,6 +53,7 @@ import it.androcalcio.engine.CostruzionePortiere
 import it.androcalcio.engine.DefLine
 import it.androcalcio.engine.Fasce
 import it.androcalcio.engine.Formation
+import it.androcalcio.engine.ModuloAuto
 import it.androcalcio.engine.ModuloEffettivo
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
@@ -219,7 +220,7 @@ fun TatticaFmScreen(
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item { CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona) }
+            item { CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onFormation) }
             item {
                 Text(
                     when (fase) {
@@ -385,7 +386,8 @@ private fun ValutazioneStaff(st: StileTattico) {
 @Composable
 private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico, line: DefLine, fase: FaseVista,
                     intesa: Map<Pair<Long, Long>, Int>, istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
-                    onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> }) {
+                    onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
+                    onModuloAuto: (Formation) -> Unit = {}) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
     val calo = when (line) { DefLine.BASSA -> 0.09f; DefLine.MEDIA -> 0.05f; DefLine.ALTA -> 0.02f }
@@ -495,7 +497,15 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                                             val larg = dx.coerceIn(0.08f, 0.92f)
                                             val zona = listOf("TS", "TD", "DC", "MED", "REG", "INT", "FS", "FD", "MP", "ES", "AS", "AD", "CA")
                                                 .minByOrNull { r -> PostoRuolo.punto(r).let { hypot(it.first - prof, (it.second - larg) * 0.8f) } }
-                                            onZona(p, ndy, ndx, zona ?: TacticalRoles.assigned(p))
+                                            // Modulo automatico come FM: dalle nuove posizioni dei 10 di movimento
+                                            val gioc = punti.filter { it.first.role != "P" }.map { (q, qx, qy) ->
+                                                if (q.id == p.id) ModuloAuto.profondita(dy) to dx.coerceIn(0.05f, 0.95f)
+                                                else ModuloAuto.profondita(qy) to qx }
+                                            val nuovo = ModuloAuto.riconosci(gioc, formation)
+                                            if (nuovo != formation) {
+                                                onZona(p, 0, 0, zona ?: TacticalRoles.assigned(p))   // il posto nuovo lo dà il modulo
+                                                onModuloAuto(nuovo)
+                                            } else onZona(p, ndy, ndx, zona ?: TacticalRoles.assigned(p))
                                         }
                                     }
                                     trascinato = null; spostamento = Offset.Zero

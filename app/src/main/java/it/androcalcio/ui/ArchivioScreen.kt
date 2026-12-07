@@ -33,6 +33,8 @@ import it.androcalcio.data.ScoutReport
 import it.androcalcio.data.Staff
 import it.androcalcio.data.Team
 import it.androcalcio.engine.ArchivioScout
+import it.androcalcio.engine.Raccomandazione
+import it.androcalcio.engine.Scouting
 import it.androcalcio.engine.Personalita
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.PaperPanel
@@ -54,8 +56,13 @@ val LocalScalaScouting = androidx.compose.runtime.compositionLocalOf { 1.0 }
 fun ArchivioScreen(
     osservati: List<Player>, reports: List<ScoutReport>, teams: List<Team>, scoutSkill: Int,
     prestiti: Set<Long>, osservatori: List<Staff>, missioni: List<ScoutMission>,
-    onMirata: (Staff, ArchivioScout.Filtro) -> Unit, onIndietro: () -> Unit
+    onMirata: (Staff, ArchivioScout.Filtro) -> Unit, onIndietro: () -> Unit,
+    rosa: List<Player> = emptyList(), onArea: (Staff, String) -> Unit = { _, _ -> }
 ) {
+    // Centro scouting come FM (Marco 07/12): Panoramica (osservatori e incarichi), Rapporti (voto A+…D sulla tua rosa), Ricerca (filtri)
+    var scheda by remember { mutableStateOf(0) }
+    var soloConsigliati by remember { mutableStateOf(false) }
+    var perVoto by remember { mutableStateOf(true) }
     val voci = remember(osservati, reports, teams, scoutSkill, prestiti) {
         val obs = reports.associate { it.playerId to it.observations }
         val club = teams.associateBy { it.id }
@@ -69,7 +76,12 @@ fun ArchivioScreen(
     var mirata by remember { mutableStateOf(false) }
     val scala = LocalScalaScouting.current
 
-    val lista = remember(voci, f, ordine, decresc) { ArchivioScout.ordina(ArchivioScout.filtra(voci, f), ordine, decresc) }
+    val giudizi = remember(voci, rosa) { voci.associate { it.p.id to Raccomandazione.valuta(it.p, it.forbice, rosa) } }
+    val lista = remember(voci, f, ordine, decresc, giudizi, soloConsigliati, perVoto) {
+        val base = ArchivioScout.ordina(ArchivioScout.filtra(voci, f), ordine, decresc)
+            .filter { !soloConsigliati || (giudizi[it.p.id]?.peso ?: 0) >= 4 }
+        if (perVoto) base.sortedByDescending { giudizi[it.p.id]?.peso ?: 0 } else base
+    }
     val nazioni = remember(voci) { voci.map { it.p.nationality }.distinct().sorted() }
     val campionati = remember(voci) { voci.mapNotNull { it.squadra?.campionato?.takeIf { c -> c.isNotEmpty() } }.distinct().sorted() }
     val attivi = ArchivioScout.Filtro().let { z -> listOf(
@@ -103,17 +115,53 @@ fun ArchivioScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Archivio osservatori", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton(onClick = onIndietro) { Text("Indietro") }
+                Text("Centro scouting", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                TextButton(onClick = onIndietro) { Text("Staff") }
             }
         }
         item {
-            Text("Tutti i giocatori che hai osservato: i rapporti restano salvati. " +
-                "Il potenziale e il carattere sono quelli stimati dal tuo staff; se non sono noti, il filtro li esclude.",
-                style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Panoramica", "Rapporti", "Ricerca").forEachIndexed { i, nome ->
+                    PcChip(selected = scheda == i, onClick = { scheda = i }, label = { Text(nome) })
+                }
+            }
+        }
+        if (scheda == 0) {
+            item {
+                val consigliati = giudizi.values.count { it.peso >= 4 }
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${voci.size} giocatori nei rapporti · $consigliati consigliati (A+, A, B+)", style = MaterialTheme.typography.titleSmall)
+                        Text("Il voto confronta ogni giocatore con chi hai già nello stesso ruolo. " +
+                            "Più osservazioni = stima più precisa di potenziale e carattere.", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                        PcAction(onClick = { scheda = 1; soloConsigliati = true }, modifier = Modifier.fillMaxWidth()) { Text("Vedi i consigliati") }
+                    }
+                }
+            }
+            item { Text("I TUOI OSSERVATORI", color = AC.TextDim, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            if (osservatori.isEmpty()) item { Text("Non hai osservatori: assumine dallo Staff.", color = AC.Danger) }
+            osservatori.forEach { s ->
+                item {
+                    val m = missioni.firstOrNull { it.staffId == s.id }
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${s.name} · abilità ${s.skill}", style = MaterialTheme.typography.titleSmall)
+                            if (m != null) Text("In missione: ${m.area} · rientro tra ${m.giornate} ${if (m.giornate == 1) "giornata" else "giornate"}", color = AC.Warn, fontSize = 13.sp)
+                            else {
+                                Text("Libero. Incarico: scegli dove mandarlo (oppure usa Ricerca per una ricerca mirata).", color = AC.TextDim, fontSize = 12.sp)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Scouting.AREE.forEach { a ->
+                                        PcChip(selected = false, onClick = { onArea(s, a.nome) }, label = { Text(a.nome, fontSize = 12.sp) })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        item {
+        if (scheda == 2) item {
             GlassCard(Modifier.fillMaxWidth().clickable { filtriAperti = !filtriAperti }) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Filtri" + if (attivi > 0) " ($attivi attivi)" else "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
@@ -121,7 +169,7 @@ fun ArchivioScreen(
                 }
             }
         }
-        if (filtriAperti) {
+        if (scheda == 2 && filtriAperti) {
             item {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,10 +198,20 @@ fun ArchivioScreen(
             }
         }
 
-        item {
-            PcAction(onClick = { mirata = true }, modifier = Modifier.fillMaxWidth()) { Text("Ricerca mirata con questi filtri") }
+        if (scheda == 2) item {
+            PcAction(onClick = { mirata = true }, modifier = Modifier.fillMaxWidth()) { Text("Manda un osservatore con questi filtri") }
         }
-        item {
+        if (scheda == 2) item {
+            PcAction(onClick = { scheda = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Vedi i rapporti filtrati (${lista.size})") }
+        }
+        if (scheda == 1) item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PcChip(selected = perVoto, onClick = { perVoto = !perVoto }, label = { Text("Per voto", fontSize = 12.sp) })
+                PcChip(selected = soloConsigliati, onClick = { soloConsigliati = !soloConsigliati }, label = { Text("Solo consigliati", fontSize = 12.sp) })
+                if (attivi > 0) PcChip(selected = true, onClick = { f = ArchivioScout.Filtro() }, label = { Text("Filtri: $attivi ✕", fontSize = 12.sp) })
+            }
+        }
+        if (scheda == 1) item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ArchivioScout.Ordine.values().forEach { o ->
@@ -166,7 +224,7 @@ fun ArchivioScreen(
             }
         }
 
-        if (voci.isEmpty()) {
+        if (scheda != 1) { } else if (voci.isEmpty()) {
             item { Text("L'archivio è vuoto: osserva dei giocatori dal Mercato o dal Vivaio e compariranno qui.", color = AC.TextDim) }
         } else if (lista.isEmpty()) {
             item { Text("Nessun giocatore con questi filtri.", color = AC.TextDim) }
@@ -174,9 +232,13 @@ fun ArchivioScreen(
             PaperPanel(Modifier.fillMaxWidth()) {
                 lista.forEachIndexed { i, v ->
                     PaperRow(i, Modifier.apriScheda(v.p)) {
+                        val g = giudizi[v.p.id]
+                        if (g != null) Text(g.voto, Modifier.width(30.dp), color = when (g.peso) { 6, 5 -> Color(0xFF1B8A2E); 4 -> Color(0xFF5B9A1E); 3 -> Color(0xFFC27A00); 2 -> Color(0xFF8A6A00); else -> Color(0xFFB3261E) },
+                            fontSize = 16.sp, fontWeight = FontWeight.Black)
                         Column(Modifier.weight(1f)) {
                             Text("${v.p.name} · ${v.p.role} · ${v.p.age} anni", color = AC.PaperText, fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium, maxLines = 1)
+                            if (g != null) Text(g.testo, color = AC.PaperText, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(riga2(v), color = AC.PaperDim, fontSize = 11.sp, maxLines = 2)
                         }
                         Column(horizontalAlignment = Alignment.End) {

@@ -35,7 +35,7 @@ object Migliorie {
     const val SQUADRA = "Squadra"
     const val GIOVANILI = "Giovanili"
     val AREE = listOf(STADIO, CENTRO, SQUADRA, GIOVANILI)
-    const val MAX_CANTIERI = 3
+    const val MAX_CANTIERI = 5   // Marco 07/12: fino a 5 cantieri insieme (prima 3)
 
     private fun m(id: String, area: String, nome: String, icona: String, costoK: Int, gg: Int, e: EffettiMiglioria,
                   vararg req: String) = Miglioria(id, area, nome, icona, costoK * 1_000L, gg,

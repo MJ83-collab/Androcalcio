@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.androcalcio.AndrocalcioViewModel
 import it.androcalcio.data.Team
+import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.EffettiMiglioria
 import it.androcalcio.engine.Miglioria
 import it.androcalcio.engine.Migliorie
@@ -54,7 +55,7 @@ import it.androcalcio.ui.theme.PcTitle
 
 /** Stadio e centro sportivo: disegno che cresce con i lavori, cantieri in corso e catalogo delle migliorie. */
 @Composable
-fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onAvvia: (String) -> Unit) {
+fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onCompra: (String) -> Unit = {}, onAvvia: (String) -> Unit) {
     if (team == null) return
     var area by rememberSaveable { mutableStateOf(Migliorie.STADIO) }
     var vista3d by rememberSaveable { mutableStateOf(false) }   // 07/12: visuale 2D o 3D delle migliorie
@@ -82,7 +83,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (Migliorie.AREE + EVENTI).forEach { a ->
+                (Migliorie.AREE + EVENTI + MACCHINARI).forEach { a ->
                     PcChip(selected = area == a, onClick = { area = a }, label = { Text(a) })
                 }
             }
@@ -93,6 +94,15 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
             SchedaMiglioria(m, motivo, m.id in st.fatte, ritorno) { onAvvia(m.id) }
         }
         if (area == EVENTI) items(Iniziative.TUTTI) { e -> SchedaEvento(e, st.attesaEventi[e.categoria] ?: 0) { onEvento(e.id) } }
+        if (area == MACCHINARI) {
+            item {
+                val rid = Macchinari.riduzione(st.macchinari)
+                val prato = Macchinari.bonusPrato(st.macchinari)
+                Text("Il giardiniere usa i macchinari che compri. Ora: prato +$prato dopo ogni partita in casa, cantieri più veloci del $rid%.",
+                    color = AC.NavyText, fontSize = 12.sp)
+            }
+            items(Macchinari.TUTTI) { mc -> SchedaMacchina(mc, mc.id in st.macchinari, team.budget >= mc.costo) { onCompra(mc.id) } }
+        }
     }
 }
 
@@ -196,6 +206,29 @@ private fun SchedaMiglioria(m: Miglioria, motivo: String?, fatta: Boolean, ritor
 }
 
 private const val EVENTI = "Eventi"
+private const val MACCHINARI = "Macchinari"
+
+/** Un macchinario del giardiniere: prezzo, effetto e tasto Compra (o "Già tuo"). */
+@Composable
+private fun SchedaMacchina(mc: Macchinari.Macchina, tua: Boolean, soldi: Boolean, onCompra: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(AC.NavyTop, AC.NavyBottom)))
+            .border(1.5.dp, AC.NavyBorder, shape).padding(10.dp)
+    ) {
+        Text("${mc.icona} ${mc.nome}", color = Color.White, fontFamily = PcTitle, fontSize = 15.sp)
+        Text(mc.descr + " · " + money(mc.costo), color = AC.NavyText, fontSize = 12.sp)
+        Text(buildList {
+            if (mc.prato > 0) add("prato +${mc.prato} a partita")
+            if (mc.cantieriPct > 0) add("cantieri −${mc.cantieriPct}%")
+        }.joinToString(" · "), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tua) Text("✔ Già tuo", color = AC.Neon, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            else PcButton("Compra", onCompra, main = true, enabled = soldi)
+            if (!tua && !soldi) Text("budget insufficiente", color = AC.Warn, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
 
 @Composable
 private fun SchedaEvento(e: Iniziative.Evento, attesa: Int, onFai: () -> Unit) {

@@ -163,7 +163,7 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B)),
     TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E)),
     ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E)),
-    ARCHIVIO("Archivio osservatori", Icons.Filled.Search, "Giocatori osservati, filtri", Color(0xFF8E5BC8)),
+    ARCHIVIO("Centro scouting", Icons.Filled.Search, "Osservatori, rapporti con voto, ricerca", Color(0xFF8E5BC8)),
     PRO("Centro Pro", Icons.Filled.Star, "Dati, fair play, giovani, promesse, eventi", Color(0xFF1565C0))
 }
 
@@ -391,7 +391,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.STRUTTURE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaMigliorie() }
-                    MigliorieScreen(team, mig, { vm.organizzaEvento(it) }) { vm.avviaMiglioria(it) }
+                    MigliorieScreen(team, mig, { vm.organizzaEvento(it) }, { vm.compraMacchinario(it) }) { vm.avviaMiglioria(it) }
                 }
                 Screen.EUROPA -> {
                     val eu by vm.europa.collectAsStateWithLifecycle()
@@ -537,7 +537,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val missioniArc by vm.scoutMissions.collectAsStateWithLifecycle()
                     ArchivioScreen(osservati, rapporti, teamsReali, team?.scoutSkill ?: 0, inPrestito,
                         staffArc.filter { st -> st.role == it.androcalcio.engine.Staffing.SCOUT }, missioniArc,
-                        { s, f -> vm.inviaRicercaMirata(s, f) }) { screen = Screen.STAFF }
+                        { s, f -> vm.inviaRicercaMirata(s, f) }, { screen = Screen.STAFF }, players, { s, area -> vm.inviaOsservatore(s, area) })
                 }
                 Screen.SQUADRE -> {   // solo consultazione: la panchina cambia con le offerte
                     var scheda by remember { mutableStateOf<Team?>(null) }
