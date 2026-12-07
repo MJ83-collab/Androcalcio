@@ -255,8 +255,8 @@ object RoseFisse {
             }
         }
 
-        // Talento precoce di partenza: nella Valceresio
-        squadre.indexOfFirst { it.nome == "Valceresio" }.takeIf { it >= 0 }?.let { idx ->
+        // Talento precoce di partenza: nella Valce
+        squadre.indexOfFirst { it.nome == "Valce" }.takeIf { it >= 0 }?.let { idx ->
             // Centrocampista (mediano) che gioca anche centrale, terzino sinistro e destro
             val g = Talenti.nuovo(0L, "Gabriele Jannino", Random(SEME_TALENTI))
                 .copy(role = "C", pos = "MED", sec2 = "DC", aff2 = 90, sec3 = "TS", aff3 = 85, sec4 = "TD", aff4 = 85)

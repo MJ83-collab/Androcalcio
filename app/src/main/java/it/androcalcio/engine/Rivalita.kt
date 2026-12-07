@@ -8,7 +8,7 @@ object Rivalita {
         "Roma GR" to "Lazio BC",
         "Genova GF" to "Genova BL",
         "Torino GT" to "Piemonte BN",
-        "Varese" to "Valceresio",
+        "Varese" to "Valce",
         "Lecco BC3" to "Ravenna",
         "Bari" to "Taranto"
     )

@@ -276,7 +276,7 @@ object Stemmi {
         "SanTelmo ST2" to "🦉",
         "Temperley GS" to "🏹",
         "Varese" to "🐎",
-        "Valceresio" to "🐓",
+        "Valce" to "🐓",
         "Lecco" to "🦩",
         "Ravenna" to "🔥",
         "Pavia" to "🦒",

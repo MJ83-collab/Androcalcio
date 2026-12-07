@@ -202,8 +202,14 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 • 12 Statistiche live: aggiunta la mappa di calore della squadra nel pannello "Stat".
 • closeSeason non toccata. Non fatte (richiedono Opus): 2 scouting con video, 6 lavagna tattica, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali. Testi nuovi non ancora tradotti in inglese.
 
+## Lavoro 44 (07/12, Opus; 0.9.48; da provare sul telefono)
+- Intro: due squadre a caso tra tutte quelle del gioco (assets/squadre.json), con i colori di maglia; stemmi (Crest) al posto delle bandiere (Hud3D.stemmi); risultato 1-0 dopo il gol.
+- Gol dell'intro: la palla dentro la porta si disegna prima di pali, traversa e rete (Campo3D, pallaInPorta), così non sembra più sulla traversa; arriva al fondo della rete, la spinge mentre si gonfia, cade e rimbalza.
+- Esultanza dell'intro a caso tra tutte quelle del gioco (Esultanza.Tipo, poseMarcatore/poseCompagno). Con focus dato, la festa non sposta più la telecamera.
+- Valceresio → Valce (squadre.json, rose_fisse.csv, Rivalita, Stemmi, RoseFisse). Carriere salvate: Room Callback.onOpen aggiorna teams e albo. Lo stemma di Valce cambia disegno (deriva dal nome).
+
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.47. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.48. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:

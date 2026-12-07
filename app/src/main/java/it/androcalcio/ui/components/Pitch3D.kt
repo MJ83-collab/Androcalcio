@@ -91,6 +91,8 @@ data class Hud3D(
     val minuto: String, val meteo: String,
     val cartellini: Map<Long, Int> = emptyMap(),
     val scritta: Pair<Int, List<String>>? = null,
+    /** true = stemmi delle squadre al posto delle bandiere (intro, Marco 07/12). */
+    val stemmi: Boolean = false,
 )
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
@@ -146,7 +148,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val (x, y) = palla.value
             val f = festaOra.value
             val fo = focusOra.value
-            if (f != null) { cam.zoomForzato = 1.45f; cam.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
+            if (f != null && fo == null) { cam.zoomForzato = 1.45f; cam.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
             else if (fo != null) { cam.zoomForzato = zoomOra.value; cam.segui(fo.x, fo.y) }
             else { cam.zoomForzato = null; cam.segui(x, y) }
             fotogramma.longValue = ns
@@ -184,6 +186,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         if (cam.yaw != 0f) stadio3D(cam, ns)
+        // Palla dentro la porta: si disegna prima di pali, traversa e rete, così resta dietro (Marco 07/12)
+        val pallaInPorta = bx > 1f || bx < 0f
+        if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
         if (it.androcalcio.ui.Grafica.livello >= 1) bandierine(::s, scala)
@@ -230,7 +235,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             drawCircle(Color.White.copy(alpha = 0.06f + 0.05f * i), metro(x, y) * 0.3f * (i + 1) / scia.size, p)
         }
         val pallaTerra = s(bx, by)
-        var pallaDisegnata = false
+        var pallaDisegnata = pallaInPorta
         val conPalla = omini.minByOrNull { hypot(it.x - bx, it.y - by) }
         val marcatore = conPalla?.let { c -> omini.filter { it.casa != c.casa && it.ruolo != "P" }
             .minByOrNull { hypot((it.x - c.x) * Falso3D.LUNGHEZZA, (it.y - c.y) * Falso3D.LARGHEZZA) }
@@ -330,12 +335,12 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                FlagBox(hud.casa.nazione, Modifier.size(34.dp, 22.dp))
+                if (hud.stemmi) Crest(hud.casa, 30.dp) else FlagBox(hud.casa.nazione, Modifier.size(34.dp, 22.dp))
                 TestoIss(hud.casa.shortName.uppercase(), 11f)
             }
             TestoIss("${hud.golCasa}-${hud.golOspiti}", 26f)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                FlagBox(hud.ospiti.nazione, Modifier.size(34.dp, 22.dp))
+                if (hud.stemmi) Crest(hud.ospiti, 30.dp) else FlagBox(hud.ospiti.nazione, Modifier.size(34.dp, 22.dp))
                 TestoIss(hud.ospiti.shortName.uppercase(), 11f)
             }
         }
