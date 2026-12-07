@@ -45,12 +45,13 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     val lx = -fy; val ly = fx                     // sinistra
 
     // ---- Posa: angoli in radianti dalla verticale (positivo = in avanti) ----
-    val amp = 0.10f + 0.62f * corsa
+    // Corsa come ISS (lavoro C): ginocchia più alte e braccia più ampie quando si scatta
+    val amp = 0.10f + 0.70f * corsa
     fun coscia(f: Float) = sin(f) * amp
-    fun ginocchio(f: Float) = 0.12f + corsa * (0.25f + 1.35f * max(0f, cos(f)).let { it * it })
+    fun ginocchio(f: Float) = 0.12f + corsa * (0.3f + 1.55f * max(0f, cos(f)).let { it * it })
     var cosciaS = coscia(fase); var ginS = ginocchio(fase)
     var cosciaD = coscia(fase + PI.toFloat()); var ginD = ginocchio(fase + PI.toFloat())
-    var braccioS = -cosciaD * 0.85f; var braccioD = -cosciaS * 0.85f
+    var braccioS = -cosciaD * 1.0f; var braccioD = -cosciaS * 1.0f
     var gomitoS = 0.35f + 1.05f * corsa; var gomitoD = gomitoS
     var apriBr = 0.05f                            // braccia staccate dal corpo (metri)
     var apriG = 0f                                // gambe larghe (metri)
@@ -112,6 +113,16 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 0.5f * busta; ginS = 1.5f * busta
             braccioS = -0.6f * busta; braccioD = 0.4f; apriBr = 0.3f * busta + 0.05f
         }
+        Animazioni.Gesto.CONTROLLO -> {
+            val lato = if (o.forza != null) o.forzaLato else s?.lato ?: 1f
+            if (lato < 0f) {   // stop di petto: busto indietro, braccia larghe
+                piega = -0.3f * busta; braccioS = 0.7f * busta + 0.2f; braccioD = 0.7f * busta + 0.2f; apriBr = 0.12f + 0.25f * busta
+                cosciaS = 0.15f; cosciaD = 0.15f; ginS = 0.35f; ginD = 0.35f
+            } else {           // stop col piede: gamba avanti che ammortizza, braccia aperte per l'equilibrio
+                cosciaD = 0.55f * busta; ginD = 0.2f + 0.6f * busta; cosciaS = -0.05f; ginS = 0.3f
+                braccioS = 0.5f * busta; braccioD = -0.3f * busta; apriBr = 0.08f + 0.18f * busta; piega = 0.12f
+            }
+        }
         Animazioni.Gesto.CONTRASTO -> {
             // Contrasto col piede da davanti (lavoro B): si abbassa e allunga la gamba sulla palla, braccia larghe per l'equilibrio
             bassa = 0.18f * busta; piega = 0.12f + 0.25f * busta
@@ -143,7 +154,10 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         cosciaS = 0.25f; cosciaD = 0.25f; ginS = 0.75f; ginD = 0.75f; apriG = 0.14f; piega = 0.32f
         braccioS = 1.1f; braccioD = 1.1f; gomitoS = 0.5f; gomitoD = 0.5f; apriBr = 0.16f
     } else if (libero && s?.marca == true) {
-        piega = 0.32f; braccioS = 1.4f; gomitoS = 0.2f; ginS += 0.25f; ginD += 0.25f
+        // Difensore in attesa come ISS (lavoro C): basso, gambe larghe, braccia aperte, passetti laterali
+        val passetto = sin((s?.tempo ?: 0f) * 9f) * 0.12f * (1f - corsa)
+        bassa = 0.1f; piega = 0.3f; apriG = 0.13f; ginS = max(ginS, 0.7f) + passetto; ginD = max(ginD, 0.7f) - passetto
+        braccioS = 0.7f; braccioD = 0.6f; gomitoS = 0.5f; gomitoD = 0.5f; apriBr = 0.28f
     } else if (libero && s?.protegge == true) {
         piega = 0.22f; braccioD = -1.2f; gomitoD = 0.3f; apriBr = 0.15f
     } else if (libero && o.attesa && corsa < 0.35f) {
@@ -154,6 +168,11 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         braccioS += 0.05f * r; braccioD -= 0.04f * r; piega += 0.01f * r
     }
 
+    // Lavoro C: in curva il corpo si piega verso l'interno, in partenza in avanti, in frenata indietro
+    if (gesto == Animazioni.Gesto.NESSUNO && s != null && o.pose == it.androcalcio.engine.Esultanza.Pose.FERMA) {
+        rollio += (s.giro * 0.07f * corsa).coerceIn(-0.28f, 0.28f)
+        piega += (s.acc * 0.025f).coerceIn(-0.14f, 0.18f)
+    }
     // ---- Scheletro in coordinate locali (u avanti, v sinistra, z su), poi nel campo ----
     class P(var u: Float, var v: Float, var z: Float)
     val zAnca = 0.95f - bassa

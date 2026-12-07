@@ -13,7 +13,9 @@ import kotlin.math.hypot
 object Animazioni {
     enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f),
         /** Duelli (lavoro B): contrasto col piede da davanti, spallata, attaccante che inciampa dopo l'entrata. */
-        CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.0f) }
+        CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.0f),
+        /** Controllo del pallone in arrivo (lavoro C): col piede (lato +1) o col petto sulla palla alta (lato -1). */
+        CONTROLLO(0.45f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f
@@ -41,13 +43,18 @@ object Animazioni {
         /** Direzione del corpo nel campo (radianti, 0 = verso la porta di destra): gira piano, mai a scatti (07/12). */
         var ang = 0f
         var angMira = 0f
+        /** Lavoro C: quanto gira (rad/s, + = a sinistra) e accelerazione (m/s²), ammorbidite: il corpo si piega in curva e in partenza. */
+        var giro = 0f
+        var acc = 0f
     }
 
     private fun giraVerso(s: Stato, dt: Float, rapido: Float) {
         var d = s.angMira - s.ang
         while (d > PI) d -= 2f * PI.toFloat()
         while (d < -PI) d += 2f * PI.toFloat()
-        s.ang += d * kotlin.math.min(1f, dt * rapido)
+        val passo = d * kotlin.math.min(1f, dt * rapido)
+        s.ang += passo
+        s.giro += (passo / dt.coerceAtLeast(0.001f) - s.giro) * 0.15f
     }
 
     class Memoria {
@@ -76,7 +83,9 @@ object Animazioni {
             if (s.nuovo) { s.x = g.xm; s.y = g.ym; s.nuovo = false }
             val dx = g.xm - s.x; val dy = g.ym - s.y
             val d = hypot(dx, dy)
+            val velPrima = s.vel
             s.vel += (d / dt - s.vel) * 0.25f
+            s.acc += ((s.vel - velPrima) / dt - s.acc) * 0.1f
             s.fase = ((s.fase + d / PASSO_M * 2f * PI.toFloat()) % (2f * PI.toFloat()))
             s.tempo += dt
             // Direzione del corpo: dove corre; da fermo guarda la palla
@@ -110,6 +119,9 @@ object Animazioni {
                 if (rivale != null && hypot(rivale.xm - bxm, rivale.ym - bym) < 2.4f)
                     m.st[rivale.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.TESTA) }
             }
+            // Controllo (lavoro C): la palla che viaggiava si ferma vicino a un giocatore di movimento: la stoppa
+            if (m.bv > PALLA_CALCIATA && bv < PALLA_FERMA && vicino != null && !vicino.portiere && hypot(vicino.xm - bxm, vicino.ym - bym) < 1.6f)
+                m.st[vicino.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.CONTROLLO, if (quotaM > 1.0f) -1f else 1f) }
             // Presa: palla che arriva sul portiere (il tuffo vero lo decide solo la scena del tiro)
             if (bv > 6f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 2.2f }.forEach { p ->
                 m.st[p.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.PRESA) }

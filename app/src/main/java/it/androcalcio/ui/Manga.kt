@@ -932,6 +932,9 @@ class PallonePista {
     var inciampa = -1; private set
     var inciampaT = 0f; private set
     private var persaAlArrivo = false
+    // Conduzione (lavoro C): posizione precedente del portatore, verso della corsa e fase del tocco
+    private var condPrima = -1; private var condX = 0f; private var condY = 0f
+    private var condDirX = 1f; private var condDirY = 0f; private var condCorsa = 0f; private var condFase = 0f
     private var aereoFatto = false
 
     private fun atleta(i: Int) = atleti.getOrNull(i) ?: it.androcalcio.engine.Duelli.Atleta()
@@ -1170,7 +1173,25 @@ class PallonePista {
             }
         } else if (possessore >= 0) {
             val h = p.getOrNull(possessore) ?: return
-            x = h.x; y = h.y; z = 0f
+            // Conduzione come ISS (lavoro C): la palla sta davanti ai piedi nel verso della corsa; a ogni tocco
+            // (circa ogni 2,6 m di corsa) parte avanti fino a ~1,1 m, poi il giocatore la riprende. Il portiere la tiene in mano.
+            if (possessore % 11 == 0 || possessore != condPrima) { condX = h.x; condY = h.y; condPrima = possessore; condDirX = if (possessore < 11) 1f else -1f; condDirY = 0f; condCorsa = 0f }
+            val mx = (h.x - condX) * it.androcalcio.engine.Falso3D.LUNGHEZZA; val my = (h.y - condY) * it.androcalcio.engine.Falso3D.LARGHEZZA
+            val passoM = hypot(mx, my)
+            condX = h.x; condY = h.y
+            if (passoM > 0.0005f) {
+                val k = (passoM / dt.coerceAtLeast(0.001f) / 3f).coerceIn(0f, 1f)   // da fermo la palla resta ai piedi
+                condDirX += (mx / passoM - condDirX) * k * 0.3f; condDirY += (my / passoM - condDirY) * k * 0.3f
+                condCorsa += (passoM / dt.coerceAtLeast(0.001f) - condCorsa) * 0.2f
+            } else condCorsa *= 0.9f
+            condFase = (condFase + passoM / 2.6f) % 1f
+            val u = condFase
+            val avanti = if (possessore % 11 == 0) 0f
+                else 0.3f + (condCorsa / 7f).coerceIn(0f, 1f) * (if (u < 0.08f) 0.75f * (u / 0.08f) else 0.75f * (1f - (u - 0.08f) / 0.92f))
+            val ln = hypot(condDirX, condDirY).coerceAtLeast(0.001f)
+            x = h.x + condDirX / ln * avanti / it.androcalcio.engine.Falso3D.LUNGHEZZA
+            y = h.y + condDirY / ln * avanti / it.androcalcio.engine.Falso3D.LARGHEZZA
+            z = 0f
             if (portando) {
                 tempo += dt
                 if (distanza(h, mira) < raggio || tempo >= scadenza) { portando = false; chiudi() }
