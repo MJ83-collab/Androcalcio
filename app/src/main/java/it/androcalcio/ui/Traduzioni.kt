@@ -31,6 +31,8 @@ object Traduzioni {
 
     private fun traduci(it: String, livello: Int): String {
         mappa[it]?.let { return it }
+        val nudo = it.trim()
+        if (nudo.isNotEmpty() && nudo != it) return it.substringBefore(nudo) + traduci(nudo, livello) + it.substringAfterLast(nudo)
         val trovati = numeri.findAll(it).map { m -> m.value }.toList()
         if (trovati.isNotEmpty() && trovati.size <= 6) {
             val v = mappa[numeri.replace(it, "{}")]
@@ -45,8 +47,16 @@ object Traduzioni {
             var k = 1
             return Regex("\\{}").replace(v) { _ -> traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1) }
         }
+        // Più frasi di seguito (commenti composti): si traduce una frase alla volta
+        if (it.length > 24) {
+            val parti = it.split(Regex("(?<=[.!?])\\s+"))
+            if (parti.size > 1) {
+                val t = parti.map { p -> traduci(p, livello + 1) }
+                if (t != parti) return t.joinToString(" ")
+            }
+        }
         return it
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI)
 }
