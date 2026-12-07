@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.59 / 68; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.61 / 70; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -202,6 +202,16 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - 0.9.57: zoom dell'intro ridotto (IntroScena, moltiplicatore 1,45 → 0,85) per vedere tutta la porta e il portiere (richiesta di Marco 07/12). Se è ancora troppo vicino/lontano, cambiare solo quel numero.
 - closeSeason non toccata.
 
+## Lavoro 51 (07/12 notte, Opus; 0.9.60-0.9.61 / 69-70; da provare sul telefono)
+Da un video di ISS Deluxe (7 tipi di gol) e dalle richieste di Marco. Risultati del motore invariati (solo scena e racconto).
+- engine/TipoGol.kt (+TipoGolTest): 17 tipi di conclusione (rasoterra, a giro, da fuori, pallonetto, testa, tuffo di testa, rovesciata, sforbiciata, al volo, tacco, ribattuta, tap-in, dribbling sul portiere, punizione, gol olimpico, rigore, cucchiaio). Scelto in modo fisso dall'evento (minuto, giocatore, punto): uguale in scena, replay, voce, telecronisti e scritta GOAL. Autogol NON fatto (il motore dà il gol a un giocatore preciso).
+- Telecronaca nel merito: CommentoVocale (IT/EN), Telecronisti (reazione della prima voce), Telecronaca.reazione. Traduzioni in ui/TraduzioniEnTipoGol.kt.
+- Scena (Manga.kt rememberPalla): cross dal fondo che arriva alto senza rimbalzo (passa(quotaArrivo)), tiro dall'aria (tira(z0)), ribattuta (prima parata poi tap-in), dribbling sul portiere, pallonetto, da fuori, gol olimpico dalla bandierina, cucchiaio. Gesti nuovi in Animazioni/AtletaHD: ROVESCIATA, SFORBICIATA, TUFFO_TESTA, VOLEE, TACCO (ScenaTiro.Tiro.tipo, gestoTipo, acrobazia). Nel 2D compare la scritta del tipo.
+- Arbitro e guardalinee (engine/Arbitri.kt +ArbitriTest): arbitro che corre in diagonale 8-12 m dietro e di lato all'azione (prima stava 7 m verso lo schermo, spesso fuori inquadratura); braccio alzato al fischio, cartellino giallo/rosso mostrato, braccio teso sulla punizione. Guardalinee in linea col penultimo difensore, bandierina alzata sul fuorigioco. 2D e 3D.
+- Grafica come il video: scritta GOAL su fascia azzurra con lettere che cambiano colore, nome del marcatore, "N GOAL" e tipo di gol, poi il risultato (Hud3D.gol); cerchio arancione dove cade la palla alta (PallonePista.caduta); neve a mucchietti sul prato; frecce blu per mirare nel rigore giocabile (RigoriUi.FrecceMira, si toccano).
+- Audio: res/raw/folla_loop.ogg = 60 s presi dall'mp3 dello stadio di Marco (da 3:03), con dissolvenza per ripetersi senza stacchi; tolto folla_loop.wav; tools/genera_musica.py non lo rigenera più. Se il volume è troppo alto/basso: volumeFolla in LiveMatchScreen.
+- Da verificare sul telefono: pose delle acrobazie (rovesciata e sforbiciata sono le più difficili), distanza dell'arbitro, densità della neve (prestazioni su Grafica Bassa).
+
 ## Lavoro 43 (07/12, da provare sul telefono)
 • 0.9.46/0.9.47 "Centro Pro" (0.9.46 non compilava: manca import `items`, corretto in 0.9.47) (menu Home, tessera "Centro Pro"; engine/GestionalePro.kt, ui/CentroPro.kt, test GestionaleProTest). Dieci schede:
   1 Dati avanzati (stime di tiri, xG, passaggi chiave, recuperi; mappa dei tiri). 5 Fair play (monte ingaggi contro tetto, fasce, multa prevista, contratti da tagliare: solo avviso, nessuna multa applicata). 8 Carichi (Leggero/Medio/Intenso e rischio infortunio per giocatore). 9 Giovani (piano Tecnica/Fisico/Mentalità + mentore veterano: dopo ogni tua partita probabilità di +1 abilità; in AndrocalcioViewModel.proDopoPartita). 10 Avversario (punti deboli e consiglio del vice). 4 Contratti (recompra +25%, riscattabile da Centro Pro; la rivendita resta nel Mercato). 16 Stampa (promesse con scadenza: mantenute +fiducia/tifosi, tradite −). 15 Social (umore dei tifosi e commenti). 17 Carriera (titoli, offerte, interesse nazionali; apre Dirigenza e Nazionali). 19 Eventi stadio (concerto, festa, torneo, tour: una volta a stagione, incasso o perdita).
@@ -251,7 +261,7 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati giocabili.
 
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.55. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.61. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:
