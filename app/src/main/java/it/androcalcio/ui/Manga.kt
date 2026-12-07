@@ -321,23 +321,22 @@ fun MangaPitch(
         }
         // Calcio del tiratore e tuffo del portiere (gesti forzati sull'omino)
         fun conGesto(o: it.androcalcio.ui.components.Omino3D): it.androcalcio.ui.components.Omino3D {
-            val G = it.androcalcio.engine.Animazioni.Gesto
             // Duelli (lavoro B): entrata, scivolata, spallata, stacco di testa in due; chi inciampa; il saltato a terra
             sim?.duello?.let { d ->
                 val k = (d.t / d.tipo.durata).coerceIn(0f, 1f)
                 if (o.id == idPerIndice.getOrNull(d.dif)) return o.copy(forza = when (d.tipo) {
-                    it.androcalcio.engine.Duelli.Tipo.PIEDE -> G.CONTRASTO; it.androcalcio.engine.Duelli.Tipo.SCIVOLATA -> G.SCIVOLATA; it.androcalcio.engine.Duelli.Tipo.SPALLA -> G.SPALLATA; it.androcalcio.engine.Duelli.Tipo.AEREO -> G.TESTA
+                    it.androcalcio.engine.Duelli.Tipo.PIEDE -> it.androcalcio.engine.Animazioni.Gesto.CONTRASTO; it.androcalcio.engine.Duelli.Tipo.SCIVOLATA -> it.androcalcio.engine.Animazioni.Gesto.SCIVOLATA; it.androcalcio.engine.Duelli.Tipo.SPALLA -> it.androcalcio.engine.Animazioni.Gesto.SPALLATA; it.androcalcio.engine.Duelli.Tipo.AEREO -> it.androcalcio.engine.Animazioni.Gesto.TESTA
                 }, forzaT = k, forzaLato = d.lato)
                 if (o.id == idPerIndice.getOrNull(d.att)) when (d.tipo) {
-                    it.androcalcio.engine.Duelli.Tipo.SPALLA -> return o.copy(forza = G.SPALLATA, forzaT = k, forzaLato = -d.lato)
-                    it.androcalcio.engine.Duelli.Tipo.AEREO -> return o.copy(forza = G.TESTA, forzaT = k)
+                    it.androcalcio.engine.Duelli.Tipo.SPALLA -> return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.SPALLATA, forzaT = k, forzaLato = -d.lato)
+                    it.androcalcio.engine.Duelli.Tipo.AEREO -> return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.TESTA, forzaT = k)
                     else -> {}
                 }
             }
             if (sim != null && sim.inciampa >= 0 && o.id == idPerIndice.getOrNull(sim.inciampa))
-                return o.copy(forza = G.INCIAMPO, forzaT = sim.inciampaT.coerceIn(0f, 1f))
+                return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.INCIAMPO, forzaT = sim.inciampaT.coerceIn(0f, 1f))
             if (sim != null && sim.saltato >= 0 && sim.saltatoATerra && sim.saltatoT < 0.9f && o.id == idPerIndice.getOrNull(sim.saltato))
-                return o.copy(forza = G.SCIVOLATA, forzaT = 0.5f)
+                return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.SCIVOLATA, forzaT = 0.5f)
             val t = tiro ?: return o
             val k = t.calcio
             return when {
