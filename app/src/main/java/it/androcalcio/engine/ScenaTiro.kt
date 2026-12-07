@@ -4,13 +4,21 @@ package it.androcalcio.engine
 object ScenaTiro {
     enum class Esito { GOL, PARATA, FUORI }
 
+    /** Secondi della scena: calcio, tuffo (0,1-0,55), portiere a terra (fino a 1,5), reazione (fino alla fine). */
+    const val DURATA = 3.2f
+    const val STACCO = 0.10f
+    const val ATTERRA = 0.55f
+    const val REAZIONE = 1.5f
+
     /**
      * [t] = secondi dal calcio (negativo = il tiratore sta arrivando sul pallone), [volo] = durata del volo,
      * [daX], [daY] = punto del tiro, [aX], [aY] = punto di arrivo, [casa] = tira la squadra di casa (verso destra).
      */
     data class Tiro(
         val casa: Boolean, val esito: Esito, val daX: Float, val daY: Float, val aX: Float, val aY: Float,
-        val t: Float, val volo: Float, val tiratoreId: Long = 0L
+        val t: Float, val volo: Float, val tiratoreId: Long = 0L,
+        /** Palla alta: il portiere salta e devia sopra la traversa invece di tuffarsi basso. */
+        val alto: Boolean = false
     ) {
         /** Avanzamento del gesto del calcio 0..1 (l'impatto è al calcio); null se non sta calciando. */
         val calcio: Float? get() = if (t < -0.3f || t > 0.4f) null else ((t + 0.3f) / 0.7f).coerceIn(0f, 1f)

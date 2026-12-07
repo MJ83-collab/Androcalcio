@@ -73,6 +73,11 @@ data class Omino3D(
     val pose: it.androcalcio.engine.Esultanza.Pose = it.androcalcio.engine.Esultanza.Pose.FERMA,
     // Gesto imposto dalla scena del tiro (calcio o tuffo): vince su quello calcolato dai movimenti
     val forza: Animazioni.Gesto? = null, val forzaT: Float = 0f, val forzaLato: Float = 1f,
+    // Tuffo del portiere (forza = TUFFO, forzaT = secondi dal tiro): lato lungo la linea di porta (+1/-1 in y),
+    // esito (0 gol, 1 parata, 2 fuori) e palla alta (salto e deviazione)
+    val forzaEsito: Int = 0, val forzaAlto: Boolean = false,
+    // Difende vicino alla palla: posizione d'attesa (gambe larghe, ginocchia piegate)
+    val attesa: Boolean = false,
 )
 
 /**
@@ -100,6 +105,7 @@ private val GranaChiara = Color(0xFF8ACB6A).copy(alpha = 0.55f)
 private val GranaScura = Color(0xFF3B7F2E).copy(alpha = 0.55f)
 private val Linea = Color.White.copy(alpha = 0.92f)
 private val AnelloPalla = Color(0xFFFF9A1E)
+private val AnelloDifesa = Color(0xFF3C6BFF)
 
 /** Zone che si rovinano per prime (aree di porta, centrocampo, fasce), in coordinate campo: uguali in 2D e 3D. */
 internal val ZONE_USURA = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f, 0.14f to 0.50f, 0.86f to 0.50f,
@@ -171,13 +177,25 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val pallaTerra = s(bx, by)
         var pallaDisegnata = false
         val conPalla = omini.minByOrNull { hypot(it.x - bx, it.y - by) }
+        val marcatore = conPalla?.let { c -> omini.filter { it.casa != c.casa && it.ruolo != "P" }
+            .minByOrNull { hypot((it.x - c.x) * Falso3D.LUNGHEZZA, (it.y - c.y) * Falso3D.LARGHEZZA) }
+            ?.takeIf { hypot((it.x - c.x) * Falso3D.LUNGHEZZA, (it.y - c.y) * Falso3D.LARGHEZZA) < 9f } }
         for (o in tutti) {
             val piedi = s(o.x, o.y)
             val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
             if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE); pallaDisegnata = true }
             // Anello arancione sotto chi ha la palla, come in ISS
             if (o === conPalla && hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 3f) anello(piedi, AnelloPalla, px)
-            atleta(o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]])
+            // Secondo anello sotto il difensore che va sul portatore, come in ISS
+            if (o === marcatore) anello(piedi, AnelloDifesa, px)
+            // Direzione del tuffo sullo schermo: lungo la linea di porta (che in prospettiva è inclinata)
+            val dirTuffo = if (o.forza == Animazioni.Gesto.TUFFO) {
+                val a = s(o.x, o.y); val b = s(o.x, o.y + 0.03f * o.forzaLato)
+                val l = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(0.001f); Offset((b.x - a.x) / l, (b.y - a.y) / l)
+            } else null
+            val ombraPalla = conPalla != null && o !== conPalla && o.casa != conPalla.casa &&
+                hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 14f
+            atleta(if (ombraPalla && !o.attesa) o.copy(attesa = true) else o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]], dirTuffo)
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         festa?.let { (tipo, dove, t) ->

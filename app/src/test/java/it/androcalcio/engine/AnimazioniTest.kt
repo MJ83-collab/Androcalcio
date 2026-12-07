@@ -35,13 +35,24 @@ class AnimazioniTest {
         assertEquals(Animazioni.Gesto.NESSUNO, m.st[1]!!.gesto)
     }
 
-    @Test fun portiereSiTuffa() {
+    @Test fun portiereBloccaLaPallaCheArriva() {
+        // Il tuffo vero lo decide la scena del tiro: qui il portiere fa solo la presa
         val m = Animazioni.Memoria()
         val gi = listOf(g(9, 0f, 0f, por = true), g(1, 20f))
-        Animazioni.aggiorna(m, gi, 5f, 2f, 0f)
-        Animazioni.aggiorna(m, gi, 4f, 2f, 0.03f)
-        assertEquals(Animazioni.Gesto.TUFFO, m.st[9]!!.gesto)
-        assertEquals(1f, m.st[9]!!.lato, 0f)
+        Animazioni.aggiorna(m, gi, 3f, 1f, 0f)
+        Animazioni.aggiorna(m, gi, 1.5f, 0.5f, 0.03f)
+        assertEquals(Animazioni.Gesto.PRESA, m.st[9]!!.gesto)
+    }
+
+    @Test fun duelloTraPortatoreEDifensore() {
+        val m = Animazioni.Memoria()
+        val gi = listOf(g(1, 10f), g(2, 11.2f, casa = false), g(3, 30f))
+        Animazioni.aggiorna(m, gi, 10.3f, 0f, 0f)
+        Animazioni.aggiorna(m, gi, 10.3f, 0f, 0.03f)
+        assertTrue(m.st[1]!!.protegge)
+        assertTrue(m.st[2]!!.marca)
+        assertEquals(-1f, m.st[2]!!.verso, 0f)
+        assertFalse(m.st[3]!!.marca)
     }
 
     @Test fun pallaLentaEUnPassaggioEContaIlTocco() {

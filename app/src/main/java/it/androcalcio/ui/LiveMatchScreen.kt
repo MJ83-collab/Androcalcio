@@ -93,7 +93,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val (tempoOra, pratoOra) = cond?.let { c -> it.androcalcio.engine.Meteo.alMinuto(c, m.minute) } ?: (info.tempo to info.prato)
     val lento = tempoOra == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || tempoOra == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
-    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 4, m.homeF, m.awayF, if (lento) 1.25f else 1f)
+    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 4, m.homeF, m.awayF, if (lento) 1.25f else 1f, inPausa = info.paused)
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
         if (tutti.size < mostrati) mostrati = tutti.size

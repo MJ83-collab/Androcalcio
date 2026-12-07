@@ -11,7 +11,7 @@ import kotlin.math.hypot
  * Misure in metri, tempi in secondi.
  */
 object Animazioni {
-    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f) }
+    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f
@@ -31,6 +31,11 @@ object Animazioni {
         /** Verso di corsa rispetto alla telecamera: +1 si allontana (schiena), -1 viene verso (faccia), 0 di lato. */
         var frontale = 0f
         var nuovo = true
+        /** Secondi di vita (movimenti da fermo: respiro, peso che passa da un piede all'altro). */
+        var tempo = 0f
+        /** Difensore attaccato al portatore (spalla, trattenuta) e portatore che protegge la palla col corpo. */
+        var marca = false
+        var protegge = false
     }
 
     class Memoria {
@@ -61,7 +66,9 @@ object Animazioni {
             val d = hypot(dx, dy)
             s.vel += (d / dt - s.vel) * 0.25f
             s.fase = ((s.fase + d / PASSO_M * 2f * PI.toFloat()) % (2f * PI.toFloat()))
-            if (abs(dx) > 0.01f) s.verso = if (dx > 0) 1f else -1f
+            s.tempo += dt
+            if (abs(dx) > 0.01f && d / dt > 1.2f) s.verso = if (dx > 0) 1f else -1f
+            else if (d / dt <= 1.2f && abs(bxm - g.xm) > 0.8f) s.verso = if (bxm > g.xm) 1f else -1f   // da fermo guarda la palla
             // Corsa soprattutto in profondità: si vede di schiena o di faccia (come gli sprite di ISS)
             if (d > 0.005f) s.frontale = when { abs(dy) > abs(dx) * 1.3f -> if (dy > 0) 1f else -1f; abs(dx) > abs(dy) * 0.9f -> 0f; else -> s.frontale }
             s.x = g.xm; s.y = g.ym
@@ -83,9 +90,9 @@ object Animazioni {
             if (quotaM in 1.6f..3.2f && bv > PALLA_FERMA && vicino != null && hypot(vicino.xm - bxm, vicino.ym - bym) < 1.4f && !vicino.portiere) {
                 m.st[vicino.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.TESTA) }
             }
-            // Tuffo: palla veloce a meno di 6 m dal portiere
-            if (bv > 12f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 6f }.forEach { p ->
-                m.st[p.chiave]?.let { avvia(it, Gesto.TUFFO, if (bym >= p.ym) 1f else -1f) }
+            // Presa: palla che arriva sul portiere (il tuffo vero lo decide solo la scena del tiro)
+            if (bv > 6f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 2.2f }.forEach { p ->
+                m.st[p.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.PRESA) }
             }
             // Scivolata: chi conquista la palla strappandola all'altra squadra (una volta su due)
             val nuovo = gioc.minByOrNull { hypot(it.xm - bxm, it.ym - bym) }
@@ -96,6 +103,16 @@ object Animazioni {
                 m.portatore = nuovo.chiave; m.portatoreCasa = nuovo.casa
             }
             m.bv = bv
+        }
+        // Duello: il portatore protegge la palla, l'avversario più vicino gli sta addosso (spalla, trattenuta)
+        gioc.forEach { g -> m.st[g.chiave]?.let { it.marca = false; it.protegge = false } }
+        val porta = gioc.filter { !it.portiere }.minByOrNull { hypot(it.xm - bxm, it.ym - bym) }
+        if (porta != null && hypot(porta.xm - bxm, porta.ym - bym) < 1.5f) {
+            val dif = gioc.filter { it.casa != porta.casa && !it.portiere }.minByOrNull { hypot(it.xm - porta.xm, it.ym - porta.ym) }
+            if (dif != null && hypot(dif.xm - porta.xm, dif.ym - porta.ym) < 2.0f) {
+                m.st[porta.chiave]?.protegge = true
+                m.st[dif.chiave]?.let { it.marca = true; it.verso = if (porta.xm >= dif.xm) 1f else -1f }
+            }
         }
         m.bx = bxm; m.by = bym; m.palla = true
     }

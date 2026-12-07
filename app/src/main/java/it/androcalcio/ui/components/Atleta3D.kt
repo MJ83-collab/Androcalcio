@@ -24,7 +24,7 @@ private fun scuro(c: Color, k: Float = 0.72f) = Color(c.red * k, c.green * k, c.
  * Giocatore articolato con le proporzioni di PES (lavoro 14b): alto 1,83 m, visto di lato dalla telecamera,
  * con corsa, calcio, scivolata e tuffo da [Animazioni]. [ppm] = pixel per metro nel punto dei piedi.
  */
-internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazioni.Stato?) {
+internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazioni.Stato?, dirTuffo: Offset? = null) {
     val m = ppm
     // Ombra netta stile ISS: macchia scura un po' spostata in diagonale
     drawOval(Color(0xFF1C3A14).copy(alpha = 0.55f), Offset(piedi.x - 0.40f * m, piedi.y - 0.14f * m), Size(1.35f * m, 0.36f * m))
@@ -48,8 +48,10 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
     var gambaB = -gambaA;          var piegaB = 0.15f + corsa * 1.3f * max(0f, sin(fase + 1.1f))
     var braccioA = -gambaA * 0.9f; var braccioB = -gambaB * 0.9f
     var gomito = 0.35f + 1.0f * corsa
-    var inclina = 0.10f * corsa                                    // busto in avanti quando corre
+    var inclina = 0.22f * corsa                                    // busto in avanti quando corre (come gli sprite di ISS)
     var rot = 0f; var alza = abs(sin(fase)) * 0.05f * corsa
+    var angoloTuffo = 0f                                           // radianti: corpo steso lungo la linea di porta
+    var schiaccia = 1f                                             // < 1 = in ginocchio
     when (gesto) {
         Animazioni.Gesto.CALCIO -> {
             // carica (gamba indietro e piegata), impatto, accompagnamento
@@ -77,23 +79,83 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             gambaA = 1.4f * busta; piegaA = 0.05f; gambaB = 0.4f * busta; piegaB = 1.4f * busta
             braccioA = -1.2f * busta; braccioB = 1.6f * busta; gomito = 0.4f
         }
-        Animazioni.Gesto.TUFFO -> {
-            rot = 80f * busta * (if (o.forza != null) o.forzaLato else s?.lato ?: 1f) * verso; alza = 0.45f * busta
+        Animazioni.Gesto.TUFFO -> if (o.forza != null && dirTuffo != null) {
+            // Tuffo vero (scena del tiro): stacco, volo basso lungo la linea di porta, a terra, poi la reazione
+            val tt = o.forzaT
+            val t0 = kotlin.math.atan2(dirTuffo.x, -dirTuffo.y)
+            val minimo = 0.96f   // almeno 55° di inclinazione: il portiere si stende, non resta in piedi
+            val theta = if (abs(t0) < minimo) (if (t0 >= 0f) minimo else -minimo) else t0
+            val stacco = it.androcalcio.engine.ScenaTiro.STACCO
+            val atterra = it.androcalcio.engine.ScenaTiro.ATTERRA
+            when {
+                tt < stacco -> {   // piegato sulle gambe, pronto a spingere
+                    gambaA = 0.25f; gambaB = -0.25f; piegaA = 1.0f; piegaB = 1.0f
+                    braccioA = 1.0f; braccioB = 0.9f; gomito = 0.5f; inclina = 0.22f; alza = -0.12f
+                }
+                tt < atterra -> {
+                    val f = (tt - stacco) / (atterra - stacco)
+                    if (o.forzaAlto) { angoloTuffo = theta * 0.35f * sin(PI.toFloat() * f); alza = 0.85f * sin(PI.toFloat() * f) }
+                    else { angoloTuffo = theta * min(1f, f * 1.8f); alza = 0.45f * sin(PI.toFloat() * f) }
+                    braccioA = 2.95f; braccioB = 2.75f; gomito = 0.05f
+                    gambaA = -0.1f; gambaB = 0.35f; piegaA = 0.2f; piegaB = 0.6f; inclina = 0f
+                }
+                tt < it.androcalcio.engine.ScenaTiro.REAZIONE -> if (o.forzaAlto) {
+                    gambaA = 0.2f; gambaB = -0.2f; piegaA = 0.5f; piegaB = 0.5f; braccioA = 0.9f; braccioB = 0.7f; gomito = 0.6f
+                } else {
+                    angoloTuffo = theta; alza = 0f
+                    gambaA = -0.1f; gambaB = 0.3f; piegaA = 0.2f; piegaB = 0.5f; inclina = 0f
+                    if (o.forzaEsito == 1) { braccioA = 2.3f; braccioB = 2.1f; gomito = 1.9f }   // palla stretta al petto
+                    else { braccioA = 2.9f; braccioB = 2.7f; gomito = 0.1f }
+                }
+                o.forzaEsito == 0 -> {   // gol: in ginocchio con le mani nei capelli
+                    schiaccia = 0.74f; gambaA = 0.9f; gambaB = 0.7f; piegaA = 1.7f; piegaB = 1.7f
+                    braccioA = 2.6f; braccioB = 2.5f; gomito = 2.0f; inclina = 0.28f
+                }
+                o.forzaEsito == 1 -> {   // parata: in piedi, pugno al cielo, saltella
+                    braccioA = 3.1f; gomito = 0.05f; braccioB = -0.4f
+                    gambaA = 0.1f; gambaB = -0.1f; piegaA = 0.3f; piegaB = 0.3f
+                    alza = 0.12f * abs(sin(tt * 7f)); inclina = -0.08f
+                }
+                else -> { gambaA = 0.15f; gambaB = -0.15f; piegaA = 0.3f; piegaB = 0.3f; braccioA = 0.4f; braccioB = -0.4f; gomito = 1.4f }
+            }
+        } else {
+            // tuffo senza scena (vecchio): breve e basso
+            rot = 60f * busta * (if (o.forza != null) o.forzaLato else s?.lato ?: 1f) * verso; alza = 0.2f * busta
             braccioA = 2.9f * busta; braccioB = 2.7f * busta; gomito = 0.1f
             gambaA = -0.2f * busta; gambaB = 0.3f * busta; piegaA = 0.2f; piegaB = 0.5f
         }
+        Animazioni.Gesto.PRESA -> {
+            // il portiere si piega e accoglie la palla al petto
+            braccioA = 1.3f + 0.4f * busta; braccioB = 1.2f + 0.4f * busta; gomito = 1.5f * busta + 0.4f
+            piegaA = 0.3f + 0.6f * busta; piegaB = 0.3f + 0.6f * busta; gambaA = 0.15f; gambaB = -0.15f; inclina = 0.3f * busta
+        }
         else -> {}
     }
-    // Portiere fermo: posizione d'attesa a gambe larghe e braccia aperte
-    if (portiere && gesto == Animazioni.Gesto.NESSUNO && corsa < 0.2f) {
-        gambaA = 0.22f; gambaB = -0.22f; piegaA = 0.4f; piegaB = 0.4f; braccioA = 0.7f; braccioB = -0.4f; gomito = 0.6f; inclina = 0.12f
+    val libero = gesto == Animazioni.Gesto.NESSUNO && pz == it.androcalcio.engine.Esultanza.Pose.FERMA
+    // Portiere fermo: piegato, gambe larghe, braccia avanti (come in ISS)
+    if (portiere && libero && corsa < 0.25f) {
+        gambaA = 0.26f; gambaB = -0.26f; piegaA = 0.65f; piegaB = 0.65f; braccioA = 1.15f; braccioB = 0.95f; gomito = 0.55f; inclina = 0.22f; alza = -0.06f
+    } else if (!portiere && libero && s?.marca == true) {
+        // Addosso al portatore: busto in avanti, spalla contro spalla, un braccio che trattiene la maglia
+        inclina = 0.30f; braccioA = 1.55f; gomito = 0.15f; braccioB = -0.5f; piegaA += 0.3f; piegaB += 0.3f
+    } else if (!portiere && libero && s?.protegge == true) {
+        // Protegge la palla col corpo: piegato sulla palla, braccio indietro che tiene lontano l'avversario
+        inclina = 0.20f; braccioB = -1.35f; gomito = 0.3f
+    } else if (!portiere && libero && o.attesa && corsa < 0.35f) {
+        // Posizione d'attesa del difensore: gambe larghe, ginocchia piegate, pronto a scattare
+        gambaA = 0.28f; gambaB = -0.28f; piegaA = 0.6f; piegaB = 0.6f; braccioA = 0.6f; braccioB = -0.35f; gomito = 0.7f
+        inclina = 0.18f; alza = -0.05f
     }
+    // Da fermo nessuno è una statua: respiro e braccia che si muovono appena
+    if (libero && corsa < 0.1f) { val r = sin((s?.tempo ?: 0f) * 2.4f + (o.id % 7).toFloat()); alza += 0.012f * r; braccioA += 0.06f * r; braccioB -= 0.05f * r }
 
     val altezzaPose = pz.dy * 1.83f * m
     withTransform({
         translate(0f, -altezzaPose - alza * m)
         if (pz.rot != 0f) rotate(pz.rot, piedi)
         if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, piedi)
+        if (angoloTuffo != 0f) rotate(angoloTuffo * 180f / PI.toFloat(), piedi)
+        if (schiaccia != 1f) scale(1f, schiaccia, piedi)
         if (rot != 0f) rotate(rot * verso, Offset(piedi.x, piedi.y - 0.5f * m))
         scale(verso, 1f, piedi)                                    // guarda dove corre
     }) {
