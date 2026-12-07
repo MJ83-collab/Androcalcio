@@ -196,8 +196,22 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 
 
 ## Lavoro 43 (07/12, da provare sul telefono)
-• 0.9.46 "Centro Pro" (menu Home, tessera "Centro Pro"; engine/GestionalePro.kt, ui/CentroPro.kt, test GestionaleProTest). Dieci schede:
+• 0.9.46/0.9.47 "Centro Pro" (0.9.46 non compilava: manca import `items`, corretto in 0.9.47) (menu Home, tessera "Centro Pro"; engine/GestionalePro.kt, ui/CentroPro.kt, test GestionaleProTest). Dieci schede:
   1 Dati avanzati (stime di tiri, xG, passaggi chiave, recuperi; mappa dei tiri). 5 Fair play (monte ingaggi contro tetto, fasce, multa prevista, contratti da tagliare: solo avviso, nessuna multa applicata). 8 Carichi (Leggero/Medio/Intenso e rischio infortunio per giocatore). 9 Giovani (piano Tecnica/Fisico/Mentalità + mentore veterano: dopo ogni tua partita probabilità di +1 abilità; in AndrocalcioViewModel.proDopoPartita). 10 Avversario (punti deboli e consiglio del vice). 4 Contratti (recompra +25%, riscattabile da Centro Pro; la rivendita resta nel Mercato). 16 Stampa (promesse con scadenza: mantenute +fiducia/tifosi, tradite −). 15 Social (umore dei tifosi e commenti). 17 Carriera (titoli, offerte, interesse nazionali; apre Dirigenza e Nazionali). 19 Eventi stadio (concerto, festa, torneo, tour: una volta a stagione, incasso o perdita).
 • 13 Discorso all'intervallo in partita (Carica/Calma/Duro/Fiducia): cambia il morale dei titolari, nel match e nel database.
 • 12 Statistiche live: aggiunta la mappa di calore della squadra nel pannello "Stat".
 • closeSeason non toccata. Non fatte (richiedono Opus): 2 scouting con video, 6 lavagna tattica, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali. Testi nuovi non ancora tradotti in inglese.
+
+## Per riprendere in una nuova chat (07/12)
+Stato: main = 0.9.47. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
+
+Da fare, in ordine:
+1. (Marco) Provare 0.9.45 e 0.9.47: intro, partita 3D, Stadio 3D, Centro Pro, discorso all'intervallo, mappa di calore. Mandare screenshot.
+2. Opus: 2 scouting con clip 3D, 6 lavagna tattica animata, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali.
+3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
+4. 20 (cloud e sfide online): serve server e configurazione Google, da decidere con Marco.
+
+Comandi da incollare nella nuova chat:
+• Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md e controlla la build della 0.9.47. Poi traduci in inglese il Centro Pro."
+• Opus: `/model claude-opus-5-5` poi "Leggi report.md e fai le migliorie 2, 6, 7, 11, 14, 18 una alla volta, con build verde a ogni passo."
