@@ -18,15 +18,26 @@ object CommentoVocale {
             EventType.GOAL -> {
                 val chi = tra(e.text, "! ", " (")
                 val apri = listOf("Gooool!", "Rete!", "È gol!")[Math.floorMod(e.minute, 3)]
-                (if (chi != null) "$apri Segna $chi! " else "$apri ") + ris
+                // Frase di contesto: dipende dal momento e dal risultato (07/12, telecronaca più ricca)
+                val mio = if (e.home) hg else ag; val suo = if (e.home) ag else hg
+                val ctx = when {
+                    e.minute >= 88 -> "All'ultimo respiro!"
+                    hg + ag == 1 -> "Si sblocca la partita!"
+                    mio == suo -> "È il pareggio!"
+                    mio - suo >= 3 -> "Partita in cassaforte."
+                    mio - suo == 1 -> "Passa in vantaggio!"
+                    e.minute <= 5 -> "Subito in rete!"
+                    else -> ""
+                }
+                (if (chi != null) "$apri Segna $chi! " else "$apri ") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
             }
             EventType.RED -> tra(e.text, "Espulso ", " (")?.let { "Cartellino rosso! $it lascia il campo." } ?: "Cartellino rosso!"
             EventType.VAR -> "Attenzione, l'arbitro va a rivedere al VAR."
             EventType.HALFTIME -> "Fine primo tempo. $ris"
             EventType.FULLTIME -> "Finisce qui! $ris"
             EventType.KICKOFF -> if (e.minute <= 1) "Si parte!" else "Si riprende!"
-            EventType.SAVE -> listOf("Che parata!", "Para il portiere!", "Respinge il portiere!")[Math.floorMod(e.minute, 3)]
-            EventType.MISS -> listOf("Fuori!", "Di poco a lato!", "Alto sopra la traversa!", "Tiro! Fuori!")[Math.floorMod(e.minute, 4)]
+            EventType.SAVE -> listOf("Che parata!", "Para il portiere!", "Respinge il portiere!", "Miracolo del portiere!", "Si salva sulla linea!")[Math.floorMod(e.minute, 5)]
+            EventType.MISS -> listOf("Fuori!", "Di poco a lato!", "Alto sopra la traversa!", "Tiro! Fuori!", "Che occasione sprecata!", "Ci voleva più precisione!")[Math.floorMod(e.minute, 6)]
             EventType.YELLOW -> tra(e.text, "Ammonito ", " (")?.let { "Ammonito $it!" } ?: "Cartellino giallo!"
             EventType.OFFSIDE -> "Fuorigioco!"
             EventType.INJURY -> "Giocatore a terra."

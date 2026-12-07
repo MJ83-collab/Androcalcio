@@ -126,8 +126,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
             reteCasaAttacca: Boolean = true, rete: Float = 0f,
-            festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null) {
-    val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile ISS Deluxe (lavoro 19)
+            festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null,
+            focus: Offset? = null, zoom: Float? = null) {   // focus/zoom: telecamera scritta a mano (intro)
+    val cam = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
+    val focusOra = rememberUpdatedState(focus)
+    val zoomOra = rememberUpdatedState(zoom)
     val palla = rememberUpdatedState(bx to by)
     val festaOra = rememberUpdatedState(festa)
     val fotogramma = remember { mutableLongStateOf(0L) }
@@ -136,7 +139,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         while (true) withFrameNanos { ns ->
             val (x, y) = palla.value
             val f = festaOra.value
+            val fo = focusOra.value
             if (f != null) { cam.zoomForzato = 1.45f; cam.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
+            else if (fo != null) { cam.zoomForzato = zoomOra.value; cam.segui(fo.x, fo.y) }
             else { cam.zoomForzato = null; cam.segui(x, y) }
             fotogramma.longValue = ns
         }

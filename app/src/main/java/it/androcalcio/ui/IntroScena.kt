@@ -76,20 +76,7 @@ fun IntroScena(onFine: () -> Unit) {
 
     // Musica (stessi tempi dell'azione) e voce dell'annuncio
     val tts = remember { arrayOfNulls<TextToSpeech>(1) }
-    // Fotogrammi pixel: decodificati tutti prima di partire (sono piccoli: 160x346)
-    val fotogrammi = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(Rig.FOTOGRAMMI) }
-    var pronti by remember { androidx.compose.runtime.mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            for (i in 0 until Rig.FOTOGRAMMI) {
-                try {
-                    val id = c.resources.getIdentifier("intro_f%03d".format(i), "drawable", c.packageName)
-                    if (id != 0) fotogrammi[i] = android.graphics.BitmapFactory.decodeResource(c.resources, id)?.asImageBitmap()
-                } catch (_: Throwable) { }
-            }
-        }
-        pronti = true
-    }
+    val pronti = true   // intro 3D dal vivo: niente fotogrammi da caricare
     DisposableEffect(pronti) {
         if (!pronti) return@DisposableEffect onDispose { }
         val mp = if (suoni) try { MediaPlayer.create(c, it.androcalcio.R.raw.intro)?.apply { setVolume(0.8f, 0.8f); start() } } catch (_: RuntimeException) { null } else null
@@ -123,15 +110,7 @@ fun IntroScena(onFine: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fine() },
         contentAlignment = Alignment.Center
     ) {
-        val indice = (t * Rig.FPS).toInt().coerceIn(0, Rig.FOTOGRAMMI - 1)
-        val quadro = fotogrammi[indice] ?: (indice downTo 0).firstNotNullOfOrNull { fotogrammi[it] }
-        if (quadro != null) {
-            androidx.compose.foundation.Image(
-                quadro, null, Modifier.fillMaxSize().alpha(1f - 0.55f * Rig.titolo(t)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.None
-            )
-        }
+        ScenaRigore3D(t, Modifier.fillMaxSize().alpha(1f - 0.55f * Rig.titolo(t)))
         // bagliore alla palla in rete
         val fl = Rig.flash(t)
         if (fl > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = fl)))
@@ -182,4 +161,44 @@ internal fun Titolone(testo: String, dimensione: Int, modifier: Modifier = Modif
             brush = Brush.verticalGradient(listOf(Color(0xFFFFF59D), Color(0xFFFFC107), Color(0xFFFF6F00), Color(0xFFD50000))),
             shadow = Shadow(Color.Black, Offset(6f, 8f), 2f)))
     }
+}
+
+
+/**
+ * Intro in 3D dal vivo (07/12, richiesta di Marco): il rigore con la telecamera stile ISS Deluxe, sugli stessi tempi
+ * dell'audio: 0-2,5 s primo piano del portiere, 2,5-4,4 rincorsa, 4,4-8,75 tiro al rallentatore, poi la rete.
+ */
+@Composable
+private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
+    val rosso = Color(0xFFD62828); val giallo = Color(0xFFFFD21F); val blu = MagliaCasa
+    fun o(x: Float, y: Float, m: Color, n: Int, casa: Boolean, portiere: Boolean = false, forza: it.androcalcio.engine.Animazioni.Gesto? = null,
+          forzaT: Float = 0f, lato: Float = 1f, id: Long = 0L) = Omino3D(x, y, m, Color.White, Color(0xFF1A1A1A), Pelli[n % Pelli.size], Capelli[n % Capelli.size],
+        casa = casa, id = id, ruolo = if (portiere) "P" else "", num = n, guanti = if (portiere) Color(0xFFFF7A00) else Color.White,
+        forza = forza, forzaT = forzaT, forzaLato = lato, forzaEsito = 0)
+    fun lungo(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)
+    val kRun = ((t - 2.5f) / 1.9f).coerceIn(0f, 1f)
+    val kx = lungo(0.78f, 0.888f, kRun); val ky = lungo(0.66f, 0.505f, kRun)
+    val dopoTiro = t - 4.4f
+    val kPos = if (dopoTiro > 0f) Offset(lungo(0.888f, 0.905f, dopoTiro / 1.5f), lungo(0.505f, 0.49f, dopoTiro / 1.5f)) else Offset(kx, ky)
+    val calcio = if (dopoTiro in 0f..1.2f) it.androcalcio.engine.Animazioni.Gesto.CALCIO else null
+    val kicker = o(kPos.x, kPos.y, rosso, 9, true, forza = calcio, forzaT = (dopoTiro / 1.2f).coerceIn(0f, 1f), id = 9L)
+    val tuffo = t >= 6.2f
+    val portiere = o(0.985f, 0.5f, giallo, 1, false, portiere = true,
+        forza = if (tuffo) it.androcalcio.engine.Animazioni.Gesto.TUFFO else null, forzaT = ((t - 6.2f) * 0.7f).coerceAtLeast(0f), lato = -1f, id = 1L)
+    val altri = listOf(
+        o(0.80f, 0.30f, rosso, 7, true, id = 7L), o(0.80f, 0.40f, blu, 4, false, id = 14L), o(0.80f, 0.60f, rosso, 10, true, id = 10L),
+        o(0.80f, 0.70f, blu, 5, false, id = 15L), o(0.76f, 0.34f, blu, 6, false, id = 16L), o(0.76f, 0.64f, rosso, 11, true, id = 11L))
+    val omini = listOf(kicker, portiere) + altri
+    // Palla: ferma sul dischetto, poi tiro al rallentatore verso l'incrocio dei pali
+    val kb = (dopoTiro / 4.35f).coerceIn(0f, 1f)
+    val bx = lungo(0.895f, 1.004f, kb); val by = lungo(0.5f, 0.452f, kb)
+    val quota = if (dopoTiro > 0f) 0.05f + 0.31f * kb else 0f
+    val rete = ((t - Rig.FLASH) / 0.6f).coerceIn(0f, 1f)
+    val (focus, zoom) = when {
+        t < 2.5f -> Offset(0.985f, 0.5f) to 1.7f
+        t < 4.4f -> Offset(lungo(0.86f, 0.9f, kRun), 0.52f) to 1.3f
+        t < Rig.FLASH -> Offset(lungo(0.9f, 0.97f, kb), 0.5f) to 1.25f
+        else -> Offset(0.97f, 0.5f) to 1.5f
+    }
+    Campo3D(omini, Offset(0.82f, 0.22f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true, rete = rete, focus = focus, zoom = zoom)
 }

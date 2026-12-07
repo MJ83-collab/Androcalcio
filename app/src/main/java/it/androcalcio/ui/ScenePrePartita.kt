@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import it.androcalcio.ui.components.Text
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
@@ -149,6 +151,7 @@ fun PresentazioneScena(info: it.androcalcio.engine.Presentazione.Info, casa: Tea
             Titolo(info.turno.uppercase(), Color(0xFFFFD600), -3f, 36)
             Text(info.competizione, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 style = TextStyle(fontSize = 16.sp))
+            IngressoSquadre3D(casa, ospiti, Modifier.fillMaxWidth().height(170.dp))
             PannelloSquadra(casa, fase, 0f)
             Text("VS", color = Color.White, fontWeight = FontWeight.Black, style = TextStyle(fontSize = 22.sp))
             PannelloSquadra(ospiti, fase, 1.5f)
@@ -172,4 +175,36 @@ private fun PannelloSquadra(t: Team, fase: Float, sfasa: Float) {
             }
         }
     }
+}
+
+/**
+ * Ingresso in campo (07/12, richiesta di Marco): le due squadre escono dal tunnel in fila indiana e si schierano
+ * a centrocampo, con la telecamera 3D stile ISS. Solo scena: non cambia il gioco.
+ */
+@Composable
+fun IngressoSquadre3D(casa: Team, ospiti: Team, modifier: Modifier = Modifier) {
+    var t by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val zero = androidx.compose.runtime.withFrameNanos { it }
+        while (true) androidx.compose.runtime.withFrameNanos { ns -> t = (ns - zero) / 1e9f }
+    }
+    val cc = Color(casa.colorPrimary.toInt()); var co = Color(ospiti.colorPrimary.toInt())
+    if (abs(cc.red - co.red) + abs(cc.green - co.green) + abs(cc.blue - co.blue) < 0.45f) co = Color(ospiti.colorSecondary.toInt())
+    val pelli = listOf(Color(0xFFF1C9A0), Color(0xFFC68B5E), Color(0xFF8D5A3B), Color(0xFFE8B98F))
+    val capelli = listOf(Color(0xFF3A2A1A), Color(0xFF111111), Color(0xFFC9A04A), Color(0xFF5A3A1A))
+    val omini = ArrayList<it.androcalcio.ui.components.Omino3D>()
+    for (sq in 0..1) for (i in 0 until 11) {
+        val portiere = i == 0
+        val maglia = if (portiere) (if (sq == 0) Color(0xFF2E7D32) else Color(0xFFFF8A1E)) else if (sq == 0) cc else co
+        val inizio = i * 0.38f + sq * 0.2f
+        val k = ((t - inizio) / 3.4f).coerceIn(0f, 1f)
+        val destX = 0.395f + i * 0.021f; val destY = if (sq == 0) 0.47f else 0.54f
+        val x = 0.5f + (destX - 0.5f) * k
+        val y = -0.12f + (destY + 0.12f) * k
+        omini.add(it.androcalcio.ui.components.Omino3D(x, y, maglia, Color.White, Color(0xFF1A1A1A), pelli[(i + sq) % 4], capelli[(i * 3 + sq) % 4],
+            casa = sq == 0, id = 100L + sq * 20 + i, ruolo = if (portiere) "P" else "", num = i + 1, guanti = Color.White))
+    }
+    val arbitroK = ((t - 1f) / 3f).coerceIn(0f, 1f)
+    it.androcalcio.ui.components.Campo3D(omini, Offset(0.5f + 0.06f * arbitroK, -0.1f + 0.62f * arbitroK), 0.5f, 0.5f, 0f, modifier,
+        riempi = true, focus = Offset(0.5f, 0.5f), zoom = 0.55f)
 }
