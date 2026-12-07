@@ -335,7 +335,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(AC.Bg, AC.Surface)))
             }
         ) {
-        HeaderBar(team, season, screen)
+        if (inDiretta == null || !SchermoPartita.intero) HeaderBar(team, season, screen)
         // Notizie in alto: avviso lampeggiante finché non le leggi (non in partita e non nella casella stessa)
         run {
             val msgs = vm.posta.collectAsStateWithLifecycle().value

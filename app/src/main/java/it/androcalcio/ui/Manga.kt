@@ -105,7 +105,8 @@ fun MangaPitch(
     neve: Float = 0f,           // neve a terra 0..1
     tatticaCasa: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,   // indicazioni tattiche: pressing, linea, ampiezza, mentalità
     tatticaOspiti: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,
-    tiroScena: it.androcalcio.engine.ScenaTiro.Tiro? = null   // replay: il tiro da disegnare (dal vivo lo dà sim)
+    tiroScena: it.androcalcio.engine.ScenaTiro.Tiro? = null,  // replay: il tiro da disegnare (dal vivo lo dà sim)
+    riquadro: Modifier? = null   // tutto schermo: dimensione del campo decisa da fuori (null = larghezza piena, rapporto 1,45)
 ) {
     val tiro = tiroScena ?: sim?.scenaTiro
     val tiroOra = androidx.compose.runtime.rememberUpdatedState(tiro)
@@ -306,13 +307,13 @@ fun MangaPitch(
             if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f)
             else if (esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO && posiz.getOrNull(idPerIndice.indexOf(esultanza.marcatoreId)) != null)
                 posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
-            bx, by, quota, Modifier.border(3.dp, Inchiostro), hud3D,
+            bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, hud = hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve,
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } })
         return
     }
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1.45f).border(3.dp, Inchiostro)) {
+    Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
         val w = size.width; val h = size.height
         val top = h * 0.10f; val bottom = h * 0.90f; val ph = bottom - top
         fun p(fx: Float, fy: Float) = Offset(fx * w, top + fy * ph)

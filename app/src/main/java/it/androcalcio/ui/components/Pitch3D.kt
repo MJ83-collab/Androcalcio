@@ -115,6 +115,7 @@ internal val POSTI_POZZE = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f
  */
 @Composable
 fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: Float, modifier: Modifier = Modifier,
+    riempi: Boolean = false,   // tutto schermo: il campo prende tutto il riquadro dato (si vede più profondità)
             hud: Hud3D? = null,
             meteo: Meteo.Tempo? = null, prato: Meteo.Campo? = null,
             sera: Boolean = false, usura: Float = 0f, pozze: Int = 0, neve: Float = 0f,
@@ -132,7 +133,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         }
     }
 
-    Box(modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
+    Box(if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
         cam.schermo(size.width, size.height)

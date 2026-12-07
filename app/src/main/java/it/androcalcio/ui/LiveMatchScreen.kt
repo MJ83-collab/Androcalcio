@@ -69,6 +69,9 @@ import it.androcalcio.ui.components.Crest
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.theme.AC
 
+/** Partita a tutto schermo: letto anche da AndrocalcioApp per nascondere la barra in alto. */
+object SchermoPartita { var intero by androidx.compose.runtime.mutableStateOf(false) }
+
 /** Pannello della partita dal vivo aperto dalla barra in basso. */
 private enum class LivePanel { NESSUNO, TATTICA, STAT, ASSISTENTE }
 
@@ -260,6 +263,32 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
 
+    // Campo (2D o 3D): riq = null nella schermata normale, dimensione data a tutto schermo
+    val campo: @Composable (Modifier?) -> Unit = { riq ->
+                MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
+                tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
+                m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
+                esultanza = esultanza,
+                sera = cond?.sera == true,
+                usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
+                pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
+                neve = cond?.let { c -> it.androcalcio.engine.Meteo.neveATerra(c, m.minute) } ?: 0f,
+                tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
+                tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
+                vista3D = Vista3D.attiva,
+                hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
+                    m.home, m.away,
+                    if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
+                    if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
+                    "${m.etichetta}'", tempoOra.icona,
+                    it.androcalcio.engine.Falso3D.cartellini(events),
+                    events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
+                        ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! }),
+                riquadro = riq)
+    }
+
+    androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SchermoPartita.intero = false } }
     Box(Modifier.fillMaxSize().fondoApp(Brush.verticalGradient(listOf(AC.Night, AC.NightHi)))) {
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
@@ -288,26 +317,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
         }
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-            item { curva() }
-            item { MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
-                tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
-                m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
-                esultanza = esultanza,
-                sera = cond?.sera == true,
-                usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
-                pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
-                neve = cond?.let { c -> it.androcalcio.engine.Meteo.neveATerra(c, m.minute) } ?: 0f,
-                tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
-                tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
-                vista3D = Vista3D.attiva,
-                hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
-                    m.home, m.away,
-                    if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
-                    if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
-                    "${m.etichetta}'", tempoOra.icona,
-                    it.androcalcio.engine.Falso3D.cartellini(events),
-                    events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
-                        ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! })) }
+            // Pubblico solo durante l'esultanza del gol (e nel replay): il resto del tempo il campo sale
+            if (esultanza != null) item { curva() }
+            item { campo(null) }
             esultanza?.let { e ->
                 item {
                     Text("🎉 ${e.tipo.nome}!" + if (e.tipo.scritta.isNotEmpty()) "  ·  ${e.tipo.scritta}" else "", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -318,6 +330,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("Vista 2D") })
                     PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("Vista 3D") })
+                    PcChip(selected = false, onClick = { SchermoPartita.intero = true }, label = { Text("⛶ Tutto schermo") })
                 }
             }
             item {
@@ -387,7 +400,29 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
             item { PcAction(onClick = { vm.liveSkip() }, modifier = Modifier.fillMaxWidth()) { Text("Termina partita") } }
         }
-        if (larga) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (SchermoPartita.intero) {
+            // Tutto schermo: solo campo, scelta della vista, telecronaca, pannello aperto e comandi in basso
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!Vista3D.attiva) Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, "${m.etichetta}'" + if (info.paused) " · pausa" else "")
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val r = 1.45f
+                    val riq = if (Vista3D.attiva) Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.25f))
+                        else { val w = minOf(maxWidth, maxHeight * r); Modifier.width(w).height(w / r) }
+                    campo(riq)
+                    // Pubblico sopra il campo solo durante l'esultanza del gol
+                    if (esultanza != null) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) { curva() }
+                }
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("2D") })
+                    PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("3D") })
+                    PcChip(selected = true, onClick = { SchermoPartita.intero = false }, label = { Text("⤡ Riduci") })
+                }
+                TelecronacaBubble(events, m.minute)
+                if (panel != LivePanel.NESSUNO) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) { colD() }
+            }
+        } else if (larga) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { colA(); colC() }
             LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { colB(); colD() }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
