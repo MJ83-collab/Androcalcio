@@ -480,7 +480,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val nScene = tutti.count { it.type == EventType.GOAL || it.type == EventType.HALFTIME || it.type == EventType.FULLTIME }
     val tendina = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
     val primaVolta = androidx.compose.runtime.remember { intArrayOf(-1) }
-    LaunchedEffect(nScene) {
+    androidx.compose.runtime.LaunchedEffect(nScene) {
         if (primaVolta[0] >= 0 && nScene > primaVolta[0] && info.speed < 20) {
             tendina.snapTo(0f); tendina.animateTo(1f, androidx.compose.animation.core.tween(800))
         }
