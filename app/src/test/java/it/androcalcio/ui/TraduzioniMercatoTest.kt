@@ -8,7 +8,7 @@ class TraduzioniMercatoTest {
 
     @Test fun trattativa() {
         assertEquals("The wage bill can't cope: you need room for €2M. Young player: with 3 years or more he asks for 10% less.",
-            t("Il monte ingaggi non regge: serve spazio per €2M. Giovane: con 3 anni o più chiede il 10% in meno. "))
+            t("Il monte ingaggi non regge: serve spazio per €2M. Giovane: con 3 anni o più chiede il 10% in meno."))
         assertEquals("Offer no longer available.", t("Offerta non più disponibile."))
         assertEquals("3 teammates dislike the wage of €2M (morale -2)", t("3 compagni non gradiscono l'ingaggio di €2M (morale -2)"))
     }
