@@ -93,6 +93,8 @@ data class Hud3D(
     val scritta: Pair<Int, List<String>>? = null,
     /** true = stemmi delle squadre al posto delle bandiere (intro, Marco 07/12). */
     val stemmi: Boolean = false,
+    /** Scritte piccole come la fascia sottile di ISS (intro, Marco 07/12): fattore di scala. */
+    val scala: Float = 1f,
 )
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
@@ -135,7 +137,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Migliorie dello stadio da disegnare (null = stadio normale) e cantieri aperti (gru gialle). */
             strutture: Set<String>? = null, cantieri: Set<String> = emptySet(),
             /** Campo di allenamento: niente tribune, guardalinee e fotografi; siepe e coni. */
-            allenamento: Boolean = false, coni: List<Offset> = emptyList()) {   // focus/zoom: telecamera scritta a mano (intro)
+            allenamento: Boolean = false, coni: List<Offset> = emptyList(),
+            /** false = il campo riempie tutto lo schermo, senza bande nere (intro in verticale, Marco 07/12). */
+            proporzioniIss: Boolean = true) {   // focus/zoom: telecamera scritta a mano (intro)
     val cam = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     val focusOra = rememberUpdatedState(focus)
     val zoomOra = rememberUpdatedState(zoom)
@@ -158,7 +162,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     // Il campo ha sempre le proporzioni dello schermo di ISS; a tutto schermo resta centrato con bande nere
     androidx.compose.foundation.layout.BoxWithConstraints(if (riempi) modifier.fillMaxSize().background(Color.Black) else modifier.fillMaxWidth().aspectRatio(RAPPORTO),
         contentAlignment = Alignment.Center) {
-    val interno = if (!riempi) Modifier.fillMaxSize()
+    val interno = if (!riempi || !proporzioniIss) Modifier.fillMaxSize()
         else if (maxWidth / maxHeight > RAPPORTO) Modifier.fillMaxHeight().aspectRatio(RAPPORTO) else Modifier.fillMaxWidth().aspectRatio(RAPPORTO)
     Box(interno) {
     val pixel = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
@@ -166,7 +170,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     val pennelloPixel = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         // Pixel art come ISS Deluxe (07/12, foto di Marco): la scena si disegna a circa 256×224 e si ingrandisce a pixel netti
-        val kPix = maxOf(size.width / 512f, size.height / 448f).coerceAtLeast(1f)   // pixel art HD: doppio dello SNES (Marco 07/12)
+        // stessa quantità di pixel (circa 512×448) anche quando il riquadro non ha le proporzioni di ISS
+        val kPix = kotlin.math.sqrt(size.width * size.height / (512f * 448f)).coerceAtLeast(1f)   // pixel art HD: doppio dello SNES (Marco 07/12)
         val lw = (size.width / kPix).toInt().coerceAtLeast(16); val lh = (size.height / kPix).toInt().coerceAtLeast(16)
         val img = pixel[0]?.takeIf { it.width == lw && it.height == lh } ?: androidx.compose.ui.graphics.ImageBitmap(lw, lh).also { pixel[0] = it }
         pennelloPixel.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), Size(lw.toFloat(), lh.toFloat())) {
@@ -335,13 +340,13 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (hud.stemmi) Crest(hud.casa, 30.dp) else FlagBox(hud.casa.nazione, Modifier.size(34.dp, 22.dp))
-                TestoIss(hud.casa.shortName.uppercase(), 11f)
+                if (hud.stemmi) Crest(hud.casa, (30 * hud.scala).dp) else FlagBox(hud.casa.nazione, Modifier.size((34 * hud.scala).dp, (22 * hud.scala).dp))
+                TestoIss(hud.casa.shortName.uppercase(), 11f * hud.scala)
             }
-            TestoIss("${hud.golCasa}-${hud.golOspiti}", 26f)
+            TestoIss("${hud.golCasa}-${hud.golOspiti}", 26f * hud.scala)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (hud.stemmi) Crest(hud.ospiti, 30.dp) else FlagBox(hud.ospiti.nazione, Modifier.size(34.dp, 22.dp))
-                TestoIss(hud.ospiti.shortName.uppercase(), 11f)
+                if (hud.stemmi) Crest(hud.ospiti, (30 * hud.scala).dp) else FlagBox(hud.ospiti.nazione, Modifier.size((34 * hud.scala).dp, (22 * hud.scala).dp))
+                TestoIss(hud.ospiti.shortName.uppercase(), 11f * hud.scala)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -349,16 +354,16 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
             val min = hud.minuto.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
             val secondo = min > 45
             val frazione = ((if (secondo) min - 45 else min) / 45f).coerceIn(0f, 1f)
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size((24 * hud.scala).dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawCircle(ViolaIss)
                     drawArc(Color(0xFFFFD23D), -90f, 360f * frazione, true)
                     drawCircle(Color.White, style = Stroke(width = 2.5f))
                 }
-                TestoIss(if (secondo) "2" else "1", 11f)
+                TestoIss(if (secondo) "2" else "1", 11f * hud.scala)
             }
             Text(hud.meteo, fontSize = 13.sp)
-            TestoIss(hud.minuto, 20f)
+            TestoIss(hud.minuto, 20f * hud.scala)
         }
     }
     // In basso: fasce azzurre con nome, ruolo e numero dei due giocatori più vicini alla palla
@@ -712,7 +717,7 @@ private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, sca
     val q = quota.coerceIn(0f, 1f) * QUOTA_MAX
     val terra = s(bx, by, 0f)
     val aria = s(bx, by, q + 0.2f)
-    val r = scala * 0.2f   // pallone in proporzione: circa un quarto dell'altezza del giocatore, come in ISS
+    val r = scala * 0.15f   // pallone in proporzione: circa un sesto dell'altezza del giocatore, come in ISS (foto di Marco 07/12)
     val om = 1f - 0.4f * quota.coerceIn(0f, 1f)
     drawOval(Color.Black.copy(alpha = 0.35f * om), Offset(terra.x - r * om, terra.y - r * 0.4f * om), Size(2 * r * om, 0.8f * r * om))
     with(Pallone) { disegna(aria, r, bx * 30f + by * 8f, by * 22f + bx * 6f, neve) }

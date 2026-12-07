@@ -208,8 +208,14 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Esultanza dell'intro a caso tra tutte quelle del gioco (Esultanza.Tipo, poseMarcatore/poseCompagno). Con focus dato, la festa non sposta più la telecamera.
 - Valceresio → Valce (squadre.json, rose_fisse.csv, Rivalita, Stemmi, RoseFisse). Carriere salvate: Room Callback.onOpen aggiorna teams e albo. Lo stemma di Valce cambia disegno (deriva dal nome).
 
+## Lavoro 45 (07/12, Opus; 0.9.49; da provare sul telefono)
+- Intro con le proporzioni delle foto di ISS: giocatori 1,45 volte più grandi (zoom dell'intro), campo a tutto schermo senza bande nere (Campo3D proporzioniIss = false), scritte in alto più piccole (Hud3D.scala 0,6).
+- Pallone più piccolo ovunque (raggio 0,15 m, circa 1/6 del giocatore). Pixel della scena calcolati sull'area (kPix), così anche un riquadro alto resta circa 512×448.
+- Calendario: tutta la pagina scorre (prima la lista delle partite restava tagliata).
+- Da chiedere a Marco: stesse proporzioni anche nella partita 3D?
+
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.48. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.49. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:

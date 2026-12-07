@@ -218,7 +218,7 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
     val esultanza = remember { it.androcalcio.engine.Esultanza.Tipo.values().random() }
     val festa0 = t - Rig.FLASH
     val hud = remember(festa0 >= 0f) {
-        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, "90'+4", "", stemmi = true)
+        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, "90'+4", "", stemmi = true, scala = 0.6f)
     }
     val rosso = Color(squadraA.colorPrimary); val giallo = Color(0xFFFFD21F)
     val blu = Color(squadraB.colorPrimary).let { if (it == rosso) Color(squadraB.colorSecondary) else it }
@@ -284,9 +284,9 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
         t < 4.4f -> Offset(lungo(0.87f, 0.9f, kRun), 0.5f) to 1.0f
         t < Rig.FLASH -> Offset(lungo(0.9f, 0.95f, kb), 0.5f) to 1.0f
         else -> Offset(lungo(0.95f, 0.93f, festa / 3f), lungo(0.5f, 0.25f, liscio(festa / 3f))) to 1.0f
-    }
+    }.let { (f, z) -> f to z * 1.45f }   // giocatori grandi come in ISS (circa 1/7 della larghezza, foto di Marco 07/12)
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 3f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
-        rete = rete, focus = focus, zoom = zoom, hud = hud)
+        rete = rete, focus = focus, zoom = zoom, hud = hud, proporzioniIss = false)
 }
 
 /** Effetti sopra la scena: bande cinema, battito, flash dei fotografi, coriandoli, fuochi e raggi del titolo. */

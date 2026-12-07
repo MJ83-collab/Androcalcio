@@ -133,7 +133,8 @@ fun CalendarioScreen(
     val amichevoliPronte = friendlyMatches.size >= Friendlies.MIN && friendlyMatches.all { it.played }
     val bloccoAmichevoli = false   // le amichevoli non sono obbligatorie
 
-    Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Tutta la pagina scorre (Marco 07/12: la lista delle partite restava tagliata)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PcButton("Calendario", { tab = 0 }, Modifier.weight(1f), main = tab == 0)
             PcButton("Campionato", { tab = 1 }, Modifier.weight(1f), main = tab == 1)
@@ -193,7 +194,7 @@ fun CalendarioScreen(
         if (tab == 2) {
             Text("Coppa ${team.nazione} · $season", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column {
                 SectionTitle("Amichevoli di precampionato")
                 PcButton("Amichevoli: ${friendlyMatches.size}/${Friendlies.COUNT} fissate", { amichevoliAperte = true },
                     Modifier.fillMaxWidth())
@@ -216,7 +217,7 @@ fun CalendarioScreen(
         } else if (tab == 3) {
             Text("Tutte le tue partite · $season", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column {
                 fun mine(m: MatchResult) = m.homeTeamId == team.id || m.awayTeamId == team.id
                 val league = matches.filter(::mine).sortedBy { it.round }
                 val cups = cupMatches.filter(::mine).sortedBy { Turni.chiave(it) }
@@ -251,7 +252,7 @@ fun CalendarioScreen(
                     PcChip(selected = r == shown, onClick = { round = r }, label = { Text("$r") })
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column {
                 PaperPanel(Modifier.fillMaxWidth()) {
                     matches.filter { it.round == shown }.forEachIndexed { i, m -> MatchLine(m, byId, team.id, i) }
                 }
@@ -284,7 +285,7 @@ fun CalendarioScreen(
             val dirette = if (kk >= 2 && league.size >= kk + 3) kk - 1 else kk
             val heads = listOf("G", "V", "N", "P", "GF", "GS", "DR", "PT")
             val headColor = listOf(AC.ColBlue, AC.ColGreen, AC.ColBlue, AC.ColEn, AC.ColBlue, AC.ColBlue, AC.ColBlue, AC.ColOrange)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column {
                 PaperPanel(Modifier.fillMaxWidth()) {
                     Column(Modifier.horizontalScroll(rememberScrollState())) {
                         Row(Modifier.background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
