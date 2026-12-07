@@ -587,15 +587,16 @@ private fun DrawScope.linee(s: Proietta, scala: Float) {
 
 /** Porta in piedi: pali alti 2,44 m, larga 7,32 m, rete dietro. */
 private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float = 0f) {
-    val mezza = 3.66f / Falso3D.LARGHEZZA
-    val h = 2.44f
-    val dietro = if (x == 0f) -2f / Falso3D.LUNGHEZZA else 2f / Falso3D.LUNGHEZZA
+    // Porta in proporzioni ISS (foto di Marco 07/12): più alta e profonda del vero rispetto ai giocatori
+    val mezza = 3.9f / Falso3D.LARGHEZZA
+    val h = 3.2f
+    val dietro = if (x == 0f) -2.8f / Falso3D.LUNGHEZZA else 2.8f / Falso3D.LUNGHEZZA
     val y0 = 0.5f - mezza; val y1 = 0.5f + mezza
     val rete = Color.White.copy(alpha = 0.16f)
     quad(s(x, y0, h), s(x, y1, h), s(x + dietro, y1, h * 0.8f), s(x + dietro, y0, h * 0.8f), rete)
     quad(s(x + dietro, y0, h * 0.8f), s(x + dietro, y1, h * 0.8f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), rete)
     // Rete a quadretti come in ISS: fili ogni 0,4 m sul fondo, sul tetto e sui lati
-    val filo = Color.White.copy(alpha = 0.75f); val wf = (scala * 0.03f).coerceAtLeast(1f)
+    val filo = Color.White.copy(alpha = 0.9f); val wf = (scala * 0.035f).coerceAtLeast(1f)
     val nY = 28; val nZ = 9
     val onda = { k: Int -> if (gonfia > 0f) 0.004f * gonfia * sin(k * 1.3f + gonfia * 18f) else 0f }   // la rete ondeggia sul gol
     for (k in 0..nY) {
@@ -614,14 +615,16 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float =
         for (k in 1..nZ) { val zz = h * 0.8f * k / nZ; drawLine(filo, s(x, lato, zz), s(x + dietro, lato, zz), wf) }
     }
     if (gonfia > 0f) {   // gol: il fondo della rete sporge
-        val fuori = dietro * (1f + 1.1f * gonfia)
-        val sacca = Color.White.copy(alpha = 0.40f)
+        val fuori = dietro * (1f + 1.8f * gonfia)
+        val sacca = Color.White.copy(alpha = 0.62f)
         val m0 = y0 + (y1 - y0) * 0.2f; val m1 = y1 - (y1 - y0) * 0.2f
         quad(s(x + dietro, y0, h * 0.8f), s(x + fuori, m0, h * 0.6f), s(x + fuori, m1, h * 0.6f), s(x + dietro, y1, h * 0.8f), sacca)
         quad(s(x + fuori, m0, h * 0.6f), s(x + fuori, m1, h * 0.6f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), sacca)
         for (k in 0..4) { val yy = m0 + (m1 - m0) * k / 4f; drawLine(Color.White, s(x + fuori, yy, h * 0.6f), s(x + dietro, yy, 0f), 2f) }
     }
-    val pw = scala * 0.22f
+    val pw = (scala * 0.26f).coerceAtLeast(2f)
+    drawLine(Color(0xFF9AA4AE), s(x, y0, 0f), s(x, y0, h), pw * 1.35f)   // ombra dei pali: volume come in ISS
+    drawLine(Color(0xFF9AA4AE), s(x, y1, 0f), s(x, y1, h), pw * 1.35f)
     drawLine(Color.White, s(x, y0, 0f), s(x, y0, h), pw)
     drawLine(Color.White, s(x, y1, 0f), s(x, y1, h), pw)
     drawLine(Color.White, s(x, y0, h), s(x, y1, h), pw)
@@ -669,8 +672,8 @@ private fun ombra(c: Color) = Color(c.red * 0.74f, c.green * 0.74f, c.blue * 0.7
 private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float, neve: Boolean = false) {
     val q = quota.coerceIn(0f, 1f) * QUOTA_MAX
     val terra = s(bx, by, 0f)
-    val aria = s(bx, by, q + 0.3f)
-    val r = scala * 0.32f
+    val aria = s(bx, by, q + 0.2f)
+    val r = scala * 0.2f   // pallone in proporzione: circa un quarto dell'altezza del giocatore, come in ISS
     val om = 1f - 0.4f * quota.coerceIn(0f, 1f)
     drawOval(Color.Black.copy(alpha = 0.35f * om), Offset(terra.x - r * om, terra.y - r * 0.4f * om), Size(2 * r * om, 0.8f * r * om))
     with(Pallone) { disegna(aria, r, bx * 30f + by * 8f, by * 22f + bx * 6f, neve) }

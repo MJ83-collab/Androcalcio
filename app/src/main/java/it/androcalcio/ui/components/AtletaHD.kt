@@ -29,7 +29,15 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     val corsa = min(1f, (s?.vel ?: 0f) / 7f)
     val fase = s?.fase ?: 0f
     val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
-    val t = (if (o.forza != null) o.forzaT else s?.t ?: 0f).coerceIn(0f, 1f)
+    val t0 = (if (o.forza != null) o.forzaT else s?.t ?: 0f).coerceIn(0f, 1f)
+    // Tempi del calcio (07/12): il piede tocca la palla a 0,6 del gesto. Se il calcio è rilevato dopo che la palla
+    // è partita, si vede solo dall'impatto in poi; nella scena del tiro l'impatto è a 0,43 e si riallinea.
+    val calcia = gesto == Animazioni.Gesto.CALCIO || gesto == Animazioni.Gesto.PASSAGGIO
+    val t = when {
+        calcia && o.forza == null -> 0.58f + 0.42f * t0
+        calcia -> if (t0 < 0.43f) t0 / 0.43f * 0.6f else 0.6f + (t0 - 0.43f) / 0.57f * 0.4f
+        else -> t0
+    }
     val busta = sin(PI.toFloat() * t)
     val portiere = o.ruolo == "P"
     val ang = s?.ang ?: 0f
@@ -144,9 +152,9 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val dz = z - zAnca
         return P(u * cos(piega) + dz * sin(piega), v, zAnca + dz * cos(piega) - u * sin(piega))
     }
-    val spS = busto(0f, 0.21f, 1.44f); val spD = busto(0f, -0.21f, 1.44f)
+    val spS = busto(0f, 0.24f, 1.44f); val spD = busto(0f, -0.24f, 1.44f)
     val collo = busto(0.01f, 0f, 1.52f); val testa = busto(0.03f, 0f, 1.68f)
-    val vitaS = busto(0f, 0.15f, 1.02f); val vitaD = busto(0f, -0.15f, 1.02f)
+    val vitaS = busto(0f, 0.18f, 1.02f); val vitaD = busto(0f, -0.18f, 1.02f)
     fun braccio(sp: P, lato: Float, a: Float, e: Float): Array<P> {
         val gom = P(sp.u + 0.29f * sin(a), sp.v + lato * apriBr, sp.z - 0.29f * cos(a))
         val b = a + e
@@ -197,7 +205,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     fun cilindro(a: Offset, b: Offset, ra: Float, rb: Float, col: Color) {
         val dx = b.x - a.x; val dy = b.y - a.y
         val l = hypot(dx, dy)
-        val rA = ra * m; val rB = rb * m
+        val rA = ra * m * 1.25f; val rB = rb * m * 1.25f   // braccia e gambe più piene, come gli sprite ISS
         if (l < 0.5f) { drawCircle(col, max(rA, rB), a); return }
         var nx = -dy / l; var ny = dx / l
         if (nx * luce.x + ny * luce.y < 0f) { nx = -nx; ny = -ny }   // n punta verso la luce
@@ -285,7 +293,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val avanti = sc(P(testa.u + 0.1f, testa.v, testa.z)).let { Offset(it.x - c.x, it.y - c.y) }
         val faccia = -(fx * cam.avantiX + fy * cam.avantiY)          // > 0: guarda la telecamera
         cilindro(sc(collo), c, 0.05f, 0.05f, ombraC(pelle, 0.85f))
-        val r = 0.115f * m
+        val r = 0.14f * m   // testa un po' grande, come in ISS
         val capelliC = Offset(c.x - avanti.x * 0.35f, c.y - avanti.y * 0.35f - 0.025f * m)
         val visoC = Offset(c.x + avanti.x * 0.25f, c.y + avanti.y * 0.25f + 0.01f * m)
         val visoBr = if (hd) Brush.radialGradient(listOf(chiaro(pelle, 0.25f), pelle, ombraC(pelle, 0.75f)), Offset(visoC.x - r * 0.4f, visoC.y - r * 0.4f), r * 1.6f) else null

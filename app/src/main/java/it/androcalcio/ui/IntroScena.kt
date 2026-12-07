@@ -89,10 +89,10 @@ fun IntroScena(onFine: () -> Unit) {
     val pronti = true   // intro 3D dal vivo: niente fotogrammi da caricare
     DisposableEffect(pronti) {
         if (!pronti) return@DisposableEffect onDispose { }
-        val mp = if (suoni) try { MediaPlayer.create(c, it.androcalcio.R.raw.intro)?.apply { setVolume(0.8f, 0.8f); start() } } catch (_: RuntimeException) { null } else null
+        val mp: MediaPlayer? = null   // 07/12: niente più traccia unica; suoni a tempo (battito, fischio, tiro, rete, boato)
         if (suoni) tts[0] = try {
             TextToSpeech(c) { stato ->
-                if (stato == TextToSpeech.SUCCESS) tts[0]?.apply { language = Locale.ITALIAN; setPitch(0.85f); setSpeechRate(0.9f) }
+                if (stato == TextToSpeech.SUCCESS) tts[0]?.apply { language = if (Lingua.inglese) Locale.ENGLISH else Locale.ITALIAN; setPitch(0.85f); setSpeechRate(0.9f) }
             }
         } catch (_: RuntimeException) { null }
         onDispose {
@@ -101,16 +101,34 @@ fun IntroScena(onFine: () -> Unit) {
         }
     }
 
+    // Suoni dell'intro (Marco 07/12): battito del cuore, fischio, tiro, poi rete, urlo del tiratore e boato dei tifosi
+    val audio = remember { if (suoni) it.androcalcio.audio.Riproduttore(c) else null }
+    DisposableEffect(Unit) { onDispose { audio?.rilascia() } }
+    val urla = remember { listOf("Gooool!", "Sììì! Evvai!", "Siamo campioni!", "Grandeee!", "Gol! Gol! Gol!").random() }
+    val urlaEn = remember { listOf("Goooal!", "Yes! Come on!", "We are the champions!", "Get in!", "Goal! Goal! Goal!").random() }
     LaunchedEffect(pronti) {
         if (!pronti) return@LaunchedEffect
         val zero = withFrameNanos { it }
         var annunciato = false
+        val scaletta = mutableListOf(0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_TENSIONE, 2.5f to it.androcalcio.engine.Suoni.Effetto.FISCHIO_FALLO, 4.4f to it.androcalcio.engine.Suoni.Effetto.TIRO,
+            Rig.FLASH to it.androcalcio.engine.Suoni.Effetto.GOL, Rig.FLASH + 0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_BOATO, Rig.FLASH + 2.2f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO)
+        // il cuore batte sempre più veloce fino al tiro
+        var b = 0.2f; var passo = 0.95f
+        while (b < 4.5f) { scaletta += b to it.androcalcio.engine.Suoni.Effetto.CUORE; b += passo; passo = (passo * 0.9f).coerceAtLeast(0.5f) }
+        scaletta.sortBy { it.first }
+        var prossimo = 0
+        var urlato = false
         // Dopo il titolo resta fermo su "TOCCA PER GIOCARE": si va avanti solo toccando lo schermo
         while (true) {
             withFrameNanos { ns -> t = (ns - zero) / 1e9f }
+            while (prossimo < scaletta.size && t >= scaletta[prossimo].first) { audio?.suona(scaletta[prossimo].second); prossimo++ }
+            if (!urlato && t >= Rig.FLASH + 0.3f) {   // esultanza a voce del tiratore (a caso)
+                urlato = true
+                tts[0]?.speak(if (Lingua.inglese) urlaEn else urla, TextToSpeech.QUEUE_FLUSH, null, "urlo")
+            }
             if (!annunciato && t >= Rig.ANNUNCIO) {
                 annunciato = true
-                tts[0]?.speak("Androcalcio!", TextToSpeech.QUEUE_FLUSH, null, "intro")
+                tts[0]?.speak("Androcalcio!", TextToSpeech.QUEUE_ADD, null, "intro")
             }
         }
     }
@@ -205,10 +223,11 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
         festa < 0f -> Offset(lungo(0.888f, 0.9f, dopoTiro / 1.5f), lungo(0.505f, 0.495f, dopoTiro / 1.5f))
         else -> Offset(lungo(0.9f, 0.975f, liscio(festa / 2.2f)), lungo(0.495f, 0.1f, liscio(festa / 2.2f)))
     }
-    val calcio = if (dopoTiro in 0f..1.4f) it.androcalcio.engine.Animazioni.Gesto.CALCIO else null
+    // Il piede tocca la palla esattamente quando parte (impatto a 0,43 del gesto, come nella partita)
+    val calcio = if (dopoTiro in -0.6f..0.8f) it.androcalcio.engine.Animazioni.Gesto.CALCIO else null
     val poseKicker = if (festa > 2.2f) it.androcalcio.engine.Esultanza.pose(it.androcalcio.engine.Esultanza.Gesto.SALTO, festa)
         else it.androcalcio.engine.Esultanza.Pose.FERMA
-    val kicker = o(kPos.x, kPos.y, rosso, 9, true, forza = calcio, forzaT = (dopoTiro / 1.4f).coerceIn(0f, 1f), id = 9L, pose = poseKicker)
+    val kicker = o(kPos.x, kPos.y, rosso, 9, true, forza = calcio, forzaT = ((dopoTiro + 0.6f) / 1.4f).coerceIn(0f, 1f), id = 9L, pose = poseKicker)
     val tuffo = t >= 6.0f
     // il portiere intuisce il lato sbagliato: si tuffa a sinistra, la palla va a destra
     val portiere = o(0.987f, lungo(0.5f, 0.47f, (t - 6.0f) / 1.2f), giallo, 1, false, portiere = true,
@@ -227,9 +246,10 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
     val omini = listOf(kicker, portiere) + altri
     // Palla: sul dischetto, il rigorista la sistema; tiro al rallentatore all'incrocio basso a destra del portiere
     val kb = (dopoTiro / 4.35f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }   // parte più veloce, poi rallenta
-    val bx = if (dopoTiro < 0f) (if (t < 1.2f) lungo(0.889f, 0.895f, t / 1.2f) else 0.895f) else lungo(0.895f, 1.004f, kb)
-    val by = if (dopoTiro < 0f) 0.5f else lungo(0.5f, 0.535f, kb)
-    val quota = if (dopoTiro > 0f) 0.04f + 0.30f * kotlin.math.sin(Math.PI.toFloat() * 0.5f * kb) else 0f
+    // Tiro rasoterra-mezza altezza (1,2 m) all'angolo: entra sotto la traversa e finisce in fondo al sacco
+    val bx = if (dopoTiro < 0f) (if (t < 1.2f) lungo(0.889f, 0.895f, t / 1.2f) else 0.895f) else lungo(0.895f, 1.016f, kb)
+    val by = if (dopoTiro < 0f) 0.5f else lungo(0.5f, 0.532f, kb)
+    val quota = if (dopoTiro > 0f) 0.2f * kotlin.math.min(1f, kb * 1.4f) * (1f - 0.5f * kotlin.math.max(0f, kb - 0.88f) / 0.12f) else 0f
     val rete = ((t - Rig.FLASH) / 0.6f).coerceIn(0f, 1f)
     // Regia: primo piano, carrellata sulla rincorsa, inseguimento della palla, poi campo largo sulla festa
     val (focus, zoom) = when {

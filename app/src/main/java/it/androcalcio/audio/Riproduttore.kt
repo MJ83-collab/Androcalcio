@@ -24,7 +24,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
     init {
         val c = contesto
         if (c != null && pool != null) for (r in listOf(R.raw.sfx_fischio, R.raw.sfx_fischio_breve, R.raw.sfx_fischio_finale, R.raw.sfx_tocco,
-                R.raw.sfx_tiro, R.raw.sfx_parata, R.raw.sfx_rete, R.raw.sfx_palo))
+                R.raw.sfx_tiro, R.raw.sfx_parata, R.raw.sfx_rete, R.raw.sfx_palo, R.raw.sfx_cuore))
             try { id[r] = pool.load(c, r, 1) } catch (e: RuntimeException) {}
     }
     private fun sfx(r: Int, vol: Float) { val s = id[r] ?: return; try { pool?.play(s, vol, vol, 1, 0, 1f) } catch (e: RuntimeException) {} }
@@ -39,6 +39,7 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
             Suoni.Effetto.PALO -> sfx(R.raw.sfx_palo, 0.9f)
             Suoni.Effetto.PARATA -> sfx(R.raw.sfx_parata, 0.9f)
             Suoni.Effetto.TOCCO -> sfx(R.raw.sfx_tocco, 0.55f)
+            Suoni.Effetto.CUORE -> sfx(R.raw.sfx_cuore, 1f)
             Suoni.Effetto.FOLLA -> {}
             Suoni.Effetto.FOLLA_BOATO -> voce(R.raw.folla_boato, 1.0f)
             Suoni.Effetto.FOLLA_OOH -> voce(R.raw.folla_ooh, 0.8f)

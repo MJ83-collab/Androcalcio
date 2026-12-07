@@ -11,7 +11,9 @@ object Suoni {
         /** Voci del pubblico, una per situazione */
         FOLLA_BOATO, FOLLA_OOH, FOLLA_SOSPIRO, FOLLA_FISCHI, FOLLA_CORO, FOLLA_TENSIONE,
         /** Tocco di palla nel campo 3D (passaggio o tiro) e parata */
-        TOCCO, PARATA
+        TOCCO, PARATA,
+        /** Battito del cuore (intro) */
+        CUORE
     }
 
     /** Sorgente usata dal campo 3D per i tocchi di palla: la imposta la schermata della partita. */
