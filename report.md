@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.61 / 70; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.66 / 75; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -202,6 +202,16 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - 0.9.57: zoom dell'intro ridotto (IntroScena, moltiplicatore 1,45 → 0,85) per vedere tutta la porta e il portiere (richiesta di Marco 07/12). Se è ancora troppo vicino/lontano, cambiare solo quel numero.
 - closeSeason non toccata.
 
+## Lavoro 52 (08/12 notte, Opus; 0.9.62-0.9.66 / 71-75; da provare sul telefono)
+Le sei migliorie Opus rimaste, una per versione, tutte con build verde.
+- 2 Clip 3D dell'osservatore (0.9.62): engine/ClipScout.kt (+test) sceglie il punto forte (tiro, freddezza, dribbling, filtrante, testa, velocità, contrasto, parata) e calcola 6 s di scena; ui/ClipScoutUi.kt con Campo3D. Tasto "▶ Clip" nei rapporti del Centro scouting (solo giocatori osservati).
+- 6 Lavagna tattica (0.9.63): engine/Lavagna.kt (+test) usa Cervello.applica per 4 fasi (difesa bassa, pressing, costruzione, attacco) con modulo, pressing, linea, ampiezza; ui/LavagnaUi.kt: lavagna di ardesia, animata o ferma su una fase, frecce dei movimenti, disegno col dito. Tasto in Tattica FM. Mentalità fissa "equilibrata" (Tattica FM non la riceve).
+- 7 Calci piazzati personalizzati (0.9.64): engine/PiazzatiPersonali.kt (+test): angolo (primo palo, secondo palo, centro, corto, al limite), punizione (diretta, cross, due tocchi), uomo di riferimento. Fattore 0,85-1,15 sulla probabilità secondo l'adattamento; con il cross segna il riferimento e l'assist va al battitore. Solo la tua squadra (LiveMatch homePiazzati/awayPiazzati; prefs "piazzati_personali"). Scena e TipoGol seguono lo schema. Tasto in Tattica FM.
+- 11 Telecamere (0.9.65): ISS, TV, Alta, Dietro (alle spalle di chi attacca), Vicina; tasto 🎥 accanto a 2D/3D (Telecamera in Vista3D.kt, prefs "telecamera"). Rigori/punizioni, intro ed esultanza restano con la telecamera ISS.
+- 14 Parate giocabili (0.9.65): LiveMatch.parataInAttesa sui tiri in porta degli avversari (numero del motore già estratto); 4 s per scegliere il tuffo con le frecce; indovinare dimezza il gol, sbagliare lo moltiplica per 1,25 (a caso la media non cambia: ParateGiocabiliTest). Tasto 🧤 "Parate" nella partita (prefs "parate_giocabili").
+- 18 Soste per le nazionali (0.9.66, scelte di Marco): si parte a metà agosto, Natale 1 settimana, soste prima delle giornate 2, 7, 12, 30 (23 ago, 4 ott, 15 nov, 4 apr; scelte perché nessuna coppa giochi durante la sosta), fine verso il 6 giugno. Le nazionali giocano 2 partite nella sosta (registrate con turno 1000+, U21 2000+): i convocati NON saltano più il club. Al rientro (Nazionali.rientro): stanchezza (di più se viaggio intercontinentale), 4% infortunio, morale +, 8% +1 abilità sotto i 28 anni. Amichevole del club durante la sosta (tasto nel Calendario, una per sosta, con chi non è convocato). closeSeason non toccata (legge Nazionali.DATE, che ora vale DateGiornate.SOSTE). Aggiornati i test sulle date (TurniTest, StagioniDiFilaTest, ExtraTest, DateGiornateTest).
+- Da verificare sul telefono: carriere già iniziate cambiano le date delle giornate future (il giorno salvato non torna indietro: CalendarioGiorni.oggi); telecamere Alta e Dietro (mai viste); clip e lavagna su schermi piccoli.
+
 ## Lavoro 51 (07/12 notte, Opus; 0.9.60-0.9.61 / 69-70; da provare sul telefono)
 Da un video di ISS Deluxe (7 tipi di gol) e dalle richieste di Marco. Risultati del motore invariati (solo scena e racconto).
 - engine/TipoGol.kt (+TipoGolTest): 17 tipi di conclusione (rasoterra, a giro, da fuori, pallonetto, testa, tuffo di testa, rovesciata, sforbiciata, al volo, tacco, ribattuta, tap-in, dribbling sul portiere, punizione, gol olimpico, rigore, cucchiaio). Scelto in modo fisso dall'evento (minuto, giocatore, punto): uguale in scena, replay, voce, telecronisti e scritta GOAL. Autogol NON fatto (il motore dà il gol a un giocatore preciso).
@@ -261,12 +271,12 @@ Da un video di ISS Deluxe (7 tipi di gol) e dalle richieste di Marco. Risultati 
 A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati giocabili.
 
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.61. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.66. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:
 1. (Marco) Provare 0.9.55: replay, duelli, orologio coi secondi, movimenti, telecamera dei piazzati, tattica che cambia modulo, centro scouting, macchinari. Mandare screenshot.
-2. Opus: 2 scouting con clip 3D, 6 lavagna tattica animata, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali.
+2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Restano: tradurre i circa 350 avvisi minori del ViewModel (Sonnet); 20 cloud e sfide online (da decidere).
 3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
 4. 20 (cloud e sfide online): serve server e configurazione Google, da decidere con Marco.
 
