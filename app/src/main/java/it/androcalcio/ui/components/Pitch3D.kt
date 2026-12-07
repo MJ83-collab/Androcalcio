@@ -148,7 +148,14 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     }
 
     Box(if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
+    val pixel = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
+    val pennelloPixel = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
+        // Pixel art come ISS Deluxe (07/12, foto di Marco): la scena si disegna a circa 256×224 e si ingrandisce a pixel netti
+        val kPix = maxOf(size.width / 256f, size.height / 224f).coerceAtLeast(1f)
+        val lw = (size.width / kPix).toInt().coerceAtLeast(16); val lh = (size.height / kPix).toInt().coerceAtLeast(16)
+        val img = pixel[0]?.takeIf { it.width == lw && it.height == lh } ?: androidx.compose.ui.graphics.ImageBitmap(lw, lh).also { pixel[0] = it }
+        pennelloPixel.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), Size(lw.toFloat(), lh.toFloat())) {
         val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
         cam.schermo(size.width, size.height)
         fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
@@ -166,7 +173,6 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
         if (it.androcalcio.ui.Grafica.livello >= 1) bandierine(::s, scala)
-        if (it.androcalcio.ui.Grafica.livello >= 2 && cam.yaw == 0f) fotografi(::s, ::metro)
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 
@@ -220,6 +226,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by)
+        }
+        drawImage(img, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
     }
     if (hud != null) Scritte3D(hud, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })

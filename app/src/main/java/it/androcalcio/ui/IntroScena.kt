@@ -226,10 +226,10 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
     val rete = ((t - Rig.FLASH) / 0.6f).coerceIn(0f, 1f)
     // Regia: primo piano, carrellata sulla rincorsa, inseguimento della palla, poi campo largo sulla festa
     val (focus, zoom) = when {
-        t < 2.5f -> Offset(lungo(0.893f, 0.875f, t / 2.5f), 0.51f) to 2.3f
-        t < 4.4f -> Offset(lungo(0.88f, 0.92f, kRun), 0.51f) to lungo(1.9f, 1.55f, kRun)
-        t < Rig.FLASH -> Offset(lungo(0.92f, 0.99f, kb), lungo(0.5f, 0.53f, kb)) to lungo(1.6f, 2.1f, kb)
-        else -> Offset(lungo(0.97f, 0.95f, festa / 3f), lungo(0.52f, 0.2f, liscio(festa / 3f))) to lungo(2.0f, 1.25f, festa / 2f)
+        t < 2.5f -> Offset(lungo(0.893f, 0.875f, t / 2.5f), 0.51f) to 1.35f
+        t < 4.4f -> Offset(lungo(0.88f, 0.92f, kRun), 0.51f) to lungo(1.15f, 1.0f, kRun)
+        t < Rig.FLASH -> Offset(lungo(0.92f, 0.99f, kb), lungo(0.5f, 0.53f, kb)) to lungo(1.0f, 1.25f, kb)
+        else -> Offset(lungo(0.97f, 0.95f, festa / 3f), lungo(0.52f, 0.2f, liscio(festa / 3f))) to lungo(1.2f, 0.9f, festa / 2f)
     }
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 3f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
         rete = rete, focus = focus, zoom = zoom, sera = true)

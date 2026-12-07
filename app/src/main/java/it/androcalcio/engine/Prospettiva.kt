@@ -11,15 +11,16 @@ import kotlin.math.sqrt
  */
 class Prospettiva(
     /** Metri di campo visibili in larghezza all'altezza della palla: meno = giocatori più grandi. */
-    val vistaMetri: Float = 17f,
-    /** Metri tra la telecamera e il punto guardato, in orizzontale (07/12: alta e vicina come nel video di Marco). */
+    val vistaMetri: Float = 15f,
+    /** Con [yaw] = 0 (ISS Deluxe): metri oltre la linea laterale vicina. Con la telecamera ruotata: metri dal punto guardato. */
+    val distanza: Float = 8f,
     val arretra: Float = 27f,
-    val altezza: Float = 44f,
-    val inseguimento: Float = 0.10f,
-    /** Inclinazione delle linee trasversali (vecchia vista ISS; 0 con la telecamera ruotata). */
-    val taglio: Float = 0f,
-    /** Rotazione della telecamera (radianti): il campo si vede in diagonale, con le strisce oblique. */
-    val yaw: Float = 0.6f,
+    val altezza: Float = 46f,
+    val inseguimento: Float = 0.12f,
+    /** Inclinazione delle linee trasversali, come in ISS Deluxe (foto di Marco 07/12). */
+    val taglio: Float = -0.62f,
+    /** Rotazione della telecamera (radianti); 0 = vista di lato ISS Deluxe. */
+    val yaw: Float = 0f,
 ) {
     private val cy0 = cos(yaw); private val sy0 = sin(yaw)
     /** Direzione in cui guarda la telecamera, nel campo (metri): serve a sapere se un giocatore mostra schiena o faccia. */
@@ -62,8 +63,9 @@ class Prospettiva(
     fun prof(mx: Float, my: Float, mz: Float): Float {
         val rx = mx - tx; val ry = my - ty
         val ry2 = rx * sy0 + ry * cy0
-        val fl = sqrt(arretra * arretra + altezza * altezza)
-        return ((ry2 + arretra) * arretra + (mz - altezza) * -altezza) / fl
+        val dd = if (yaw == 0f) Falso3D.LARGHEZZA / 2 + distanza else arretra   // distanza orizzontale telecamera → punto guardato
+        val fl = sqrt(dd * dd + altezza * altezza)
+        return ((ry2 + dd) * dd + (mz - altezza) * -altezza) / fl
     }
 
     fun metri(mx0: Float, my0: Float, mz: Float): Schermo {
@@ -71,7 +73,7 @@ class Prospettiva(
         val rx = mx0 - tx; val ry = my0 - ty
         val mx = tx + rx * cy0 - ry * sy0; val my = ty + rx * sy0 + ry * cy0
         // Telecamera alta, davanti al punto guardato, che guarda (tx, ty, 0)
-        val cy = ty - arretra
+        val cy = if (yaw == 0f) ty - Falso3D.LARGHEZZA / 2 - distanza else ty - arretra
         val fy = ty - cy; val fz = -altezza
         val fl = sqrt(fy * fy + fz * fz)
         val ay = fy / fl; val az = fz / fl                 // avanti (nessuna componente x)
@@ -81,7 +83,8 @@ class Prospettiva(
         val prof = dy * ay + dz * az
         val alto = dy * uy + dz * uz
         val p = if (prof < 0.5f) 0.5f else prof
-        val focale = larghezzaPx * fl / vista()
+        // Proporzioni ISS (schermo SNES 256×224): sul telefono in verticale conta l'altezza, non solo la larghezza
+        val focale = maxOf(larghezzaPx, altezzaPx * 256f / 224f) * fl / vista()
         return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
     }
     companion object { const val ZOOM_PERICOLO = 1.15f }

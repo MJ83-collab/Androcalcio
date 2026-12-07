@@ -189,13 +189,13 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         if (l < 0.5f) { drawCircle(col, max(rA, rB), a); return }
         var nx = -dy / l; var ny = dx / l
         if (nx * luce.x + ny * luce.y < 0f) { nx = -nx; ny = -ny }   // n punta verso la luce
-        if (hd) {   // bordo scuro sottile: il contorno, ma morbido
-            val k = 0.018f * m
+        run {   // contorno scuro di almeno un pixel (sprite ISS)
+            val k = maxOf(0.018f * m, 1.0f)   // contorno di almeno un pixel, come gli sprite ISS
             val bordo = Path().apply {
                 moveTo(a.x + nx * (rA + k), a.y + ny * (rA + k)); lineTo(b.x + nx * (rB + k), b.y + ny * (rB + k))
                 lineTo(b.x - nx * (rB + k), b.y - ny * (rB + k)); lineTo(a.x - nx * (rA + k), a.y - ny * (rA + k)); close()
             }
-            val cb = Color(0xFF14161B).copy(alpha = 0.55f)
+            val cb = Color(0xFF14161B).copy(alpha = 0.85f)
             drawPath(bordo, cb); drawCircle(cb, rA + k, a); drawCircle(cb, rB + k, b)
         }
         val r = max(rA, rB)
@@ -237,7 +237,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             lineTo(c.x, c.y); lineTo(d.x, d.y); close()
         }
         if (hd) {
-            drawPath(tor, Color(0xFF14161B).copy(alpha = 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.03f * m))
+            drawPath(tor, Color(0xFF14161B).copy(alpha = 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(0.03f * m, 2f)))
             val sx = minOf(a.x, b.x, c.x, d.x); val dxp = maxOf(a.x, b.x, c.x, d.x)
             drawPath(tor, Brush.horizontalGradient(listOf(chiaro(maglia, 0.3f), maglia, ombraC(maglia, 0.7f)), sx, dxp))
         } else drawPath(tor, maglia)
@@ -279,7 +279,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             if (hd) drawCircle(Brush.radialGradient(listOf(chiaro(o.capelli, 0.3f), o.capelli), Offset(capelliC.x - r * 0.3f, capelliC.y - r * 0.5f), r * 1.4f), r * 1.02f, capelliC)
             else drawCircle(o.capelli, r * 1.02f, capelliC)
         }
-        if (hd) drawCircle(Color(0xFF14161B).copy(alpha = 0.45f), r * 1.1f, c)
+        drawCircle(Color(0xFF14161B).copy(alpha = 0.85f), r + 1f, c)
         if (faccia > 0f) { capelli(); viso() } else { viso(); capelli() }
         // Occhi quando si vede il viso (anche di tre quarti)
         if (faccia > -0.2f && m > 8f) {
