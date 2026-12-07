@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026: versione 0.9.28 / 37; lavori 1-25 finiti, build verdi su main e feat/psicologo; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 07/12/2026 sera: versione 0.9.55 / 64; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -232,23 +232,27 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Orologio (Marco: "sembra bloccato"): ora mostra i secondi (LiveMatchScreen `orologio`); se il minuto aspetta l'azione gli ultimi secondi rallentano; attesa massima 8 s (prima 15).
 - Nota CI: a volte il push non fa partire le build: lanciarle con `gh workflow run build-apk.yml --ref main` e `release.yml`.
 
+## Lavoro 49 (07/12 sera, Opus; 0.9.53-0.9.55; da provare sul telefono)
+- C movimenti come ISS (video e foto di Marco): conduzione con la palla davanti ai piedi e tocchi ogni ~2,6 m (PallonePista, cond*); gesto CONTROLLO (piede o petto) in Animazioni; difensore in attesa basso a gambe larghe; corsa con ginocchia più alte; corpo piegato in curva (Stato.giro) e in partenza/frenata (Stato.acc).
+- Tattica come FM: trascinando un giocatore il modulo si ricalcola da solo (engine/ModuloAuto.kt + test; TatticaFm onDragEnd → onFormation).
+- Centro scouting stile FM (ArchivioScreen, tessera "Centro scouting"): schede Panoramica (osservatori, liberi o in missione, incarico per area), Rapporti (voto A+…D e giudizio sulla TUA rosa: engine/Raccomandazione.kt + test; "Per voto", "Solo consigliati"), Ricerca (filtri + osservatore mirato).
+- Giardiniere: MAX_CANTIERI 3 → 5; macchinari (engine/Macchinari.kt + test, area "Macchinari" in Migliorie): tosaerba, carotatrice, irrigazione, lampade, riscaldamento (prato +N dopo ogni partita in casa), escavatore, gru, prefabbricati (cantieri fino a −40%). Prezzi scelti da Claude: DA CONFERMARE con Marco.
+- D rigori e punizioni come ISS: telecamera bassa dietro il tiratore (Campo3D `piazzato`, camDx/camSx con yaw ±90°), barriera che salta, portiere sulla linea dalla parte del pallone. Non fatto: freccia per mirare nei piazzati giocabili.
+- Da verificare sul telefono: la telecamera ruotata dei piazzati (stadio e porte con yaw ±90° mai visti).
+
 ## Richieste aperte di Marco (07/12 sera, dopo la 0.9.49; da fare con Opus, una alla volta)
-A. Replay (Replay.kt): oggi la palla segue e.percorso in 4 s fissi e nessuno la tocca. Rifarlo con PallonePista come dal vivo (passaggi da giocatore a compagno, conduzione, tiro), durata = quella dell'azione.
-B. Partita dal vivo: contrasti, duelli e duelli aerei non si vedono; renderli visibili (contatto, scivolata, colpo di testa in due, palla contesa).
-C. Movimenti del corpo poco realistici (AtletaHD/Animazioni): chiedere a Marco quali (corsa, gesti, girate?) con screenshot.
-D. Punizioni e rigori come ISS (tutte e 4 scelte da Marco): telecamera bassa dietro il tiratore; barriera che salta e portiere che si sposta sulla linea e si tuffa; rincorsa vera e palla a giro con ombra, rete o palo; nei piazzati giocabili mira con freccia.
-Nota: il video della palla "impazzita" era della 0.9.49; nella 0.9.50 la palla è già circa 4 volte più lenta.
+A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati giocabili.
 
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.50. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.55. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:
-1. (Marco) Provare 0.9.45 e 0.9.47: intro, partita 3D, Stadio 3D, Centro Pro, discorso all'intervallo, mappa di calore. Mandare screenshot.
+1. (Marco) Provare 0.9.55: replay, duelli, orologio coi secondi, movimenti, telecamera dei piazzati, tattica che cambia modulo, centro scouting, macchinari. Mandare screenshot.
 2. Opus: 2 scouting con clip 3D, 6 lavagna tattica animata, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali.
 3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
 4. 20 (cloud e sfide online): serve server e configurazione Google, da decidere con Marco.
 
 Comandi da incollare nella nuova chat:
-• Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md e controlla la build della 0.9.47. Poi traduci in inglese il Centro Pro."
+• Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md (lavori 47-49) e controlla la build della 0.9.55. Chiedi a Marco com'è andata la prova. Poi traduci in inglese il Centro Pro."
 • Opus: `/model claude-opus-5-5` poi "Leggi report.md e fai le migliorie 2, 6, 7, 11, 14, 18 una alla volta, con build verde a ogni passo."
