@@ -93,7 +93,13 @@ object Esultanza {
         // Stile calcio da sala giochi anni '90: movimenti a scatti
         RETRO_BRACCIA("Anni '90: corsa a braccia alzate", Schema.INSEGUIMENTO, Gesto.BRACCIA, "GOOOL!", Extra.RETRO),
         RETRO_SCIVOLATA("Anni '90: scivolata infinita", Schema.SCIVOLATA, Gesto.PESCE, "GOLAZO!", Extra.RETRO),
-        RETRO_CAPRIOLA("Anni '90: capriola a scatti", Schema.BANDIERINA, Gesto.CAPRIOLA, "WOW!", Extra.RETRO)
+        RETRO_CAPRIOLA("Anni '90: capriola a scatti", Schema.BANDIERINA, Gesto.CAPRIOLA, "WOW!", Extra.RETRO),
+        // Come in ISS Deluxe (07/12, richiesta di Marco)
+        ISS_PUGNO("ISS: corsa col pugno al cielo", Schema.CURVA, Gesto.BRACCIA, "GOAL!"),
+        ISS_GINOCCHIA("ISS: scivolata in ginocchio", Schema.SCIVOLATA, Gesto.GINOCCHIA, "GOAL!"),
+        ISS_CAPRIOLA("ISS: capriola in avanti", Schema.ABBRACCIO, Gesto.CAPRIOLA, "GOAL!"),
+        ISS_AEREO("ISS: corsa a braccia larghe", Schema.VOLO, Gesto.BRACCIA, "GOAL!"),
+        ISS_SALTI("ISS: salti verso i compagni", Schema.SALTI, Gesto.SALTO, "GOAL!")
     }
 
     /** Trasformazione dell'omino in un istante: [dy] salto in altezze d'omino, [rot] gradi attorno ai piedi, [sx]/[sy] scala. */

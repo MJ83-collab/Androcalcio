@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import it.androcalcio.ui.components.Text
@@ -155,6 +156,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         else if (maxWidth / maxHeight > RAPPORTO) Modifier.fillMaxHeight().aspectRatio(RAPPORTO) else Modifier.fillMaxWidth().aspectRatio(RAPPORTO)
     Box(interno) {
     val pixel = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
+    val scia = remember { ArrayDeque<Triple<Float, Float, Float>>() }   // ultime posizioni della palla (scia dei tiri)
     val pennelloPixel = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         // Pixel art come ISS Deluxe (07/12, foto di Marco): la scena si disegna a circa 256×224 e si ingrandisce a pixel netti
@@ -172,7 +174,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         } else drawRect(Fuori)   // telecamera in diagonale (07/12): intorno al campo solo prato più scuro
         strisce(::s, cam.yaw == 0f)
-        if (it.androcalcio.ui.Grafica.livello >= 1) grana(cam, scala)
+        grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         if (cam.yaw != 0f) stadio3D(cam, ns)
@@ -199,6 +201,12 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         }
         val chiavi = elenco.withIndex().associate { (i, o) -> o to chiave(o, i) }
         val tutti = elenco.sortedBy { s(it.x, it.y).y }
+        // Scia della palla sui tiri forti e sui lanci
+        scia.addLast(Triple(bx, by, quota)); while (scia.size > 9) scia.removeFirst()
+        if (animazioni.bv > 13f) scia.forEachIndexed { i, (x, y, q) ->
+            val p = s(x, y, q.coerceIn(0f, 1f) * QUOTA_MAX + 0.3f)
+            drawCircle(Color.White.copy(alpha = 0.06f + 0.05f * i), metro(x, y) * 0.3f * (i + 1) / scia.size, p)
+        }
         val pallaTerra = s(bx, by)
         var pallaDisegnata = false
         val conPalla = omini.minByOrNull { hypot(it.x - bx, it.y - by) }
@@ -243,6 +251,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             TestoIss("${hud.golCasa} - ${hud.golOspiti}", 40f)
         }
+    // Scritta GOAL gigante che attraversa lo schermo, come in ISS Deluxe
+    if (hud != null && festa != null && festa.third < 2.6f) {
+        val k = festa.third / 2.6f
+        Box(Modifier.align(Alignment.Center).fillMaxWidth().offset(x = (300f - 700f * k).dp), contentAlignment = Alignment.Center) {
+            TestoIss("GOAL", 64f, Color(0xFF9FD6FF))
+        }
+    }
     }
     }
 }
@@ -251,10 +266,21 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
 private val ViolaIss = Color(0xFF3A1FA8)
 @Composable
 private fun TestoIss(t: String, dim: Float, colore: Color = Color.White, mod: Modifier = Modifier) {
-    val base = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = dim.sp)
-    Box(mod) {
-        Text(t, style = base.copy(color = ViolaIss, drawStyle = Stroke(width = dim * 0.55f)))
-        Text(t, style = base.copy(color = colore))
+    // Carattere pixel 5×7 come in ISS Deluxe (07/12): ogni lettera è disegnata a quadretti con il bordo viola
+    val testo = (if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(t) else t).uppercase()
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { (dim * 0.13f).dp.toPx() }
+    val larg = with(androidx.compose.ui.platform.LocalDensity.current) { (testo.length * 6 * px + 2 * px).toDp() }
+    val alt = with(androidx.compose.ui.platform.LocalDensity.current) { (9 * px).toDp() }
+    Canvas(mod.size(larg, alt)) {
+        fun lettere(dx: Float, dy: Float, col: Color) {
+            testo.forEachIndexed { n, ch ->
+                val g = PixelFont.glifo(ch)
+                for (r in 0 until 7) for (c in 0 until 5) if (g[r][c] == '#')
+                    drawRect(col, Offset(px + (n * 6 + c) * px + dx, px + r * px + dy), Size(px + 0.5f, px + 0.5f))
+            }
+        }
+        for ((ox, oy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1, 1 to 1, -1 to 1)) lettere(ox * px * 0.8f, oy * px * 0.8f, ViolaIss)
+        lettere(0f, 0f, colore)
     }
 }
 
@@ -393,8 +419,7 @@ private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float) {
     drawRect(bianco, Offset(o.x, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
     drawRect(bianco, Offset(o.x + rw - aw, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
     val q = rw * 0.026f
-    for (g in omini) drawRect(if (g.casa) Color(0xFF1F3BFF) else Color(0xFFE52B2B),
-        Offset(o.x + g.x * rw - q / 2, o.y + g.y * rh - q / 2), Size(q, q))
+    for (g in omini) drawCircle(if (g.casa) Color(0xFF1F3BFF) else Color(0xFFE52B2B), q * 0.6f, Offset(o.x + g.x * rw, o.y + g.y * rh))
     drawCircle(Color.Black, q * 0.8f, Offset(o.x + bx * rw, o.y + by * rh))
     drawCircle(Color.White, q * 0.55f, Offset(o.x + bx * rw, o.y + by * rh))
 }
@@ -417,7 +442,7 @@ private fun DrawScope.strisce(s: Proietta, scacchi: Boolean = true) {
     val m = 12
     if (scacchi) for (j in 0 until m step 2) {
         val y0 = j / m.toFloat(); val y1 = (j + 1) / m.toFloat()
-        quad(s(0f, y0, 0f), s(1f, y0, 0f), s(1f, y1, 0f), s(0f, y1, 0f), Color.Black.copy(alpha = 0.075f))
+        quad(s(0f, y0, 0f), s(1f, y0, 0f), s(1f, y1, 0f), s(0f, y1, 0f), Color.Black.copy(alpha = 0.11f))
     }
 }
 
@@ -537,7 +562,7 @@ private fun DrawScope.linea(s: Proietta, x0: Float, y0: Float, x1: Float, y1: Fl
 
 /** Linee del campo in misure reali (area 16,5 m, area piccola 5,5 m, cerchio 9,15 m). */
 private fun DrawScope.linee(s: Proietta, scala: Float) {
-    val w = scala * 0.22f
+    val w = (scala * 0.13f).coerceAtLeast(1.5f)   // righe sottili e nette come su SNES
     val L = Falso3D.LUNGHEZZA; val W = Falso3D.LARGHEZZA
     fun rett(x0: Float, y0: Float, x1: Float, y1: Float) {
         linea(s, x0, y0, x1, y0, w); linea(s, x1, y0, x1, y1, w); linea(s, x1, y1, x0, y1, w); linea(s, x0, y1, x0, y0, w)
@@ -571,10 +596,11 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float =
     quad(s(x + dietro, y0, h * 0.8f), s(x + dietro, y1, h * 0.8f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), rete)
     // Rete a quadretti come in ISS: fili ogni 0,4 m sul fondo, sul tetto e sui lati
     val filo = Color.White.copy(alpha = 0.75f); val wf = (scala * 0.03f).coerceAtLeast(1f)
-    val nY = 18; val nZ = 6
+    val nY = 28; val nZ = 9
+    val onda = { k: Int -> if (gonfia > 0f) 0.004f * gonfia * sin(k * 1.3f + gonfia * 18f) else 0f }   // la rete ondeggia sul gol
     for (k in 0..nY) {
         val yy = y0 + (y1 - y0) * k / nY
-        drawLine(filo, s(x + dietro, yy, 0f), s(x + dietro, yy, h * 0.8f), wf)
+        drawLine(filo, s(x + dietro + onda(k), yy, 0f), s(x + dietro + onda(k), yy, h * 0.8f), wf)
         drawLine(filo, s(x + dietro, yy, h * 0.8f), s(x, yy, h), wf)
     }
     for (k in 0..nZ) {

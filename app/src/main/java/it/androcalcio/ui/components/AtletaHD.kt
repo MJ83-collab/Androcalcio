@@ -174,8 +174,20 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
 
     // Ombra morbida (sotto i piedi, schiacciata; si stringe quando salta)
     val oh = 1f / (1f + salto * 1.5f)
-    drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.42f * oh), Color.Transparent), piedi, 0.62f * m),
-        Offset(piedi.x - 0.62f * m, piedi.y - 0.2f * m), Size(1.24f * m, 0.42f * m))
+    // Ombra come in ISS: macchia scura e netta, corta, spostata in diagonale (sole alto a sinistra)
+    drawOval(Color(0xFF173A12).copy(alpha = 0.6f * oh), Offset(piedi.x - 0.28f * m, piedi.y - 0.16f * m), Size(0.95f * m, 0.32f * m))
+    // Polvere ed erba che saltano nelle scivolate e nei tiri
+    if (gesto == Animazioni.Gesto.SCIVOLATA || (gesto == Animazioni.Gesto.CALCIO && t in 0.35f..0.9f)) {
+        val k = if (gesto == Animazioni.Gesto.CALCIO) (t - 0.35f) / 0.55f else t
+        for (i in 0 until 12) {
+            val a = i * 2.4f + (o.id % 13)
+            val d = k * m * (0.35f + 0.08f * (i % 5))
+            val su = m * 0.55f * sin(PI.toFloat() * k) * (1 + i % 3) / 3f
+            val c = if (i % 3 == 0) Color(0xFF8B6A3E) else if (i % 3 == 1) Color(0xFF2E7D32) else Color(0xFF66BB6A)
+            val lato = maxOf(1.5f, 0.05f * m) * (1f - k * 0.5f)
+            drawRect(c.copy(alpha = 1f - k * 0.7f), Offset(piedi.x + cos(a) * d, piedi.y + sin(a) * d * 0.35f - su), Size(lato, lato))
+        }
+    }
 
     val luce = Offset(-0.6f, -0.8f)               // luce dall'alto a sinistra dello schermo
     fun chiaro(c: Color, k: Float = 0.28f) = Color(c.red + (1 - c.red) * k, c.green + (1 - c.green) * k, c.blue + (1 - c.blue) * k, c.alpha)
@@ -195,7 +207,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
                 moveTo(a.x + nx * (rA + k), a.y + ny * (rA + k)); lineTo(b.x + nx * (rB + k), b.y + ny * (rB + k))
                 lineTo(b.x - nx * (rB + k), b.y - ny * (rB + k)); lineTo(a.x - nx * (rA + k), a.y - ny * (rA + k)); close()
             }
-            val cb = Color(0xFF14161B).copy(alpha = 0.85f)
+            val cb = Color(0xFF0E0F12)
             drawPath(bordo, cb); drawCircle(cb, rA + k, a); drawCircle(cb, rB + k, b)
         }
         val r = max(rA, rB)
@@ -237,20 +249,23 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             lineTo(c.x, c.y); lineTo(d.x, d.y); close()
         }
         if (hd) {
-            drawPath(tor, Color(0xFF14161B).copy(alpha = 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(0.03f * m, 2f)))
+            drawPath(tor, Color(0xFF0E0F12), style = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(0.03f * m, 2f)))
             val sx = minOf(a.x, b.x, c.x, d.x); val dxp = maxOf(a.x, b.x, c.x, d.x)
             drawPath(tor, Brush.horizontalGradient(listOf(chiaro(maglia, 0.3f), maglia, ombraC(maglia, 0.7f)), sx, dxp))
         } else drawPath(tor, maglia)
         // Numero sulla schiena quando il giocatore dà le spalle alla telecamera
         val schiena = fx * cam.avantiX + fy * cam.avantiY
         if (schiena > 0.3f && o.num > 0 && m > 6f) {
-            val paint = android.graphics.Paint().apply {
-                isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
-                textSize = 0.3f * m * min(1f, schiena + 0.2f); typeface = android.graphics.Typeface.DEFAULT_BOLD
-                color = android.graphics.Color.argb(230, (o.numero.red * 255).toInt(), (o.numero.green * 255).toInt(), (o.numero.blue * 255).toInt())
-            }
+            // Numero a pixel (carattere 5×7), largo quanto la schiena vista dalla telecamera
             val cc = sc(busto(-0.12f, 0f, 1.2f))
-            drawContext.canvas.nativeCanvas.drawText(o.num.toString(), cc.x, cc.y + 0.1f * m, paint)
+            val testo = o.num.toString()
+            val px = maxOf(1f, 0.042f * m * min(1f, schiena + 0.2f))
+            val x0 = cc.x - testo.length * 6 * px / 2f; val y0 = cc.y - 3.5f * px
+            testo.forEachIndexed { n, ch ->
+                val g = PixelFont.glifo(ch)
+                for (r in 0 until 7) for (c in 0 until 5) if (g[r][c] == '#')
+                    drawRect(o.numero, Offset(x0 + (n * 6 + c) * px, y0 + r * px), Size(px, px))
+            }
         }
     }
     for ((lato, br) in listOf(1f to bS, -1f to bD)) {
@@ -275,11 +290,30 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val visoC = Offset(c.x + avanti.x * 0.25f, c.y + avanti.y * 0.25f + 0.01f * m)
         val visoBr = if (hd) Brush.radialGradient(listOf(chiaro(pelle, 0.25f), pelle, ombraC(pelle, 0.75f)), Offset(visoC.x - r * 0.4f, visoC.y - r * 0.4f), r * 1.6f) else null
         fun viso() { if (visoBr != null) drawCircle(visoBr, r, visoC) else drawCircle(pelle, r, visoC) }
+        // Acconciature diverse (07/12): corti, rasati, lunghi, ricci, cresta
+        val stile = ((o.id * 7 + o.num) % 5).toInt().let { if (it < 0) it + 5 else it }
         fun capelli() {
-            if (hd) drawCircle(Brush.radialGradient(listOf(chiaro(o.capelli, 0.3f), o.capelli), Offset(capelliC.x - r * 0.3f, capelliC.y - r * 0.5f), r * 1.4f), r * 1.02f, capelliC)
-            else drawCircle(o.capelli, r * 1.02f, capelliC)
+            val pen: Brush = if (hd) Brush.radialGradient(listOf(chiaro(o.capelli, 0.3f), o.capelli), Offset(capelliC.x - r * 0.3f, capelliC.y - r * 0.5f), r * 1.4f)
+                else Brush.linearGradient(listOf(o.capelli, o.capelli))
+            when (stile) {
+                1 -> drawCircle(o.capelli.copy(alpha = 0.55f), r * 0.98f, Offset(capelliC.x, capelliC.y + 0.01f * m))        // rasati
+                2 -> {                                                                                                         // lunghi fino al collo
+                    drawCircle(pen, r * 1.04f, capelliC)
+                    val giu = sc(P(testa.u - 0.09f, testa.v, testa.z - 0.2f))
+                    cilindro(Offset(capelliC.x, capelliC.y + r * 0.2f), giu, 0.1f, 0.075f, o.capelli)
+                }
+                3 -> {                                                                                                         // ricci
+                    drawCircle(pen, r * 1.22f, Offset(capelliC.x, capelliC.y - 0.02f * m))
+                    for (i in 0 until 7) { val a = i * 0.9f; drawCircle(o.capelli, r * 0.32f, Offset(capelliC.x + cos(a) * r * 1.05f, capelliC.y - 0.02f * m + sin(a) * r * 1.0f)) }
+                }
+                4 -> {                                                                                                         // cresta
+                    drawCircle(o.capelli.copy(alpha = 0.55f), r * 0.98f, capelliC)
+                    drawOval(pen, Offset(capelliC.x - r * 0.3f, capelliC.y - r * 1.45f), Size(r * 0.6f, r * 1.5f))
+                }
+                else -> drawCircle(pen, r * 1.02f, capelliC)                                                                  // corti
+            }
         }
-        drawCircle(Color(0xFF14161B).copy(alpha = 0.85f), r + 1f, c)
+        drawCircle(Color(0xFF0E0F12), r + 1f, c)
         if (faccia > 0f) { capelli(); viso() } else { viso(); capelli() }
         // Occhi quando si vede il viso (anche di tre quarti)
         if (faccia > -0.2f && m > 8f) {

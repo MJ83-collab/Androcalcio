@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.rememberScrollState
@@ -92,6 +93,13 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, o
             val ora = c?.let { Meteo.alMinuto(it, e.minute) }
             Column(Modifier.verticalScroll(rememberScrollState())) {
             curva()
+            // Scritta REPLAY che lampeggia, come in ISS
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().background(Color(0xFF0A1440)).padding(vertical = 2.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center) {
+                val acceso = (System.currentTimeMillis() / 500) % 2 == 0L
+                Text("◉ REPLAY", color = if (acceso) Color(0xFFFF5252) else Color(0xFF5A1A1A), fontSize = 16.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+            }
             androidx.compose.runtime.key(giro) { MangaPitch(m.home, m.away, px, py, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), e.home, scia, if (progV < 1f) quota else 0f, progV < 1f || k < 1f, tiroScena = tiro,
                 meteo = ora?.first, prato = ora?.second, vista3D = Vista3D.attiva, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,

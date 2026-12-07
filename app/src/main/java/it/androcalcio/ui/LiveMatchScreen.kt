@@ -476,6 +476,24 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
+    // Tendina tra le scene (gol, intervallo, fine), come in ISS: strisce nere che chiudono e riaprono lo schermo
+    val nScene = tutti.count { it.type == EventType.GOAL || it.type == EventType.HALFTIME || it.type == EventType.FULLTIME }
+    val tendina = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    val primaVolta = androidx.compose.runtime.remember { intArrayOf(-1) }
+    LaunchedEffect(nScene) {
+        if (primaVolta[0] >= 0 && nScene > primaVolta[0] && info.speed < 20) {
+            tendina.snapTo(0f); tendina.animateTo(1f, androidx.compose.animation.core.tween(800))
+        }
+        primaVolta[0] = nScene
+    }
+    if (tendina.value < 1f) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val k = tendina.value; val c = if (k < 0.5f) k * 2f else (1f - k) * 2f
+        val n = 10; val hh = size.height / n
+        for (i in 0 until n) {
+            val w = size.width * c
+            drawRect(Color.Black, androidx.compose.ui.geometry.Offset(if (i % 2 == 0) 0f else size.width - w, i * hh), androidx.compose.ui.geometry.Size(w, hh + 1f))
+        }
+    }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {
         PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }

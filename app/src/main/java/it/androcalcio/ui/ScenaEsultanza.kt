@@ -30,7 +30,8 @@ internal fun DrawScope.cartellone(posto: Int, x: Float, y: Float, w: Float, h: F
     if (lcd) drawRect(colore, Offset(x, y), Size(w, h), style = Stroke(width = (h * 0.1f).coerceAtLeast(2f)))
     val testo = Cartelloni.visibile(CartelliCampo.nomi, posto, secondi, lcd).uppercase()
     val paint = android.graphics.Paint().apply {
-        isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
+        isAntiAlias = false; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
+        typeface = android.graphics.Typeface.MONOSPACE   // scritta a pixel come in ISS
         textSize = h * 0.7f
         color = if (lcd) android.graphics.Color.rgb((colore.red * 255).toInt(), (colore.green * 255).toInt(), (colore.blue * 255).toInt())
             else if (chiaro) android.graphics.Color.BLACK else android.graphics.Color.WHITE
