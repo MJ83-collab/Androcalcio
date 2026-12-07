@@ -997,6 +997,13 @@ fun rememberPalla(
         delay(if (veloce) 300L else 600L)   // la traiettoria resta visibile un attimo dopo il tiro; la squadra resta alta
         scia.clear()
         attacco = null
+        // Dopo il gol (decisione di Marco 07/12): finita l'esultanza la palla torna al centro e batte chi ha subito
+        if (e.type == EventType.GOAL && !veloce) {
+            delay(1500)                              // la partita va in pausa per esultanza e replay
+            while (pausaOra.value) delay(150)
+            sim.ferma("CALCIO D'INIZIO", Offset(0.5f, 0.5f), 2f)
+            sim.passa(if (e.home) 11..21 else 0..10, Offset(if (e.home) 0.56f else 0.44f, 0.5f), 0.9f * ritmo)
+        }
         inAzione = false
     }
     LaunchedEffect(minuto) {

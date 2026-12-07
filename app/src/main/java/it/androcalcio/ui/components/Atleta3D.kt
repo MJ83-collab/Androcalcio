@@ -164,7 +164,7 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
         val spalla = p(inclina * 0.55f + 0.02f, 1.45f)
         val testa = p(inclina * 0.65f + 0.04f, 1.68f)
         fun punta(da: Offset, ang: Float, l: Float) = Offset(da.x + sin(ang) * l * m, da.y + cos(ang) * l * m)
-        val spessore = 0.035f * m
+        val spessore = 0.022f * m
 
         fun segmento(a: Offset, b: Offset, w: Float, col: Color) {
             drawLine(Contorno, a, b, w * m + spessore * 2, StrokeCap.Round)
@@ -175,18 +175,18 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             val anc = Offset(anca.x + (if (lontana) -0.04f else 0.04f) * m, anca.y)
             val ginocchio = punta(anc, ang, 0.46f)
             val caviglia = punta(ginocchio, ang - piega, 0.45f)
-            segmento(anc, ginocchio, 0.18f, scuro(o.pelle, k))                       // coscia
-            segmento(ginocchio, caviglia, 0.13f, scuro(o.maglia, k))                 // calzettone
+            segmento(anc, ginocchio, 0.21f, scuro(o.pelle, k))                       // coscia
+            segmento(ginocchio, caviglia, 0.16f, scuro(o.maglia, k))                 // calzettone
             val scarpa = punta(caviglia, ang - piega + 1.45f, 0.17f)                  // il piede punta in avanti
-            segmento(caviglia, scarpa, 0.08f, scuro(o.scarpe, k))
+            segmento(caviglia, scarpa, 0.10f, scuro(o.scarpe, k))
         }
         fun braccio(ang: Float, lontano: Boolean) {
             val k = if (lontano) 0.78f else 1f
             val sp = Offset(spalla.x, spalla.y + 0.04f * m)
             val g = punta(sp, ang, 0.29f)
             val mano = punta(g, ang + gomito, 0.27f)
-            segmento(sp, g, 0.125f, scuro(o.maglia, k))                               // manica
-            segmento(g, mano, 0.09f, scuro(if (portiere) o.guanti else o.pelle, k))
+            segmento(sp, g, 0.15f, scuro(o.maglia, k))                                // manica
+            segmento(g, mano, 0.10f, scuro(if (portiere) o.guanti else o.pelle, k))
             drawCircle(scuro(if (portiere) o.guanti else o.pelle, k), 0.055f * m, mano)
         }
         // Lato lontano, poi corpo, poi lato vicino
@@ -194,23 +194,27 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
         gamba(gambaB, piegaB, true)
         // Calzoncini e busto
         val pantaloncini = Path().apply {
-            moveTo(anca.x - 0.18f * m, anca.y - 0.08f * m); lineTo(anca.x + 0.19f * m, anca.y - 0.08f * m)
-            lineTo(anca.x + 0.22f * m, anca.y + 0.20f * m); lineTo(anca.x - 0.20f * m, anca.y + 0.20f * m); close()
+            moveTo(anca.x - 0.22f * m, anca.y - 0.08f * m); lineTo(anca.x + 0.23f * m, anca.y - 0.08f * m)
+            lineTo(anca.x + 0.26f * m, anca.y + 0.24f * m); lineTo(anca.x - 0.24f * m, anca.y + 0.24f * m); close()
         }
         drawPath(pantaloncini, o.calzoncini); drawPath(pantaloncini, Contorno, style = Stroke(width = spessore))
         val busto = Path().apply {
-            moveTo(spalla.x - 0.20f * m, spalla.y - 0.02f * m); lineTo(spalla.x + 0.19f * m, spalla.y - 0.02f * m)
-            lineTo(anca.x + 0.18f * m, anca.y - 0.06f * m); lineTo(anca.x - 0.18f * m, anca.y - 0.06f * m); close()
+            moveTo(spalla.x - 0.25f * m, spalla.y - 0.02f * m); lineTo(spalla.x + 0.24f * m, spalla.y - 0.02f * m)
+            lineTo(anca.x + 0.22f * m, anca.y - 0.06f * m); lineTo(anca.x - 0.22f * m, anca.y - 0.06f * m); close()
         }
-        drawPath(busto, o.maglia); drawPath(busto, Contorno, style = Stroke(width = spessore))
+        drawPath(busto, o.maglia)
+        // Volume come negli sprite di ISS: lato in ombra e riflesso di luce sulla spalla
+        drawLine(scuro(o.maglia, 0.78f), Offset(spalla.x + 0.17f * m, spalla.y + 0.04f * m), Offset(anca.x + 0.15f * m, anca.y - 0.10f * m), 0.10f * m)
+        drawLine(Color.White.copy(alpha = 0.22f), Offset(spalla.x - 0.12f * m, spalla.y + 0.06f * m), Offset(spalla.x + 0.06f * m, spalla.y + 0.06f * m), 0.06f * m, StrokeCap.Round)
+        drawPath(busto, Contorno, style = Stroke(width = spessore))
         // Numero sulla schiena (lato del busto verso la telecamera): una fascia del colore del numero
         drawLine(o.numero, Offset(spalla.x - 0.16f * m, spalla.y + 0.12f * m), Offset(anca.x - 0.16f * m, anca.y - 0.12f * m), 0.04f * m)
         gamba(gambaA, piegaA, false)
         // Collo e testa con capelli
         segmento(Offset(spalla.x, spalla.y), Offset(testa.x, testa.y + 0.08f * m), 0.08f, scuro(o.pelle, 0.9f))
-        drawCircle(o.pelle, 0.115f * m, testa)
-        drawCircle(Contorno, 0.115f * m, testa, style = Stroke(width = spessore))
-        drawArc(o.capelli, 160f, 230f, true, Offset(testa.x - 0.125f * m, testa.y - 0.13f * m), Size(0.25f * m, 0.24f * m))
+        drawCircle(o.pelle, 0.13f * m, testa)
+        drawCircle(Contorno, 0.13f * m, testa, style = Stroke(width = spessore))
+        drawArc(o.capelli, 160f, 230f, true, Offset(testa.x - 0.14f * m, testa.y - 0.145f * m), Size(0.28f * m, 0.26f * m))
         drawCircle(Color(0xFF111111), 0.018f * m, Offset(testa.x + 0.06f * m, testa.y))   // occhio verso la direzione di corsa
         braccio(braccioA, false)
     }
@@ -219,7 +223,7 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
 /** Giocatore visto di schiena (con il numero) o di faccia, mentre corre verso il fondo o verso lo schermo. */
 private fun DrawScope.atletaFronte(o: Omino3D, piedi: Offset, m: Float, fase: Float, corsa: Float, schiena: Boolean) {
     fun p(x: Float, y: Float) = Offset(piedi.x + x * m, piedi.y - y * m)
-    val sp = 0.035f * m
+    val sp = 0.022f * m
     fun seg(a: Offset, b: Offset, w: Float, col: Color) {
         drawLine(Contorno, a, b, w * m + sp * 2, StrokeCap.Round); drawLine(col, a, b, w * m, StrokeCap.Round)
     }
@@ -231,8 +235,8 @@ private fun DrawScope.atletaFronte(o: Omino3D, piedi: Offset, m: Float, fase: Fl
         val anca = p(0.11f * lato, 0.95f + alto)
         val ginocchio = p(0.12f * lato, 0.52f + 0.22f * su + alto)
         val piede = p(0.12f * lato, 0.06f + 0.34f * su + alto)
-        seg(anca, ginocchio, 0.18f, o.pelle)
-        seg(ginocchio, piede, 0.13f, o.maglia)
+        seg(anca, ginocchio, 0.21f, o.pelle)
+        seg(ginocchio, piede, 0.16f, o.maglia)
         drawOval(o.scarpe, Offset(piede.x - 0.08f * m, piede.y - 0.04f * m), Size(0.16f * m, 0.1f * m))
     }
     // Braccia che oscillano in avanti e indietro (si accorciano viste di fronte)
@@ -241,8 +245,8 @@ private fun DrawScope.atletaFronte(o: Omino3D, piedi: Offset, m: Float, fase: Fl
         val spalla = p(0.24f * lato, 1.43f + alto)
         val gomito = p(0.29f * lato, 1.17f + alto + 0.08f * abs(sw))
         val mano = p(0.27f * lato, 0.93f + alto + 0.25f * max(0f, if (schiena) -sw else sw))
-        seg(spalla, gomito, 0.12f, o.maglia)
-        seg(gomito, mano, 0.09f, if (o.ruolo == "P") o.guanti else o.pelle)
+        seg(spalla, gomito, 0.15f, o.maglia)
+        seg(gomito, mano, 0.10f, if (o.ruolo == "P") o.guanti else o.pelle)
     }
     // Calzoncini e maglia
     val pant = Path().apply {

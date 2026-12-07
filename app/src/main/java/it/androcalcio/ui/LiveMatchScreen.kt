@@ -143,6 +143,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
 
     // Esultanza dopo il gol: parte quando la scena del gol si chiude, la partita resta ferma 4-5 secondi
     var esultanza by remember { mutableStateOf<it.androcalcio.engine.Esultanza.Attiva?>(null) }
+    // Pubblico: solo 3 secondi dopo il gol (decisione di Marco 07/12), il campo resta in primo piano
+    var pubblico by remember { mutableStateOf(false) }
     var golPendente by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var contaGol by remember { mutableStateOf(0) }
     val scopeEsultanza = androidx.compose.runtime.rememberCoroutineScope()
@@ -246,6 +248,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             esultanza = it.androcalcio.engine.Esultanza.Attiva(contaGol,
                 it.androcalcio.engine.Esultanza.scegli(kotlin.random.Random(g.text.hashCode() * 31 + g.minute)), g.home, g.playerId)
             if (!eraInPausa) vm.setLivePaused(true)
+            pubblico = true
+            scopeEsultanza.launch { kotlinx.coroutines.delay(3000); pubblico = false }
             // Fine dell'esultanza in una coroutine a parte: cambiare golPendente qui sopra riavvia questo effetto
             scopeEsultanza.launch {
                 kotlinx.coroutines.delay(it.androcalcio.engine.Esultanza.DURATA_MS.toLong())
@@ -317,8 +321,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
         }
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-            // Pubblico solo durante l'esultanza del gol (e nel replay): il resto del tempo il campo sale
-            if (esultanza != null) item { curva() }
+            // Pubblico solo per 3 secondi dopo il gol: il resto del tempo il campo sale
+            if (pubblico) item { curva() }
             item { campo(null) }
             esultanza?.let { e ->
                 item {
@@ -409,8 +413,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     val riq = if (Vista3D.attiva) Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.25f))
                         else { val w = minOf(maxWidth, maxHeight * r); Modifier.width(w).height(w / r) }
                     campo(riq)
-                    // Pubblico sopra il campo solo durante l'esultanza del gol
-                    if (esultanza != null) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) { curva() }
+                    // Pubblico sopra il campo solo per 3 secondi dopo il gol
+                    if (pubblico) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) { curva() }
                 }
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -459,13 +463,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     replay?.let { ev ->
-        it.androcalcio.ui.ReplayGol(ev, m, curva) { replay = null; vm.setLivePaused(false) }
+        it.androcalcio.ui.ReplayGol(ev, m) { replay = null; vm.setLivePaused(false) }
     }
     // Sintesi a fine partita: i gol uno dopo l'altro (ogni "Salta replay" passa al successivo)
     sintesi?.let { (lista, k) ->
         val ev = lista.getOrNull(k)
         if (ev == null) sintesi = null
-        else it.androcalcio.ui.ReplayGol(ev, m, curva) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
+        else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
     }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {

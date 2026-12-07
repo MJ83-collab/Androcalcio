@@ -9,7 +9,7 @@ import kotlin.math.sqrt
  */
 class Prospettiva(
     /** Metri di campo visibili in larghezza all'altezza della palla: meno = giocatori più grandi. */
-    val vistaMetri: Float = 18f,
+    val vistaMetri: Float = 15f,   // era 18: giocatori piu' grandi come nel video di ISS (07/12)
     val distanza: Float = 8f,        // metri oltre la linea laterale vicina
     val altezza: Float = 46f,
     val inseguimento: Float = 0.12f,

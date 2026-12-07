@@ -98,11 +98,11 @@ private const val RAPPORTO = 1.45f
 private const val QUOTA_MAX = 6f
 
 // Prato stile ISS Deluxe: verde chiaro e brillante, strisce larghe, grana fine
-private val ErbaA = Color(0xFF63B54C)
-private val ErbaB = Color(0xFF55A443)
+private val ErbaA = Color(0xFF5BC63C)
+private val ErbaB = Color(0xFF49B02F)
 private val Fuori = Color(0xFF4C9139)
-private val GranaChiara = Color(0xFF8ACB6A).copy(alpha = 0.55f)
-private val GranaScura = Color(0xFF3B7F2E).copy(alpha = 0.55f)
+private val GranaChiara = Color(0xFF9BE07A).copy(alpha = 0.60f)
+private val GranaScura = Color(0xFF2F7F22).copy(alpha = 0.60f)
 private val Linea = Color.White.copy(alpha = 0.92f)
 private val AnelloPalla = Color(0xFFFF9A1E)
 private val AnelloDifesa = Color(0xFF3C6BFF)
@@ -207,6 +207,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     }
     if (hud != null) Scritte3D(hud, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
+    if (hud != null && festa != null && festa.third < 3f)
+        Box(Modifier.align(Alignment.Center).fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.6f))
+            .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            TestoIss("${hud.golCasa} - ${hud.golOspiti}", 40f)
+        }
     }
 }
 
@@ -376,12 +381,18 @@ private fun DrawScope.strisce(s: Proietta) {
         val x0 = i / n.toFloat(); val x1 = (i + 1) / n.toFloat()
         quad(s(x0, 0f, 0f), s(x1, 0f, 0f), s(x1, 1f, 0f), s(x0, 1f, 0f), if (i % 2 == 0) ErbaA else ErbaB)
     }
+    // Fasce lungo il campo, una si' e una no: con le strisce trasversali fanno gli scacchi di ISS
+    val m = 12
+    for (j in 0 until m step 2) {
+        val y0 = j / m.toFloat(); val y1 = (j + 1) / m.toFloat()
+        quad(s(0f, y0, 0f), s(1f, y0, 0f), s(1f, y1, 0f), s(0f, y1, 0f), Color.Black.copy(alpha = 0.075f))
+    }
 }
 
 /** Grana dell'erba: puntini chiari e scuri fissi sul terreno (si muovono col campo), solo intorno alla telecamera. */
 private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float) {
     val chiari = ArrayList<Offset>(400); val scuri = ArrayList<Offset>(400)
-    val passo = 1.25f
+    val passo = 1.0f
     val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
     var x = ((cam.tx - 30f) / passo).toInt() * passo
     while (x < cam.tx + 30f) {
@@ -523,9 +534,27 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float =
     val h = 2.44f
     val dietro = if (x == 0f) -2f / Falso3D.LUNGHEZZA else 2f / Falso3D.LUNGHEZZA
     val y0 = 0.5f - mezza; val y1 = 0.5f + mezza
-    val rete = Color.White.copy(alpha = 0.28f)
+    val rete = Color.White.copy(alpha = 0.16f)
     quad(s(x, y0, h), s(x, y1, h), s(x + dietro, y1, h * 0.8f), s(x + dietro, y0, h * 0.8f), rete)
     quad(s(x + dietro, y0, h * 0.8f), s(x + dietro, y1, h * 0.8f), s(x + dietro, y1, 0f), s(x + dietro, y0, 0f), rete)
+    // Rete a quadretti come in ISS: fili ogni 0,4 m sul fondo, sul tetto e sui lati
+    val filo = Color.White.copy(alpha = 0.75f); val wf = (scala * 0.03f).coerceAtLeast(1f)
+    val nY = 18; val nZ = 6
+    for (k in 0..nY) {
+        val yy = y0 + (y1 - y0) * k / nY
+        drawLine(filo, s(x + dietro, yy, 0f), s(x + dietro, yy, h * 0.8f), wf)
+        drawLine(filo, s(x + dietro, yy, h * 0.8f), s(x, yy, h), wf)
+    }
+    for (k in 0..nZ) {
+        val zz = h * 0.8f * k / nZ
+        drawLine(filo, s(x + dietro, y0, zz), s(x + dietro, y1, zz), wf)
+    }
+    for (k in 1..4) { val f = k / 5f; drawLine(filo, s(x + dietro * f, y0, h * (1f - 0.2f * f)), s(x + dietro * f, y1, h * (1f - 0.2f * f)), wf) }
+    for (lato in listOf(y0, y1)) {
+        quad(s(x, lato, 0f), s(x, lato, h), s(x + dietro, lato, h * 0.8f), s(x + dietro, lato, 0f), rete)
+        for (k in 1..4) { val f = k / 5f; drawLine(filo, s(x + dietro * f, lato, 0f), s(x + dietro * f, lato, h * (1f - 0.2f * f)), wf) }
+        for (k in 1..nZ) { val zz = h * 0.8f * k / nZ; drawLine(filo, s(x, lato, zz), s(x + dietro, lato, zz), wf) }
+    }
     if (gonfia > 0f) {   // gol: il fondo della rete sporge
         val fuori = dietro * (1f + 1.1f * gonfia)
         val sacca = Color.White.copy(alpha = 0.40f)
