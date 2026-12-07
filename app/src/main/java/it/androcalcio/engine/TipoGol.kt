@@ -38,6 +38,18 @@ object TipoGol {
     /** Distanza dalla porta attaccata (0 = sulla linea di porta, 1 = sulla linea opposta). */
     fun distanza(e: MatchEvent): Float = if (e.home) 1f - e.x else e.x
 
+    /** Distanza dalla porta del penultimo punto (dove arriva l'ultimo passaggio prima del tiro). */
+    fun distanzaUltimoAppoggio(e: MatchEvent): Float {
+        val p = e.percorso.getOrNull(e.percorso.size - 2) ?: return 0f
+        return if (e.home) 1f - p.first else p.first
+    }
+
+    /** Tra il primo e il secondo punto c'è solo un tocco corto (schema a due tocchi o angolo corto). */
+    fun appoggioCorto(e: MatchEvent): Boolean {
+        val a = e.percorso.getOrNull(0) ?: return false; val b = e.percorso.getOrNull(1) ?: return false
+        return kotlin.math.hypot(a.first - b.first, (a.second - b.second) * 0.65f) < 0.1f
+    }
+
     /** Il penultimo punto dell'azione è sulla fascia vicino al fondo: l'ultimo pallone è un cross. */
     fun daCross(e: MatchEvent): Boolean {
         val p = e.percorso.getOrNull(e.percorso.size - 2) ?: return false
@@ -58,8 +70,14 @@ object TipoGol {
         val r = Random(seme(e))
         return when {
             e.text.contains("Rigore") -> if (gol && r.nextInt(100) < 8) Tipo.CUCCHIAIO else Tipo.RIGORE
+            // Schemi personali (miglioria 7): l'ultimo appoggio decide il colpo (al limite = al volo o da fuori; cross = di testa)
+            (e.text.contains("Punizione") || e.text.contains("Calcio d'angolo")) && e.percorso.size >= 3 && distanzaUltimoAppoggio(e) > 0.14f ->
+                r.pesca(listOf(Tipo.VOLEE to 45, Tipo.DA_FUORI to 40, Tipo.A_GIRO to 15))
+            e.text.contains("Punizione") && e.percorso.size >= 3 && !appoggioCorto(e) ->
+                r.pesca(listOf(Tipo.TESTA to 60, Tipo.TUFFO_TESTA to 12, Tipo.VOLEE to 18, Tipo.TAP_IN to 10))
+            e.text.contains("Punizione") && e.percorso.size >= 3 -> r.pesca(listOf(Tipo.DA_FUORI to 55, Tipo.A_GIRO to 45))
             e.text.contains("Punizione") -> Tipo.PUNIZIONE
-            e.text.contains("Calcio d'angolo") -> if (gol && r.nextInt(100) < 12) Tipo.OLIMPICO else r.pesca(
+            e.text.contains("Calcio d'angolo") -> if (gol && e.percorso.size < 4 && r.nextInt(100) < 12) Tipo.OLIMPICO else r.pesca(
                 listOf(Tipo.TESTA to 55, Tipo.TUFFO_TESTA to 10, Tipo.VOLEE to 18, Tipo.ROVESCIATA to 6, Tipo.SFORBICIATA to 4, Tipo.TAP_IN to 7))
             distanza(e) > 0.19f -> if (gol) r.pesca(listOf(Tipo.DA_FUORI to 60, Tipo.A_GIRO to 25, Tipo.PALLONETTO to 15))
                 else r.pesca(listOf(Tipo.DA_FUORI to 75, Tipo.A_GIRO to 25))

@@ -441,6 +441,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _schemaPiazzati = MutableStateFlow(SchemaPiazzati.values()[prefs.getInt("schema_piazzati", 0).coerceIn(0, SchemaPiazzati.values().size - 1)])
     val schemaPiazzati: StateFlow<SchemaPiazzati> = _schemaPiazzati
     fun setSchemaPiazzati(s: SchemaPiazzati) { _schemaPiazzati.value = s; prefs.edit().putInt("schema_piazzati", s.ordinal).apply() }
+    /** Calci piazzati personalizzati (miglioria 7): null = non usati. */
+    private val _piazzati = MutableStateFlow(it.androcalcio.engine.PiazzatiPersonali.Piano.decodifica(prefs.getString("piazzati_personali", null)))
+    val piazzati: StateFlow<it.androcalcio.engine.PiazzatiPersonali.Piano?> = _piazzati
+    fun setPiazzati(p: it.androcalcio.engine.PiazzatiPersonali.Piano?) {
+        _piazzati.value = p; prefs.edit().putString("piazzati_personali", p?.codifica()).apply()
+    }
     fun liveAmpiezza(a: Ampiezza) { val i = _live.value ?: return; i.m.setAmpiezza(i.userHome, a); bump() }
 
     /** Cambio programmato: 0 = spento, altrimenti il minuto (60, 70, 80) in cui scatta un cambio automatico. */
@@ -1804,6 +1810,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             homeFasce = if (userHome) _fasce.value else Fasce.MISTO, awayFasce = if (userHome) Fasce.MISTO else _fasce.value,
             homeSchema = if (userHome) _schemaPiazzati.value else SchemaPiazzati.NORMALE,
             awaySchema = if (userHome) SchemaPiazzati.NORMALE else _schemaPiazzati.value,
+            homePiazzati = if (userHome) _piazzati.value else null, awayPiazzati = if (userHome) null else _piazzati.value,
             // intesa di coppia: solo partite ufficiali (league = null è un'amichevole)
             homeIntesa = if (league != null) intesaOggi(home.id, oggiEpoch()) else emptyMap(),
             awayIntesa = if (league != null) intesaOggi(away.id, oggiEpoch()) else emptyMap(),

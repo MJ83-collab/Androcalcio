@@ -148,7 +148,9 @@ fun TatticaFmScreen(
     onMarca: (Player, Long?) -> Unit = { _, _ -> },
     onLibera: (Player, Int, Int) -> Unit = { _, _, _ -> },
     onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
-    onAllenaIntesa: () -> Unit = {}
+    onAllenaIntesa: () -> Unit = {},
+    piazzati: it.androcalcio.engine.PiazzatiPersonali.Piano? = null,
+    onPiazzati: (it.androcalcio.engine.PiazzatiPersonali.Piano?) -> Unit = {}
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
@@ -157,6 +159,8 @@ fun TatticaFmScreen(
     var sceltaStile by remember { mutableStateOf(false) }
     var giocatoreId by remember { mutableStateOf<Long?>(null) }
     var lavagna by remember { mutableStateOf(false) }   // miglioria 6: lavagna tattica animata
+    var schemiPiazzati by remember { mutableStateOf(false) }   // miglioria 7: calci piazzati personalizzati
+    if (schemiPiazzati) PiazzatiDialog(xi, piazzati, onPiazzati) { schemiPiazzati = false }
     if (lavagna) LavagnaDialog(formation, it.androcalcio.engine.Cervello.Tattica.di(press, line, ampiezza, it.androcalcio.engine.Mentality.EQUILIBRATA),
         xi.map { it.numero }, onChiudi = { lavagna = false })
 
@@ -235,6 +239,8 @@ fun TatticaFmScreen(
                 )
             }
             item { it.androcalcio.ui.components.PcAction(onClick = { lavagna = true }, modifier = Modifier.fillMaxWidth()) { Text("📋 Lavagna tattica: come si muove la squadra") } }
+            item { it.androcalcio.ui.components.PcAction(onClick = { schemiPiazzati = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (piazzati == null) "⚽ Calci piazzati: crea i tuoi schemi" else "⚽ Calci piazzati: ${piazzati.angolo.nome.lowercase()} · ${piazzati.punizione.nome.lowercase()}") } }
             item { it.androcalcio.ui.components.PcAction(onClick = onAllenaIntesa, modifier = Modifier.fillMaxWidth()) { Text("Allenamento di intesa (+${Intesa.PASSO_ALLENAMENTO} all'undici, ogni ${Intesa.GIORNI_ALLENAMENTO} giorni)") } }
             item { Text("Linee di intesa: verde forte 70+, verde 50-69, giallo 30-49, tratteggiata sotto 30. Il numero è l'intesa tra i due. Cresce giocando insieme.", color = Fm.Dim, fontSize = 11.sp) }
         } else {

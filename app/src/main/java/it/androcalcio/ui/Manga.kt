@@ -1335,9 +1335,12 @@ fun rememberPalla(
             if (piazzato != "CALCIO D'ANGOLO") sim.piazzato = e.home
             sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> 2.8f; else -> 1.8f })
             scia.clear(); scia.add(Offset(sim.x, sim.y))
-            if (piazzato == "CALCIO D'ANGOLO" && tipo != TG.OLIMPICO) for (k in 1 until e.percorso.lastIndex) {
+            if ((piazzato == "CALCIO D'ANGOLO" || piazzato == "PUNIZIONE") && tipo != TG.OLIMPICO) for (k in 1 until e.percorso.lastIndex) {
                 val (px, py) = e.percorso[k]
-                sim.tira(Offset(px, py), 0.2f * ritmo, 1.3f)   // cross alto in area: qualcuno salta di testa
+                // Schemi (miglioria 7): tocco corto rasoterra, oppure cross alto in area dove qualcuno salta di testa
+                val lontanoDallaPorta = (if (e.home) 1f - px else px) > 0.14f   // "al limite": palla rasoterra fuori area
+                val corto = hypot(px - sim.x, (py - sim.y) * 0.65f) < 0.12f || lontanoDallaPorta
+                if (corto) sim.tira(Offset(px, py), 0.2f * ritmo, 0f) else sim.tira(Offset(px, py), 0.2f * ritmo, 1.3f)
                 scia.add(Offset(sim.x, sim.y))
             }
             val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
@@ -1349,9 +1352,9 @@ fun rememberPalla(
                 // Cucchiaio: palla lenta e alta al centro, il portiere è già tuffato
                 tipo == TG.CUCCHIAIO -> sim.calcia(e.home, esito, Offset(ax, 0.5f), 0.17f * ritmo, 0.4f, e.playerId, tipo)
                 // Angolo: colpo dall'aria sul cross (testa, al volo, rovesciata...)
-                piazzato == "CALCIO D'ANGOLO" && tipo?.aereo == true ->
+                (piazzato == "CALCIO D'ANGOLO" || (piazzato == "PUNIZIONE" && e.percorso.size >= 3)) && tipo?.aereo == true ->
                     sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, 0f, e.playerId, tipo, quotaColpo(tipo))
-                else -> sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId,
+                else -> sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE" && e.percorso.size < 3) 0.7f else 0f, e.playerId,
                     tipo ?: TG.RASOTERRA)
             }
             scia.add(Offset(sim.x, sim.y))

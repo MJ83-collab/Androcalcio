@@ -51,6 +51,8 @@ class LiveMatch(
     private val atmosfera: Int = 50,
     homeFasce: Fasce = Fasce.MISTO, awayFasce: Fasce = Fasce.MISTO,
     private val homeSchema: SchemaPiazzati = SchemaPiazzati.NORMALE, private val awaySchema: SchemaPiazzati = SchemaPiazzati.NORMALE,
+    /** Calci piazzati personalizzati (miglioria 7): solo la tua squadra; null = come prima. */
+    private val homePiazzati: PiazzatiPersonali.Piano? = null, private val awayPiazzati: PiazzatiPersonali.Piano? = null,
     /** Piano tattico a due fasi (solo la tua squadra; null = nessun effetto). */
     val homePiano: PianoTattico? = null, val awayPiano: PianoTattico? = null,
     /** Intesa di coppia di oggi (vuota = nessun effetto, es. amichevoli). */
@@ -733,12 +735,17 @@ class LiveMatch(
         val kind = when { penalty -> "Rigore"; angolo -> "Calcio d'angolo"; else -> "Punizione" }
         if (homeAtt) hs++ else asht++
         val schema = if (homeAtt) homeSchema else awaySchema
-        val scena = scenaPiazzato(homeAtt, penalty, angolo, x to y)
+        // Schema personale (miglioria 7): uomo di riferimento, fattore di adattamento, punto del cross nella scena
+        val piano = if (penalty) null else if (homeAtt) homePiazzati else awayPiazzati
+        val rif = piano?.let { PiazzatiPersonali.riferimento(it, inCampo, taker) }
+        val chiSegna = piano?.let { PiazzatiPersonali.marcatore(it, angolo, taker, rif) } ?: taker
+        val scena = scenaPiazzato(homeAtt, penalty, angolo, x to y, piano)
         val zona = if (immersivo) zonaTiro() else ""
         val pGoal = when {
             penalty -> Tratti.rigore(RIGORE_BASE + RIGORE_RI * taker.ri / 99.0, taker)   // il Cinico sbaglia meno
             // punizioni e angoli: stessa probabilità, così la taratura non cambia (lo schema scelto la sposta)
-            else -> (0.04 + 0.08 * taker.ti / 99.0) * (if (angolo) schema.angoli else schema.punizioni)
+            else -> (0.04 + 0.08 * taker.ti / 99.0) * (if (angolo) schema.angoli else schema.punizioni) *
+                (piano?.let { PiazzatiPersonali.fattore(it, angolo, taker, rif) } ?: 1.0)
         }
         if (penalty && immersivo && rigoriMiei != null) {
             rigoreInAttesa = RigoreInAttesa(homeAtt, taker, homeAtt == rigoriMiei, pGoal, x, y, zona)
@@ -746,13 +753,14 @@ class LiveMatch(
         }
         if (rng.nextDouble() < pGoal) {
             if (homeAtt) hg++ else ag++
-            bump(taker, 1.0)
+            bump(chiSegna, 1.0)
+            if (chiSegna !== taker) bump(taker, 0.4)   // assist del battitore
             events += MatchEvent(minute, EventType.GOAL, homeAtt,
-                "Gol su $kind! ${taker.name} (${team.shortName})$zona", x, y, taker.id, 0, scena)
+                "Gol su $kind! ${chiSegna.name} (${team.shortName})$zona", x, y, chiSegna.id, if (chiSegna !== taker) taker.id else 0, scena)
         } else if (rng.nextBoolean()) {
-            events += MatchEvent(minute, EventType.SAVE, homeAtt, "$kind di ${taker.name}$zona, para il portiere", x, y, 0, 0, scena)
+            events += MatchEvent(minute, EventType.SAVE, homeAtt, "$kind di ${chiSegna.name}$zona, para il portiere", x, y, 0, 0, scena)
         } else {
-            events += MatchEvent(minute, EventType.MISS, homeAtt, "$kind di ${taker.name}$zona, fuori", x, y, 0, 0, scena)
+            events += MatchEvent(minute, EventType.MISS, homeAtt, "$kind di ${chiSegna.name}$zona, fuori", x, y, 0, 0, scena)
         }
     }
 
@@ -776,9 +784,22 @@ class LiveMatch(
     }
 
     /** Scena del piazzato: dove parte il battitore e dove arriva la palla. */
-    private fun scenaPiazzato(homeAtt: Boolean, penalty: Boolean, angolo: Boolean, fine: Pair<Float, Float>): List<Pair<Float, Float>> {
+    private fun scenaPiazzato(homeAtt: Boolean, penalty: Boolean, angolo: Boolean, fine: Pair<Float, Float>,
+                              piano: PiazzatiPersonali.Piano? = null): List<Pair<Float, Float>> {
         if (!immersivo) return emptyList()
         val gx = if (homeAtt) 0.99f else 0.01f
+        if (piano != null && angolo) {
+            val band = if (rngI.nextBoolean()) 0.02f else 0.98f
+            val c = PiazzatiPersonali.puntoCross(piano, true, homeAtt, band)
+            return if (piano.angolo == PiazzatiPersonali.Angolo.CORTO)
+                listOf(gx to band, c, (if (homeAtt) 0.9f else 0.1f) to 0.5f, fine)   // corto, poi cross al centro
+            else listOf(gx to band, c, fine)
+        }
+        if (piano != null && !penalty && piano.punizione != PiazzatiPersonali.Punizione.DIRETTA) {
+            val spot = (if (homeAtt) fine.first - 0.18f else fine.first + 0.18f) to (0.2f + rngI.nextFloat() * 0.6f)
+            return if (piano.punizione == PiazzatiPersonali.Punizione.CROSS) listOf(spot, PiazzatiPersonali.puntoCross(piano, false, homeAtt, 0.5f), fine)
+            else listOf(spot, spot.first to (spot.second + if (spot.second < 0.5f) 0.05f else -0.05f), fine)
+        }
         return when {
             penalty -> listOf((if (homeAtt) 0.88f else 0.12f) to 0.5f, gx to (0.42f + rngI.nextFloat() * 0.16f))
             angolo -> {
