@@ -13,8 +13,8 @@ android {
         applicationId = "it.androcalcio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.9.33"
+        versionCode = 43
+        versionName = "0.9.34"
     }
 
     // Chiave fissa nel repository: ogni build si installa sopra la precedente senza disinstallare.

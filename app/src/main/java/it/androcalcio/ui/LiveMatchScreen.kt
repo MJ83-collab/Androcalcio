@@ -115,7 +115,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     androidx.compose.runtime.DisposableEffect(Unit) {
         voce[0] = try {
             android.speech.tts.TextToSpeech(ctxAudio) { st ->
-                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = java.util.Locale.ITALIAN; setSpeechRate(1.2f); setPitch(1.08f) }
+                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = if (Lingua.inglese) java.util.Locale.ENGLISH else java.util.Locale.ITALIAN; setSpeechRate(1.2f); setPitch(1.08f) }
             }
         } catch (_: RuntimeException) { null }
         onDispose { voce[0]?.let { v -> try { v.stop(); v.shutdown() } catch (_: RuntimeException) {} } }
@@ -214,7 +214,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
                 it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
                 val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
-                it.androcalcio.engine.CommentoVocale.frase(e, m.home.name, m.away.name,
+                (if (Lingua.inglese) it.androcalcio.engine.CommentoVocale::fraseEn else it.androcalcio.engine.CommentoVocale::frase)(e, m.home.name, m.away.name,
                     fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
                     ?.let { f -> try {
                         val v = voce[0]

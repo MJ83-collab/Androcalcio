@@ -207,6 +207,28 @@ fun ObiettiviScreen(ex: ExtraStato, c: ClubState, posizione: Int? = null) {
             }
         }
 
+        SectionTitle("La tua carriera")
+        if (ex.carriera.size == 8) GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val c = ex.carriera
+                Riga("Stagioni allenate", "${c[0]}", true)
+                Riga("Campionati vinti", "${c[1]}", true)
+                Riga("Coppe vinte", "${c[2]}", true)
+                Riga("Promozioni", "${c[3]}", true)
+                Riga("Partite giocate", "${c[7]}", true)
+                Riga("Vittorie", if (c[7] > 0) "${c[4]} (${c[4] * 100 / c[7]}%)" else "${c[4]}", true)
+                Riga("Gol segnati", "${c[5]}", true)
+                Riga("Derby vinti", "${c[6]}", true)
+            }
+        }
+
+        SectionTitle("Album dei gol")
+        if (ex.album.isEmpty()) Text("I gol della tua squadra nelle partite dal vivo restano qui.", color = AC.TextDim, fontSize = 12.sp)
+        ex.album.take(15).forEach { riga ->
+            val p = riga.split("¦")
+            if (p.size == 5) GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(8.dp)) { Riga("⚽ ${p[2]} ${p[1]}", "${p[3]} ${p[4]} · ${p[0]}", false) } }
+        }
+
         SectionTitle("Premi individuali (ultima stagione)")
         if (ex.premi.isEmpty()) Text("Si assegnano a fine stagione.", color = AC.TextDim, fontSize = 12.sp)
         ex.premi.forEach { p ->

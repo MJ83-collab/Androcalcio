@@ -1127,6 +1127,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val premi: List<Premi.Premio> = emptyList(), val giornale: Giornale.Edizione? = null, val conferenza: String = "", val social: List<String> = emptyList(),
         val sfida: Sfide.Sfida? = null, val sfideVinte: Int = 0, val sfidaEsito: String = "",
         val sfideOfferte: List<Sfide.Sfida> = emptyList(), val sfideSerie: Int = 0,
+        val album: List<String> = emptyList(),
+        val carriera: List<Int> = emptyList(),   // stagioni, titoli, coppe, promozioni, vittorie, gol, derby, partite (07/12)
         val trofei: Set<String> = emptySet(), val avanzate: Avanzate.Totali = Avanzate.Totali(),
         val finestra: Finestre.Stato = Finestre.Stato.ESTIVA, val ultimoGiorno: Boolean = false,
         val prestiti: List<Prestiti.Prestito> = emptyList(),
@@ -1206,7 +1208,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             prepAuto = dao.stato(PreparatoreCapo.KEY_AUTO) != "0",
             prepAssunto = dao.allStaff().any { it.teamId == t.id && it.role == Staffing.PREPARATORE && it.specialita == Staffing.GENERALE },
             prepReport = dao.stato(PreparatoreCapo.KEY_REPORT).orEmpty().split("§").filter { it.isNotBlank() }.reversed(),
-            inPrima = Giovanili.decodeApparizioni(dao.stato("apparizioni")).map { it.first }.toSet()
+            inPrima = Giovanili.decodeApparizioni(dao.stato("apparizioni")).map { it.first }.toSet(),
+            album = dao.stato("album_gol").orEmpty().split("§").filter { it.isNotBlank() }.reversed(),
+            carriera = listOf("c_stagioni", "c_titoli", "c_coppe", "c_prom", "c_vittorie", "c_gol", "c_derby", "c_partite").map { dao.statoInt(it) }
         )
     }
 
@@ -1915,6 +1919,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 Goal(season = _season.value, league = lg, round = mr.round,
                     teamId = if (it.home) mr.homeTeamId else mr.awayTeamId, playerId = it.playerId)
             })
+            // Album dei gol (07/12): i gol della tua squadra, con marcatore, minuto e risultato finale (ultimi 40)
+            t?.let { tm ->
+                val avv = dao.team(if (mr.homeTeamId == tm.id) mr.awayTeamId else mr.homeTeamId)
+                val miei = r.events.filter { it.type == EventType.GOAL && it.home == i.userHome }
+                if (miei.isNotEmpty()) {
+                    val ris = if (i.userHome) "${r.homeGoals}-${r.awayGoals}" else "${r.awayGoals}-${r.homeGoals}"
+                    val nuove = miei.map { e ->
+                        val chi = e.text.substringAfter("! ", "").substringBefore(" (").ifBlank { "?" }
+                        "${_season.value}¦${e.minute}'¦$chi¦${avv.shortName}¦$ris"
+                    }
+                    val vecchie = dao.stato("album_gol").orEmpty().split("§").filter { it.isNotBlank() }
+                    dao.setStato(Stato("album_gol", (vecchie + nuove).takeLast(40).joinToString("§")))
+                }
+            }
             t?.let {
                 registraPartita(it, dao.team(if (mr.homeTeamId == it.id) mr.awayTeamId else mr.homeTeamId), mr.homeTeamId == it.id, r, live = true)
                 dopoMiaPartita(it.id, mr.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals), evento = true)

@@ -11,6 +11,40 @@ object CommentoVocale {
         return s.substring(i + a.length, j).trim().ifEmpty { null }
     }
 
+    /** Versione inglese (voce inglese quando la lingua del gioco è l'inglese). */
+    fun fraseEn(e: MatchEvent, casa: String, ospiti: String, hg: Int, ag: Int): String? {
+        val ris = "$casa $hg, $ospiti $ag."
+        return when (e.type) {
+            EventType.GOAL -> {
+                val chi = tra(e.text, "! ", " (")
+                val apri = listOf("Gooooal!", "He scores!", "It's a goal!")[Math.floorMod(e.minute, 3)]
+                val mio = if (e.home) hg else ag; val suo = if (e.home) ag else hg
+                val ctx = when {
+                    e.minute >= 88 -> "At the very last breath!"
+                    hg + ag == 1 -> "The match is unlocked!"
+                    mio == suo -> "It's the equaliser!"
+                    mio - suo >= 3 -> "The match is in the bag."
+                    mio - suo == 1 -> "They take the lead!"
+                    e.minute <= 5 -> "An early goal!"
+                    else -> ""
+                }
+                (if (chi != null) "$apri $chi scores! " else "$apri ") + (if (ctx.isNotEmpty()) "$ctx " else "") + ris
+            }
+            EventType.RED -> tra(e.text, "Espulso ", " (")?.let { "Red card! $it is sent off." } ?: "Red card!"
+            EventType.VAR -> "Attention, the referee goes to review it on VAR."
+            EventType.HALFTIME -> "Half time. $ris"
+            EventType.FULLTIME -> "It's over! $ris"
+            EventType.KICKOFF -> if (e.minute <= 1) "Here we go!" else "We're back underway!"
+            EventType.SAVE -> listOf("What a save!", "The goalkeeper saves!", "Parried by the goalkeeper!", "A miracle from the goalkeeper!", "Cleared off the line!")[Math.floorMod(e.minute, 5)]
+            EventType.MISS -> listOf("Wide!", "Just wide!", "Over the bar!", "A shot! Wide!", "What a wasted chance!", "It needed more precision!")[Math.floorMod(e.minute, 6)]
+            EventType.YELLOW -> tra(e.text, "Ammonito ", " (")?.let { "$it is booked!" } ?: "Yellow card!"
+            EventType.OFFSIDE -> "Offside!"
+            EventType.INJURY -> "A player is down."
+            EventType.COMMENTO -> if (e.text.contains("rigore", ignoreCase = true) && !e.text.startsWith(COLPO)) "Penalty!" else null
+            else -> null
+        }
+    }
+
     /** Frase da leggere per l'evento, null se l'evento non si commenta. hg e ag = risultato dopo l'evento. */
     fun frase(e: MatchEvent, casa: String, ospiti: String, hg: Int, ag: Int): String? {
         val ris = "$casa $hg, $ospiti $ag."
