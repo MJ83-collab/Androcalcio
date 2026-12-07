@@ -219,6 +219,13 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Velocità di base a ×1: corsa max ~10 m/s (vmax 0,095, prima 0,16 = 17 m/s), esultanza 0,13; passaggi 0,24 (~25 m/s, prima 1,1 = 115 m/s), passaggi corti/ripartenze 0,2, cross 0,2, tiri 0,35/0,33 (~35 m/s), rinvii 0,2.
 - L'orologio aspetta la fine dell'azione (vm.azioneInCorso, scritto da rememberPalla; massimo 15 s). Risultati del motore invariati.
 
+## Richieste aperte di Marco (07/12 sera, dopo la 0.9.49; da fare con Opus, una alla volta)
+A. Replay (Replay.kt): oggi la palla segue e.percorso in 4 s fissi e nessuno la tocca. Rifarlo con PallonePista come dal vivo (passaggi da giocatore a compagno, conduzione, tiro), durata = quella dell'azione.
+B. Partita dal vivo: contrasti, duelli e duelli aerei non si vedono; renderli visibili (contatto, scivolata, colpo di testa in due, palla contesa).
+C. Movimenti del corpo poco realistici (AtletaHD/Animazioni): chiedere a Marco quali (corsa, gesti, girate?) con screenshot.
+D. Punizioni e rigori come ISS (tutte e 4 scelte da Marco): telecamera bassa dietro il tiratore; barriera che salta e portiere che si sposta sulla linea e si tuffa; rincorsa vera e palla a giro con ombra, rete o palo; nei piazzati giocabili mira con freccia.
+Nota: il video della palla "impazzita" era della 0.9.49; nella 0.9.50 la palla è già circa 4 volte più lenta.
+
 ## Per riprendere in una nuova chat (07/12)
 Stato: main = 0.9.50. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
