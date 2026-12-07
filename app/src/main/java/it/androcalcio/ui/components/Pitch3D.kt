@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import it.androcalcio.ui.components.Text
@@ -93,7 +94,7 @@ data class Hud3D(
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
 private const val VISTA_METRI = 40f   // era 52: omini più grandi (lavoro 13)
-private const val RAPPORTO = 1.45f
+private const val RAPPORTO = 256f / 224f   // schermo SNES di ISS Deluxe (foto di Marco 07/12)
 /** Altezza massima della palla in metri (quota 1). */
 private const val QUOTA_MAX = 6f
 
@@ -147,7 +148,12 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         }
     }
 
-    Box(if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(RAPPORTO)) {
+    // Il campo ha sempre le proporzioni dello schermo di ISS; a tutto schermo resta centrato con bande nere
+    androidx.compose.foundation.layout.BoxWithConstraints(if (riempi) modifier.fillMaxSize().background(Color.Black) else modifier.fillMaxWidth().aspectRatio(RAPPORTO),
+        contentAlignment = Alignment.Center) {
+    val interno = if (!riempi) Modifier.fillMaxSize()
+        else if (maxWidth / maxHeight > RAPPORTO) Modifier.fillMaxHeight().aspectRatio(RAPPORTO) else Modifier.fillMaxWidth().aspectRatio(RAPPORTO)
+    Box(interno) {
     val pixel = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
     val pennelloPixel = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
@@ -237,6 +243,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             TestoIss("${hud.golCasa} - ${hud.golOspiti}", 40f)
         }
+    }
     }
 }
 

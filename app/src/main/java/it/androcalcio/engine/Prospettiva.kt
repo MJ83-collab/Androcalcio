@@ -83,8 +83,7 @@ class Prospettiva(
         val prof = dy * ay + dz * az
         val alto = dy * uy + dz * uz
         val p = if (prof < 0.5f) 0.5f else prof
-        // Proporzioni ISS (schermo SNES 256×224): sul telefono in verticale conta l'altezza, non solo la larghezza
-        val focale = maxOf(larghezzaPx, altezzaPx * 256f / 224f) * fl / vista()
+        val focale = larghezzaPx * fl / vista()   // il riquadro ha sempre le proporzioni di ISS (256×224)
         return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
     }
     companion object { const val ZOOM_PERICOLO = 1.15f }

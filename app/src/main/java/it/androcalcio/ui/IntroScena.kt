@@ -61,6 +61,13 @@ private object Rig {
 }
 
 private val MagliaCasa = Color(0xFF1E4FD8)
+/** Scritte di ISS sopra il campo dell'intro: bandiere, risultato, orologio, nomi e radar. */
+private val HudIntro by lazy {
+    fun sq(id: Long, nome: String, sigla: String, c1: Long, c2: Long, naz: String) = it.androcalcio.data.Team(
+        id = id, name = nome, shortName = sigla, colorPrimary = c1, colorSecondary = c2, budget = 0L, stadiumCapacity = 0, ticketPrice = 0, sponsor = "", nazione = naz)
+    it.androcalcio.ui.components.Hud3D(sq(-1, "Italia", "ITALIA", 0xFFD62828, 0xFFFFFFFF, "Italia"), sq(-2, "Brasile", "BRASILE", 0xFF1E4FD8, 0xFFFFD21F, "Brasile"),
+        0, 0, "90'+4", "")
+}
 private val MagliaOspiti = Color(0xFFD62828)
 private val Pelli = listOf(Color(0xFFF1C9A0), Color(0xFFC68B5E), Color(0xFF8D5A3B), Color(0xFFE8B98F))
 private val Capelli = listOf(Color(0xFF3A2A1A), Color(0xFF111111), Color(0xFFC9A04A), Color(0xFF5A3A1A))
@@ -226,13 +233,13 @@ private fun ScenaRigore3D(t: Float, modifier: Modifier = Modifier) {
     val rete = ((t - Rig.FLASH) / 0.6f).coerceIn(0f, 1f)
     // Regia: primo piano, carrellata sulla rincorsa, inseguimento della palla, poi campo largo sulla festa
     val (focus, zoom) = when {
-        t < 2.5f -> Offset(lungo(0.893f, 0.875f, t / 2.5f), 0.51f) to 1.35f
-        t < 4.4f -> Offset(lungo(0.88f, 0.92f, kRun), 0.51f) to lungo(1.15f, 1.0f, kRun)
-        t < Rig.FLASH -> Offset(lungo(0.92f, 0.99f, kb), lungo(0.5f, 0.53f, kb)) to lungo(1.0f, 1.25f, kb)
-        else -> Offset(lungo(0.97f, 0.95f, festa / 3f), lungo(0.52f, 0.2f, liscio(festa / 3f))) to lungo(1.2f, 0.9f, festa / 2f)
+        t < 2.5f -> Offset(0.87f, 0.5f) to 1.1f
+        t < 4.4f -> Offset(lungo(0.87f, 0.9f, kRun), 0.5f) to 1.0f
+        t < Rig.FLASH -> Offset(lungo(0.9f, 0.95f, kb), 0.5f) to 1.0f
+        else -> Offset(lungo(0.95f, 0.93f, festa / 3f), lungo(0.5f, 0.25f, liscio(festa / 3f))) to 1.0f
     }
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 3f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
-        rete = rete, focus = focus, zoom = zoom, sera = true)
+        rete = rete, focus = focus, zoom = zoom, hud = HudIntro)
 }
 
 /** Effetti sopra la scena: bande cinema, battito, flash dei fotografi, coriandoli, fuochi e raggi del titolo. */
