@@ -34,7 +34,7 @@ import it.androcalcio.data.Staff
 import it.androcalcio.data.Team
 import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Raccomandazione
-import it.androcalcio.engine.Scouting
+import it.androcalcio.engine.Missioni
 import it.androcalcio.engine.Personalita
 import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.PaperPanel
@@ -150,7 +150,7 @@ fun ArchivioScreen(
                             else {
                                 Text("Libero. Incarico: scegli dove mandarlo (oppure usa Ricerca per una ricerca mirata).", color = AC.TextDim, fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Scouting.AREE.forEach { a ->
+                                    Missioni.AREE.forEach { a ->
                                         PcChip(selected = false, onClick = { onArea(s, a.nome) }, label = { Text(a.nome, fontSize = 12.sp) })
                                     }
                                 }
