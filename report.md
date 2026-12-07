@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.57 / 66; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.58 / 67; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -197,7 +197,8 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 
 ## Lavoro 50 (07/12 notte, Sonnet; 0.9.56 / 65; da provare sul telefono)
 - Traduzione inglese del Centro Pro: ui/TraduzioniEnPro.kt (EN_PRO, registrato in Traduzioni.TUTTE): schede, testi di GestionalePro (fasce, carichi, piani, punti deboli, consiglio del vice, promesse, nazionali, eventi, reazioni social), discorso all'intervallo, mappa di calore e avvisi del ViewModel. Test ui/TraduzioniProTest.
-- NON tradotti: i commenti social generati altrove (ex.social), Annunci, Giovanili, Mercato (testi del motore).
+- 0.9.58: ui/TraduzioniEnMercato.kt (EN_MERCATO): trattative, fair play, giovanili, scouting, staff, annunci, offerte (circa 100 frasi) + TraduzioniMercatoTest. Attenzione: un modello che finisce con {}. inghiotte anche le frasi dopo; per messaggi di più frasi scrivere il modello dell'intero messaggio.
+- Ancora NON tradotti: circa 350 altri avvisi del ViewModel (AndrocalcioViewModel.kt, controllare con la lista dei testi non tradotti), i commenti social ex.social, il nome degli agenti.
 - 0.9.57: zoom dell'intro ridotto (IntroScena, moltiplicatore 1,45 → 0,85) per vedere tutta la porta e il portiere (richiesta di Marco 07/12). Se è ancora troppo vicino/lontano, cambiare solo quel numero.
 - closeSeason non toccata.
 
