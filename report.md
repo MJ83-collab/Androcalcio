@@ -219,6 +219,12 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Velocità di base a ×1: corsa max ~10 m/s (vmax 0,095, prima 0,16 = 17 m/s), esultanza 0,13; passaggi 0,24 (~25 m/s, prima 1,1 = 115 m/s), passaggi corti/ripartenze 0,2, cross 0,2, tiri 0,35/0,33 (~35 m/s), rinvii 0,2.
 - L'orologio aspetta la fine dell'azione (vm.azioneInCorso, scritto da rememberPalla; massimo 15 s). Risultati del motore invariati.
 
+## Lavoro 47 (07/12, Opus; 0.9.51; da provare sul telefono)
+- A fatto: il replay (Replay.kt) rigioca l'azione con PallonePista come dal vivo (rememberPalla con `partenza` = primo punto), con moduli, tattiche (Cervello.Tattica), ruoli senza palla e velocità dei giocatori. Durata vera dell'azione; finisce dopo la scena del tiro.
+- La prima visione si registra (MangaPitch `registra`, FotoReplay); poi la moviola (pausa, ×1 ×½ ×¼, ±1 s, Rivedi) lavora sulla registrazione (MangaPitch `fotogramma`, PallonePista.ripristina). ±1 s e Rivedi attivi solo dopo la prima visione.
+- Marco 07/12: A-D tutte "all'avanguardia", e devono rispecchiare moduli, tattiche e caratteristiche dei giocatori come nella realtà.
+- Aperto: punto 2 (l'orologio che aspetta la fine dell'azione) a Marco non va bene: chiedere perché.
+
 ## Richieste aperte di Marco (07/12 sera, dopo la 0.9.49; da fare con Opus, una alla volta)
 A. Replay (Replay.kt): oggi la palla segue e.percorso in 4 s fissi e nessuno la tocca. Rifarlo con PallonePista come dal vivo (passaggi da giocatore a compagno, conduzione, tiro), durata = quella dell'azione.
 B. Partita dal vivo: contrasti, duelli e duelli aerei non si vedono; renderli visibili (contatto, scivolata, colpo di testa in due, palla contesa).
