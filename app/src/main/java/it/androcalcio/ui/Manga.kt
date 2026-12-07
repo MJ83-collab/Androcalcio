@@ -808,6 +808,7 @@ class PallonePista {
     private var mira = Offset.Zero
     /** Il tiro in corso (calcio, tuffo, rete); resta per 2,4 secondi. */
     var scenaTiro by androidx.compose.runtime.mutableStateOf<it.androcalcio.engine.ScenaTiro.Tiro?>(null)
+        private set
     /** Replay (lavoro A): palla ferma sul punto di partenza dell'azione. */
     fun posa(p: Offset) { x = p.x; y = p.y; z = 0f; dx = 0f; dy = 0f }
     /** Le posizioni dei 22 giocatori sono arrivate: si può passare la palla. */
@@ -816,7 +817,6 @@ class PallonePista {
     fun ripristina(px: Float, py: Float, pz: Float, tiro: it.androcalcio.engine.ScenaTiro.Tiro?, testoFermo: String?) {
         x = px; y = py; z = pz; dx = 0f; dy = 0f; scenaTiro = tiro; fermo = testoFermo
     }
-        private set
     private var vel = 1f
     private var picco = 0f
     private var dist0 = 1f
