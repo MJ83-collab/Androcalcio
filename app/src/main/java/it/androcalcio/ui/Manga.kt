@@ -250,7 +250,7 @@ fun MangaPitch(
                 var vmax = (if (esu != null) 0.22f else 0.16f) * passoGioc[i]
                 if (tiratore) { vmax = 0.4f; vx *= 3f; vy *= 3f }
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
-                if (sim?.fermo != null) vmax = 0.04f                       // gioco fermo: si cammina
+                if (sim?.fermo != null && !sim.inBarriera(i)) vmax = 0.04f   // gioco fermo: si cammina (la barriera si piazza)
                 if (colpito) vmax = if (sim!!.aTerraT < 3f) 0f else 0.05f   // a terra 3 secondi, poi zoppica
                 val m = hypot(vx, vy)
                 if (m > vmax) { if (vmax <= 0f) { vx = 0f; vy = 0f } else { vx *= vmax / m; vy *= vmax / m } }
@@ -560,13 +560,13 @@ fun MangaPitch(
         // Scritte: gioco fermo (fischio) e recupero palla
         val stileFischio = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
         sim?.fermo?.let { tf ->
-            val mm = textMeasurer.measure(tf, stileFischio)
+            val mm = textMeasurer.measure(if (Lingua.inglese) Traduzioni.en(tf) else tf, stileFischio)
             val x0 = (w - mm.size.width) / 2f; val y0 = top + ph * 0.06f
             drawRect(Color.Black.copy(alpha = 0.65f), Offset(x0 - 8f, y0 - 4f), Size(mm.size.width + 16f, mm.size.height + 8f))
             drawText(mm, topLeft = Offset(x0, y0))
         }
         sim?.recupero?.let { (tr, dove) ->
-            val mm = textMeasurer.measure(tr, stileFischio.copy(color = Color(0xFFFFE23D), fontSize = 11.sp))
+            val mm = textMeasurer.measure(if (Lingua.inglese) Traduzioni.en(tr) else tr, stileFischio.copy(color = Color(0xFFFFE23D), fontSize = 11.sp))
             val q = p(dove.x, dove.y)
             drawText(mm, topLeft = Offset(q.x - mm.size.width / 2f, q.y - r * 3.2f))
         }
@@ -840,6 +840,7 @@ class PallonePista {
 
     /** Se il giocatore `i` deve andare in un punto preciso (chi porta palla, chi sta per ricevere). */
     fun forzato(i: Int): Offset? = when {
+        (fermo != null || scenaTiro != null) && barrieraPosti[i] != null -> barrieraPosti[i]
         portando && i == possessore -> mira
         volo && i == ricevente -> mira
         else -> null
@@ -884,6 +885,41 @@ class PallonePista {
         tira(verso, velocita, alto)
     }
 
+    // ---- Portiere e calci piazzati (lavori 6 e 7, 07/12) ----
+    private val barrieraPosti = HashMap<Int, Offset>()
+    fun inBarriera(i: Int) = barrieraPosti.containsKey(i)
+
+    /** Barriera: i quattro difensori più vicini si mettono a circa 9 metri dalla palla, sulla linea verso la porta. */
+    fun preparaBarriera(spot: Offset, difCasa: Boolean) {
+        barrieraPosti.clear()
+        val gx = if (difCasa) 0f else 1f
+        val dx = gx - spot.x; val dy = 0.5f - spot.y
+        val k = 0.085f / hypot(dx, dy * 0.55f).coerceAtLeast(0.09f)
+        val c = Offset(spot.x + dx * k, spot.y + dy * k)
+        (if (difCasa) 0..10 else 11..21).filter { it % 11 != 0 && it < pos.size }
+            .sortedBy { distanza(pos[it], c) }.take(4)
+            .forEachIndexed { j, i -> barrieraPosti[i] = Offset(c.x, c.y + (j - 1.5f) * 0.02f) }
+    }
+
+    /** Il portiere ha la palla (parata o rimessa dal fondo): la palla resta nelle sue mani. */
+    fun alPortiere(casa: Boolean, testo: String?) {
+        fine?.cancel(); fine = null
+        volo = false; portando = false; ricevente = -1; z = 0f; fermo = null
+        possessore = if (casa) 0 else 11
+        pos.getOrNull(possessore)?.let { x = it.x; y = it.y }
+        if (testo != null) { recupero = testo to Offset(x, y); recuperoT = 0f }
+    }
+
+    /** Dove si batte la rimessa dal fondo: nell'area piccola, dal lato in cui è uscita la palla. */
+    fun puntoFondo(casa: Boolean) = Offset(if (casa) 0.055f else 0.945f, if (y < 0.5f) 0.44f else 0.56f)
+
+    /** Rinvio del portiere: lungo e alto verso centrocampo, oppure corto con le mani verso un difensore laterale. */
+    suspend fun rinvio(casa: Boolean, corto: Boolean, velocita: Float) {
+        val tx = if (corto) (if (casa) 0.17f else 0.83f) else if (casa) 0.52f + caso.nextFloat() * 0.18f else 0.48f - caso.nextFloat() * 0.18f
+        val ty = if (corto) (if (caso.nextBoolean()) 0.22f else 0.78f) else 0.25f + caso.nextFloat() * 0.5f
+        passa(if (casa) 0..10 else 11..21, Offset(tx, ty), velocita * (if (corto) 0.9f else 1.3f), if (corto) 0.25f else 1.4f)
+    }
+
     private fun rubata(chi: Int, testo: String) {
         volo = false; portando = false; ricevente = -1; z = 0f
         possessore = chi; persa = true
@@ -897,6 +933,7 @@ class PallonePista {
     fun avanza(dt: Float, p: List<Offset>) {
         pos = p
         scenaTiro?.let { s -> scenaTiro = if (s.t > it.androcalcio.engine.ScenaTiro.DURATA) null else s.copy(t = s.t + dt) }
+        if (scenaTiro == null && fermo == null && barrieraPosti.isNotEmpty()) barrieraPosti.clear()
         if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
         if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > 9f) aTerraId = 0L }
         if (barella != null) { barellaT += dt; if (barellaT > BARELLA_SECONDI) barella = null }
@@ -977,6 +1014,29 @@ fun rememberPalla(
         val rnd = java.util.Random(e.minute * 17L + idx)
         scia.clear(); scia.add(Offset(sim.x, sim.y))
         inVolo = true
+        val piazzato = when {
+            e.text.contains("Rigore") -> "RIGORE"
+            e.text.contains("Calcio d'angolo") -> "CALCIO D'ANGOLO"
+            e.text.contains("Punizione") -> "PUNIZIONE"
+            else -> null
+        }
+        if (piazzato != null && !veloce && e.percorso.size >= 2) {
+            // Calcio piazzato (lavoro 7): palla ferma sul punto, barriera sulle punizioni, poi cross o tiro diretto
+            val (sx, sy) = e.percorso.first()
+            if (piazzato == "PUNIZIONE") sim.preparaBarriera(Offset(sx, sy), !e.home)
+            sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> 2.8f; else -> 1.8f })
+            scia.clear(); scia.add(Offset(sim.x, sim.y))
+            if (piazzato == "CALCIO D'ANGOLO") for (k in 1 until e.percorso.lastIndex) {
+                val (px, py) = e.percorso[k]
+                sim.tira(Offset(px, py), 0.75f * ritmo, 1.3f)   // cross alto in area: qualcuno salta di testa
+                scia.add(Offset(sim.x, sim.y))
+            }
+            val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
+            var (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+            if (piazzato == "RIGORE" && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = 0.5f + (e.percorso.last().second - 0.5f) * 0.6f
+            sim.calcia(e.home, esito, Offset(ax, ay), 0.6f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId)
+            scia.add(Offset(sim.x, sim.y))
+        } else {
         if (sim.possessore !in sq) { sim.passa(sq, Offset(sim.x, sim.y), 1.1f * ritmo); scia.add(Offset(sim.x, sim.y)) }
         e.percorso.forEachIndexed { i, (px, py) ->
             val pt = Offset(px, py)
@@ -992,11 +1052,20 @@ fun rememberPalla(
             }
             scia.add(Offset(sim.x, sim.y))
         }
+        }
         if (!veloce) delay(900L)   // si vede il pallone in rete (o la parata) prima dell'esultanza
         inVolo = false
         delay(if (veloce) 300L else 600L)   // la traiettoria resta visibile un attimo dopo il tiro; la squadra resta alta
         scia.clear()
         attacco = null
+        // Portiere (lavoro 6): dopo la parata tiene la palla e rinvia; dopo il tiro fuori, rimessa dal fondo
+        if (!veloce && (e.type == EventType.SAVE || e.type == EventType.MISS)) {
+            val difCasa = !e.home
+            if (e.type == EventType.SAVE) { sim.alPortiere(difCasa, "PRESA DEL PORTIERE"); delay(1300L) }
+            else { sim.ferma("RIMESSA DAL FONDO", sim.puntoFondo(difCasa), 1.8f); sim.alPortiere(difCasa, null); delay(400L) }
+            while (pausaOra.value) delay(150)
+            sim.rinvio(difCasa, e.type == EventType.SAVE && rnd.nextFloat() < 0.4f, ritmo)
+        }
         // Dopo il gol (decisione di Marco 07/12): finita l'esultanza la palla torna al centro e batte chi ha subito
         if (e.type == EventType.GOAL && !veloce) {
             delay(1500)                              // la partita va in pausa per esultanza e replay
