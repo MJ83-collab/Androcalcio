@@ -152,7 +152,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     val pennelloPixel = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         // Pixel art come ISS Deluxe (07/12, foto di Marco): la scena si disegna a circa 256×224 e si ingrandisce a pixel netti
-        val kPix = maxOf(size.width / 256f, size.height / 224f).coerceAtLeast(1f)
+        val kPix = maxOf(size.width / 512f, size.height / 448f).coerceAtLeast(1f)   // pixel art HD: doppio dello SNES (Marco 07/12)
         val lw = (size.width / kPix).toInt().coerceAtLeast(16); val lh = (size.height / kPix).toInt().coerceAtLeast(16)
         val img = pixel[0]?.takeIf { it.width == lw && it.height == lh } ?: androidx.compose.ui.graphics.ImageBitmap(lw, lh).also { pixel[0] = it }
         pennelloPixel.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), Size(lw.toFloat(), lh.toFloat())) {
