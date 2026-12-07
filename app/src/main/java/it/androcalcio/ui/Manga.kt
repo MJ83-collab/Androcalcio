@@ -786,6 +786,10 @@ class PallonePista {
         private set
     private var pos: List<Offset> = emptyList()
     private var volo = false
+    /** Fisica (lavoro 4): effetto laterale della palla alta (0 = dritta) e deriva disegnata rispetto alla linea. */
+    private var curva = 0f
+    var dx by androidx.compose.runtime.mutableFloatStateOf(0f); private set
+    var dy by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     private var ricevente = -1
     private var mira = Offset.Zero
     /** Il tiro in corso (calcio, tuffo, rete); resta per 2,4 secondi. */
@@ -823,7 +827,7 @@ class PallonePista {
     /** Fischio: la palla si ferma nel punto [dove] (null = dov'è) per [durata] secondi. */
     suspend fun ferma(testo: String, dove: Offset?, durata: Float) {
         val att = nuovo()
-        volo = false; portando = false; ricevente = -1; possessore = -1; z = 0f
+        volo = false; portando = false; ricevente = -1; possessore = -1; z = 0f; dx = 0f; dy = 0f
         if (dove != null) { x = dove.x; y = dove.y }
         fermo = testo; fermoT = 0f; fermoDurata = durata
         att.await()
@@ -859,6 +863,7 @@ class PallonePista {
         val att = nuovo()
         portando = false; possessore = -1; ricevente = r; mira = verso
         vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true
+        curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.05f else 0f
         att.await()
     }
 
@@ -875,6 +880,7 @@ class PallonePista {
         val att = nuovo()
         portando = false; possessore = -1; ricevente = -1; mira = verso
         vel = velocita; picco = alto; dist0 = maxOf(distanza(verso, Offset(x, y)), 0.01f); volo = true
+        curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.04f else 0f
         att.await()
     }
 
@@ -904,7 +910,7 @@ class PallonePista {
     /** Il portiere ha la palla (parata o rimessa dal fondo): la palla resta nelle sue mani. */
     fun alPortiere(casa: Boolean, testo: String?) {
         fine?.cancel(); fine = null
-        volo = false; portando = false; ricevente = -1; z = 0f; fermo = null
+        volo = false; portando = false; ricevente = -1; z = 0f; fermo = null; dx = 0f; dy = 0f
         possessore = if (casa) 0 else 11
         pos.getOrNull(possessore)?.let { x = it.x; y = it.y }
         if (testo != null) { recupero = testo to Offset(x, y); recuperoT = 0f }
@@ -921,7 +927,7 @@ class PallonePista {
     }
 
     private fun rubata(chi: Int, testo: String) {
-        volo = false; portando = false; ricevente = -1; z = 0f
+        volo = false; portando = false; ricevente = -1; z = 0f; dx = 0f; dy = 0f
         possessore = chi; persa = true
         recupero = testo to Offset(x, y); recuperoT = 0f
         chiudi()
@@ -957,10 +963,23 @@ class PallonePista {
         if (volo) {
             val d = p.getOrNull(ricevente) ?: mira
             val dd = distanza(d, Offset(x, y))
-            val passo = vel * dt
             val t = (1f - dd / dist0).coerceIn(0f, 1f)
-            z = picco * 4f * t * (1f - t)
+            val passaggio = ricevente >= 0   // i tiri restano a velocità costante (la scena del portiere conta sui tempi)
+            // Attrito: il passaggio rasoterra parte forte e rallenta; quello alto rallenta poco
+            val passo = vel * dt * (if (!passaggio) 1f else if (picco <= 0f) 1.3f - 0.6f * t else 1.1f - 0.2f * t)
+            // Palla alta: parabola fino all'80% del tragitto, poi un rimbalzo basso prima del controllo
+            z = when {
+                picco <= 0f -> 0f
+                !passaggio || t < 0.8f -> { val u = if (passaggio) t / 0.8f else t; picco * 4f * u * (1f - u) }
+                else -> { val u = (t - 0.8f) / 0.2f; picco * 0.18f * 4f * u * (1f - u) }
+            }
+            // Effetto: la palla si apre di lato a metà volo e rientra sul punto d'arrivo
+            val ddx = d.x - x; val ddy = d.y - y
+            val lung = hypot(ddx, ddy).coerceAtLeast(0.0001f)
+            val off = curva * kotlin.math.sin(Math.PI.toFloat() * t)
+            dx = -ddy / lung * off; dy = ddx / lung * off
             if (dd <= passo) {
+                dx = 0f; dy = 0f
                 x = d.x; y = d.y; z = 0f; volo = false
                 possessore = ricevente; ricevente = -1
                 chiudi()
@@ -1151,8 +1170,8 @@ fun rememberPalla(
         if (e.type == EventType.INJURY) sim.infortunioGrave(Offset(sim.x, sim.y), if (e.home) Color(0xFF2F6BFF) else Color(0xFFFF8A1E))
         else sim.colpo(e.playerId)
     }
-    val tragitto = if (inVolo) scia.toList() + Offset(sim.x, sim.y) else scia.toList()
-    return PallaAnimata(sim.x, sim.y, attacco, tragitto, sim.z, inVolo, sim)
+    val tragitto = if (inVolo) scia.toList() + Offset(sim.x + sim.dx, sim.y + sim.dy) else scia.toList()
+    return PallaAnimata(sim.x + sim.dx, sim.y + sim.dy, attacco, tragitto, sim.z, inVolo, sim)
 }
 
 /** Il colore come numero ARGB, per i calcoli del motore. */
