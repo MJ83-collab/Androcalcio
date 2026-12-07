@@ -225,6 +225,13 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Marco 07/12: A-D tutte "all'avanguardia", e devono rispecchiare moduli, tattiche e caratteristiche dei giocatori come nella realtà.
 - Aperto: punto 2 (l'orologio che aspetta la fine dell'azione) a Marco non va bene: chiedere perché.
 
+## Lavoro 48 (07/12, Opus; 0.9.52; da provare sul telefono)
+- B fatto: duelli visibili nei minuti senza episodio (risultati invariati). engine/Duelli.kt (+DuelliTest): tipo (piede, scivolata, spallata, aereo) ed esito (rubata, contesa, saltato) da entrate, dribbling, aggressività, velocità, qualità, altezza e peso (Fisico); voglia di entrare cresce col pressing della tattica.
+- PallonePista: duello (difensore che si attacca, contatto al 55%), palla contesa che schizza via e la prende il più veloce, attaccante saltato o che inciampa, duello aereo sui lanci alti (vince di testa chi è più alto/bravo). Scritte: CONTRASTO, SCIVOLATA, SPALLATA, DI TESTA, PALLA CONTESA, DRIBBLING.
+- 3D: gesti nuovi CONTRASTO, SPALLATA, INCIAMPO (AtletaHD); tolta la scivolata automatica di Animazioni. 2D: polvere e stelline al contatto.
+- Orologio (Marco: "sembra bloccato"): ora mostra i secondi (LiveMatchScreen `orologio`); se il minuto aspetta l'azione gli ultimi secondi rallentano; attesa massima 8 s (prima 15).
+- Nota CI: a volte il push non fa partire le build: lanciarle con `gh workflow run build-apk.yml --ref main` e `release.yml`.
+
 ## Richieste aperte di Marco (07/12 sera, dopo la 0.9.49; da fare con Opus, una alla volta)
 A. Replay (Replay.kt): oggi la palla segue e.percorso in 4 s fissi e nessuno la tocca. Rifarlo con PallonePista come dal vivo (passaggi da giocatore a compagno, conduzione, tiro), durata = quella dell'azione.
 B. Partita dal vivo: contrasti, duelli e duelli aerei non si vedono; renderli visibili (contatto, scivolata, colpo di testa in due, palla contesa).
