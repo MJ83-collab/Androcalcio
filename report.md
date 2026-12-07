@@ -214,8 +214,13 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 - Calendario: tutta la pagina scorre (prima la lista delle partite restava tagliata).
 - Da chiedere a Marco: stesse proporzioni anche nella partita 3D?
 
+## Lavoro 46 (07/12, Opus; 0.9.50; da provare sul telefono)
+- Velocità della partita dal vivo (scelta di Marco: ×1 come ISS, le altre in proporzione). MangaPitch(ritmo) e rememberPalla(scalaTempo): ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 su corsa, palla, fischi e pause; esultanza a tempo vero; ×20 = veloce senza animazioni (prima ×4 era già "veloce").
+- Velocità di base a ×1: corsa max ~10 m/s (vmax 0,095, prima 0,16 = 17 m/s), esultanza 0,13; passaggi 0,24 (~25 m/s, prima 1,1 = 115 m/s), passaggi corti/ripartenze 0,2, cross 0,2, tiri 0,35/0,33 (~35 m/s), rinvii 0,2.
+- L'orologio aspetta la fine dell'azione (vm.azioneInCorso, scritto da rememberPalla; massimo 15 s). Risultati del motore invariati.
+
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.49. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.50. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:

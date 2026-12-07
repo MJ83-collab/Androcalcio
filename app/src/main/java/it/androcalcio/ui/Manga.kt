@@ -106,8 +106,10 @@ fun MangaPitch(
     tatticaCasa: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,   // indicazioni tattiche: pressing, linea, ampiezza, mentalità
     tatticaOspiti: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,
     tiroScena: it.androcalcio.engine.ScenaTiro.Tiro? = null,  // replay: il tiro da disegnare (dal vivo lo dà sim)
-    riquadro: Modifier? = null   // tutto schermo: dimensione del campo decisa da fuori (null = larghezza piena, rapporto 1,45)
+    riquadro: Modifier? = null,  // tutto schermo: dimensione del campo decisa da fuori (null = larghezza piena, rapporto 1,45)
+    ritmo: Float = 1f            // velocità dell'animazione: ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 (Marco 07/12)
 ) {
+    val ritmoOra = androidx.compose.runtime.rememberUpdatedState(ritmo)
     val tiro = tiroScena ?: sim?.scenaTiro
     val tiroOra = androidx.compose.runtime.rememberUpdatedState(tiro)
     val animato = meteo == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || meteo == it.androcalcio.engine.Meteo.Tempo.NEVE ||
@@ -232,9 +234,10 @@ fun MangaPitch(
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var prima = 0L
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
-            val dt = if (prima == 0L) 0.016f else ((ns - prima) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+            val dtVero = if (prima == 0L) 0.016f else ((ns - prima) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
             prima = ns
-            esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dt else 0f
+            val dt = dtVero * ritmoOra.value   // tempo di gioco: corsa e palla seguono la velocità scelta
+            esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dtVero else 0f
             val tg = bersagliOra.value
             for (i in 0 until 22) {
                 val esu = esuMappa[i]
@@ -247,7 +250,8 @@ fun MangaPitch(
                 val c = posiz[i]
                 var vx = (g.x - c.x) * 2.4f; var vy = (g.y - c.y) * 2.4f
                 val colpito = sim != null && sim.aTerraId != 0L && sim.aTerraId == idPerIndice[i]
-                var vmax = (if (esu != null) 0.22f else 0.16f) * passoGioc[i]
+                // Corsa come ISS (Marco 07/12): circa 10 m/s al massimo a ×1 (prima 17), 13 m/s nell'esultanza
+                var vmax = (if (esu != null) 0.13f else 0.095f) * passoGioc[i]
                 if (tiratore) { vmax = 0.4f; vx *= 3f; vy *= 3f }
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
                 if (sim?.fermo != null && !sim.inBarriera(i)) vmax = 0.04f   // gioco fermo: si cammina (la barriera si piazza)
@@ -1013,8 +1017,12 @@ fun rememberPalla(
     events: List<it.androcalcio.engine.MatchEvent>, minuto: Int, possessoCasa: Int, veloce: Boolean,
     hf: it.androcalcio.engine.Formation, af: it.androcalcio.engine.Formation,
     fattoreTempo: Float = 1f,  // > 1 con pioggia, neve o prato pesante: la palla corre meno
-    inPausa: Boolean = false   // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
+    inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
+    scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
+    onAzione: (Boolean) -> Unit = {}   // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
 ): PallaAnimata {
+    val scalaOra = androidx.compose.runtime.rememberUpdatedState(scalaTempo)
+    suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
     val sim = remember { PallonePista() }
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
     val scia = remember { androidx.compose.runtime.mutableStateListOf<Offset>() }
@@ -1023,12 +1031,16 @@ fun rememberPalla(
     var inVolo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }   // la palla sta viaggiando: la scia arriva fino a lei
     val idx = events.indexOfLast { it.percorso.isNotEmpty() }
     val ultimo = events.getOrNull(idx)
+    // Velocità della palla come ISS a ×1 (Marco 07/12): passaggio ~25 m/s, tiro ~35 m/s (prima ~115 e ~60).
+    // Il tempo di gioco (scalaTempo) è applicato da MangaPitch a tutto: qui solo le velocità di base.
     val ritmo = if (veloce) 10f else 1f / fattoreTempo
+    val azioneOra = androidx.compose.runtime.rememberUpdatedState(onAzione)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { azioneOra.value(false) } }
 
     LaunchedEffect(idx) {
         val e = ultimo ?: return@LaunchedEffect
         sim.contrasti = false; sim.persa = false
-        inAzione = true; attacco = e.home
+        inAzione = true; azioneOra.value(true); attacco = e.home
         val sq = if (e.home) 0..10 else 11..21
         val rnd = java.util.Random(e.minute * 17L + idx)
         scia.clear(); scia.add(Offset(sim.x, sim.y))
@@ -1047,52 +1059,52 @@ fun rememberPalla(
             scia.clear(); scia.add(Offset(sim.x, sim.y))
             if (piazzato == "CALCIO D'ANGOLO") for (k in 1 until e.percorso.lastIndex) {
                 val (px, py) = e.percorso[k]
-                sim.tira(Offset(px, py), 0.75f * ritmo, 1.3f)   // cross alto in area: qualcuno salta di testa
+                sim.tira(Offset(px, py), 0.2f * ritmo, 1.3f)   // cross alto in area: qualcuno salta di testa
                 scia.add(Offset(sim.x, sim.y))
             }
             val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
             var (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
             if (piazzato == "RIGORE" && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = 0.5f + (e.percorso.last().second - 0.5f) * 0.6f
-            sim.calcia(e.home, esito, Offset(ax, ay), 0.6f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId)
+            sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId)
             scia.add(Offset(sim.x, sim.y))
         } else {
-        if (sim.possessore !in sq) { sim.passa(sq, Offset(sim.x, sim.y), 1.1f * ritmo); scia.add(Offset(sim.x, sim.y)) }
+        if (sim.possessore !in sq) { sim.passa(sq, Offset(sim.x, sim.y), 0.24f * ritmo); scia.add(Offset(sim.x, sim.y)) }
         e.percorso.forEachIndexed { i, (px, py) ->
             val pt = Offset(px, py)
             if (i < e.percorso.lastIndex) {
                 val lungo = hypot(pt.x - sim.x, (pt.y - sim.y) * 0.55f) > 0.30f
-                sim.passa(sq, pt, 1.1f * ritmo, if (lungo) 1f else 0f)
+                sim.passa(sq, pt, 0.24f * ritmo, if (lungo) 1f else 0f)
             } else {
                 if (!veloce) sim.porta(pt, 0.04f, 1.8f)
                 val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
                 val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
                 scia.add(Offset(sim.x, sim.y))
-                sim.calcia(e.home, esito, Offset(ax, ay), 0.55f * ritmo, if (rnd.nextFloat() < 0.25f) 0.5f else 0f, e.playerId)
+                sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, if (rnd.nextFloat() < 0.25f) 0.5f else 0f, e.playerId)
             }
             scia.add(Offset(sim.x, sim.y))
         }
         }
-        if (!veloce) delay(900L)   // si vede il pallone in rete (o la parata) prima dell'esultanza
+        if (!veloce) aspetta(900L)   // si vede il pallone in rete (o la parata) prima dell'esultanza
         inVolo = false
-        delay(if (veloce) 300L else 600L)   // la traiettoria resta visibile un attimo dopo il tiro; la squadra resta alta
+        aspetta(if (veloce) 300L else 600L)   // la traiettoria resta visibile un attimo dopo il tiro; la squadra resta alta
         scia.clear()
         attacco = null
         // Portiere (lavoro 6): dopo la parata tiene la palla e rinvia; dopo il tiro fuori, rimessa dal fondo
         if (!veloce && (e.type == EventType.SAVE || e.type == EventType.MISS)) {
             val difCasa = !e.home
-            if (e.type == EventType.SAVE) { sim.alPortiere(difCasa, "PRESA DEL PORTIERE"); delay(1300L) }
-            else { sim.ferma("RIMESSA DAL FONDO", sim.puntoFondo(difCasa), 1.8f); sim.alPortiere(difCasa, null); delay(400L) }
+            if (e.type == EventType.SAVE) { sim.alPortiere(difCasa, "PRESA DEL PORTIERE"); aspetta(1300L) }
+            else { sim.ferma("RIMESSA DAL FONDO", sim.puntoFondo(difCasa), 1.8f); sim.alPortiere(difCasa, null); aspetta(400L) }
             while (pausaOra.value) delay(150)
-            sim.rinvio(difCasa, e.type == EventType.SAVE && rnd.nextFloat() < 0.4f, ritmo)
+            sim.rinvio(difCasa, e.type == EventType.SAVE && rnd.nextFloat() < 0.4f, 0.2f * ritmo)
         }
         // Dopo il gol (decisione di Marco 07/12): finita l'esultanza la palla torna al centro e batte chi ha subito
         if (e.type == EventType.GOAL && !veloce) {
             delay(1500)                              // la partita va in pausa per esultanza e replay
             while (pausaOra.value) delay(150)
             sim.ferma("CALCIO D'INIZIO", Offset(0.5f, 0.5f), 2f)
-            sim.passa(if (e.home) 11..21 else 0..10, Offset(if (e.home) 0.56f else 0.44f, 0.5f), 0.9f * ritmo)
+            sim.passa(if (e.home) 11..21 else 0..10, Offset(if (e.home) 0.56f else 0.44f, 0.5f), 0.2f * ritmo)
         }
-        inAzione = false
+        inAzione = false; azioneOra.value(false)
     }
     LaunchedEffect(minuto) {
         if (inAzione || (ultimo != null && ultimo.minute == minuto)) return@LaunchedEffect
@@ -1108,7 +1120,7 @@ fun rememberPalla(
             val dir = if (casaPalla) 1f else -1f
             attacco = casaPalla
             sim.contrasti = !veloce; sim.persa = false
-            if (sim.possessore !in sq) sim.passa(sq, Offset(sim.x, sim.y), 0.9f * ritmo)
+            if (sim.possessore !in sq) sim.passa(sq, Offset(sim.x, sim.y), 0.2f * ritmo)
             if (!sim.persa && !veloce) {
                 val meta = Offset((sim.x + dir * (0.03f + rnd.nextFloat() * 0.07f)).coerceIn(0.1f, 0.9f),
                     (sim.y + (rnd.nextFloat() - 0.5f) * 0.14f).coerceIn(0.08f, 0.92f))
@@ -1126,14 +1138,14 @@ fun rememberPalla(
                 val mira = Offset(mx, (sim.y + (rnd.nextFloat() - 0.5f) * 0.45f).coerceIn(0.08f, 0.92f))
                 val lungo = hypot(mira.x - sim.x, (mira.y - sim.y) * 0.55f) > 0.30f
                 scia.clear(); scia.add(Offset(sim.x, sim.y)); inVolo = true
-                sim.passa(sq, mira, 0.9f * ritmo, if (lungo) 0.6f else 0f)
+                sim.passa(sq, mira, 0.2f * ritmo, if (lungo) 0.6f else 0f)
                 inVolo = false
             }
             // palla persa (contrasto o intercetto): ora attacca l'altra squadra
             if (sim.possessore in 0..21) casaPalla = sim.possessore < 11
             giri++
             if (veloce && giri >= 1) break
-            delay(60)   // sempre una pausa minima: niente giri a vuoto se un comando torna subito
+            aspetta(60)   // sempre una pausa minima: niente giri a vuoto se un comando torna subito
         }
         sim.contrasti = false
     }
@@ -1159,7 +1171,7 @@ fun rememberPalla(
         })
         // Punizione o rimessa: la palla va alla squadra che ha subito il fallo (o che difendeva sul fuorigioco)
         val chi = if (e.type == EventType.OFFSIDE) !e.home else !e.home
-        sim.passa(if (chi) 0..10 else 11..21, Offset(sim.x, sim.y), 0.9f * ritmo)
+        sim.passa(if (chi) 0..10 else 11..21, Offset(sim.x, sim.y), 0.2f * ritmo)
     }
     // Colpi leggeri (a terra 3 secondi, poi zoppica) e infortuni gravi (barella e medici)
     val iColpo = events.indexOfLast { (it.type == EventType.COMMENTO && it.text.startsWith(COLPO)) ||

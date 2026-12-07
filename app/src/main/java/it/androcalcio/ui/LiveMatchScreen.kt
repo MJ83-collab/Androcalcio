@@ -93,7 +93,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val (tempoOra, pratoOra) = cond?.let { c -> it.androcalcio.engine.Meteo.alMinuto(c, m.minute) } ?: (info.tempo to info.prato)
     val lento = tempoOra == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || tempoOra == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
-    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 4, m.homeF, m.awayF, if (lento) 1.25f else 1f, inPausa = info.paused)
+    // Velocità dell'animazione legata alla velocità scelta (Marco 07/12): ×½ metà, ×2 doppio, ×4 quadruplo; ×20 senza animazioni
+    val ritmoAnim = when (info.speed) { 0 -> 0.5f; 1 -> 1f; 2 -> 2f; 4 -> 4f; else -> 1f }
+    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f, inPausa = info.paused,
+        scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it })
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
         if (tutti.size < mostrati) mostrati = tutti.size
@@ -279,6 +282,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 neve = cond?.let { c -> it.androcalcio.engine.Meteo.neveATerra(c, m.minute) } ?: 0f,
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
+                ritmo = ritmoAnim,
                 vista3D = Vista3D.attiva,
                 hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
                     m.home, m.away,

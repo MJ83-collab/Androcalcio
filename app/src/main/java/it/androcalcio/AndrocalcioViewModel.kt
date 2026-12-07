@@ -1843,6 +1843,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             while (true) {
                 val i = _live.value ?: return@launch
                 if (i.m.finished) break
+                // L'orologio aspetta la fine dell'azione animata (Marco 07/12), al massimo 15 secondi
+                var attesa = 0
+                while (azioneInCorso && attesa < 150 && (_live.value?.let { !it.paused && it.speed < 20 } == true)) { kotlinx.coroutines.delay(100); attesa++ }
                 if (!i.paused) {
                     i.m.step()
                     aggiornaAssistente(i)
@@ -1878,6 +1881,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setLivePaused(p: Boolean) { _live.value = _live.value?.copy(paused = p) }
+    /** Un'azione animata è in corso nella partita dal vivo: l'orologio aspetta (scritta da LiveMatchScreen). */
+    @Volatile var azioneInCorso = false
     fun setLiveSpeed(x: Int) { _live.value = _live.value?.copy(speed = x) }
     fun liveSub(out: Player, inP: Player) {
         val i = _live.value ?: return
