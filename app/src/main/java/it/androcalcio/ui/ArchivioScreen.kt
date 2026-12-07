@@ -73,6 +73,8 @@ fun ArchivioScreen(
     var decresc by remember { mutableStateOf(true) }
     var filtriAperti by remember { mutableStateOf(false) }
     var piu by remember { mutableStateOf(false) }
+    var clip by remember { mutableStateOf<ArchivioScout.Voce?>(null) }   // miglioria 2: clip 3D dell'osservatore
+    clip?.let { v -> ClipScoutDialog(v.p, v.squadra?.let { Color(it.colorPrimary.toInt()) } ?: Color(0xFF607D8B)) { clip = null } }
     var mirata by remember { mutableStateOf(false) }
     val scala = LocalScalaScouting.current
 
@@ -243,6 +245,8 @@ fun ArchivioScreen(
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             StelleGiocatore(v.p, 11.sp, Color(0xFFC27A00), Modifier.width(78.dp))
+                            if (v.osservazioni > 0) Text("▶ Clip", Modifier.clickable { clip = v }.padding(vertical = 2.dp),
+                                color = Color(0xFF1565C0), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text(if (v.svincolato) "Svincolato" else money(v.prezzo), color = AC.PaperText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }

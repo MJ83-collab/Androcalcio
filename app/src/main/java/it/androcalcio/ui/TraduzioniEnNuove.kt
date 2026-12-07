@@ -2,6 +2,15 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "🎬 Clip dell'osservatore" to "🎬 Scout's clip",
+    "Punto forte: {} ({} {})" to "Strong point: {} ({} {})",
+    "▶ Clip" to "▶ Clip",
+    "Il filmato si ripete. Tocca fuori o Chiudi per tornare ai rapporti." to "The clip repeats. Tap outside or Close to go back to the reports.",
+    "Tiro da fuori" to "Long shot", "Freddezza sotto porta" to "Composure in front of goal", "Dribbling" to "Dribbling",
+    "Passaggio filtrante" to "Through ball", "Gioco aereo" to "Aerial ability", "Velocità" to "Pace", "Contrasto" to "Tackling", "Parata" to "Goalkeeping",
+    "GOL!" to "GOAL!", "GOL DI TESTA!" to "HEADED GOAL!", "ASSIST" to "ASSIST", "BRUCIATO!" to "LEFT FOR DEAD!", "PALLA RUBATA" to "BALL WON",
+    "Tocca una freccia per tirare." to "Tap an arrow to shoot.",
+    "Tocca una freccia: il portiere si tuffa da quella parte." to "Tap an arrow: the goalkeeper dives that way.",
     "☁ Cloud: premi Esporta e scegli Google Drive nella finestra. Per ripristinare, premi Importa e scegli il file da Drive." to "☁ Cloud: press Export and choose Google Drive in the window. To restore, press Import and pick the file from Drive.",
     "⚽ Rigore per {}!" to "⚽ Penalty for {}!",
     "Tira {}. Dove tiri?" to "{} takes it. Where do you shoot?",
