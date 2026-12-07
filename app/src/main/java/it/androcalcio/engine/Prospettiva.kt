@@ -1,5 +1,7 @@
 package it.androcalcio.engine
 
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -9,13 +11,20 @@ import kotlin.math.sqrt
  */
 class Prospettiva(
     /** Metri di campo visibili in larghezza all'altezza della palla: meno = giocatori più grandi. */
-    val vistaMetri: Float = 15f,   // era 18: giocatori piu' grandi come nel video di ISS (07/12)
-    val distanza: Float = 8f,        // metri oltre la linea laterale vicina
-    val altezza: Float = 46f,
-    val inseguimento: Float = 0.12f,
-    /** Inclinazione delle linee trasversali: x sullo schermo scorre di [taglio] metri per metro di profondità. */
-    val taglio: Float = -0.62f,
+    val vistaMetri: Float = 17f,
+    /** Metri tra la telecamera e il punto guardato, in orizzontale (07/12: alta e vicina come nel video di Marco). */
+    val arretra: Float = 27f,
+    val altezza: Float = 44f,
+    val inseguimento: Float = 0.10f,
+    /** Inclinazione delle linee trasversali (vecchia vista ISS; 0 con la telecamera ruotata). */
+    val taglio: Float = 0f,
+    /** Rotazione della telecamera (radianti): il campo si vede in diagonale, con le strisce oblique. */
+    val yaw: Float = 0.6f,
 ) {
+    private val cy0 = cos(yaw); private val sy0 = sin(yaw)
+    /** Direzione in cui guarda la telecamera, nel campo (metri): serve a sapere se un giocatore mostra schiena o faccia. */
+    val avantiX: Float get() = sy0
+    val avantiY: Float get() = cy0
     var tx = 0f; private set          // punto guardato
     var ty = 0f; private set
     private var larghezzaPx = 1f; private var altezzaPx = 1f
@@ -49,9 +58,20 @@ class Prospettiva(
     fun proietta(x: Float, y: Float, quota: Float = 0f): Schermo =
         metri((x - 0.5f) * Falso3D.LUNGHEZZA, (y - 0.5f) * Falso3D.LARGHEZZA, quota)
 
-    fun metri(mx: Float, my: Float, mz: Float): Schermo {
+    /** Profondità del punto davanti alla telecamera (metri): più grande = più lontano. */
+    fun prof(mx: Float, my: Float, mz: Float): Float {
+        val rx = mx - tx; val ry = my - ty
+        val ry2 = rx * sy0 + ry * cy0
+        val fl = sqrt(arretra * arretra + altezza * altezza)
+        return ((ry2 + arretra) * arretra + (mz - altezza) * -altezza) / fl
+    }
+
+    fun metri(mx0: Float, my0: Float, mz: Float): Schermo {
+        // Rotazione intorno al punto guardato (campo in diagonale)
+        val rx = mx0 - tx; val ry = my0 - ty
+        val mx = tx + rx * cy0 - ry * sy0; val my = ty + rx * sy0 + ry * cy0
         // Telecamera alta, davanti al punto guardato, che guarda (tx, ty, 0)
-        val cy = ty - Falso3D.LARGHEZZA / 2 - distanza
+        val cy = ty - arretra
         val fy = ty - cy; val fz = -altezza
         val fl = sqrt(fy * fy + fz * fz)
         val ay = fy / fl; val az = fz / fl                 // avanti (nessuna componente x)

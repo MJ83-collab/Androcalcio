@@ -1,0 +1,262 @@
+package it.androcalcio.ui.components
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import it.androcalcio.engine.Animazioni
+import it.androcalcio.engine.Prospettiva
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Giocatore HD (07/12, richiesta di Marco): scheletro in 3D vero, proiettato dalla telecamera.
+ * Il corpo gira in modo continuo (niente viste a scatti), i piedi restano a terra (il rimbalzo della corsa
+ * nasce dalle gambe), braccia e gambe sono cilindri sfumati con luce dall'alto a sinistra.
+ * [wx], [wy] = posizione nel campo in metri (centro campo = 0).
+ */
+internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospettiva, s: Animazioni.Stato?) {
+    val hd = it.androcalcio.ui.Grafica.livello >= 1
+    val corsa = min(1f, (s?.vel ?: 0f) / 7f)
+    val fase = s?.fase ?: 0f
+    val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
+    val t = (if (o.forza != null) o.forzaT else s?.t ?: 0f).coerceIn(0f, 1f)
+    val busta = sin(PI.toFloat() * t)
+    val portiere = o.ruolo == "P"
+    val ang = s?.ang ?: 0f
+    val fx = cos(ang); val fy = sin(ang)          // avanti
+    val lx = -fy; val ly = fx                     // sinistra
+
+    // ---- Posa: angoli in radianti dalla verticale (positivo = in avanti) ----
+    val amp = 0.10f + 0.62f * corsa
+    fun coscia(f: Float) = sin(f) * amp
+    fun ginocchio(f: Float) = 0.12f + corsa * (0.25f + 1.35f * max(0f, cos(f)).let { it * it })
+    var cosciaS = coscia(fase); var ginS = ginocchio(fase)
+    var cosciaD = coscia(fase + PI.toFloat()); var ginD = ginocchio(fase + PI.toFloat())
+    var braccioS = -cosciaD * 0.85f; var braccioD = -cosciaS * 0.85f
+    var gomitoS = 0.35f + 1.05f * corsa; var gomitoD = gomitoS
+    var apriBr = 0.05f                            // braccia staccate dal corpo (metri)
+    var apriG = 0f                                // gambe larghe (metri)
+    var piega = 0.06f + 0.24f * corsa             // busto in avanti
+    var salto = 0f
+    var bassa = 0f                                // abbassa le anche (scivolata)
+    when (gesto) {
+        Animazioni.Gesto.CALCIO -> {
+            cosciaD = when { t < 0.35f -> -0.8f * (t / 0.35f); t < 0.6f -> -0.8f + 2.3f * ((t - 0.35f) / 0.25f); else -> 1.5f - 1.2f * ((t - 0.6f) / 0.4f) }
+            ginD = when { t < 0.35f -> 1.6f * (t / 0.35f); t < 0.6f -> 1.6f * (1f - (t - 0.35f) / 0.25f); else -> 0.15f }
+            cosciaS = -0.12f; ginS = 0.3f
+            braccioS = 0.8f; braccioD = -0.7f; gomitoS = 0.4f; gomitoD = 0.4f; apriBr = 0.22f * busta + 0.05f; piega = 0.08f - 0.2f * busta
+        }
+        Animazioni.Gesto.PASSAGGIO -> {
+            cosciaD = when { t < 0.4f -> -0.45f * (t / 0.4f); t < 0.65f -> -0.45f + 1.35f * ((t - 0.4f) / 0.25f); else -> 0.9f - 0.8f * ((t - 0.65f) / 0.35f) }
+            ginD = if (t < 0.4f) 1.0f * (t / 0.4f) else 0.25f
+            cosciaS = -0.08f; ginS = 0.25f; braccioS = 0.5f; braccioD = -0.4f; apriBr = 0.15f; piega = 0.1f
+        }
+        Animazioni.Gesto.TESTA -> {
+            salto = 0.5f * busta
+            piega = if (t < 0.5f) -0.3f * (t / 0.5f) else -0.3f + 0.8f * ((t - 0.5f) / 0.5f)
+            cosciaS = 0.3f; cosciaD = -0.1f; ginS = 1.0f * busta; ginD = 1.3f * busta
+            braccioS = 1.2f * busta; braccioD = 1.0f * busta; gomitoS = 0.6f; gomitoD = 0.6f; apriBr = 0.2f
+        }
+        Animazioni.Gesto.SCIVOLATA -> {
+            bassa = 0.55f * busta; piega = -0.9f * busta
+            cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 0.5f * busta; ginS = 1.5f * busta
+            braccioS = -0.6f * busta; braccioD = 0.4f; apriBr = 0.3f * busta + 0.05f
+        }
+        Animazioni.Gesto.PRESA -> {
+            cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.4f + 0.7f * busta; ginD = 0.4f + 0.7f * busta; piega = 0.35f * busta + 0.1f
+            braccioS = 1.25f; braccioD = 1.25f; gomitoS = 1.2f * busta + 0.3f; gomitoD = gomitoS; apriBr = 0.08f
+        }
+        else -> {}
+    }
+    val libero = gesto == Animazioni.Gesto.NESSUNO && o.pose == it.androcalcio.engine.Esultanza.Pose.FERMA
+    if (libero && portiere && corsa < 0.25f) {
+        cosciaS = 0.25f; cosciaD = 0.25f; ginS = 0.75f; ginD = 0.75f; apriG = 0.14f; piega = 0.32f
+        braccioS = 1.1f; braccioD = 1.1f; gomitoS = 0.5f; gomitoD = 0.5f; apriBr = 0.16f
+    } else if (libero && s?.marca == true) {
+        piega = 0.32f; braccioS = 1.4f; gomitoS = 0.2f; ginS += 0.25f; ginD += 0.25f
+    } else if (libero && s?.protegge == true) {
+        piega = 0.22f; braccioD = -1.2f; gomitoD = 0.3f; apriBr = 0.15f
+    } else if (libero && o.attesa && corsa < 0.35f) {
+        cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.6f; ginD = 0.6f; apriG = 0.1f; piega = 0.2f; braccioS = 0.4f; braccioD = 0.3f; apriBr = 0.12f
+    }
+    if (libero && corsa < 0.1f) {   // respiro: nessuno è una statua
+        val r = sin((s?.tempo ?: 0f) * 2.2f + (o.id % 7).toFloat())
+        braccioS += 0.05f * r; braccioD -= 0.04f * r; piega += 0.01f * r
+    }
+
+    // ---- Scheletro in coordinate locali (u avanti, v sinistra, z su), poi nel campo ----
+    class P(var u: Float, var v: Float, var z: Float)
+    val zAnca = 0.95f - bassa
+    fun gamba(lato: Float, th: Float, kn: Float): Array<P> {
+        val anca = P(0f, lato * (0.10f + apriG * 0.3f), zAnca)
+        val gin = P(anca.u + 0.46f * sin(th), anca.v + lato * apriG * 0.5f, anca.z - 0.46f * cos(th))
+        val b = th - kn
+        val cav = P(gin.u + 0.45f * sin(b), gin.v + lato * apriG * 0.5f, gin.z - 0.45f * cos(b))
+        val g = b + 1.45f
+        val punta = P(cav.u + 0.19f * sin(g), cav.v, cav.z - 0.19f * cos(g))
+        return arrayOf(anca, gin, cav, punta)
+    }
+    val gS = gamba(1f, cosciaS, ginS); val gD = gamba(-1f, cosciaD, ginD)
+    // Piedi a terra: il corpo si alza o si abbassa perché il piede più basso tocchi il prato
+    val minimo = minOf(gS[2].z, gD[2].z, gS[3].z, gD[3].z)
+    val alza = 0.05f - minimo + salto
+    // Busto inclinato in avanti (rotazione intorno al bacino)
+    fun busto(u: Float, v: Float, z: Float): P {
+        val dz = z - zAnca
+        return P(u * cos(piega) + dz * sin(piega), v, zAnca + dz * cos(piega) - u * sin(piega))
+    }
+    val spS = busto(0f, 0.21f, 1.44f); val spD = busto(0f, -0.21f, 1.44f)
+    val collo = busto(0.01f, 0f, 1.52f); val testa = busto(0.03f, 0f, 1.68f)
+    val vitaS = busto(0f, 0.15f, 1.02f); val vitaD = busto(0f, -0.15f, 1.02f)
+    fun braccio(sp: P, lato: Float, a: Float, e: Float): Array<P> {
+        val gom = P(sp.u + 0.29f * sin(a), sp.v + lato * apriBr, sp.z - 0.29f * cos(a))
+        val b = a + e
+        val mano = P(gom.u + 0.27f * sin(b), gom.v + lato * apriBr * 0.5f, gom.z - 0.27f * cos(b))
+        return arrayOf(sp, gom, mano)
+    }
+    val bS = braccio(spS, 1f, braccioS, gomitoS); val bD = braccio(spD, -1f, braccioD, gomitoD)
+
+    // ---- Proiezione ----
+    fun mondo(p: P) = Triple(wx + p.u * fx + p.v * lx, wy + p.u * fy + p.v * ly, p.z + alza)
+    fun sc(p: P): Offset { val (a, b, c) = mondo(p); val q = cam.metri(a, b, c); return Offset(q.x, q.y) }
+    fun pr(p: P): Float { val (a, b, c) = mondo(p); return cam.prof(a, b, c) }
+    val base = cam.metri(wx, wy, 0f)
+    val m = base.pxMetro
+    val piedi = Offset(base.x, base.y)
+
+    // Ombra morbida (sotto i piedi, schiacciata; si stringe quando salta)
+    val oh = 1f / (1f + salto * 1.5f)
+    drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.42f * oh), Color.Transparent), piedi, 0.62f * m),
+        Offset(piedi.x - 0.62f * m, piedi.y - 0.2f * m), Size(1.24f * m, 0.42f * m))
+
+    val luce = Offset(-0.6f, -0.8f)               // luce dall'alto a sinistra dello schermo
+    fun chiaro(c: Color, k: Float = 0.28f) = Color(c.red + (1 - c.red) * k, c.green + (1 - c.green) * k, c.blue + (1 - c.blue) * k, c.alpha)
+    fun ombraC(c: Color, k: Float = 0.62f) = Color(c.red * k, c.green * k, c.blue * k, c.alpha)
+
+    /** Cilindro sfumato da a a b con raggi ra e rb (metri). */
+    fun cilindro(a: Offset, b: Offset, ra: Float, rb: Float, col: Color) {
+        val dx = b.x - a.x; val dy = b.y - a.y
+        val l = hypot(dx, dy)
+        val rA = ra * m; val rB = rb * m
+        if (l < 0.5f) { drawCircle(col, max(rA, rB), a); return }
+        var nx = -dy / l; var ny = dx / l
+        if (nx * luce.x + ny * luce.y < 0f) { nx = -nx; ny = -ny }   // n punta verso la luce
+        if (hd) {   // bordo scuro sottile: il contorno, ma morbido
+            val k = 0.018f * m
+            val bordo = Path().apply {
+                moveTo(a.x + nx * (rA + k), a.y + ny * (rA + k)); lineTo(b.x + nx * (rB + k), b.y + ny * (rB + k))
+                lineTo(b.x - nx * (rB + k), b.y - ny * (rB + k)); lineTo(a.x - nx * (rA + k), a.y - ny * (rA + k)); close()
+            }
+            val cb = Color(0xFF14161B).copy(alpha = 0.55f)
+            drawPath(bordo, cb); drawCircle(cb, rA + k, a); drawCircle(cb, rB + k, b)
+        }
+        val r = max(rA, rB)
+        val pennello = if (hd) Brush.linearGradient(listOf(chiaro(col, 0.35f), col, ombraC(col)),
+            Offset(a.x + nx * r, a.y + ny * r), Offset(a.x - nx * r, a.y - ny * r)) else null
+        val corpo = Path().apply {
+            moveTo(a.x + nx * rA, a.y + ny * rA); lineTo(b.x + nx * rB, b.y + ny * rB)
+            lineTo(b.x - nx * rB, b.y - ny * rB); lineTo(a.x - nx * rA, a.y - ny * rA); close()
+        }
+        if (pennello != null) { drawPath(corpo, pennello); drawCircle(pennello, rA, a); drawCircle(pennello, rB, b) }
+        else { drawPath(corpo, col); drawCircle(col, rA, a); drawCircle(col, rB, b) }
+    }
+
+    val pelle = o.pelle; val maglia = o.maglia; val pant = o.calzoncini
+    val mani = if (portiere) o.guanti else pelle
+    val parti = ArrayList<Pair<Float, () -> Unit>>(16)
+    fun lerp(a: P, b: P, k: Float) = P(a.u + (b.u - a.u) * k, a.v + (b.v - a.v) * k, a.z + (b.z - a.z) * k)
+    for (g in listOf(gS, gD)) {
+        val (anca, gin, cav, punta) = g
+        val metaCoscia = lerp(anca, gin, 0.45f)
+        parti += pr(lerp(anca, gin, 0.6f)) to { cilindro(sc(anca), sc(gin), 0.085f, 0.065f, pelle) }
+        parti += (pr(metaCoscia) - 0.02f) to { cilindro(sc(anca), sc(metaCoscia), 0.105f, 0.095f, pant) }
+        parti += pr(lerp(gin, cav, 0.5f)) to {
+            cilindro(sc(gin), sc(cav), 0.062f, 0.045f, maglia)
+            cilindro(sc(lerp(gin, cav, 0.08f)), sc(lerp(gin, cav, 0.2f)), 0.064f, 0.06f, chiaro(maglia, 0.6f))   // risvolto del calzettone
+        }
+        parti += (pr(punta) - 0.01f) to { cilindro(sc(cav), sc(punta), 0.05f, 0.042f, o.scarpe) }
+    }
+    // Busto e bacino: un pezzo unico
+    val centro = lerp(vitaS, spD, 0.5f)
+    parti += pr(centro) to {
+        val a = sc(spS); val b = sc(spD); val c = sc(vitaD); val d = sc(vitaS)
+        val hS = sc(busto(0f, 0.16f, 0.88f)); val hD = sc(busto(0f, -0.16f, 0.88f))
+        val sh = Path().apply { moveTo(d.x, d.y); lineTo(c.x, c.y); lineTo(hD.x, hD.y); lineTo(hS.x, hS.y); close() }
+        drawPath(sh, if (hd) Brush.verticalGradient(listOf(pant, ombraC(pant, 0.75f)), d.y, hS.y) else Brush.linearGradient(listOf(pant, pant)))
+        val mezzoAlto = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f - 0.05f * m)
+        val tor = Path().apply {
+            moveTo(a.x, a.y); quadraticBezierTo(mezzoAlto.x, mezzoAlto.y, b.x, b.y)
+            lineTo(c.x, c.y); lineTo(d.x, d.y); close()
+        }
+        if (hd) {
+            drawPath(tor, Color(0xFF14161B).copy(alpha = 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.03f * m))
+            val sx = minOf(a.x, b.x, c.x, d.x); val dxp = maxOf(a.x, b.x, c.x, d.x)
+            drawPath(tor, Brush.horizontalGradient(listOf(chiaro(maglia, 0.3f), maglia, ombraC(maglia, 0.7f)), sx, dxp))
+        } else drawPath(tor, maglia)
+        // Numero sulla schiena quando il giocatore dà le spalle alla telecamera
+        val schiena = fx * cam.avantiX + fy * cam.avantiY
+        if (schiena > 0.3f && o.num > 0 && m > 6f) {
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+                textSize = 0.3f * m * min(1f, schiena + 0.2f); typeface = android.graphics.Typeface.DEFAULT_BOLD
+                color = android.graphics.Color.argb(230, (o.numero.red * 255).toInt(), (o.numero.green * 255).toInt(), (o.numero.blue * 255).toInt())
+            }
+            val cc = sc(busto(-0.12f, 0f, 1.2f))
+            drawContext.canvas.nativeCanvas.drawText(o.num.toString(), cc.x, cc.y + 0.1f * m, paint)
+        }
+    }
+    for ((lato, br) in listOf(1f to bS, -1f to bD)) {
+        val (sp, gom, mano) = br
+        parti += pr(lerp(sp, gom, 0.5f)) to {
+            cilindro(sc(sp), sc(gom), 0.07f, 0.055f, pelle)
+            cilindro(sc(sp), sc(lerp(sp, gom, 0.55f)), 0.08f, 0.07f, maglia)   // manica
+        }
+        parti += pr(lerp(gom, mano, 0.5f)) to {
+            cilindro(sc(gom), sc(mano), 0.05f, 0.04f, if (portiere) maglia else pelle)
+            drawCircle(mani, (if (portiere) 0.065f else 0.045f) * m, sc(mano))
+        }
+    }
+    // Testa: viso verso dove guarda, capelli dietro e sopra
+    parti += (pr(testa) - 0.15f) to {
+        val c = sc(testa)
+        val avanti = sc(P(testa.u + 0.1f, testa.v, testa.z)).let { Offset(it.x - c.x, it.y - c.y) }
+        val faccia = -(fx * cam.avantiX + fy * cam.avantiY)          // > 0: guarda la telecamera
+        cilindro(sc(collo), c, 0.05f, 0.05f, ombraC(pelle, 0.85f))
+        val r = 0.115f * m
+        val capelliC = Offset(c.x - avanti.x * 0.35f, c.y - avanti.y * 0.35f - 0.025f * m)
+        val visoC = Offset(c.x + avanti.x * 0.25f, c.y + avanti.y * 0.25f + 0.01f * m)
+        val visoBr = if (hd) Brush.radialGradient(listOf(chiaro(pelle, 0.25f), pelle, ombraC(pelle, 0.75f)), Offset(visoC.x - r * 0.4f, visoC.y - r * 0.4f), r * 1.6f) else null
+        fun viso() { if (visoBr != null) drawCircle(visoBr, r, visoC) else drawCircle(pelle, r, visoC) }
+        fun capelli() {
+            if (hd) drawCircle(Brush.radialGradient(listOf(chiaro(o.capelli, 0.3f), o.capelli), Offset(capelliC.x - r * 0.3f, capelliC.y - r * 0.5f), r * 1.4f), r * 1.02f, capelliC)
+            else drawCircle(o.capelli, r * 1.02f, capelliC)
+        }
+        if (hd) drawCircle(Color(0xFF14161B).copy(alpha = 0.45f), r * 1.1f, c)
+        if (faccia > 0f) { capelli(); viso() } else { viso(); capelli() }
+        // Occhi quando si vede il viso (anche di tre quarti)
+        if (faccia > -0.2f && m > 8f) {
+            val dl = sc(P(testa.u + 0.1f, testa.v + 0.04f, testa.z + 0.01f)); val dr = sc(P(testa.u + 0.1f, testa.v - 0.04f, testa.z + 0.01f))
+            val sposta = Offset(0f, alza * 0f)
+            drawCircle(Color(0xFF1A1A1A), 0.016f * m, dl + sposta); drawCircle(Color(0xFF1A1A1A), 0.016f * m, dr + sposta)
+        }
+    }
+
+    // Lontano prima, vicino dopo; le esultanze (salti, capriole) muovono tutto il corpo
+    parti.sortByDescending { it.first }
+    val pz = o.pose
+    withTransform({
+        translate(0f, -pz.dy * 1.83f * m)
+        if (pz.rot != 0f) rotate(pz.rot, piedi)
+        if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, piedi)
+    }) { parti.forEach { it.second() } }
+}

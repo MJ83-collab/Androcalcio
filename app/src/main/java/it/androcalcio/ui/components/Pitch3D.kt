@@ -154,9 +154,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
         fun metro(x: Float, y: Float) = cam.proietta(x, y).pxMetro   // pixel per metro in quel punto
         val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
-        tribuna(cam, ns)
-        drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
-        strisce(::s)
+        if (cam.yaw == 0f) {
+            tribuna(cam, ns)
+            drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
+        } else drawRect(Fuori)   // telecamera in diagonale (07/12): intorno al campo solo prato più scuro
+        strisce(::s, cam.yaw == 0f)
         if (it.androcalcio.ui.Grafica.livello >= 1) grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
@@ -205,7 +207,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             } else null
             val ombraPalla = conPalla != null && o !== conPalla && o.casa != conPalla.casa &&
                 hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 14f
-            atleta(if (ombraPalla && !o.attesa) o.copy(attesa = true) else o, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]], dirTuffo)
+            val oo = if (ombraPalla && !o.attesa) o.copy(attesa = true) else o
+            // Giocatore HD in 3D (07/12); il tuffo del portiere resta disegnato con la vecchia scena
+            if (o.forza == Animazioni.Gesto.TUFFO || animazioni.st[chiavi[o]]?.gesto == Animazioni.Gesto.TUFFO)
+                atleta(oo, piedi, metro(o.x, o.y), animazioni.st[chiavi[o]], dirTuffo)
+            else atletaHD(oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]])
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         festa?.let { (tipo, dove, t) ->
@@ -385,7 +391,7 @@ private fun DrawScope.quad(a: Offset, b: Offset, c: Offset, d: Offset, col: Colo
 }
 
 /** Prato a strisce trasversali: con la telecamera ISS escono in diagonale, parallele alla metà campo. */
-private fun DrawScope.strisce(s: Proietta) {
+private fun DrawScope.strisce(s: Proietta, scacchi: Boolean = true) {
     val n = 20
     for (i in 0 until n) {
         val x0 = i / n.toFloat(); val x1 = (i + 1) / n.toFloat()
@@ -393,7 +399,7 @@ private fun DrawScope.strisce(s: Proietta) {
     }
     // Fasce lungo il campo, una si' e una no: con le strisce trasversali fanno gli scacchi di ISS
     val m = 12
-    for (j in 0 until m step 2) {
+    if (scacchi) for (j in 0 until m step 2) {
         val y0 = j / m.toFloat(); val y1 = (j + 1) / m.toFloat()
         quad(s(0f, y0, 0f), s(1f, y0, 0f), s(1f, y1, 0f), s(0f, y1, 0f), Color.Black.copy(alpha = 0.075f))
     }
@@ -404,10 +410,10 @@ private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float
     val chiari = ArrayList<Offset>(400); val scuri = ArrayList<Offset>(400)
     val passo = 1.0f
     val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
-    var x = ((cam.tx - 30f) / passo).toInt() * passo
-    while (x < cam.tx + 30f) {
-        var y = ((cam.ty - 24f) / passo).toInt() * passo
-        while (y < cam.ty + 24f) {
+    var x = ((cam.tx - 34f) / passo).toInt() * passo
+    while (x < cam.tx + 34f) {
+        var y = ((cam.ty - 34f) / passo).toInt() * passo
+        while (y < cam.ty + 34f) {
             if (x in -L..L && y in -W..W) {
                 val k = ((x * 7.13f).toInt() * 73856093) xor ((y * 5.71f).toInt() * 19349663)
                 val r = Math.floorMod(k, 7)

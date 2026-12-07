@@ -36,6 +36,16 @@ object Animazioni {
         /** Difensore attaccato al portatore (spalla, trattenuta) e portatore che protegge la palla col corpo. */
         var marca = false
         var protegge = false
+        /** Direzione del corpo nel campo (radianti, 0 = verso la porta di destra): gira piano, mai a scatti (07/12). */
+        var ang = 0f
+        var angMira = 0f
+    }
+
+    private fun giraVerso(s: Stato, dt: Float, rapido: Float) {
+        var d = s.angMira - s.ang
+        while (d > PI) d -= 2f * PI.toFloat()
+        while (d < -PI) d += 2f * PI.toFloat()
+        s.ang += d * kotlin.math.min(1f, dt * rapido)
     }
 
     class Memoria {
@@ -67,6 +77,10 @@ object Animazioni {
             s.vel += (d / dt - s.vel) * 0.25f
             s.fase = ((s.fase + d / PASSO_M * 2f * PI.toFloat()) % (2f * PI.toFloat()))
             s.tempo += dt
+            // Direzione del corpo: dove corre; da fermo guarda la palla
+            if (d / dt > 1.0f) s.angMira = kotlin.math.atan2(dy, dx)
+            else if (hypot(bxm - g.xm, bym - g.ym) > 0.8f) s.angMira = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
+            giraVerso(s, dt, if (s.gesto != Gesto.NESSUNO) 14f else 7f)
             if (abs(dx) > 0.01f && d / dt > 1.2f) s.verso = if (dx > 0) 1f else -1f
             else if (d / dt <= 1.2f && abs(bxm - g.xm) > 0.8f) s.verso = if (bxm > g.xm) 1f else -1f   // da fermo guarda la palla
             // Corsa soprattutto in profondità: si vede di schiena o di faccia (come gli sprite di ISS)
@@ -84,7 +98,7 @@ object Animazioni {
             // Calcio: la palla era quasi ferma e ora corre, vicino a un giocatore
             if (bv > PALLA_CALCIATA && m.bv < PALLA_FERMA && vicino != null && hypot(vicino.xm - m.bx, vicino.ym - m.by) < 2.5f) {
                 val s = m.st[vicino.chiave]
-                if (s != null) { s.verso = if (bxm >= m.bx) 1f else -1f; avvia(s, if (bv > PALLA_TIRO) Gesto.CALCIO else Gesto.PASSAGGIO); m.calci++ }
+                if (s != null) { s.verso = if (bxm >= m.bx) 1f else -1f; s.angMira = kotlin.math.atan2(bym - m.by, bxm - m.bx); avvia(s, if (bv > PALLA_TIRO) Gesto.CALCIO else Gesto.PASSAGGIO); m.calci++ }
             }
             // Colpo di testa: palla alta (1,6-3 m) che cambia direzione vicino a un giocatore
             if (quotaM in 1.6f..3.2f && bv > PALLA_FERMA && vicino != null && hypot(vicino.xm - bxm, vicino.ym - bym) < 1.4f && !vicino.portiere) {
