@@ -2,6 +2,11 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "☁ Cloud: premi Esporta e scegli Google Drive nella finestra. Per ripristinare, premi Importa e scegli il file da Drive." to "☁ Cloud: press Export and choose Google Drive in the window. To restore, press Import and pick the file from Drive.",
+    "Grafica 3D" to "3D graphics",
+    "Bassa" to "Low",
+    "Media" to "Medium",
+    "Alta" to "High",
     "Simula partita" to "Simulate match",
     "Il risultato arriva subito." to "The result comes straight away.",
     "Simula in 2D" to "Simulate in 2D",

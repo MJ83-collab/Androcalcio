@@ -69,6 +69,8 @@ fun SalvataggiScreen(
         PcAction(onClick = { csv.launch("androcalcio_${season.replace('/', '-')}.csv") }) { Text("Esporta riepilogo stagione (CSV)") }
         Text("Classifica, rosa con presenze e gol, bilancio per categoria. Si apre con Excel o Fogli Google.",
             color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+        Text("☁ Cloud: premi Esporta e scegli Google Drive nella finestra. Per ripristinare, premi Importa e scegli il file da Drive.",
+            color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
         slots.forEach { s ->
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

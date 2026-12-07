@@ -134,6 +134,12 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
             PcChip(selected = Lingua.inglese, onClick = { Lingua.imposta(ctxL, true) },
                 label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraInglese(); androidx.compose.material3.Text("English") } })
         }
+        SectionTitle("Grafica 3D")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Bassa", "Media", "Alta").forEachIndexed { i, nome ->
+                PcChip(selected = Grafica.livello == i, onClick = { Grafica.imposta(ctxL, i) }, label = { Text(nome) })
+            }
+        }
         SectionTitle("Difficoltà")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Difficolta.NOMI.forEachIndexed { i, nome ->

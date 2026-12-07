@@ -157,13 +157,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         tribuna(cam, ns)
         drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         strisce(::s)
-        grana(cam, scala)
+        if (it.androcalcio.ui.Grafica.livello >= 1) grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
-        bandierine(::s, scala)
-        fotografi(::s, ::metro)
+        if (it.androcalcio.ui.Grafica.livello >= 1) bandierine(::s, scala)
+        if (it.androcalcio.ui.Grafica.livello >= 2) fotografi(::s, ::metro)
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 

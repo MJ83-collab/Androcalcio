@@ -17,3 +17,14 @@ object Vista3D {
         ctx.getSharedPreferences("androcalcio", 0).edit().putBoolean("vista_3d", v).apply()
     }
 }
+
+/** Qualità grafica del 3D (0 bassa, 1 media, 2 alta): sul telefono lento si toglie il superfluo. Si ricorda. */
+object Grafica {
+    var livello by mutableStateOf(2)
+        private set
+    fun carica(ctx: Context) { livello = ctx.getSharedPreferences("androcalcio", 0).getInt("grafica", 2).coerceIn(0, 2) }
+    fun imposta(ctx: Context, v: Int) {
+        livello = v.coerceIn(0, 2)
+        ctx.getSharedPreferences("androcalcio", 0).edit().putInt("grafica", livello).apply()
+    }
+}
