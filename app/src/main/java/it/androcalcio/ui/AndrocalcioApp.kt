@@ -163,7 +163,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     PSICOLOGO("Psicologo", Icons.Filled.Face, "Problemi, mentalità, report", Color(0xFF00897B)),
     TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E)),
     ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E)),
-    ARCHIVIO("Archivio osservatori", Icons.Filled.Search, "Giocatori osservati, filtri", Color(0xFF8E5BC8))
+    ARCHIVIO("Archivio osservatori", Icons.Filled.Search, "Giocatori osservati, filtri", Color(0xFF8E5BC8)),
+    PRO("Centro Pro", Icons.Filled.Star, "Dati, fair play, giovani, promesse, eventi", Color(0xFF1565C0))
 }
 
 private val bottomTabs = listOf(
@@ -440,6 +441,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     LaunchedEffect(team?.id) { vm.aggiornaExtra() }
                     CommercialeScreen(ex, cl, { vm.setMarketing(it) }, { vm.cercaSponsor() }, { vm.acceptSponsor(it) }, { s, p -> vm.setPrezzo(s, p) })
                 }
+                Screen.PRO -> CentroProScreen(vm) { screen = it }
                 Screen.OBIETTIVI -> {
                     val ex by vm.extra.collectAsStateWithLifecycle()
                     val cl by vm.club.collectAsStateWithLifecycle()
@@ -993,7 +995,7 @@ fun HomeScreen(
         val tiles = listOf(
             Screen.ROSA, Screen.TATTICA, Screen.PARTITA, Screen.AVVERSARIO, Screen.MERCATO, Screen.VIVAIO,
             Screen.CALENDARIO, Screen.FINANZE, Screen.DIRIGENZA, Screen.STAFF, Screen.STATISTICHE, Screen.NAZIONALI, Screen.EDITOR,
-            Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.GIORNALE, Screen.PRESTITI,
+            Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.PRO, Screen.GIORNALE, Screen.PRESTITI,
             Screen.POSTA, Screen.SOCIETA, Screen.SQUADRE, Screen.SALVATAGGI, Screen.ALBO, Screen.OPZIONI
         )
         tiles.chunked(2).forEach { row ->

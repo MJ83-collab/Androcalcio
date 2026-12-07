@@ -384,7 +384,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                         )
                     }
                 }
-                LivePanel.STAT -> item { StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA) }
+                LivePanel.STAT -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA)
+                        it.androcalcio.ui.MappaCaloreSquadra(
+                            (if (info.userHome) m.xiH else m.xiA).mapNotNull { p -> m.calore[p.id] }, info.userHome)
+                    }
+                }
                 LivePanel.ASSISTENTE -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("IL TUO VICE", color = AC.NavyText, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
@@ -473,6 +479,15 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         val ev = lista.getOrNull(k)
         if (ev == null) sintesi = null
         else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
+    }
+    // Discorso all'intervallo: la partita si ferma e scegli cosa dire alla squadra
+    var discorsoFatto by remember { mutableStateOf(false) }
+    val intervalloVisto = events.any { it.type == EventType.HALFTIME } && mostrati >= tutti.size && !m.finished && m.minute <= 60
+    androidx.compose.runtime.LaunchedEffect(intervalloVisto) { if (intervalloVisto && !discorsoFatto) vm.setLivePaused(true) }
+    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null) {
+        it.androcalcio.ui.DiscorsoIntervalloDialog(if (info.userHome) m.hg else m.ag, if (info.userHome) m.ag else m.hg) {
+            vm.proDiscorso(it); discorsoFatto = true; vm.setLivePaused(false)
+        }
     }
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }

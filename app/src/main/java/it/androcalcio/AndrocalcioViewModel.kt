@@ -122,6 +122,7 @@ import it.androcalcio.data.statoInt
 import it.androcalcio.engine.Club
 import it.androcalcio.engine.ClubRequests
 import it.androcalcio.engine.ClubOffer
+import it.androcalcio.engine.GestionalePro
 import it.androcalcio.engine.SetPieces
 import it.androcalcio.engine.TacticalRoles
 import it.androcalcio.engine.ClubOffers
@@ -1339,6 +1340,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val gs = if (mioHome) r.awayGoals else r.homeGoals
         dao.setStato(Stato("avanzate", Avanzate.encode(Avanzate.aggiungi(Avanzate.decode(dao.stato("avanzate")), mioHome, r))))
         inc("c_partite"); inc("c_gol", gf)
+        proDopoPartita(me)
         val derby = Rivalita.isDerby(me.name, opp.name)
         if (gf > gs) { inc("c_vittorie"); if (derby) inc("c_derby") }
         // Tifoserie: rivalità che cresce con gli incontri, coreografia automatica della curva di casa
@@ -2658,6 +2660,155 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    // ---- Centro Pro: dati salvati nel database della carriera ----
+    data class Recompra(val playerId: Long, val nome: String, val club: String, val prezzo: Long)
+    data class ProStato(
+        val carico: String = "MEDIO", val piani: Map<Long, String> = emptyMap(),
+        val promesse: List<GestionalePro.Promessa> = emptyList(), val eventi: Set<String> = emptySet(),
+        val recompraOn: Boolean = false, val recompra: List<Recompra> = emptyList()
+    )
+    private val _pro = MutableStateFlow(ProStato())
+    val pro: StateFlow<ProStato> = _pro
+
+    private fun codificaPiani(m: Map<Long, String>) = m.entries.joinToString(",") { "${it.key}:${it.value}" }
+    private fun decodificaPiani(s: String?) = s.orEmpty().split(",").mapNotNull { r ->
+        val c = r.split(":"); val id = c.getOrNull(0)?.toLongOrNull(); if (id == null || c.size < 2) null else id to c[1]
+    }.toMap()
+    private fun codificaRecompra(l: List<Recompra>) = l.joinToString("§") { "${it.playerId}|${it.nome}|${it.club}|${it.prezzo}" }
+    private fun decodificaRecompra(s: String?) = s.orEmpty().split("§").mapNotNull { r ->
+        val c = r.split("|"); val id = c.getOrNull(0)?.toLongOrNull(); val pr = c.getOrNull(3)?.toLongOrNull()
+        if (id == null || pr == null) null else Recompra(id, c[1], c[2], pr)
+    }
+
+    fun caricaPro() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val s = _season.value
+        _pro.value = ProStato(
+            carico = dao.stato("pro_carico") ?: "MEDIO", piani = decodificaPiani(dao.stato("pro_piani")),
+            promesse = GestionalePro.decodePromesse(dao.stato("pro_promesse")),
+            eventi = GestionalePro.Evento.values().filter { dao.stato("pro_ev_${s}_${it.name}") == "1" }.map { it.name }.toSet(),
+            recompraOn = dao.stato("pro_recompra_on") == "1", recompra = decodificaRecompra(dao.stato("pro_recompra")))
+    } }
+
+    fun proCarico(c: GestionalePro.Carico) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        dao.setStato(Stato("pro_carico", c.name)); caricaPro() } }
+
+    fun proPiano(id: Long, piano: GestionalePro.Piano?) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val nuovo = if (piano == null) _pro.value.piani - id else _pro.value.piani + (id to piano.name)
+        dao.setStato(Stato("pro_piani", codificaPiani(nuovo))); caricaPro() } }
+
+    fun proRecompraOn(on: Boolean) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        dao.setStato(Stato("pro_recompra_on", if (on) "1" else "0")); caricaPro() } }
+
+    fun proPromessa(testo: String, posMax: Int, giornate: Int, giornataOggi: Int) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val l = GestionalePro.decodePromesse(dao.stato("pro_promesse"))
+        if (l.count { it.aperta } >= 2) { _notice.value = "Hai già due promesse aperte: mantienile prima di farne altre."; return@launch }
+        val nuova = GestionalePro.Promessa((l.maxOfOrNull { it.id } ?: 0) + 1, testo, posMax, giornataOggi + giornate)
+        dao.setStato(Stato("pro_promesse", GestionalePro.encodePromesse((l + nuova).takeLast(10))))
+        caricaPro()
+        _notice.value = "Promessa fatta alla stampa: \"$testo\" entro la giornata ${nuova.scadenza}."
+    } }
+
+    /** Controlla le promesse scadute: mantenerle dà fiducia e tifosi, tradirle li toglie. */
+    fun proVerifica(giornata: Int, posizione: Int?) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val prima = GestionalePro.decodePromesse(dao.stato("pro_promesse"))
+        val dopo = GestionalePro.verifica(prima, giornata, posizione)
+        if (dopo == prima) return@launch
+        dao.setStato(Stato("pro_promesse", GestionalePro.encodePromesse(dopo)))
+        val mantenute = dopo.indices.count { prima[it].aperta && dopo[it].stato == 1 }
+        val tradite = dopo.indices.count { prima[it].aperta && dopo[it].stato == 2 }
+        val d = mantenute * 4 - tradite * 6
+        if (d != 0) {
+            dao.setStato(Stato(StatoKeys.FIDUCIA, (dao.statoInt(StatoKeys.FIDUCIA) + d).coerceIn(0, 100).toString()))
+            dao.setStato(Stato(StatoKeys.TIFOSI, (dao.statoInt(StatoKeys.TIFOSI) + d / 2).coerceIn(0, 100).toString()))
+        }
+        _notice.value = when {
+            tradite > 0 && mantenute > 0 -> "Promesse alla stampa: $mantenute mantenute, $tradite tradite."
+            tradite > 0 -> "Hai tradito una promessa alla stampa: fiducia e tifosi calano."
+            else -> "Promessa mantenuta! Fiducia e tifosi salgono."
+        }
+        caricaPro()
+    } }
+
+    fun proEvento(e: GestionalePro.Evento) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val me = selectedTeam.value ?: return@launch
+        val t = dao.team(me.id)
+        val chiave = "pro_ev_${_season.value}_${e.name}"
+        if (dao.stato(chiave) == "1") { _notice.value = "${e.nome}: già organizzato in questa stagione."; return@launch }
+        if (!GestionalePro.disponibile(e, t.stadiumCapacity)) { _notice.value = "${e.nome}: serve uno stadio da almeno ${e.minCapienza} posti."; return@launch }
+        if (t.budget < e.costo) { _notice.value = "${e.nome}: non hai i fondi per l'organizzazione."; return@launch }
+        val utile = GestionalePro.utileEvento(e, t.stadiumCapacity, dao.statoInt(StatoKeys.REPUTAZIONE))
+        dao.updateTeam(t.copy(budget = t.budget + utile))
+        registra(t.id, e.nome, utile, t.budget + utile)
+        dao.setStato(Stato(chiave, "1"))
+        dao.setStato(Stato(StatoKeys.TIFOSI, (dao.statoInt(StatoKeys.TIFOSI) + e.tifosi).coerceIn(0, 100).toString()))
+        caricaPro()
+        _notice.value = "${e.nome}: " + (if (utile >= 0) "utile di ${money(utile)}." else "perdita di ${money(-utile)}.")
+    } }
+
+    fun proRiacquista(playerId: Long) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val me = selectedTeam.value ?: return@launch
+        val r = decodificaRecompra(dao.stato("pro_recompra")).firstOrNull { it.playerId == playerId } ?: return@launch
+        val t = dao.team(me.id)
+        val p = dao.allPlayers().firstOrNull { it.id == playerId } ?: return@launch
+        if (p.teamId == me.id) { _notice.value = "${r.nome} è già con te."; return@launch }
+        if (t.budget < r.prezzo) { _notice.value = "Per riscattare ${r.nome} servono ${money(r.prezzo)}."; return@launch }
+        val club = dao.team(p.teamId)
+        dao.updateTeam(t.copy(budget = t.budget - r.prezzo)); dao.updateTeam(club.copy(budget = club.budget + r.prezzo))
+        dao.updatePlayer(p.copy(teamId = me.id, starter = false))
+        registra(t.id, "Recompra ${r.nome}", -r.prezzo, t.budget - r.prezzo)
+        dao.setStato(Stato("pro_recompra", codificaRecompra(decodificaRecompra(dao.stato("pro_recompra")).filter { it.playerId != playerId })))
+        caricaPro()
+        _notice.value = "${r.nome} è tornato da te per ${money(r.prezzo)} (clausola di recompra)."
+    } }
+
+    /** Dopo la cessione: se la clausola di recompra è attiva, registra il diritto di riacquisto (+25%). */
+    private suspend fun proRegistraRecompra(p: Player, club: Team, prezzo: Long) {
+        if (dao.stato("pro_recompra_on") != "1") return
+        val l = decodificaRecompra(dao.stato("pro_recompra")).filter { it.playerId != p.id }
+        dao.setStato(Stato("pro_recompra", codificaRecompra((l + Recompra(p.id, p.name, club.name, (prezzo * 1.25).toLong())).takeLast(10))))
+    }
+
+    /** Discorso all'intervallo: cambia il morale dei titolari, subito in partita e nel database. */
+    fun proDiscorso(d: GestionalePro.Discorso) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val i = _live.value ?: return@launch
+        val m = i.m
+        val gf = if (i.userHome) m.hg else m.ag
+        val gs = if (i.userHome) m.ag else m.hg
+        val delta = GestionalePro.effettoDiscorso(d, gf, gs, kotlin.random.Random(System.nanoTime()))
+        val xi = if (i.userHome) m.xiH else m.xiA
+        for (k in xi.indices) xi[k] = xi[k].copy(morale = (xi[k].morale + delta).coerceIn(0, 100))
+        val me = selectedTeam.value
+        if (me != null) dao.updatePlayers(dao.playersOnce(me.id).filter { p -> xi.any { it.id == p.id } }
+            .map { it.copy(morale = (it.morale + delta).coerceIn(0, 100)) })
+        _notice.value = when {
+            delta >= 3 -> "Discorso riuscito: la squadra rientra carica (morale +$delta)."
+            delta > 0 -> "Discorso utile: morale +$delta."
+            delta == 0 -> "Discorso senza effetto: la squadra non cambia."
+            else -> "Discorso sbagliato: i giocatori restano storditi (morale $delta)."
+        }
+        bump()
+    } }
+
+    /** Dopo ogni tua partita: i giovani con un piano (o un mentore) possono migliorare di un punto. */
+    private suspend fun proDopoPartita(me: Team) {
+        val piani = decodificaPiani(dao.stato("pro_piani"))
+        val rosa = dao.playersOnce(me.id)
+        val carico = GestionalePro.carico(dao.stato("pro_carico"))
+        val rng = kotlin.random.Random(System.nanoTime())
+        val agg = GestionalePro.giovani(rosa).mapNotNull { g ->
+            val piano = GestionalePro.piano(piani[g.id])
+            val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico)
+            if (prob == 0 || rng.nextInt(100) >= prob) null
+            else when (piano) {
+                GestionalePro.Piano.TECNICA -> g.copy(overall = g.overall + 1, qu = (g.qu + 1).coerceAtMost(99), pa = (g.pa + 1).coerceAtMost(99))
+                GestionalePro.Piano.FISICO -> g.copy(overall = g.overall + 1, ve = (g.ve + 1).coerceAtMost(99), re = (g.re + 1).coerceAtMost(99))
+                GestionalePro.Piano.MENTALE -> g.copy(overall = g.overall + 1, morale = (g.morale + 3).coerceAtMost(100))
+                null -> g.copy(overall = g.overall + 1)
+            }
+        }
+        if (agg.isNotEmpty()) dao.updatePlayers(agg)
+    }
+
     fun sell(p: Player) {
         viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
@@ -2682,6 +2833,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.updateTeam(buyer.copy(budget = buyer.budget - price))
             dao.updatePlayer(p.copy(teamId = buyer.id, starter = false))
             registra(me.id, "Vendita ${p.name} a ${buyer.name}" + (if (dil > 0L) " (metà subito)" else ""), subito, me.budget + subito)
+            proRegistraRecompra(p, buyer, price)
             if (dil > 0L) dao.setStato(Stato(Cartellini.KEY_CREDITI, ((dao.stato(Cartellini.KEY_CREDITI)?.toLongOrNull() ?: 0L) + dil).toString()))
             val carts = Cartellini.decode(dao.stato(Cartellini.KEY))
             val plus = Cartellini.plusvalenza(price, carts.firstOrNull { it.playerId == p.id })

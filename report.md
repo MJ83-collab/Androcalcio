@@ -194,3 +194,10 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 • Già esistenti e non rifatte: energia nei cambi, consiglio del vice con Applica, radar. Non fatte: commento vocale, zoom camera 3D.
 • Decisioni aperte: dubbio sull'ampiezza dei centrocampisti nel 3-5-2.
 
+
+## Lavoro 43 (07/12, da provare sul telefono)
+• 0.9.46 "Centro Pro" (menu Home, tessera "Centro Pro"; engine/GestionalePro.kt, ui/CentroPro.kt, test GestionaleProTest). Dieci schede:
+  1 Dati avanzati (stime di tiri, xG, passaggi chiave, recuperi; mappa dei tiri). 5 Fair play (monte ingaggi contro tetto, fasce, multa prevista, contratti da tagliare: solo avviso, nessuna multa applicata). 8 Carichi (Leggero/Medio/Intenso e rischio infortunio per giocatore). 9 Giovani (piano Tecnica/Fisico/Mentalità + mentore veterano: dopo ogni tua partita probabilità di +1 abilità; in AndrocalcioViewModel.proDopoPartita). 10 Avversario (punti deboli e consiglio del vice). 4 Contratti (recompra +25%, riscattabile da Centro Pro; la rivendita resta nel Mercato). 16 Stampa (promesse con scadenza: mantenute +fiducia/tifosi, tradite −). 15 Social (umore dei tifosi e commenti). 17 Carriera (titoli, offerte, interesse nazionali; apre Dirigenza e Nazionali). 19 Eventi stadio (concerto, festa, torneo, tour: una volta a stagione, incasso o perdita).
+• 13 Discorso all'intervallo in partita (Carica/Calma/Duro/Fiducia): cambia il morale dei titolari, nel match e nel database.
+• 12 Statistiche live: aggiunta la mappa di calore della squadra nel pannello "Stat".
+• closeSeason non toccata. Non fatte (richiedono Opus): 2 scouting con video, 6 lavagna tattica, 7 calci piazzati personalizzati, 11 telecamere multiple, 14 parate giocabili, 18 calendario con soste nazionali. Testi nuovi non ancora tradotti in inglese.
