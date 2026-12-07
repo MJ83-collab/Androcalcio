@@ -129,12 +129,15 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null) {
     val cam = remember { it.androcalcio.engine.Prospettiva().also { it.salta(bx, by) } }   // stile ISS Deluxe (lavoro 19)
     val palla = rememberUpdatedState(bx to by)
+    val festaOra = rememberUpdatedState(festa)
     val fotogramma = remember { mutableLongStateOf(0L) }
     val animazioni = remember { Animazioni.Memoria() }   // corsa e gesti (lavoro 14b)
     LaunchedEffect(Unit) {
         while (true) withFrameNanos { ns ->
             val (x, y) = palla.value
-            cam.segui(x, y)
+            val f = festaOra.value
+            if (f != null) { cam.zoomForzato = 1.45f; cam.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
+            else { cam.zoomForzato = null; cam.segui(x, y) }
             fotogramma.longValue = ns
         }
     }
@@ -154,6 +157,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         linee(::s, scala)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
+        bandierine(::s, scala)
+        fotografi(::s, ::metro)
         // Il buio della sera va sotto omini e palla, che restano ben visibili
         if (sera) luciSera3D()
 
@@ -567,6 +572,38 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float =
     drawLine(Color.White, s(x, y0, 0f), s(x, y0, h), pw)
     drawLine(Color.White, s(x, y1, 0f), s(x, y1, h), pw)
     drawLine(Color.White, s(x, y0, h), s(x, y1, h), pw)
+}
+
+/** Bandierine d'angolo: asta gialla alta 1,5 m con bandierina bianca, come in ISS. */
+private fun DrawScope.bandierine(s: Proietta, scala: Float) {
+    for (x in listOf(0f, 1f)) for (y in listOf(0f, 1f)) {
+        val base = s(x, y, 0f); val cima = s(x, y, 1.5f)
+        drawLine(Color(0xFFFFD21F), base, cima, (scala * 0.07f).coerceAtLeast(2f))
+        val dir = if (x == 0f) 1f else -1f
+        val p = Path().apply {
+            moveTo(cima.x, cima.y); lineTo(cima.x + dir * scala * 0.55f, cima.y + scala * 0.14f); lineTo(cima.x, cima.y + scala * 0.32f); close()
+        }
+        drawPath(p, Color.White); drawPath(p, Color(0xFF15171C), style = Stroke(width = 1f))
+    }
+}
+
+/** Fotografi dietro le porte: accovacciati con il teleobiettivo, come nelle schermate di ISS. */
+private fun DrawScope.fotografi(s: Proietta, metro: (Float, Float) -> Float) {
+    val maglie = listOf(Color(0xFF9AA7B8), Color(0xFF5E7FA3), Color(0xFFB9B2A4))
+    for ((i, x) in listOf(-0.035f, 1.035f).withIndex()) for ((k, y) in listOf(0.14f, 0.30f, 0.70f, 0.86f).withIndex()) {
+        val m = metro(x, y)
+        val p = s(x, y, 0f)
+        val dir = if (x < 0f) 1f else -1f
+        drawOval(Color(0xFF1C3A14).copy(alpha = 0.5f), Offset(p.x - 0.4f * m, p.y - 0.1f * m), Size(0.9f * m, 0.24f * m))
+        val col = maglie[(i + k) % maglie.size]
+        // corpo accovacciato
+        drawRect(col, Offset(p.x - 0.22f * m, p.y - 0.95f * m), Size(0.44f * m, 0.9f * m))
+        drawCircle(Color(0xFFF1C9A0), 0.13f * m, Offset(p.x, p.y - 1.1f * m))
+        drawCircle(Color(0xFF3A2A1A), 0.13f * m, Offset(p.x, p.y - 1.17f * m))
+        // macchina fotografica con teleobiettivo bianco puntato verso il campo
+        drawLine(Color(0xFF15171C), Offset(p.x, p.y - 0.85f * m), Offset(p.x + dir * 0.18f * m, p.y - 0.95f * m), 0.18f * m)
+        drawLine(Color.White, Offset(p.x + dir * 0.1f * m, p.y - 0.95f * m), Offset(p.x + dir * 0.7f * m, p.y - 0.98f * m), 0.14f * m)
+    }
 }
 
 private fun DrawScope.anello(c: Offset, col: Color, px: Float) =

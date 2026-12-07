@@ -22,5 +22,5 @@ object Traduzioni {
         return Regex("\\{}").replace(v) { trovati.getOrElse(k++) { "" } }
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5)
 }

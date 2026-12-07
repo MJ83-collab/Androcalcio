@@ -97,15 +97,21 @@ fun CalendarioScreen(
     if (askNext) AlertDialog(
         onDismissRequest = { askNext = false },
         title = { Text("La tua partita") },
-        text = { Text("Vuoi giocare la tua partita in 2D o in 3D (pausa, cambi, mentalità) o simularla?") },
-        confirmButton = {
+        text = {
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, false); onNextLive() }) { Text("2D") }
-                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, true); onNextLive() }) { Text("3D") }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PcAction(onClick = { askNext = false; onNext() }, modifier = Modifier.fillMaxWidth()) { Text("Simula partita") }
+                Text("Il risultato arriva subito.", fontSize = 11.sp)
+                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, false); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 2D") }
+                Text("La guardi dall'alto, con pausa, cambi e mentalità.", fontSize = 11.sp)
+                PcAction(onClick = { askNext = false; Vista3D.imposta(ctx, true); onNextLive() }, modifier = Modifier.fillMaxWidth()) { Text("Simula in 3D") }
+                Text("La guardi in 3D; (presto) puoi entrare in campo e giocarla.", fontSize = 11.sp)
+                PcAction(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Gioca in 3D · in arrivo") }
+                Text("Giochi tutta la partita con i tasti sullo schermo, come in ISS Deluxe.", fontSize = 11.sp)
             }
         },
-        dismissButton = { TextButton(onClick = { askNext = false; onNext() }) { Text("Simula") } }
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { askNext = false }) { Text("Annulla") } }
     )
     if (team == null) return
     if (amichevoliAperte) {

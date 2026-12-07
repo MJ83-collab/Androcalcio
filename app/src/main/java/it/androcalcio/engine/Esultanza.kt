@@ -136,6 +136,8 @@ object Esultanza {
         else -> when (tipo.schema) {
         Schema.SALTI, Schema.CERCHIO, Schema.PIRAMIDE, Schema.TRENINO -> pose(Gesto.SALTO, t + 0.13f * k)
         Schema.VOLO -> pose(Gesto.BRACCIA, t + 0.1f * k)
+        Schema.ABBRACCIO, Schema.BANDIERINA, Schema.CURVA, Schema.PANCHINA, Schema.CORSA_PORTA ->
+            if (k % 2 == 0) pose(Gesto.BRACCIA, t + 0.1f * k) else pose(Gesto.SALTO, t + 0.13f * k)   // braccia al cielo e salti, come in ISS
         else -> Pose.FERMA
         }
     }

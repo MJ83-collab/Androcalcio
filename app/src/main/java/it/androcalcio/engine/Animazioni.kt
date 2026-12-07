@@ -89,6 +89,10 @@ object Animazioni {
             // Colpo di testa: palla alta (1,6-3 m) che cambia direzione vicino a un giocatore
             if (quotaM in 1.6f..3.2f && bv > PALLA_FERMA && vicino != null && hypot(vicino.xm - bxm, vicino.ym - bym) < 1.4f && !vicino.portiere) {
                 m.st[vicino.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.TESTA) }
+                // Duello aereo: l'avversario più vicino salta insieme a lui
+                val rivale = gioc.filter { it.casa != vicino.casa && !it.portiere }.minByOrNull { hypot(it.xm - bxm, it.ym - bym) }
+                if (rivale != null && hypot(rivale.xm - bxm, rivale.ym - bym) < 2.4f)
+                    m.st[rivale.chiave]?.let { if (it.gesto == Gesto.NESSUNO) avvia(it, Gesto.TESTA) }
             }
             // Presa: palla che arriva sul portiere (il tuffo vero lo decide solo la scena del tiro)
             if (bv > 6f) gioc.filter { it.portiere && hypot(it.xm - bxm, it.ym - bym) < 2.2f }.forEach { p ->
