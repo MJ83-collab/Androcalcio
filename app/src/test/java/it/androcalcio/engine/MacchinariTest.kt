@@ -16,6 +16,6 @@ class MacchinariTest {
     @Test fun codificaERiletturaCoincidono() {
         val s = setOf("gru", "lampade")
         assertEquals(s, Macchinari.decode(Macchinari.encode(s)))
-        assertEquals(3, Macchinari.bonusPrato(s))
+        assertEquals(2, Macchinari.bonusPrato(s))   // lampade 2, la gru non tocca il prato
     }
 }
