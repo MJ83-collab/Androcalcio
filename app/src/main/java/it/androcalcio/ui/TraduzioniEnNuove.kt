@@ -2,6 +2,15 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "Lavagna tattica · {}" to "Tactics board · {}",
+    "📋 Lavagna tattica: come si muove la squadra" to "📋 Tactics board: how the team moves",
+    "▶ Animata" to "▶ Animated", "Frecce" to "Arrows", "✎ Disegna" to "✎ Draw", "Cancella" to "Clear",
+    "Difesa bassa" to "Low block", "Pressing" to "Pressing", "Costruzione" to "Build-up", "Attacco" to "Attack",
+    "Palla agli avversari vicino alla tua area: la squadra si abbassa e stringe verso la palla." to "Opponents' ball near your box: the team drops deep and squeezes towards the ball.",
+    "Palla agli avversari nella loro metà: chi è vicino va a pressare, la linea sale." to "Opponents' ball in their half: the nearest players press, the line pushes up.",
+    "Palla tua nella tua metà: la squadra si allarga per dare linee di passaggio." to "Your ball in your half: the team spreads out to offer passing lanes.",
+    "Palla tua nella trequarti: terzini e attaccanti salgono, la difesa resta alta." to "Your ball in the final third: full-backs and forwards push on, the defence stays high.",
+    "Cerchi = la tua squadra (attacca verso destra), croci = avversario. Le posizioni seguono modulo, pressing, linea e ampiezza scelti." to "Circles = your team (attacking to the right), crosses = opponents. Positions follow your formation, pressing, line and width.",
     "🎬 Clip dell'osservatore" to "🎬 Scout's clip",
     "Punto forte: {} ({} {})" to "Strong point: {} ({} {})",
     "▶ Clip" to "▶ Clip",

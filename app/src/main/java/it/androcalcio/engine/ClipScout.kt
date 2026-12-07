@@ -40,7 +40,7 @@ object ClipScout {
 
     private fun lerp(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)
     private fun fase(t: Float, da: Float, a: Float) = ((t - da) / (a - da)).coerceIn(0f, 1f)
-    private fun arco(k: Float) = sin(PI.toFloat() * k.coerceIn(0f, 1f))
+    private fun arco(k: Float) = sin(PI.toFloat() * k.coerceIn(0f, 1f)).coerceAtLeast(0f)   // sin(π) in Float è appena sotto 0
 
     /** La scena al secondo [t] (0..DURATA, poi ricomincia). */
     fun fotogramma(a: Abilita, t0: Float): Fotogramma {
