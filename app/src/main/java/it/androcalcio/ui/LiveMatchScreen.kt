@@ -471,6 +471,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (ev == null) sintesi = null
         else it.androcalcio.ui.ReplayGol(ev, m) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
     }
+    m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
     val presDaMostrare = presInfo
     if (preMonetina && presDaMostrare != null) {
         PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }

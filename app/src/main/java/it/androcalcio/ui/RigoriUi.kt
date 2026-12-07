@@ -46,3 +46,24 @@ fun RigoriDialog(s: SerieRigori, nomeCasa: String, nomeOspiti: String, tick: Int
         confirmButton = { if (finita) Button(onClick = onChiudi) { Text("Continua") } }
     )
 }
+
+/** Rigore durante la partita (lavoro 11): scegli dove tirare o dove tuffarti; "Decide il computer" lo lascia all'IA. */
+@Composable
+fun RigoreLiveDialog(r: it.androcalcio.engine.LiveMatch.RigoreInAttesa, squadra: String, onScegli: (Int) -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text("⚽ Rigore per $squadra!") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (r.tuTiri) "Tira ${r.tiratore.name}. Dove tiri?" else "Tira ${r.tiratore.name}. Dove si tuffa il tuo portiere?", fontSize = 14.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Sinistra", "Centro", "Destra").forEachIndexed { i, n ->
+                        Button(onClick = { onScegli(i) }, modifier = Modifier.weight(1f)) { Text(n, fontSize = 12.sp) }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onScegli(-1) }) { Text("Decide il computer") } }
+    )
+}

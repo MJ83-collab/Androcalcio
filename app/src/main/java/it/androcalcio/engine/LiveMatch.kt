@@ -378,9 +378,51 @@ class LiveMatch(
         return (if (homeAttacks) x else 1f - x) to (0.2f + rng.nextFloat() * 0.6f)
     }
 
+    /**
+     * Rigori giocabili (lavoro 11, 07/12): se la tua squadra tira o subisce un rigore nella partita dal vivo,
+     * la partita si ferma e scegli tu il lato (tiro o tuffo). null = nessun rigore da giocare.
+     * [rigoriMiei]: true = la tua squadra è in casa, false = in trasferta, null = rigori automatici.
+     */
+    class RigoreInAttesa(
+        val casaTira: Boolean, val tiratore: Player, val tuTiri: Boolean,
+        internal val pGoal: Double, internal val x: Float, internal val y: Float, internal val zona: String
+    )
+    var rigoriMiei: Boolean? = null
+    var rigoreInAttesa: RigoreInAttesa? = null
+        private set
+
+    /** Lato scelto: 0 sinistra, 1 centro, 2 destra; -1 = decide il computer per entrambi. */
+    fun risolviRigore(lato: Int) {
+        val r = rigoreInAttesa ?: return
+        rigoreInAttesa = null
+        fun latoCpu() = rngI.nextDouble().let { if (it < 0.42) 0 else if (it < 0.58) 1 else 2 }
+        val tiro = if (lato >= 0 && r.tuTiri) lato else latoCpu()
+        val tuffo = if (lato >= 0 && !r.tuTiri) lato else latoCpu()
+        val team = if (r.casaTira) home else away
+        // Fuori: un terzo degli errori del rigorista; stesso lato: parato 6 volte su 10 (al centro 8 su 10)
+        val fuori = rngI.nextDouble() < (1 - r.pGoal) * 0.35
+        val parato = !fuori && tiro == tuffo && rngI.nextDouble() < (if (tiro == 1) 0.8 else 0.6)
+        val gx = if (r.casaTira) 0.99f else 0.01f
+        val gy = when (tiro) { 0 -> 0.44f; 1 -> 0.5f; else -> 0.56f } + if (fuori) (if (tiro == 1) -0.09f else (tiro - 1) * 0.05f) else 0f
+        val scena = listOf((if (r.casaTira) 0.88f else 0.12f) to 0.5f, gx to gy)
+        val dove = " (tiro ${SerieRigori.nomeLato(tiro).lowercase()}, portiere ${SerieRigori.nomeLato(tuffo).lowercase()})"
+        when {
+            fuori -> events += MatchEvent(minute, EventType.MISS, r.casaTira, "Rigore di ${r.tiratore.name}${r.zona}, fuori", r.x, r.y, 0, 0, scena)
+            parato -> events += MatchEvent(minute, EventType.SAVE, r.casaTira, "Rigore di ${r.tiratore.name}${r.zona}, para il portiere", r.x, r.y, 0, 0, scena)
+            else -> {
+                if (r.casaTira) hg++ else ag++
+                bump(r.tiratore, 1.0)
+                events += MatchEvent(minute, EventType.GOAL, r.casaTira,
+                    "Gol su Rigore! ${r.tiratore.name} (${team.shortName})${r.zona}", r.x, r.y, r.tiratore.id, 0, scena)
+            }
+        }
+        if (lato >= 0) events += MatchEvent(minute, EventType.COMMENTO, r.casaTira, dove.trim().removePrefix("(").removeSuffix(")").replaceFirstChar { it.uppercase() }, 0.5f, 0.5f)
+    }
+
     /** Gioca un minuto. */
     fun step() {
         if (finished) return
+        if (rigoreInAttesa != null) return   // si aspetta la tua scelta
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
         val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
@@ -644,6 +686,10 @@ class LiveMatch(
             // punizioni e angoli: stessa probabilità, così la taratura non cambia (lo schema scelto la sposta)
             else -> (0.04 + 0.08 * taker.ti / 99.0) * (if (angolo) schema.angoli else schema.punizioni)
         }
+        if (penalty && immersivo && rigoriMiei != null) {
+            rigoreInAttesa = RigoreInAttesa(homeAtt, taker, homeAtt == rigoriMiei, pGoal, x, y, zona)
+            return
+        }
         if (rng.nextDouble() < pGoal) {
             if (homeAtt) hg++ else ag++
             bump(taker, 1.0)
@@ -740,6 +786,7 @@ class LiveMatch(
     /** Gioca fino alla fine; i cambi rimasti li fa l'allenatore. */
     fun runToEnd() {
         manualHome = false; manualAway = false
+        rigoriMiei = null; risolviRigore(-1)   // nessuno sceglie: rigori automatici
         while (!finished) step()
     }
 

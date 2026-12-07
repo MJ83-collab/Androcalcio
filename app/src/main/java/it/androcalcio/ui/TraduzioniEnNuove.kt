@@ -3,6 +3,17 @@ package it.androcalcio.ui
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
     "☁ Cloud: premi Esporta e scegli Google Drive nella finestra. Per ripristinare, premi Importa e scegli il file da Drive." to "☁ Cloud: press Export and choose Google Drive in the window. To restore, press Import and pick the file from Drive.",
+    "⚽ Rigore per {}!" to "⚽ Penalty for {}!",
+    "Tira {}. Dove tiri?" to "{} takes it. Where do you shoot?",
+    "Tira {}. Dove si tuffa il tuo portiere?" to "{} takes it. Where does your goalkeeper dive?",
+    "Sinistra" to "Left",
+    "Centro" to "Centre",
+    "Destra" to "Right",
+    "Decide il computer" to "Let the computer decide",
+    "Tiro {}, portiere {}" to "Shot {}, goalkeeper {}",
+    "a sinistra" to "to the left",
+    "al centro" to "in the centre",
+    "a destra" to "to the right",
     "Grafica 3D" to "3D graphics",
     "Bassa" to "Low",
     "Media" to "Medium",

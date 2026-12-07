@@ -1784,6 +1784,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             awayIstr = if (userHome) Istruzioni.Dati() else istruzioniDi(away.id),
             meteo = cond
         )
+        m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
@@ -2007,6 +2008,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             _season.value, ck, t.nazione, kotlin.random.Random.Default))
         avanzaEuropa(_season.value)
     }
+
+    /** Rigore in partita: lato 0/1/2, -1 = lo lascio al computer. */
+    fun rigoreLive(lato: Int) { _live.value?.m?.risolviRigore(lato); bump() }
 
     fun scegliRigore(lato: Int) { _live.value?.rigori?.scegli(lato); bump() }
 
