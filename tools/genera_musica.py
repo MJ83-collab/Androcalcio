@@ -418,7 +418,8 @@ if __name__ == "__main__":
             salva(nome, f(), alta=True)
         print("fatto"); sys.exit(0)
     salva("musica_partita", colonna_partita())
-    salva("folla_loop", folla())
+    # folla_loop ora è la registrazione vera dello stadio (res/raw/folla_loop.ogg, mp3 di Marco 07/12): non rigenerarla
+    # salva("folla_loop", folla())
     salva("inno_inghilterra", inno(GOD_SAVE, 140))
     salva("inno_francia", inno(MARSIGLIESE, 150))
     salva("inno_generico", inno(FANFARA, 140))

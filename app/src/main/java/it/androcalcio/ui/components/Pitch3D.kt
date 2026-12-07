@@ -95,6 +95,8 @@ data class Hud3D(
     val stemmi: Boolean = false,
     /** Scritte piccole come la fascia sottile di ISS (intro, Marco 07/12): fattore di scala. */
     val scala: Float = 1f,
+    /** Ultimo gol per la scritta GOAL (07/12, come ISS): nome del marcatore, suoi gol nella partita, tipo di gol (null = normale). */
+    val gol: Triple<String, Int, String?>? = null,
 )
 
 /** Larghezza della vista in metri: circa metà campo, come ISS. */
@@ -141,7 +143,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** false = il campo riempie tutto lo schermo, senza bande nere (intro in verticale, Marco 07/12). */
             proporzioniIss: Boolean = true,   // focus/zoom: telecamera scritta a mano (intro)
             /** Rigore o punizione (lavoro D): true = batte chi attacca a destra, false = a sinistra; telecamera bassa dietro il tiratore. */
-            piazzato: Boolean? = null) {
+            piazzato: Boolean? = null,
+            /** Arbitro (07/12): gesto (fischio, cartellino alzato, punizione), linee dei due guardalinee (x della metà
+             *  di destra e di sinistra; null = seguono la palla) e bandierina alzata (1 = destra, 2 = sinistra). */
+            gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
+            lineeGuardalinee: Pair<Float, Float>? = null, bandiera: Int = 0,
+            /** Dove cadrà la palla alta: cerchio arancione a terra, come in ISS (null = nessuno). */
+            caduta: Offset? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -202,6 +210,16 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (cam.yaw != 0f) stadio3D(cam, ns)
         // Palla dentro la porta: si disegna prima di pali, traversa e rete, così resta dietro (Marco 07/12)
         val pallaInPorta = bx > 1f || bx < 0f
+        if (caduta != null) {   // cerchio di caduta della palla alta (ISS): arancione, pulsa piano
+            val pulsa = 0.85f + 0.15f * sin(ns / 120_000_000.0).toFloat()
+            val c = Path()
+            for (k in 0..20) {
+                val a = k / 20.0 * 2 * PI
+                val q = s(caduta.x + (0.9f * pulsa * cos(a)).toFloat() / Falso3D.LUNGHEZZA, caduta.y + (0.9f * pulsa * sin(a)).toFloat() / Falso3D.LARGHEZZA)
+                if (k == 0) c.moveTo(q.x, q.y) else c.lineTo(q.x, q.y)
+            }
+            drawPath(c, Color(0xFFFF8A1E), style = Stroke(width = (metro(caduta.x, caduta.y) * 0.16f).coerceAtLeast(1.5f)))
+        }
         if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
@@ -217,8 +235,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         // Guardalinee (uno per lato, seguono l'azione) e fotografi inginocchiati dietro le porte, come in ISS
         val extra = ArrayList<Omino3D>()
         if (!allenamento) {
-            extra += Omino3D((bx.coerceIn(0.52f, 0.97f)), 1.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = false, id = -801L)
-            extra += Omino3D((bx.coerceIn(0.03f, 0.48f)), -0.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFC68B5E), Color(0xFF111111), casa = false, id = -802L)
+            extra += Omino3D(lineeGuardalinee?.first ?: (bx.coerceIn(0.52f, 0.97f)), 1.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = false, id = -801L)
+            extra += Omino3D(lineeGuardalinee?.second ?: (bx.coerceIn(0.03f, 0.48f)), -0.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFC68B5E), Color(0xFF111111), casa = false, id = -802L)
             if (it.androcalcio.ui.Grafica.livello >= 1) for ((n, x) in listOf(-0.035f, 1.035f).withIndex()) for ((k, y) in listOf(0.2f, 0.27f, 0.34f, 0.66f, 0.73f, 0.8f).withIndex())
                 extra += Omino3D(x, y, if (k % 2 == 0) Color(0xFF37474F) else Color(0xFFFF8F00), Color.White, Color(0xFF263238),
                     if (k % 3 == 0) Color(0xFFC68B5E) else Color(0xFFF1C9A0), Color(0xFF2A1F14), casa = false, id = -810L - n * 10 - k,
@@ -279,8 +297,30 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 drawRect(Color(0xFF151515), Offset(c.x - 0.18f * u, c.y - 0.12f * u), Size(0.36f * u, 0.24f * u))
                 drawCircle(Color(0xFF555555), 0.08f * u, c)
                 if (((ns / 90_000_000L) + o.id * 7) % 41 == 0L) drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), c, 0.9f * u), 0.9f * u, c)
-            } else if (o.id == -801L || o.id == -802L) {   // guardalinee: bandierina rossa e gialla
-                val m0 = s(o.x + 0.004f, o.y, 1.0f); val m1 = s(o.x + 0.004f, o.y, 1.55f); val u = metro(o.x, o.y)
+            } else if (o === arb && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.NESSUNO && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.VAR) {
+                // Arbitro (07/12): braccio alzato col fischio, cartellino giallo o rosso mostrato in alto, braccio teso per la punizione
+                val u = metro(o.x, o.y)
+                val spalla = s(o.x + 0.003f, o.y, 1.45f)
+                val mano = when (gestoArbitro) {
+                    it.androcalcio.engine.Arbitri.Gesto.PUNIZIONE -> s(o.x + 0.012f, o.y, 2.0f)
+                    else -> s(o.x + 0.004f, o.y, 2.25f)
+                }
+                drawLine(Color(0xFF111111), spalla, mano, (0.13f * u).coerceAtLeast(1.5f))
+                drawCircle(Color(0xFFF1C9A0), (0.07f * u).coerceAtLeast(1f), mano)
+                val carta = when (gestoArbitro) {
+                    it.androcalcio.engine.Arbitri.Gesto.GIALLO -> Color(0xFFFFE600)
+                    it.androcalcio.engine.Arbitri.Gesto.ROSSO -> Color(0xFFE00000)
+                    else -> null
+                }
+                if (carta != null) {
+                    drawRect(carta, Offset(mano.x - 0.09f * u, mano.y - 0.32f * u), Size(0.18f * u, 0.26f * u))
+                    drawRect(Color.Black, Offset(mano.x - 0.09f * u, mano.y - 0.32f * u), Size(0.18f * u, 0.26f * u),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke((0.025f * u).coerceAtLeast(1f)))
+                }
+            } else if (o.id == -801L || o.id == -802L) {   // guardalinee: bandierina rossa e gialla (alzata sul fuorigioco)
+                val su = (o.id == -801L && bandiera == 1) || (o.id == -802L && bandiera == 2)
+                val sventola = if (su) sin(ns / 60_000_000.0).toFloat() * 0.06f else 0f
+                val m0 = s(o.x + 0.004f, o.y, if (su) 1.5f else 1.0f); val m1 = s(o.x + 0.004f + sventola * 0.05f, o.y, if (su) 2.5f else 1.55f); val u = metro(o.x, o.y)
                 drawLine(Color(0xFFDDDDDD), m0, m1, (0.04f * u).coerceAtLeast(1f))
                 drawRect(Color(0xFFE53935), Offset(m1.x, m1.y), Size(0.22f * u, 0.15f * u))
                 drawRect(Color(0xFFFFEB3B), Offset(m1.x, m1.y + 0.075f * u), Size(0.22f * u, 0.075f * u))
@@ -299,41 +339,58 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     }
     if (hud != null) Scritte3D(hud, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
-    if (hud != null && festa != null && festa.third < 3f)
+    // Scritta GOAL come nel video di ISS Deluxe (07/12): fascia azzurra trasparente, lettere che cambiano colore,
+    // sotto il nome del marcatore e i suoi gol nella partita; poi il risultato grande
+    if (hud != null && festa != null && festa.third < 2.8f) {
+        val t = festa.third
+        val entra = (t / 0.25f).coerceIn(0f, 1f)
+        Box(Modifier.align(Alignment.Center).fillMaxWidth().offset(x = (260f * (1f - entra)).dp)
+            .background(Color(0xFF9CC3E6).copy(alpha = 0.55f)).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TestoIss("GOAL", 64f, arcobaleno = t)
+                hud.gol?.let { (nome, n, tipo) ->
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        TestoIss(nome, 18f); TestoIss("$n GOAL", 18f)
+                    }
+                    if (tipo != null) TestoIss(tipo, 15f, Color(0xFFFFE23D), Modifier.padding(top = 2.dp))
+                }
+            }
+        }
+    } else if (hud != null && festa != null && festa.third < 4.6f)
         Box(Modifier.align(Alignment.Center).fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.6f))
             .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             TestoIss("${hud.golCasa} - ${hud.golOspiti}", 40f)
         }
-    // Scritta GOAL gigante che attraversa lo schermo, come in ISS Deluxe
-    if (hud != null && festa != null && festa.third < 2.6f) {
-        val k = festa.third / 2.6f
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().offset(x = (300f - 700f * k).dp), contentAlignment = Alignment.Center) {
-            TestoIss("GOAL", 64f, Color(0xFF9FD6FF))
-        }
-    }
     }
     }
 }
 
+/** Colori della scritta GOAL che cambia colore (video di ISS Deluxe). */
+private val ArcobalenoIss = listOf(Color(0xFFFFD21F), Color(0xFFE8233A), Color(0xFFD62BD0), Color(0xFFFF7A1A), Color(0xFF9B2BE8), Color(0xFFFFF07A))
+
 /** Testo stile ISS: bianco pieno con bordo viola. */
 private val ViolaIss = Color(0xFF3A1FA8)
 @Composable
-private fun TestoIss(t: String, dim: Float, colore: Color = Color.White, mod: Modifier = Modifier) {
+private fun TestoIss(t: String, dim: Float, colore: Color = Color.White, mod: Modifier = Modifier, arcobaleno: Float? = null) {
     // Carattere pixel 5×7 come in ISS Deluxe (07/12): ogni lettera è disegnata a quadretti con il bordo viola
     val testo = (if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(t) else t).uppercase()
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { (dim * 0.13f).dp.toPx() }
     val larg = with(androidx.compose.ui.platform.LocalDensity.current) { (testo.length * 6 * px + 2 * px).toDp() }
     val alt = with(androidx.compose.ui.platform.LocalDensity.current) { (9 * px).toDp() }
     Canvas(mod.size(larg, alt)) {
-        fun lettere(dx: Float, dy: Float, col: Color) {
+        fun lettere(dx: Float, dy: Float, col: Color?) {
             testo.forEachIndexed { n, ch ->
                 val g = PixelFont.glifo(ch)
-                for (r in 0 until 7) for (c in 0 until 5) if (g[r][c] == '#')
-                    drawRect(col, Offset(px + (n * 6 + c) * px + dx, px + r * px + dy), Size(px + 0.5f, px + 0.5f))
+                for (r in 0 until 7) for (c in 0 until 5) if (g[r][c] == '#') {
+                    // Arcobaleno (scritta GOAL di ISS): ogni lettera ha il suo colore, con una sfumatura dall'alto in basso, e i colori scorrono
+                    val cc = col ?: ArcobalenoIss[(n + ((arcobaleno ?: 0f) * 7f).toInt()) % ArcobalenoIss.size].let { b ->
+                        androidx.compose.ui.graphics.lerp(b, Color.White, (0.35f - r * 0.08f).coerceAtLeast(0f)) }
+                    drawRect(cc, Offset(px + (n * 6 + c) * px + dx, px + r * px + dy), Size(px + 0.5f, px + 0.5f))
+                }
             }
         }
         for ((ox, oy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1, 1 to 1, -1 to 1)) lettere(ox * px * 0.8f, oy * px * 0.8f, ViolaIss)
-        lettere(0f, 0f, colore)
+        lettere(0f, 0f, if (arcobaleno != null) null else colore)
     }
 }
 
@@ -543,9 +600,18 @@ private fun DrawScope.pratoRovinato3D(s: Proietta, campo: Meteo.Campo?, usura: F
     if (campo == Meteo.Campo.PESANTE || campo == Meteo.Campo.PESSIMO)
         drawRect(Color(0xFF5A3B1E).copy(alpha = if (campo == Meteo.Campo.PESSIMO) 0.20f else 0.11f))
     if (neve > 0f) {
-        drawRect(Color.White.copy(alpha = 0.38f * neve))
-        for (k in 0 until (60 * neve).toInt())
-            macchia(s, ((k * 61 + 13) % 97) / 97f, ((k * 37 + 5) % 89) / 89f, 2.2f, 1.6f, Color.White.copy(alpha = 0.45f))
+        // Neve come nel video di ISS (07/12): tanti mucchietti bianchi sparsi sul prato, fermi sul terreno, più fitti sui lati
+        drawRect(Color.White.copy(alpha = 0.18f * neve))
+        val n = (90 + 420 * neve).toInt()
+        for (k in 0 until n) {
+            val h = (k * 2654435761L) and 0xFFFFFFL
+            val x = ((h % 997) / 997f) * 1.02f - 0.01f
+            var y = (((h / 997) % 991) / 991f)
+            if (k % 3 == 0) y = if (y < 0.5f) y * 0.35f else 1f - (1f - y) * 0.35f   // più neve vicino alle linee laterali
+            val r = 0.25f + ((h / 31) % 7) * 0.09f
+            macchia(s, x, y, r * 1.3f, r, Color.White.copy(alpha = 0.85f))
+            if (k % 2 == 0) macchia(s, x + 0.006f, y + 0.008f, r * 0.5f, r * 0.4f, Color(0xFFDDEBFF).copy(alpha = 0.9f))
+        }
     }
     if (usura > 0.05f) {
         val quante = (3 + usura * 8).toInt().coerceAtMost(ZONE_USURA.size)

@@ -18,8 +18,22 @@ object ScenaTiro {
         val casa: Boolean, val esito: Esito, val daX: Float, val daY: Float, val aX: Float, val aY: Float,
         val t: Float, val volo: Float, val tiratoreId: Long = 0L,
         /** Palla alta: il portiere salta e devia sopra la traversa invece di tuffarsi basso. */
-        val alto: Boolean = false
+        val alto: Boolean = false,
+        /** Tipo di conclusione (rovesciata, testa, ecc.): sceglie il gesto del tiratore. */
+        val tipo: TipoGol.Tipo = TipoGol.Tipo.RASOTERRA
     ) {
+        /** Gesto acrobatico del tiratore (rovesciata, tuffo, ecc.); null = calcio normale. */
+        val gestoTipo: Animazioni.Gesto? get() = when (tipo) {
+            TipoGol.Tipo.ROVESCIATA -> Animazioni.Gesto.ROVESCIATA
+            TipoGol.Tipo.SFORBICIATA -> Animazioni.Gesto.SFORBICIATA
+            TipoGol.Tipo.TUFFO_TESTA -> Animazioni.Gesto.TUFFO_TESTA
+            TipoGol.Tipo.TESTA -> Animazioni.Gesto.TESTA
+            TipoGol.Tipo.VOLEE -> Animazioni.Gesto.VOLEE
+            TipoGol.Tipo.TACCO -> Animazioni.Gesto.TACCO
+            else -> null
+        }
+        /** Avanzamento 0..1 del gesto acrobatico: parte 0,45 s prima del colpo, finisce 0,75 s dopo (colpo a 0,375). */
+        val acrobazia: Float? get() = if (gestoTipo == null || t < -0.45f || t > 0.75f) null else ((t + 0.45f) / 1.2f).coerceIn(0f, 1f)
         /** Avanzamento del gesto del calcio 0..1 (l'impatto è al calcio); null se non sta calciando. */
         val calcio: Float? get() = if (t < -0.3f || t > 0.4f) null else ((t + 0.3f) / 0.7f).coerceIn(0f, 1f)
         /** Quanto è disteso il portiere 0..1. */

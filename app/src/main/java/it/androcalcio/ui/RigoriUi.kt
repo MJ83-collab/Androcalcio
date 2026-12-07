@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import it.androcalcio.ui.components.Text
@@ -57,6 +60,7 @@ fun RigoreLiveDialog(r: it.androcalcio.engine.LiveMatch.RigoreInAttesa, squadra:
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (r.tuTiri) "Tira ${r.tiratore.name}. Dove tiri?" else "Tira ${r.tiratore.name}. Dove si tuffa il tuo portiere?", fontSize = 14.sp)
+                FrecceMira(r.tuTiri, onScegli)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Sinistra", "Centro", "Destra").forEachIndexed { i, n ->
                         Button(onClick = { onScegli(i) }, modifier = Modifier.weight(1f)) { Text(n, fontSize = 12.sp) }
@@ -67,3 +71,54 @@ fun RigoreLiveDialog(r: it.androcalcio.engine.LiveMatch.RigoreInAttesa, squadra:
         confirmButton = { androidx.compose.material3.TextButton(onClick = { onScegli(-1) }) { Text("Decide il computer") } }
     )
 }
+
+/**
+ * Frecce per mirare come in ISS Deluxe (07/12, video di Marco): la porta vista da dietro il pallone e tre frecce blu
+ * (sinistra, centro, destra). Si tocca la freccia per tirare (o per far tuffare il portiere da quella parte).
+ */
+@Composable
+private fun FrecceMira(tuTiri: Boolean, onScegli: (Int) -> Unit) {
+    val tempo = androidx.compose.runtime.produceState(0f) { val t0 = System.nanoTime(); while (true) androidx.compose.runtime.withFrameNanos { value = (it - t0) / 1e9f } }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().aspectRatio(2.2f)
+        .then(Modifier.pointerInputScelta { x -> onScegli(if (x < 0.36f) 0 else if (x > 0.64f) 2 else 1) })) {
+        val w = size.width; val h = size.height
+        drawRect(androidx.compose.ui.graphics.Color(0xFF2E9E3E))
+        for (k in 0 until 6) if (k % 2 == 0) drawRect(androidx.compose.ui.graphics.Color(0xFF38B048), androidx.compose.ui.geometry.Offset(0f, h * k / 6f), androidx.compose.ui.geometry.Size(w, h / 6f))
+        // Porta: pali, traversa, rete a quadretti
+        val l = w * 0.14f; val rr = w * 0.86f; val top = h * 0.12f; val base = h * 0.52f
+        val rete = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
+        for (i in 0..14) { val x = l + (rr - l) * i / 14f; drawLine(rete, androidx.compose.ui.geometry.Offset(x, top), androidx.compose.ui.geometry.Offset(x, base), 1f) }
+        for (j in 0..5) { val y = top + (base - top) * j / 5f; drawLine(rete, androidx.compose.ui.geometry.Offset(l, y), androidx.compose.ui.geometry.Offset(rr, y), 1f) }
+        val palo = androidx.compose.ui.graphics.Color.White
+        drawLine(palo, androidx.compose.ui.geometry.Offset(l, base), androidx.compose.ui.geometry.Offset(l, top), w * 0.018f)
+        drawLine(palo, androidx.compose.ui.geometry.Offset(rr, base), androidx.compose.ui.geometry.Offset(rr, top), w * 0.018f)
+        drawLine(palo, androidx.compose.ui.geometry.Offset(l, top), androidx.compose.ui.geometry.Offset(rr, top), w * 0.018f)
+        // Portiere al centro (giallo) e pallone sul dischetto
+        drawCircle(androidx.compose.ui.graphics.Color(0xFFFFD21F), h * 0.07f, androidx.compose.ui.geometry.Offset(w / 2f, base - h * 0.1f))
+        val palla = androidx.compose.ui.geometry.Offset(w / 2f, h * 0.9f)
+        drawCircle(palo, h * 0.045f, palla); drawCircle(androidx.compose.ui.graphics.Color.Black, h * 0.045f, palla, style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+        // Tre frecce blu che pulsano verso sinistra, centro e destra
+        val pulsa = 0.5f + 0.5f * kotlin.math.sin(tempo.value * 6f)
+        listOf(0.28f, 0.5f, 0.72f).forEach { fx ->
+            val fine = androidx.compose.ui.geometry.Offset(w * fx, base - h * 0.16f)
+            val dx = fine.x - palla.x; val dy = fine.y - palla.y
+            val len = kotlin.math.hypot(dx, dy); val ux = dx / len; val uy = dy / len
+            for (n in 0 until 3) {   // tre frecce in fila, come in ISS
+                val c = androidx.compose.ui.geometry.Offset(palla.x + dx * (0.25f + n * 0.25f), palla.y + dy * (0.25f + n * 0.25f))
+                val sz = h * 0.07f
+                val punta = androidx.compose.ui.geometry.Offset(c.x + ux * sz, c.y + uy * sz)
+                val sx = androidx.compose.ui.geometry.Offset(c.x - uy * sz * 0.8f, c.y + ux * sz * 0.8f)
+                val dxp = androidx.compose.ui.geometry.Offset(c.x + uy * sz * 0.8f, c.y - ux * sz * 0.8f)
+                val path = androidx.compose.ui.graphics.Path().apply { moveTo(punta.x, punta.y); lineTo(sx.x, sx.y); lineTo(dxp.x, dxp.y); close() }
+                val acceso = ((tempo.value * 4f).toInt() % 3) == n
+                drawPath(path, if (acceso) androidx.compose.ui.graphics.Color(0xFF7FB2FF) else androidx.compose.ui.graphics.Color(0xFF2F5BD8).copy(alpha = 0.75f + 0.25f * pulsa))
+                drawPath(path, androidx.compose.ui.graphics.Color(0xFF0D1F6B), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+            }
+        }
+    }
+    Text(if (tuTiri) "Tocca una freccia per tirare." else "Tocca una freccia: il portiere si tuffa da quella parte.", fontSize = 12.sp)
+}
+
+/** Tocco sul riquadro: [scelta] riceve la x del tocco da 0 a 1. */
+private fun Modifier.pointerInputScelta(scelta: (Float) -> Unit): Modifier =
+    this.then(Modifier.pointerInput(Unit) { detectTapGestures { o -> scelta(o.x / size.width) } })

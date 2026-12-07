@@ -310,7 +310,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     orologio, tempoOra.icona,
                     it.androcalcio.engine.Falso3D.cartellini(events),
                     events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
-                        ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! }),
+                        ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! },
+                    gol = events.lastOrNull { it.type == EventType.GOAL }?.let { g ->
+                        val nome = g.text.substringAfter("! ").substringBefore(" (").substringAfterLast(' ').ifBlank { "" }
+                        Triple(nome, events.count { it.type == EventType.GOAL && it.playerId == g.playerId && g.playerId != 0L }.coerceAtLeast(1),
+                            it.androcalcio.engine.TipoGol.di(g)?.takeIf { t -> t.speciale }?.nome)
+                    }),
                 riquadro = riq)
     }
 

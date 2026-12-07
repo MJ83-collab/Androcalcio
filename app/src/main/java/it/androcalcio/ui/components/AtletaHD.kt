@@ -143,6 +143,46 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             braccioS = 1.0f + 1.0f * giu; braccioD = 1.0f + 1.0f * giu; gomitoS = 0.3f; gomitoD = 0.3f; apriBr = 0.18f
             cosciaS = -0.3f * giu; cosciaD = -0.6f * giu; ginS = 0.6f * giu; ginD = 0.9f * giu
         }
+        // ---- Tipi di gol (07/12): impatto con la palla a metà gesto (0,45-0,55) ----
+        Animazioni.Gesto.ROVESCIATA -> {
+            // Spalle alla porta: si stacca, il corpo va steso all'indietro, la gamba che calcia passa sopra la testa, poi cade sulla schiena
+            val su = if (t < 0.75f) sin(PI.toFloat() * min(1f, t / 0.75f)) else 0f
+            salto = 1.0f * su; piega = -1.55f * min(1f, t / 0.4f)
+            cosciaD = if (t < 0.5f) 0.6f + 2.2f * (t / 0.5f) else 2.8f - 1.4f * ((t - 0.5f) / 0.5f); ginD = 0.15f
+            cosciaS = if (t < 0.45f) 1.4f * (t / 0.45f) else 1.4f - 0.6f * ((t - 0.45f) / 0.55f); ginS = 0.6f
+            braccioS = -1.3f; braccioD = -1.5f; gomitoS = 0.2f; gomitoD = 0.2f; apriBr = 0.32f
+            if (t >= 0.75f) { bassa = 0.55f; salto = 0f }
+        }
+        Animazioni.Gesto.SFORBICIATA -> {
+            // Di lato: il corpo si inclina quasi orizzontale e le gambe si incrociano in aria
+            val lato = if (o.forza != null) o.forzaLato else s?.lato ?: 1f
+            val su = if (t < 0.8f) sin(PI.toFloat() * min(1f, t / 0.8f)) else 0f
+            salto = 0.75f * su; rollio = 1.25f * min(1f, t / 0.35f) * lato; piega = -0.2f
+            cosciaD = if (t < 0.5f) -0.3f + 2.3f * (t / 0.5f) else 2.0f - 1.2f * ((t - 0.5f) / 0.5f); ginD = 0.2f
+            cosciaS = 1.2f - 1.6f * min(1f, t / 0.5f); ginS = 0.5f
+            braccioS = 1.6f; braccioD = -0.8f; apriBr = 0.3f
+            if (t >= 0.8f) { bassa = 0.5f; salto = 0f }
+        }
+        Animazioni.Gesto.TUFFO_TESTA -> {
+            // Tuffo di testa sul cross basso: corpo orizzontale in avanti, gambe tese dietro, poi a pancia in giù
+            val volo = min(1f, t / 0.35f)
+            salto = 0.55f * sin(PI.toFloat() * min(1f, t / 0.7f)); piega = 1.5f * volo
+            cosciaS = -0.9f * volo; cosciaD = -1.1f * volo; ginS = 0.35f; ginD = 0.5f
+            braccioS = -0.4f - 0.8f * volo; braccioD = -0.4f - 0.8f * volo; apriBr = 0.22f
+            if (t >= 0.7f) { bassa = 0.6f; salto = 0f; braccioS = 1.4f; braccioD = 1.4f }
+        }
+        Animazioni.Gesto.VOLEE -> {
+            // Tiro al volo: busto indietro, gamba alta e tesa, braccia larghe per l'equilibrio
+            cosciaD = when { t < 0.3f -> -0.6f * (t / 0.3f); t < 0.55f -> -0.6f + 2.4f * ((t - 0.3f) / 0.25f); else -> 1.8f - 1.4f * ((t - 0.55f) / 0.45f) }
+            ginD = if (t < 0.3f) 1.3f * (t / 0.3f) else 0.1f
+            cosciaS = -0.1f; ginS = 0.4f; piega = -0.4f * busta; salto = 0.12f * busta
+            braccioS = 1.5f * busta; braccioD = 1.1f * busta; apriBr = 0.3f
+        }
+        Animazioni.Gesto.TACCO -> {
+            // Colpo di tacco: la gamba va indietro piegata e il tallone colpisce la palla
+            cosciaD = -1.0f * busta; ginD = 0.2f + 1.5f * busta; cosciaS = 0.1f; ginS = 0.35f
+            piega = 0.3f * busta; braccioS = 0.6f; braccioD = 0.4f; apriBr = 0.18f
+        }
         Animazioni.Gesto.PRESA -> {
             cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.4f + 0.7f * busta; ginD = 0.4f + 0.7f * busta; piega = 0.35f * busta + 0.1f
             braccioS = 1.25f; braccioD = 1.25f; gomitoS = 1.2f * busta + 0.3f; gomitoD = gomitoS; apriBr = 0.08f

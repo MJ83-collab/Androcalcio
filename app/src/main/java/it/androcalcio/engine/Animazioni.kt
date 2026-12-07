@@ -15,7 +15,9 @@ object Animazioni {
         /** Duelli (lavoro B): contrasto col piede da davanti, spallata, attaccante che inciampa dopo l'entrata. */
         CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.0f),
         /** Controllo del pallone in arrivo (lavoro C): col piede (lato +1) o col petto sulla palla alta (lato -1). */
-        CONTROLLO(0.45f) }
+        CONTROLLO(0.45f),
+        /** Tipi di gol (07/12, video ISS di Marco): rovesciata, sforbiciata, tuffo di testa, tiro al volo, colpo di tacco. */
+        ROVESCIATA(1.0f), SFORBICIATA(0.9f), TUFFO_TESTA(1.0f), VOLEE(0.5f), TACCO(0.45f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f

@@ -243,6 +243,9 @@ fun MangaPitch(
     if (sim != null) { sim.atleti = atletiDuello; sim.pressingCasa = tatticaCasa.pressing; sim.pressingOspiti = tatticaOspiti.pressing }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
+    // Arbitro (07/12): corre davvero dietro l'azione in diagonale, sempre nell'inquadratura
+    val pallaOra = androidx.compose.runtime.rememberUpdatedState(bx to by)
+    val arbitroPos = remember { androidx.compose.runtime.mutableStateOf(Offset(0.42f, 0.58f)) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var prima = 0L
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
@@ -286,6 +289,13 @@ fun MangaPitch(
                 posiz[i] = Offset(c.x + velocita[2 * i] * dt, c.y + velocita[2 * i + 1] * dt)
             }
             sim?.avanza(dt, posiz)
+            run {
+                val (pbx, pby) = pallaOra.value
+                val chi = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 }
+                val a0 = arbitroPos.value
+                val n = it.androcalcio.engine.Arbitri.segui(a0.x to a0.y, it.androcalcio.engine.Arbitri.mira(pbx, pby, chi), dt)
+                arbitroPos.value = Offset(n.first, n.second)
+            }
             if (dt > 0f) registraOra.value?.invoke(dt, posiz)
         }
     }
@@ -346,6 +356,7 @@ fun MangaPitch(
             val t = tiro ?: return o
             val k = t.calcio
             return when {
+                t.acrobazia != null && o.id == t.tiratoreId -> o.copy(forza = t.gestoTipo, forzaT = t.acrobazia!!, forzaLato = if (t.aY >= o.y) 1f else -1f)
                 k != null && o.id == t.tiratoreId -> o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.CALCIO, forzaT = k)
                 o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && t.t < it.androcalcio.engine.ScenaTiro.DURATA ->
                     o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.TUFFO, forzaT = t.t,
@@ -358,12 +369,16 @@ fun MangaPitch(
             (omini(homeNums, mH, true, 0) + omini(awayNums, mA, false, 11)).map { conGesto(it) } + medici(),
             if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f)
             else if (esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO && posiz.getOrNull(idPerIndice.indexOf(esultanza.marcatoreId)) != null)
-                posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else Offset((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f)),
+                posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else arbitroPos.value,
             bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, hud = hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve,
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },
-            piazzato = sim?.piazzato)
+            piazzato = sim?.piazzato,
+            gestoArbitro = it.androcalcio.engine.Arbitri.gesto(sim?.fermo),
+            lineeGuardalinee = it.androcalcio.engine.Arbitri.linea((11..21).map { posiz[it].x }, bx, true) to it.androcalcio.engine.Arbitri.linea((0..10).map { posiz[it].x }, bx, false),
+            bandiera = if (sim?.fermo == "FUORIGIOCO") (if (bx >= 0.5f) 1 else 2) else 0,
+            caduta = sim?.caduta)
         return
     }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
@@ -575,12 +590,37 @@ fun MangaPitch(
         val marc = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId)) }
         val arb = if (alVar) p(0.5f, 0.97f)
             else if (marc != null && esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO) p((marc.x + 0.04f).coerceAtMost(0.97f), marc.y)
-            else p((bx - 0.05f).coerceIn(0.05f, 0.95f), (by + 0.10f).coerceIn(0.08f, 0.92f))
+            else p(arbitroPos.value.x, arbitroPos.value.y)
         drawOval(Color.Black.copy(alpha = 0.3f), Offset(arb.x - r * 0.8f, arb.y + r * 0.85f), Size(r * 1.6f, r * 0.5f))
         drawRoundRect(Color(0xFFFFE23D), Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f))
         drawRoundRect(Inchiostro, Offset(arb.x - r * 0.65f, arb.y - r * 0.15f), Size(r * 1.3f, r * 1.1f), CornerRadius(r * 0.4f), style = Stroke(width = r * 0.16f))
         drawCircle(Color(0xFFF1C9A0), r * 0.48f, Offset(arb.x, arb.y - r * 0.55f))
         drawCircle(Inchiostro, r * 0.48f, Offset(arb.x, arb.y - r * 0.55f), style = Stroke(width = r * 0.14f))
+        // Gesto dell'arbitro (07/12): braccio alzato, cartellino mostrato
+        when (val g = it.androcalcio.engine.Arbitri.gesto(sim?.fermo)) {
+            it.androcalcio.engine.Arbitri.Gesto.NESSUNO, it.androcalcio.engine.Arbitri.Gesto.VAR -> {}
+            else -> {
+                val mano = Offset(arb.x + r * 0.5f, arb.y - r * 1.9f)
+                drawLine(Inchiostro, Offset(arb.x + r * 0.45f, arb.y - r * 0.05f), mano, r * 0.28f)
+                drawLine(Color(0xFFFFE23D), Offset(arb.x + r * 0.45f, arb.y - r * 0.05f), mano, r * 0.16f)
+                if (g == it.androcalcio.engine.Arbitri.Gesto.GIALLO || g == it.androcalcio.engine.Arbitri.Gesto.ROSSO) {
+                    drawRect(if (g == it.androcalcio.engine.Arbitri.Gesto.GIALLO) Color(0xFFFFE600) else Color(0xFFE00000), Offset(mano.x - r * 0.3f, mano.y - r * 0.9f), Size(r * 0.6f, r * 0.85f))
+                    drawRect(Inchiostro, Offset(mano.x - r * 0.3f, mano.y - r * 0.9f), Size(r * 0.6f, r * 0.85f), style = Stroke(width = r * 0.1f))
+                }
+            }
+        }
+        // Guardalinee sulle linee laterali, in linea col penultimo difensore; bandierina alzata sul fuorigioco
+        run {
+            val band = if (sim?.fermo == "FUORIGIOCO") (if (bx >= 0.5f) 1 else 2) else 0
+            listOf(Triple(it.androcalcio.engine.Arbitri.linea((11..21).map { posiz[it].x }, bx, true), 1.0f, band == 1),
+                Triple(it.androcalcio.engine.Arbitri.linea((0..10).map { posiz[it].x }, bx, false), 0.0f, band == 2)).forEach { (lx, ly, su) ->
+                val g = p(lx, ly)
+                drawCircle(Color(0xFFFFE23D), r * 0.6f, g); drawCircle(Inchiostro, r * 0.6f, g, style = Stroke(width = r * 0.12f))
+                val cima = Offset(g.x + r * 0.5f, g.y - r * (if (su) 2.4f else 1.0f))
+                drawLine(Color(0xFFDDDDDD), Offset(g.x + r * 0.5f, g.y), cima, r * 0.12f)
+                drawRect(Color(0xFFE53935), cima, Size(r * 0.7f, r * 0.45f))
+            }
+        }
 
         // Infortunio grave: due medici con la barella arrivano dalla linea laterale, caricano il giocatore e lo portano fuori
         sim?.barella?.let { punto ->
@@ -634,6 +674,10 @@ fun MangaPitch(
                         Offset(cc.x + kotlin.math.cos(a) * r * 1.2f, cc.y - r * 1.1f + kotlin.math.sin(a) * r * 0.4f))
                 }
             }
+        }
+        sim?.caduta?.let { c ->   // cerchio di caduta della palla alta, come in ISS
+            val q = p(c.x, c.y)
+            drawOval(Color(0xFFFF8A1E), Offset(q.x - r * 1.1f, q.y - r * 0.45f), Size(r * 2.2f, r * 0.9f), style = Stroke(width = r * 0.18f))
         }
         sim?.recupero?.let { (tr, dove) ->
             val mm = textMeasurer.measure(if (Lingua.inglese) Traduzioni.en(tr) else tr, stileFischio.copy(color = Color(0xFFFFE23D), fontSize = 11.sp))
@@ -858,6 +902,12 @@ class PallonePista {
     private var volo = false
     /** Fisica (lavoro 4): effetto laterale della palla alta (0 = dritta) e deriva disegnata rispetto alla linea. */
     private var curva = 0f
+    /** Cross per il colpo al volo: la palla arriva a questa quota senza rimbalzare (0 = normale). */
+    private var zFine = 0f
+    /** Tiro che parte dall'aria (testa, rovesciata, al volo): quota iniziale. */
+    private var zInizio = 0f
+    /** Punto dove cadrà la palla alta (cerchio arancione di ISS); null se la palla è bassa o ferma. */
+    val caduta: Offset? get() = if (volo && picco > 0.3f) mira else null
     var dx by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     var dy by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     private var ricevente = -1
@@ -1006,7 +1056,7 @@ class PallonePista {
     }
 
     /** Passaggio al compagno di `squadra` più vicino al punto `verso`; `picco` > 0 = palla alta. */
-    suspend fun passa(squadra: IntRange, verso: Offset, velocita: Float, alto: Float = 0f) {
+    suspend fun passa(squadra: IntRange, verso: Offset, velocita: Float, alto: Float = 0f, quotaArrivo: Float = 0f) {
         // Il ricevitore è il compagno più vicino al punto, ma uno marcato stretto da un avversario vale meno (passaggio al libero)
         val avv = if (squadra.first == 0) 11..21 else 0..10
         val r = squadra.filter { it % 11 != 0 && it != possessore && it < pos.size }
@@ -1017,7 +1067,8 @@ class PallonePista {
         if (r == null) { x = verso.x; y = verso.y; z = 0f; return }
         val att = nuovo()
         portando = false; possessore = -1; ricevente = r; mira = verso
-        vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true; aereoFatto = false; persaAlArrivo = false
+        vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true; aereoFatto = quotaArrivo > 0f; persaAlArrivo = false
+        zFine = quotaArrivo; zInizio = 0f
         curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.05f else 0f
         att.await()
     }
@@ -1031,19 +1082,21 @@ class PallonePista {
     }
 
     /** Tiro: la palla parte dal punto in cui si trova e resta libera nel punto `verso`. */
-    suspend fun tira(verso: Offset, velocita: Float, alto: Float = 0f) {
+    suspend fun tira(verso: Offset, velocita: Float, alto: Float = 0f, z0: Float = 0f) {
         val att = nuovo()
-        portando = false; possessore = -1; ricevente = -1; mira = verso
+        portando = false; possessore = -1; ricevente = -1; mira = verso; zInizio = z0; zFine = 0f
         vel = velocita; picco = alto; dist0 = maxOf(distanza(verso, Offset(x, y)), 0.01f); volo = true
         curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.04f else 0f
         att.await()
     }
 
     /** Tiro in porta con scena: calcio, volo verso [verso], portiere in tuffo. */
-    suspend fun calcia(casa: Boolean, esito: it.androcalcio.engine.ScenaTiro.Esito, verso: Offset, velocita: Float, alto: Float, tiratoreId: Long) {
+    suspend fun calcia(casa: Boolean, esito: it.androcalcio.engine.ScenaTiro.Esito, verso: Offset, velocita: Float, alto: Float, tiratoreId: Long,
+                       tipo: it.androcalcio.engine.TipoGol.Tipo = it.androcalcio.engine.TipoGol.Tipo.RASOTERRA, z0: Float = 0f) {
         val durata = (distanza(verso, Offset(x, y)) / velocita).coerceAtLeast(0.05f)
-        scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0f)
-        tira(verso, velocita, alto)
+        scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo)
+        if (tipo.speciale) { recupero = tipo.nome.uppercase() to Offset(x, y); recuperoT = 0f }
+        tira(verso, velocita, alto, z0)
     }
 
     // ---- Portiere e calci piazzati (lavori 6 e 7, 07/12) ----
@@ -1156,6 +1209,8 @@ class PallonePista {
             val passo = vel * dt * (if (!passaggio) 1f else if (picco <= 0f) 1.3f - 0.6f * t else 1.1f - 0.2f * t)
             // Palla alta: parabola fino all'80% del tragitto, poi un rimbalzo basso prima del controllo
             z = when {
+                !passaggio && (picco > 0f || zInizio > 0f) -> zInizio * (1f - t) + picco * 4f * t * (1f - t)
+                passaggio && zFine > 0f -> zFine * t + picco * 4f * t * (1f - t)   // cross per il colpo al volo: niente rimbalzo
                 picco <= 0f -> 0f
                 !passaggio || t < 0.8f -> { val u = if (passaggio) t / 0.8f else t; picco * 4f * u * (1f - u) }
                 else -> { val u = (t - 0.8f) / 0.2f; picco * 0.18f * 4f * u * (1f - u) }
@@ -1167,7 +1222,7 @@ class PallonePista {
             dx = -ddy / lung * off; dy = ddx / lung * off
             if (dd <= passo) {
                 dx = 0f; dy = 0f
-                x = d.x; y = d.y; z = 0f; volo = false
+                x = d.x; y = d.y; z = if (passaggio) zFine else 0f; volo = false
                 var chiPrende = ricevente
                 duello?.let { dA ->
                     if (dA.tipo == it.androcalcio.engine.Duelli.Tipo.AEREO && !dA.risolto && dA.att == ricevente) {
@@ -1210,6 +1265,14 @@ class PallonePista {
             }
         }
     }
+}
+
+private typealias TG = it.androcalcio.engine.TipoGol.Tipo
+
+/** Quota della palla (1 = 6 m) quando la colpisce il tiratore: testa 2,3 m, rovesciata 1,7 m, al volo 0,9 m. */
+private fun quotaColpo(t: TG?): Float = when (t) {
+    TG.TESTA -> 0.38f; TG.ROVESCIATA -> 0.28f; TG.SFORBICIATA -> 0.2f; TG.TUFFO_TESTA -> 0.12f
+    TG.VOLEE -> 0.15f; TG.TACCO -> 0.05f; else -> 0f
 }
 
 /**
@@ -1257,6 +1320,8 @@ fun rememberPalla(
         val rnd = java.util.Random(e.minute * 17L + idx)
         scia.clear(); scia.add(Offset(sim.x, sim.y))
         inVolo = true
+        // Tipo di conclusione (07/12): lo stesso della telecronaca e della scritta GOAL
+        val tipo = if (veloce) null else it.androcalcio.engine.TipoGol.di(e)
         val piazzato = when {
             e.text.contains("Rigore") -> "RIGORE"
             e.text.contains("Calcio d'angolo") -> "CALCIO D'ANGOLO"
@@ -1270,7 +1335,7 @@ fun rememberPalla(
             if (piazzato != "CALCIO D'ANGOLO") sim.piazzato = e.home
             sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> 2.8f; else -> 1.8f })
             scia.clear(); scia.add(Offset(sim.x, sim.y))
-            if (piazzato == "CALCIO D'ANGOLO") for (k in 1 until e.percorso.lastIndex) {
+            if (piazzato == "CALCIO D'ANGOLO" && tipo != TG.OLIMPICO) for (k in 1 until e.percorso.lastIndex) {
                 val (px, py) = e.percorso[k]
                 sim.tira(Offset(px, py), 0.2f * ritmo, 1.3f)   // cross alto in area: qualcuno salta di testa
                 scia.add(Offset(sim.x, sim.y))
@@ -1278,7 +1343,17 @@ fun rememberPalla(
             val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
             var (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
             if (piazzato == "RIGORE" && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = 0.5f + (e.percorso.last().second - 0.5f) * 0.6f
-            sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId)
+            when {
+                // Gol olimpico: dalla bandierina dritto in porta, palla a giro sul primo palo
+                tipo == TG.OLIMPICO -> sim.calcia(e.home, esito, Offset(ax, if (sim.y < 0.5f) 0.47f else 0.53f), 0.3f * ritmo, 0.55f, e.playerId, tipo)
+                // Cucchiaio: palla lenta e alta al centro, il portiere è già tuffato
+                tipo == TG.CUCCHIAIO -> sim.calcia(e.home, esito, Offset(ax, 0.5f), 0.17f * ritmo, 0.4f, e.playerId, tipo)
+                // Angolo: colpo dall'aria sul cross (testa, al volo, rovesciata...)
+                piazzato == "CALCIO D'ANGOLO" && tipo?.aereo == true ->
+                    sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, 0f, e.playerId, tipo, quotaColpo(tipo))
+                else -> sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE") 0.7f else 0f, e.playerId,
+                    tipo ?: TG.RASOTERRA)
+            }
             scia.add(Offset(sim.x, sim.y))
             aspetta(1400L)   // si vede la palla in rete (o la parata) dalla telecamera dietro il tiratore
             sim.piazzato = null
@@ -1290,11 +1365,63 @@ fun rememberPalla(
                 val lungo = hypot(pt.x - sim.x, (pt.y - sim.y) * 0.55f) > 0.30f
                 sim.passa(sq, pt, 0.24f * ritmo, if (lungo) 1f else 0f)
             } else {
-                if (!veloce) sim.porta(pt, 0.04f, 1.8f)
                 val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
-                val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
-                scia.add(Offset(sim.x, sim.y))
-                sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, if (rnd.nextFloat() < 0.25f) 0.5f else 0f, e.playerId)
+                val porta = if (e.home) 1f else 0f
+                val av = if (e.home) 1f else -1f
+                when {
+                    tipo == null -> {
+                        if (!veloce) sim.porta(pt, 0.04f, 1.8f)
+                        val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+                        scia.add(Offset(sim.x, sim.y))
+                        sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, if (rnd.nextFloat() < 0.25f) 0.5f else 0f, e.playerId)
+                    }
+                    tipo.aereo || tipo == TG.TACCO -> {
+                        // Cross dal fondo (se l'azione non arriva già dalla fascia), poi il colpo senza far toccare terra
+                        if (!it.androcalcio.engine.TipoGol.daCross(e)) {
+                            sim.passa(sq, Offset(porta - av * 0.09f, if (sim.y < 0.5f) 0.12f else 0.88f), 0.24f * ritmo); scia.add(Offset(sim.x, sim.y))
+                            if (!veloce) sim.porta(Offset(porta - av * 0.07f, sim.y), 0.02f, 0.8f)
+                        }
+                        val basso = tipo == TG.TUFFO_TESTA || tipo == TG.TACCO
+                        sim.passa(sq, pt, 0.2f * ritmo, if (basso) 0.2f else 0.85f, quotaColpo(tipo)); scia.add(Offset(sim.x, sim.y))
+                        val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+                        sim.calcia(e.home, esito, Offset(ax, ay), (if (tipo == TG.TESTA || tipo == TG.TACCO) 0.27f else 0.36f) * ritmo, 0f, e.playerId, tipo, quotaColpo(tipo))
+                    }
+                    tipo == TG.RIBATTUTA -> {
+                        // Primo tiro respinto dal portiere, la palla resta in area e il marcatore la ribatte in rete
+                        if (!veloce) sim.porta(pt, 0.04f, 1.2f)
+                        val (px, py) = it.androcalcio.engine.ScenaTiro.bersaglio(it.androcalcio.engine.ScenaTiro.Esito.PARATA, e.home, sim.y, Vista3D.attiva)
+                        sim.calcia(e.home, it.androcalcio.engine.ScenaTiro.Esito.PARATA, Offset(px, py), 0.33f * ritmo, 0f, 0L)
+                        scia.add(Offset(sim.x, sim.y))
+                        sim.tira(Offset(porta - av * 0.09f, 0.5f + (rnd.nextFloat() - 0.5f) * 0.16f), 0.16f * ritmo, 0.15f)
+                        scia.add(Offset(sim.x, sim.y))
+                        val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+                        sim.calcia(e.home, esito, Offset(ax, ay), 0.33f * ritmo, 0f, e.playerId, tipo)
+                    }
+                    tipo == TG.DRIBBLING -> {
+                        // Punta il portiere, lo salta di lato e appoggia a porta vuota
+                        if (!veloce) sim.porta(Offset(porta - av * 0.07f, 0.5f), 0.02f, 1.6f)
+                        val lato = if (sim.y < 0.5f) -1f else 1f
+                        if (!veloce) sim.porta(Offset(porta - av * 0.035f, 0.5f + lato * 0.09f), 0.015f, 0.9f)
+                        val (ax, _) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+                        scia.add(Offset(sim.x, sim.y))
+                        sim.calcia(e.home, esito, Offset(ax, 0.5f + lato * 0.02f), 0.2f * ritmo, 0f, e.playerId, tipo)
+                    }
+                    else -> {
+                        // Da fuori e a giro: si calcia subito da lontano; pallonetto: palla lenta e alta; tap-in: fin sotto porta
+                        val vicino = tipo == TG.TAP_IN
+                        if (!veloce && tipo != TG.DA_FUORI && tipo != TG.A_GIRO) sim.porta(if (vicino) Offset(porta - av * 0.045f, 0.5f + (pt.y - 0.5f) * 0.3f) else pt, 0.03f, 1.8f)
+                        val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
+                        scia.add(Offset(sim.x, sim.y))
+                        val (v, h) = when (tipo) {
+                            TG.PALLONETTO -> 0.2f to 0.75f
+                            TG.DA_FUORI -> 0.42f to 0.3f
+                            TG.A_GIRO -> 0.33f to 0.35f
+                            TG.TAP_IN -> 0.2f to 0f
+                            else -> 0.33f to (if (rnd.nextFloat() < 0.25f) 0.5f else 0f)
+                        }
+                        sim.calcia(e.home, esito, Offset(ax, ay), v * ritmo, h, e.playerId, tipo)
+                    }
+                }
             }
             scia.add(Offset(sim.x, sim.y))
         }
