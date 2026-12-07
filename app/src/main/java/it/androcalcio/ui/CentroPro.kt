@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +74,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            androidx.compose.foundation.lazy.items(Scheda.values().toList()) { s ->
+            items(Scheda.values().toList()) { s ->
                 PcChip(scheda == s, { scheda = s }, { Text(s.nome, fontSize = 12.sp) })
             }
         }
