@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026 sera: versione 0.9.55 / 64; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.56 / 65; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -194,6 +194,11 @@ Richiesta di Marco: 3D al 99% come International Superstar Soccer Deluxe (SNES),
 • Già esistenti e non rifatte: energia nei cambi, consiglio del vice con Applica, radar. Non fatte: commento vocale, zoom camera 3D.
 • Decisioni aperte: dubbio sull'ampiezza dei centrocampisti nel 3-5-2.
 
+
+## Lavoro 50 (07/12 notte, Sonnet; 0.9.56 / 65; da provare sul telefono)
+- Traduzione inglese del Centro Pro: ui/TraduzioniEnPro.kt (EN_PRO, registrato in Traduzioni.TUTTE): schede, testi di GestionalePro (fasce, carichi, piani, punti deboli, consiglio del vice, promesse, nazionali, eventi, reazioni social), discorso all'intervallo, mappa di calore e avvisi del ViewModel. Test ui/TraduzioniProTest.
+- NON tradotti: i commenti social generati altrove (ex.social), Annunci, Giovanili, Mercato (testi del motore).
+- closeSeason non toccata.
 
 ## Lavoro 43 (07/12, da provare sul telefono)
 • 0.9.46/0.9.47 "Centro Pro" (0.9.46 non compilava: manca import `items`, corretto in 0.9.47) (menu Home, tessera "Centro Pro"; engine/GestionalePro.kt, ui/CentroPro.kt, test GestionaleProTest). Dieci schede:
