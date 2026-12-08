@@ -32,7 +32,7 @@ object TipoGol {
         val speciale get() = this != RASOTERRA && this != RIGORE
     }
 
-    private fun seme(e: MatchEvent): Int =
+    fun seme(e: MatchEvent): Int =
         e.minute * 7919 + (e.playerId % 100_000).toInt() * 31 + (e.x * 1000).toInt() * 17 + (e.y * 1000).toInt() + e.type.ordinal
 
     /** Distanza dalla porta attaccata (0 = sulla linea di porta, 1 = sulla linea opposta). */

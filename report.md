@@ -357,6 +357,14 @@ Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Par
 • Risultato: chi ha il vento alle spalle +3% su tiri da lontano e cross (brezza +1%), chi ce l'ha contro −3% (−1%), in proporzione alla parte "lunga" del vento. Si gira al 46' (cambio di campo; `refresh()` al 46' solo se c'è vento). L'effetto uguale per tutti del tempo VENTO resta.
 • Scena: sul passaggio alto il vento sposta la prima caduta (più lunga a favore, più corta contro: `PallaFisica.caduta(te, spinta)`) e fa scivolare la palla di lato. Rasoterra e tiri non cambiano. Bandierine d'angolo che sventolano nel 2D (nuove) e nel 3D; freccia del vento nel 2D in alto al centro e accanto all'icona del meteo nel 3D (doppia = forte). Il replay resta senza vento.
 
+## Lavoro 67 (08/12, Sonnet; 0.9.83; da provare sul telefono)
+• Bandierine col vento (richiesta di Marco): nel 2D ora si ridisegnano a ogni fotogramma (prima restavano ferme se nulla si muoveva) e sventolano nel verso del vento, come la freccia; nel 3D il drappo è più lungo e la punta oscilla di lato.
+• Fisica, passo 3 di 4: l'effetto. File nuovo `engine/Effetto.kt`, test `EffettoTest`. Solo scena (il risultato resta di `rng`). Scelta da un numero fisso dell'evento (`TipoGol.seme`, ora pubblico): stesso evento = stessa traiettoria, replay compreso.
+• GIRO: la palla si apre di lato e rientra sul punto d'arrivo (picco al 57% del volo). Angoli 85% a giro, cross da punizione e lanci in area 35%, tiri da fuori area 35%, punizioni dirette da lontano 40%, da vicino 55%. Il gol olimpico e il "tiro a giro" ora girano davvero.
+• FOGLIA MORTA: solo punizioni dirette da oltre ~17 m dalla porta (28%): la palla balla da una parte e dall'altra e a due terzi del volo cade di colpo. Scritta in campo "FOGLIA MORTA" (sempre) e "A GIRO" (solo sui gol); tradotte in EN_REV10.
+• Rigori e tiri da vicino restano secchi. Scarto sempre entro il 7,5% del campo.
+• Da provare: punizioni dal limite (2D e 3D), angoli, un tiro "a giro". Passo 4 (contrasti e cadute) ancora da proporre.
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

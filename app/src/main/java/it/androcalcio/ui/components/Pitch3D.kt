@@ -828,7 +828,9 @@ private fun DrawScope.porta(s: Proietta, x: Float, scala: Float, gonfia: Float =
 private fun DrawScope.bandierine(s: Proietta, scala: Float, vento: it.androcalcio.engine.Vento.Stato = it.androcalcio.engine.Vento.CALMO) {
     val tens = it.androcalcio.engine.Vento.tensione(vento)
     val lv = kotlin.math.hypot(vento.lungo, vento.largo).coerceAtLeast(0.001f)
-    val ond = kotlin.math.sin(System.nanoTime() / 1.6e8f) * tens
+    val tv = System.nanoTime() / 1e9f   // si ridisegna a ogni fotogramma (fotogramma.longValue letto nel disegno)
+    val ond = kotlin.math.sin(tv * 7f) * tens
+    val ond2 = kotlin.math.sin(tv * 5f + 1.3f) * tens
     for (x in listOf(0f, 1f)) for (y in listOf(0f, 1f)) {
         val base = s(x, y, 0f); val cima = s(x, y, 1.5f)
         drawLine(Color(0xFFFFD21F), base, cima, (scala * 0.07f).coerceAtLeast(2f))
@@ -837,9 +839,11 @@ private fun DrawScope.bandierine(s: Proietta, scala: Float, vento: it.androcalci
             moveTo(cima.x, cima.y); lineTo(cima.x + dir * scala * 0.55f, cima.y + scala * 0.14f); lineTo(cima.x, cima.y + scala * 0.32f); close()
         } else Path().apply {
             // Vento: il drappo (0,6 m) si tende nel verso in cui soffia; brezza = mezzo teso e più basso, forte = teso e sventola
-            val l = 0.6f; val ux = vento.lungo / lv; val uy = vento.largo / lv
-            val punta = s(x + ux * l / 105f, y + uy * l / 68f, 1.5f - 0.25f * (1f - tens) + 0.06f * ond)
-            val sotto = s(x, y, 1.18f)
+            // Il drappo (1,1 m) si tende nel verso del vento; brezza = mezzo teso e che pende, forte = teso e frusta
+            val l = 1.1f * (0.55f + 0.45f * tens); val ux = vento.lungo / lv; val uy = vento.largo / lv
+            val sv = 0.28f * ond   // sventolio: la punta oscilla di lato rispetto al vento
+            val punta = s(x + (ux * l - uy * sv) / 105f, y + (uy * l + ux * sv) / 68f, 1.5f - 0.30f * (1f - tens) + 0.07f * ond2)
+            val sotto = s(x + (ux * l * 0.2f) / 105f, y + (uy * l * 0.2f) / 68f, 1.16f + 0.05f * ond2)
             moveTo(cima.x, cima.y); lineTo(punta.x, punta.y); lineTo(sotto.x, sotto.y); close()
         }
         drawPath(p, Color.White); drawPath(p, Color(0xFF15171C), style = Stroke(width = 1f))
