@@ -151,7 +151,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Dove cadrà la palla alta: cerchio arancione a terra, come in ISS (null = nessuno). */
             caduta: Offset? = null,
             /** Chi attacca (telecamera "Dietro"): true = la squadra di casa verso destra. */
-            attaccoCasa: Boolean? = null) {
+            attaccoCasa: Boolean? = null,
+            /** Punizione (08/12): linea della bomboletta con la sua trasparenza, e scritta sopra l'arbitro (passi, 9,15 m). */
+            schiuma: it.androcalcio.engine.Barriera.Schiuma? = null, alfaSchiuma: Float = 1f, scrittaArbitro: String? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -239,6 +241,22 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 if (k == 0) c.moveTo(q.x, q.y) else c.lineTo(q.x, q.y)
             }
             drawPath(c, Color(0xFFFF8A1E), style = Stroke(width = (metro(caduta.x, caduta.y) * 0.16f).coerceAtLeast(1.5f)))
+        }
+        if (schiuma != null && alfaSchiuma > 0f) {   // bomboletta dell'arbitro: segno sul pallone e linea davanti alla barriera
+            val bianco = Color.White.copy(alpha = alfaSchiuma * 0.9f)
+            val (px, py) = schiuma.pallone
+            val arco = Path()
+            for (k in 0..10) {
+                val a = PI * (0.15 + 0.7 * k / 10.0)
+                val q = s(px + (0.45f * cos(a)).toFloat() / Falso3D.LUNGHEZZA, py - (0.45f * sin(a)).toFloat() / Falso3D.LARGHEZZA)
+                if (k == 0) arco.moveTo(q.x, q.y) else arco.lineTo(q.x, q.y)
+            }
+            drawPath(arco, bianco, style = Stroke(width = (metro(px, py) * 0.09f).coerceAtLeast(1.2f)))
+            if (schiuma.fatta > 0f) {
+                val (ax, ay) = schiuma.a; val (bx0, by0) = schiuma.b
+                drawLine(bianco, s(ax, ay), s(ax + (bx0 - ax) * schiuma.fatta, ay + (by0 - ay) * schiuma.fatta),
+                    (metro(ax, ay) * 0.14f).coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
         }
         if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
@@ -347,6 +365,18 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             }
         }
         if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
+        if (scrittaArbitro != null) {   // punizione: passi contati e distanza sopra la testa dell'arbitro
+            val q = s(arbitro.x, arbitro.y, 2.7f)
+            val testo = if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(scrittaArbitro) else scrittaArbitro
+            val pen = android.graphics.Paint().apply {
+                isAntiAlias = true; textSize = (metro(arbitro.x, arbitro.y) * 0.7f).coerceIn(22f, 54f)
+                typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = android.graphics.Paint.Align.CENTER
+            }
+            val larg = pen.measureText(testo)
+            drawRect(Color.Black.copy(alpha = 0.6f), Offset(q.x - larg / 2f - 6f, q.y - pen.textSize), Size(larg + 12f, pen.textSize * 1.25f))
+            pen.color = android.graphics.Color.WHITE
+            drawContext.canvas.nativeCanvas.drawText(testo, q.x, q.y, pen)
+        }
         festa?.let { (tipo, dove, t) ->
             scenaEsultanza(tipo, s(dove.x, dove.y), metro(dove.x, dove.y) * 0.11f * 17f, t)
             scrittaEsultanza(tipo.scritta, t, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)

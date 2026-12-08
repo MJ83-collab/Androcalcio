@@ -293,7 +293,7 @@ fun MangaPitch(
                 val (pbx, pby) = pallaOra.value
                 val chi = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 }
                 val a0 = arbitroPos.value
-                val n = it.androcalcio.engine.Arbitri.segui(a0.x to a0.y, it.androcalcio.engine.Arbitri.mira(pbx, pby, chi), dt)
+                val n = it.androcalcio.engine.Arbitri.segui(a0.x to a0.y, sim?.miraArbitro() ?: it.androcalcio.engine.Arbitri.mira(pbx, pby, chi), dt)
                 arbitroPos.value = Offset(n.first, n.second)
             }
             if (dt > 0f) registraOra.value?.invoke(dt, posiz)
@@ -344,6 +344,9 @@ fun MangaPitch(
                     else -> {}
                 }
             }
+            // Protesta in barriera (08/12): un difensore allarga le braccia mentre l'arbitro lo fa indietreggiare
+            if (sim != null && sim.protestaChi >= 0 && sim.fermo == "PUNIZIONE" && it.androcalcio.engine.Barriera.protesta(sim.barrieraT) && o.id == idPerIndice.getOrNull(sim.protestaChi))
+                return o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.PROTESTA, forzaT = it.androcalcio.engine.Barriera.protestaT(sim.barrieraT))
             // Barriera (lavoro D): al calcio della punizione salta tutta insieme
             if (sim != null && t0 != null && t0.t in 0f..0.6f) {
                 val i = idPerIndice.indexOf(o.id)
@@ -375,11 +378,13 @@ fun MangaPitch(
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },
             piazzato = sim?.piazzato,
-            gestoArbitro = it.androcalcio.engine.Arbitri.gesto(sim?.fermo),
+            gestoArbitro = sim?.gestoArbitro() ?: it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
             lineeGuardalinee = it.androcalcio.engine.Arbitri.linea((11..21).map { posiz[it].x }, bx, true) to it.androcalcio.engine.Arbitri.linea((0..10).map { posiz[it].x }, bx, false),
             bandiera = if (sim?.fermo == "FUORIGIOCO") (if (bx >= 0.5f) 1 else 2) else 0,
             caduta = sim?.caduta,
-            attaccoCasa = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa)
+            attaccoCasa = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa,
+            schiuma = sim?.schiuma(), alfaSchiuma = it.androcalcio.engine.Barriera.alfaSchiuma(sim?.schiumaDopo ?: 0f),
+            scrittaArbitro = sim?.scrittaArbitro())
         return
     }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
@@ -581,6 +586,19 @@ fun MangaPitch(
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 9f)))
         }
 
+        // Bomboletta (08/12): linea bianca davanti alla barriera e segno sul punto del pallone; sparisce piano dopo il calcio
+        sim?.schiuma()?.let { sc ->
+            val al = it.androcalcio.engine.Barriera.alfaSchiuma(sim.schiumaDopo) * 0.9f
+            if (al > 0f) {
+                val bianco = Color.White.copy(alpha = al)
+                val pp = p(sc.pallone.first, sc.pallone.second)
+                drawArc(bianco, 200f, 140f, false, Offset(pp.x - r * 0.9f, pp.y - r * 0.9f), Size(r * 1.8f, r * 1.8f), style = Stroke(width = r * 0.18f))
+                if (sc.fatta > 0f) {
+                    val a = p(sc.a.first, sc.a.second); val b0 = p(sc.b.first, sc.b.second)
+                    drawLine(bianco, a, Offset(a.x + (b0.x - a.x) * sc.fatta, a.y + (b0.y - a.y) * sc.fatta), r * 0.28f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
         // Arbitro: maglia gialla, segue l'azione a debita distanza; al VAR va al monitor a bordo campo
         val alVar = sim?.fermo?.startsWith("VAR") == true
         if (alVar) {
@@ -598,7 +616,7 @@ fun MangaPitch(
         drawCircle(Color(0xFFF1C9A0), r * 0.48f, Offset(arb.x, arb.y - r * 0.55f))
         drawCircle(Inchiostro, r * 0.48f, Offset(arb.x, arb.y - r * 0.55f), style = Stroke(width = r * 0.14f))
         // Gesto dell'arbitro (07/12): braccio alzato, cartellino mostrato
-        when (val g = it.androcalcio.engine.Arbitri.gesto(sim?.fermo)) {
+        when (val g = sim?.gestoArbitro() ?: it.androcalcio.engine.Arbitri.Gesto.NESSUNO) {
             it.androcalcio.engine.Arbitri.Gesto.NESSUNO, it.androcalcio.engine.Arbitri.Gesto.VAR -> {}
             else -> {
                 val mano = Offset(arb.x + r * 0.5f, arb.y - r * 1.9f)
@@ -609,6 +627,20 @@ fun MangaPitch(
                     drawRect(Inchiostro, Offset(mano.x - r * 0.3f, mano.y - r * 0.9f), Size(r * 0.6f, r * 0.85f), style = Stroke(width = r * 0.1f))
                 }
             }
+        }
+        // Punizione (08/12): passi contati sopra l'arbitro, "!?" sopra il difensore che protesta
+        sim?.scrittaArbitro()?.let { sa ->
+            val mm = textMeasurer.measure(if (Lingua.inglese) Traduzioni.en(sa) else sa, TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black))
+            val tl = Offset(arb.x - mm.size.width / 2f, arb.y - r * 2.4f - mm.size.height)
+            drawRect(Color.Black.copy(alpha = 0.6f), Offset(tl.x - 4f, tl.y - 2f), Size(mm.size.width + 8f, mm.size.height + 4f))
+            drawText(mm, topLeft = tl)
+        }
+        if (sim != null && sim.protestaChi >= 0 && sim.fermo == "PUNIZIONE" && it.androcalcio.engine.Barriera.protesta(sim.barrieraT)) posiz.getOrNull(sim.protestaChi)?.let { pr ->
+            val q = p(pr.x, pr.y)
+            val mm = textMeasurer.measure("!?", TextStyle(color = Inchiostro, fontSize = 12.sp, fontWeight = FontWeight.Black))
+            val tl = Offset(q.x - mm.size.width / 2f, q.y - r * 2.2f - mm.size.height)
+            drawRoundRect(Color.White, Offset(tl.x - 4f, tl.y - 2f), Size(mm.size.width + 8f, mm.size.height + 4f), CornerRadius(6f))
+            drawText(mm, topLeft = tl)
         }
         // Guardalinee sulle linee laterali, in linea col penultimo difensore; bandierina alzata sul fuorigioco
         run {
@@ -1050,7 +1082,7 @@ class PallonePista {
         // Punizione: il portiere si piazza sulla linea, verso il palo dalla parte del pallone (il rigore lo lascia al centro)
         fermo == "PUNIZIONE" && piazzato != null && i == (if (piazzato == true) 11 else 0) ->
             Offset(if (piazzato == true) 0.985f else 0.015f, 0.5f + (y - 0.5f) * 0.18f)
-        (fermo != null || scenaTiro != null) && barrieraPosti[i] != null -> barrieraPosti[i]
+        (fermo != null || scenaTiro != null) && barrieraPosti[i] != null -> postoBarriera(i)
         portando && i == possessore -> mira
         volo && i == ricevente -> mira
         else -> null
@@ -1101,19 +1133,44 @@ class PallonePista {
     }
 
     // ---- Portiere e calci piazzati (lavori 6 e 7, 07/12) ----
-    private val barrieraPosti = HashMap<Int, Offset>()
+    // Punizione (motore, pezzo 5, 08/12): barriera che ruba metri, arbitro che conta i passi, bomboletta
+    private val barrieraPosti = HashMap<Int, Int>()   // indice del giocatore -> posto in barriera
+    var barrieraSpot: Offset? = null; private set
+    var barrieraDifCasa = false; private set
+    var barrieraN = 4; private set
+    /** Difensore che protesta in barriera (-1 = nessuno): scelta solo grafica. */
+    var protestaChi = -1; private set
+    /** Secondi dal calcio: la schiuma sparisce piano (-1 = niente schiuma). */
+    var schiumaDopo = -1f; private set
+    /** Secondi dal fischio della punizione (finita la sosta resta al massimo). */
+    val barrieraT: Float get() = if (fermo == "PUNIZIONE") fermoT else it.androcalcio.engine.Barriera.DURATA
     fun inBarriera(i: Int) = barrieraPosti.containsKey(i)
+    fun schiuma(): it.androcalcio.engine.Barriera.Schiuma? = barrieraSpot?.takeIf { schiumaDopo >= 0f }?.let { sp -> it.androcalcio.engine.Barriera.schiuma(sp.x, sp.y, barrieraDifCasa, barrieraN, barrieraT) }
 
-    /** Barriera: i quattro difensori più vicini si mettono a circa 9 metri dalla palla, sulla linea verso la porta. */
+    /** Barriera: i quattro difensori più vicini si mettono a 6 metri dalla palla; l'arbitro li porta a 9,15 m. */
     fun preparaBarriera(spot: Offset, difCasa: Boolean) {
         barrieraPosti.clear()
-        val gx = if (difCasa) 0f else 1f
-        val dx = gx - spot.x; val dy = 0.5f - spot.y
-        val k = 0.085f / hypot(dx, dy * 0.55f).coerceAtLeast(0.09f)
-        val c = Offset(spot.x + dx * k, spot.y + dy * k)
+        barrieraSpot = spot; barrieraDifCasa = difCasa; schiumaDopo = 0f
+        val (cx, cy) = it.androcalcio.engine.Barriera.punto(spot.x, spot.y, difCasa, it.androcalcio.engine.Barriera.RUBATI, 0f)
+        val c = Offset(cx, cy)
         (if (difCasa) 0..10 else 11..21).filter { it % 11 != 0 && it < pos.size }
             .sortedBy { distanza(pos[it], c) }.take(4)
-            .forEachIndexed { j, i -> barrieraPosti[i] = Offset(c.x, c.y + (j - 1.5f) * 0.02f) }
+            .forEachIndexed { j, i -> barrieraPosti[i] = j }
+        barrieraN = barrieraPosti.size.coerceAtLeast(1)
+        protestaChi = if (barrieraPosti.isNotEmpty() && caso.nextFloat() < 0.5f) barrieraPosti.keys.elementAt(caso.nextInt(barrieraPosti.size)) else -1
+    }
+    /** Gesto dell'arbitro: sulla punizione segue i tempi della barriera. */
+    fun gestoArbitro(): it.androcalcio.engine.Arbitri.Gesto =
+        if (fermo == "PUNIZIONE" && barrieraSpot != null) it.androcalcio.engine.Barriera.gesto(fermoT) else it.androcalcio.engine.Arbitri.gesto(fermo)
+    /** Dove va l'arbitro sulla punizione (null = segue l'azione). */
+    fun miraArbitro(): Pair<Float, Float>? = barrieraSpot?.takeIf { fermo == "PUNIZIONE" }?.let { sp -> it.androcalcio.engine.Barriera.arbitro(sp.x, sp.y, barrieraDifCasa, barrieraN, fermoT) }
+    /** Scritta sopra l'arbitro (passi contati, 9,15 m). */
+    fun scrittaArbitro(): String? = if (fermo == "PUNIZIONE" && barrieraSpot != null) it.androcalcio.engine.Barriera.scritta(fermoT) else null
+    private fun postoBarriera(i: Int): Offset? {
+        val j = barrieraPosti[i] ?: return null
+        val sp = barrieraSpot ?: return null
+        val (px, py) = it.androcalcio.engine.Barriera.posto(sp.x, sp.y, barrieraDifCasa, j, barrieraN, barrieraT)
+        return Offset(px, py)
     }
 
     /** Il portiere ha la palla (parata o rimessa dal fondo): la palla resta nelle sue mani. */
@@ -1149,6 +1206,10 @@ class PallonePista {
         pos = p
         scenaTiro?.let { s -> scenaTiro = if (s.t > it.androcalcio.engine.ScenaTiro.DURATA) null else s.copy(t = s.t + dt) }
         if (scenaTiro == null && fermo == null && barrieraPosti.isNotEmpty()) barrieraPosti.clear()
+        if (barrieraSpot != null && fermo != "PUNIZIONE") {
+            schiumaDopo += dt
+            if (schiumaDopo > it.androcalcio.engine.Barriera.VITA_SCHIUMA) { barrieraSpot = null; schiumaDopo = -1f; protestaChi = -1 }
+        }
         if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
         if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > 9f) aTerraId = 0L }
         if (saltato >= 0) { saltatoT += dt; if (saltatoT > (if (saltatoATerra) 1.6f else 0.9f)) saltato = -1 }
@@ -1334,7 +1395,7 @@ fun rememberPalla(
             val (sx, sy) = e.percorso.first()
             if (piazzato == "PUNIZIONE") sim.preparaBarriera(Offset(sx, sy), !e.home)
             if (piazzato != "CALCIO D'ANGOLO") sim.piazzato = e.home
-            sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> 2.8f; else -> 1.8f })
+            sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> it.androcalcio.engine.Barriera.DURATA; else -> 1.8f })
             scia.clear(); scia.add(Offset(sim.x, sim.y))
             if ((piazzato == "CALCIO D'ANGOLO" || piazzato == "PUNIZIONE") && tipo != TG.OLIMPICO) for (k in 1 until e.percorso.lastIndex) {
                 val (px, py) = e.percorso[k]

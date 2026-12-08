@@ -183,6 +183,12 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             cosciaD = -1.0f * busta; ginD = 0.2f + 1.5f * busta; cosciaS = 0.1f; ginS = 0.35f
             piega = 0.3f * busta; braccioS = 0.6f; braccioD = 0.4f; apriBr = 0.18f
         }
+        Animazioni.Gesto.PROTESTA -> {
+            // Protesta in barriera (08/12): petto in fuori, braccia larghe a palmi aperti, piccoli scatti verso l'arbitro
+            val scatto = abs(sin(t * 3f * PI.toFloat()))
+            piega = -0.12f - 0.06f * scatto; cosciaS = 0.05f; cosciaD = -0.05f; ginS = 0.15f; ginD = 0.15f; apriG = 0.08f
+            braccioS = 0.7f + 0.5f * scatto; braccioD = 0.7f + 0.5f * scatto; gomitoS = 0.5f; gomitoD = 0.5f; apriBr = 0.3f + 0.12f * scatto
+        }
         Animazioni.Gesto.PRESA -> {
             cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.4f + 0.7f * busta; ginD = 0.4f + 0.7f * busta; piega = 0.35f * busta + 0.1f
             braccioS = 1.25f; braccioD = 1.25f; gomitoS = 1.2f * busta + 0.3f; gomitoD = gomitoS; apriBr = 0.08f

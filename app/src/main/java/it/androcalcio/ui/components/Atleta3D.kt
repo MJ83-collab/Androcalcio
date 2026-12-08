@@ -124,6 +124,12 @@ internal fun DrawScope.atleta(o: Omino3D, piedi: Offset, ppm: Float, s: Animazio
             braccioA = 2.9f * busta; braccioB = 2.7f * busta; gomito = 0.1f
             gambaA = -0.2f * busta; gambaB = 0.3f * busta; piegaA = 0.2f; piegaB = 0.5f
         }
+        Animazioni.Gesto.PROTESTA -> {
+            // Protesta in barriera (08/12): braccia larghe verso l'arbitro
+            val scatto = abs(sin(t * 3f * PI.toFloat()))
+            braccioA = 0.8f + 0.5f * scatto; braccioB = 0.8f + 0.5f * scatto; gomito = 0.5f; inclina = -0.1f * scatto
+            gambaA = 0.05f; gambaB = -0.05f; piegaA = 0.15f; piegaB = 0.15f
+        }
         Animazioni.Gesto.PRESA -> {
             // il portiere si piega e accoglie la palla al petto
             braccioA = 1.3f + 0.4f * busta; braccioB = 1.2f + 0.4f * busta; gomito = 1.5f * busta + 0.4f

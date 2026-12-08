@@ -7,6 +7,7 @@ internal val EN_LIVE: Map<String, String> = mapOf(
     "VAR: l'arbitro aveva annullato, ma il gol di {} ({}) è valido!" to "VAR: the referee had disallowed it, but the goal by {} ({}) is valid!",
     "Gol annullato dall'arbitro per un presunto fallo di {} ({}): decisione contestata" to "Goal disallowed by the referee for an alleged foul by {} ({}): disputed decision",
     "Calcio d'inizio" to "Kick-off",
+    "9,15 m" to "10 yards",
     "{} gioca a ritmo {}" to "{} play at {} tempo",
     "{} passa al modulo {}" to "{} switch to the {} formation",
     "Sostituzione ({}): {} per {}" to "Substitution ({}): {} for {}",
