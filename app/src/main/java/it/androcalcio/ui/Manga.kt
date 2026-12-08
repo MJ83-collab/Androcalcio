@@ -319,11 +319,13 @@ fun MangaPitch(
                 if (sim != null && i == sim.inciampa && sim.inciampaT < 0.8f) vmax = 0.01f
                 val m = hypot(vx, vy)
                 if (m > vmax) { if (vmax <= 0f) { vx = 0f; vy = 0f } else { vx *= vmax / m; vy *= vmax / m } }
+                if (sim != null && i == sim.spintaIdx && sim.spintaT < 0.45f) { vx += sim.spintaVx; vy += sim.spintaVy }   // urto del contrasto (passo 4)
                 val a = kotlin.math.min(1f, dt * 4.5f)
                 velocita[2 * i] += (vx - velocita[2 * i]) * a
                 velocita[2 * i + 1] += (vy - velocita[2 * i + 1]) * a
                 posiz[i] = Offset(c.x + velocita[2 * i] * dt, c.y + velocita[2 * i + 1] * dt)
             }
+            sim?.let { s -> s.cadutaRichiesta()?.let { r -> idPerIndice.getOrNull(r.first)?.let { id -> s.cade(id, r.second) } } }   // cadute sui falli (passo 4)
             sim?.avanza(dt, posiz)
             run {
                 val (pbx, pby) = pallaOra.value
@@ -1138,7 +1140,7 @@ class PallonePista {
         fermo = testo; fermoT = 0f; fermoDurata = durata
         att.await()
     }
-    fun colpo(id: Long) { aTerraId = id; aTerraT = 0f }
+    fun colpo(id: Long) { aTerraId = id; aTerraT = 0f; aTerraFine = 9f }
     /** Infortunio grave o che sembra grave: [dove] null = dove si trova il giocatore [id] (lo mette MangaPitch). */
     fun soccorri(id: Long, dove: Offset?, caso: it.androcalcio.engine.Soccorsi.Caso, maglia: Color) { soccorso = Soccorso(id, dove, caso, maglia) }
     /** Il giocatore [id] è disteso: colpo leggero (3 secondi) o soccorso in corso. */
@@ -1169,6 +1171,40 @@ class PallonePista {
     var saltato = -1; private set
     var saltatoT = 0f; private set
     var saltatoATerra = false; private set
+    /** Fisica, passo 4: arbitro della partita (verdetto sui falli di scena). Lo imposta rememberPalla. */
+    var arbitro = it.androcalcio.engine.Disciplina.Arbitro("Arbitro", 2, 2)
+    /** Urto: chi subisce il contrasto viene spinto via per 0,45 s (velocità aggiunta a quella della corsa). */
+    var spintaIdx = -1; private set
+    var spintaT = 0f; private set
+    var spintaVx = 0f; private set
+    var spintaVy = 0f; private set
+    /** Caduta per un fallo: indice del giocatore e durata; MangaPitch la traduce nell'id del giocatore (aTerraId). */
+    private var cadutaIdx = -1
+    private var cadutaDur = 0f
+    private var aTerraFine = 9f
+    fun cadutaRichiesta(): Pair<Int, Float>? = if (cadutaIdx >= 0) (cadutaIdx to cadutaDur).also { cadutaIdx = -1 } else null
+    /** Il giocatore [id] va a terra per [dur] secondi, poi si rialza senza zoppicare. */
+    fun cade(id: Long, dur: Float) { aTerraId = id; aTerraT = 0f; aTerraFine = dur }
+    /** Il giocatore [i] cade: barcolla (inciampo) o va a terra. */
+    fun cadeIdx(i: Int, c: it.androcalcio.engine.Contrasto.Caduta) {
+        when (c) {
+            it.androcalcio.engine.Contrasto.Caduta.NESSUNA -> {}
+            it.androcalcio.engine.Contrasto.Caduta.BARCOLLA -> { inciampa = i; inciampaT = 0f }
+            else -> { cadutaIdx = i; cadutaDur = c.durata }
+        }
+    }
+    /** Cade il giocatore di campo della squadra [casa] più vicino a [dove] ([salta] = 1 per scegliere il secondo più vicino). */
+    fun cadeVicino(casa: Boolean, dove: Offset, c: it.androcalcio.engine.Contrasto.Caduta, salta: Int = 0) {
+        val r = if (casa) 1..10 else 12..21
+        val i = r.filter { it < pos.size }.sortedBy { distanza(pos[it], dove) }.let { l -> l.getOrNull(salta) ?: l.firstOrNull() } ?: return
+        cadeIdx(i, c)
+    }
+    /** Fischio non da copione (fallo di scena): il gioco si ferma lì, la palla resta a chi ha subito il fallo. */
+    private fun fischia(testo: String, dove: Offset, durata: Float, chi: Int) {
+        volo = false; portando = false; ricevente = -1; z = 0f; dx = 0f; dy = 0f; persaAlArrivo = false
+        possessore = chi; x = dove.x; y = dove.y
+        fermo = testo; fermoT = 0f; fermoDurata = durata
+    }
     /** Attaccante che inciampa dopo l'entrata. */
     var inciampa = -1; private set
     var inciampaT = 0f; private set
@@ -1187,6 +1223,7 @@ class PallonePista {
         d.risolto = true
         val a = p.getOrNull(d.att) ?: return; val b = p.getOrNull(d.dif) ?: return
         val testo = it.androcalcio.engine.Duelli.scritta(d.tipo, d.esito)
+        val aveva = possessore == d.att && fermo == null
         when (d.esito) {
             it.androcalcio.engine.Duelli.Esito.RUBATA -> {
                 if (d.tipo == it.androcalcio.engine.Duelli.Tipo.SCIVOLATA || (d.tipo == it.androcalcio.engine.Duelli.Tipo.PIEDE && caso.nextFloat() < 0.35f)) { inciampa = d.att; inciampaT = 0f }
@@ -1206,6 +1243,25 @@ class PallonePista {
             it.androcalcio.engine.Duelli.Esito.SALTATO -> {
                 saltato = d.dif; saltatoT = 0f; saltatoATerra = d.tipo == it.androcalcio.engine.Duelli.Tipo.SCIVOLATA
                 recupero = testo to Offset(x, y); recuperoT = 0f
+            }
+        }
+        // Fisica, passo 4 (solo scena): l'urto dipende da massa e velocità; se il difensore non prende la palla può essere fallo
+        val dif = atleta(d.dif); val att = atleta(d.att)
+        val imp = it.androcalcio.engine.Contrasto.impatto(d.tipo, dif, att)
+        run {
+            val ux = a.x - b.x; val uy = a.y - b.y; val l = hypot(ux, uy).coerceAtLeast(0.0001f)
+            val sp = it.androcalcio.engine.Contrasto.spinta(imp, d.tipo)
+            spintaIdx = d.att; spintaT = 0f; spintaVx = ux / l * sp / 0.45f; spintaVy = uy / l * sp / 0.45f
+        }
+        if (aveva && caso.nextFloat() < it.androcalcio.engine.Contrasto.pFallo(d.tipo, dif, att, d.esito)) {
+            val c = it.androcalcio.engine.Contrasto.caduta(d.tipo, imp, caso.nextFloat())
+            when (it.androcalcio.engine.Contrasto.verdetto(arbitro.severita, arbitro.capacita, imp, caso.nextFloat(), caso.nextFloat())) {
+                // Fischia: si ferma, chi ha subito il fallo cade e la palla resta a lui
+                it.androcalcio.engine.Contrasto.Verdetto.FISCHIA -> { cadeIdx(d.att, c); fischia("FALLO", Offset(a.x, a.y), if (c == it.androcalcio.engine.Contrasto.Caduta.LUNGA) 2.2f else 1.6f, d.att) }
+                // Vantaggio: l'arbitro lascia correre, chi ha subito il fallo barcolla e il gioco continua
+                it.androcalcio.engine.Contrasto.Verdetto.VANTAGGIO -> { cadeIdx(d.att, it.androcalcio.engine.Contrasto.Caduta.BARCOLLA); recupero = "VANTAGGIO" to Offset(x, y); recuperoT = 0f }
+                // Non vede niente: si va avanti
+                it.androcalcio.engine.Contrasto.Verdetto.CORRE -> cadeIdx(d.att, it.androcalcio.engine.Contrasto.Caduta.BARCOLLA)
             }
         }
     }
@@ -1376,7 +1432,8 @@ class PallonePista {
             if (schiumaDopo > it.androcalcio.engine.Barriera.VITA_SCHIUMA) { barrieraSpot = null; schiumaDopo = -1f; protestaChi = -1 }
         }
         if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
-        if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > 9f) aTerraId = 0L }
+        if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > aTerraFine) aTerraId = 0L }
+        if (spintaIdx >= 0) { spintaT += dt; if (spintaT > 0.45f) spintaIdx = -1 }
         if (saltato >= 0) { saltatoT += dt; if (saltatoT > (if (saltatoATerra) 1.6f else 0.9f)) saltato = -1 }
         if (inciampa >= 0) { inciampaT += dt; if (inciampaT > 1.0f) inciampa = -1 }
         duello?.let { d ->
@@ -1529,6 +1586,7 @@ fun rememberPalla(
     fattoreTempo: Float = 1f,  // > 1 con pioggia, neve o prato pesante: la palla corre meno
     terreno: it.androcalcio.engine.PallaFisica.Terreno = it.androcalcio.engine.PallaFisica.NORMALE,  // fisica: prato e tempo
     vento: it.androcalcio.engine.Vento.Stato = it.androcalcio.engine.Vento.CALMO,  // fisica, passo 2: spinge la palla alta
+    arbitro: it.androcalcio.engine.Disciplina.Arbitro = it.androcalcio.engine.Disciplina.Arbitro("Arbitro", 2, 2),  // fisica, passo 4: verdetto sui falli
     inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
     scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
     onAzione: (Boolean) -> Unit = {},  // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
@@ -1539,6 +1597,7 @@ fun rememberPalla(
     val sim = remember { PallonePista() }
     sim.terreno = terreno
     sim.vento = vento
+    sim.arbitro = arbitro
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
     val scia = remember { androidx.compose.runtime.mutableStateListOf<Offset>() }
     var attacco by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
@@ -1574,6 +1633,8 @@ fun rememberPalla(
             val (sx, sy) = e.percorso.first()
             if (piazzato == "PUNIZIONE") sim.preparaBarriera(Offset(sx, sy), !e.home)
             if (piazzato != "CALCIO D'ANGOLO") sim.piazzato = e.home
+            // Fisica, passo 4: chi ha subito il fallo è a terra (non il battitore: si prende il secondo più vicino)
+            if (piazzato != "CALCIO D'ANGOLO") sim.cadeVicino(e.home, Offset(sx, sy), it.androcalcio.engine.Contrasto.cadutaFallo(piazzato == "RIGORE", it.androcalcio.engine.TipoGol.seme(e) + 17), 1)
             sim.ferma(piazzato, Offset(sx, sy), when (piazzato) { "RIGORE" -> 2.4f; "PUNIZIONE" -> it.androcalcio.engine.Barriera.DURATA; else -> 1.8f })
             scia.clear(); scia.add(Offset(sim.x, sim.y))
             if ((piazzato == "CALCIO D'ANGOLO" || piazzato == "PUNIZIONE") && tipo != TG.OLIMPICO) for (k in 1 until e.percorso.lastIndex) {
@@ -1768,6 +1829,9 @@ fun rememberPalla(
         }
         val dove = if (e.x != 0.5f || e.y != 0.5f) Offset(e.x, e.y) else null
         sim.contrasti = false; scia.clear(); inVolo = false
+        // Fisica, passo 4: chi subisce il fallo cade (la palla andrà alla sua squadra)
+        if (!veloce && (e.type == EventType.YELLOW || e.type == EventType.RED))
+            sim.cadeVicino(!e.home, dove ?: Offset(sim.x, sim.y), it.androcalcio.engine.Contrasto.cadutaFallo(e.type == EventType.RED, it.androcalcio.engine.TipoGol.seme(e) + 31))
         sim.ferma(testo, dove, if (veloce) 0.4f else when (e.type) {
             EventType.INJURY -> it.androcalcio.engine.Soccorsi.FERMO
             EventType.VAR -> 6.5f

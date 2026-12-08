@@ -365,6 +365,15 @@ Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Par
 • Rigori e tiri da vicino restano secchi. Scarto sempre entro il 7,5% del campo.
 • Da provare: punizioni dal limite (2D e 3D), angoli, un tiro "a giro". Passo 4 (contrasti e cadute) ancora da proporre.
 
+## Lavoro 68 (08/12, Sonnet; 0.9.84; da provare sul telefono)
+• Fisica, passo 4 di 4: contrasti e cadute. File nuovo `engine/Contrasto.kt`, test `ContrastoTest`. Decisioni di Marco: Q1 solo scena; Q2 la caduta c'è solo sui falli, ma l'arbitro può non fischiare; Q3 la partita si ferma o no "come nella realtà".
+• Urto (massa e velocità): `Contrasto.impatto` (peso × velocità dei due, la spallata pesa più della scivolata, che pesa più del piede). Chi subisce viene spinto via per 0,45 s (`spintaIdx`, da 0,3 a 3 m).
+• Falli di scena: solo se il difensore NON prende la palla (esito contesa o saltato; mai nei duelli aerei). Più è aggressivo e più falla; chi è saltato falla di più (`pFallo`). L'arbitro decide (`verdetto`, dipende da severità, capacità e forza dell'urto): FISCHIA = gioco fermo 1,6-2,2 s con scritta "FALLO", chi ha subito cade e la palla resta a lui; VANTAGGIO = l'arbitro lascia correre, chi ha subito barcolla, scritta "VANTAGGIO"; CORRE = non vede, chi ha subito barcolla.
+• Falli veri del motore: ammonizione ed espulsione (e punizione/rigore) fanno cadere chi li ha subiti (il più vicino al punto; sulla punizione il secondo più vicino, per non far cadere il battitore). Caduta fissa per evento (`TipoGol.seme`). Nessun sorteggio nuovo del motore.
+• Cadute: BARCOLLA = inciampo (già esistente), CORTA = a terra 1,6 s, LUNGA = a terra 2,8 s, poi si rialza senza zoppicare (`aTerraFine`; i colpi leggeri restano a 3 s e poi zoppicano).
+• I falli di scena NON entrano nelle statistiche (`extra.falli` resta del motore): sono solo scena.
+• Fisica completa: 4 passi su 4 (palla vera, vento, effetto, contrasti e cadute). Da provare: contrasti in 2D e 3D, un fallo fischiato, un vantaggio, un cartellino (chi subisce cade).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 
