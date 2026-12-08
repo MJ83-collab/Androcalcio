@@ -277,9 +277,11 @@ A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati gi
 - Crash in inglese (PatternSyntaxException "\\{}" su Android): Traduzioni ora sostituisce {} con `riempi` senza regex.
 - Intro: portiere resta a terra dopo il tuffo (forzaT max 1,4; prima passava alla posa seduta girando); corsa della festa più lenta (~7 m/s, esultanza solo all'arrivo).
 - Intro più lunga (foto ISS di Marco): dopo il gol tribuna con bandiere e sciarpe (Rig.FOLLA 15,5 s), ANDROCALCIO a lettere di bandiere (Rig.LETTERE 18,5 s), titolo su cielo e prato con pennellata rossa, due giocatori che saltano di testa e "© 2026 MARCO JANNINO" (Rig.TITOLO 22 s). Da vedere sul telefono.
+- 0.9.68 rossa (vararg di Color non permesso) → corretta in 0.9.69.
+- 0.9.69 intro dinamica (Marco: diversa a ogni avvio, più movimento, più azioni, cori dello stadio): `Copione` a caso tra RIGORE, PUNIZIONE (barriera che salta), CONTROPIEDE (due dribbling, scivolata e contrasto), CROSS_TESTA, ROVESCIATA; gara e minuto a caso; bandierina a caso; telecamera che segue la palla e si stringe sul rallentatore; tribuna con panoramica e zoom; lettere che volano dentro girando con bandiere a caso; sotto tutto folla_loop (mp3 di Marco) con volume che sale al gol; cori ripetuti sul titolo.
 
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.68. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.69. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:

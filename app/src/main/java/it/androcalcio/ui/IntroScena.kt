@@ -93,22 +93,33 @@ private val Capelli = listOf(Color(0xFF3A2A1A), Color(0xFF111111), Color(0xFFC9A
 fun IntroScena(onFine: () -> Unit) {
     val c = LocalContext.current
     val squadre = remember { squadreACaso(c) }
+    // 08/12: a ogni avvio un'azione, una gara e un minuto diversi
+    val copione = remember { Copione.values().random() }
+    val gara = remember { Copione.GARE.random() }
+    val recupero = remember { (1..6).random() }
+    val minuto = "90'+$recupero"
     val fine by rememberUpdatedState(onFine)
     var t by remember { mutableFloatStateOf(0f) }
     val suoni = remember { c.getSharedPreferences("androcalcio", 0).getBoolean("suoni_on", true) }
 
     // Musica (stessi tempi dell'azione) e voce dell'annuncio
     val tts = remember { arrayOfNulls<TextToSpeech>(1) }
+    val folla = remember { arrayOfNulls<MediaPlayer>(1) }
     val pronti = true   // intro 3D dal vivo: niente fotogrammi da caricare
     DisposableEffect(pronti) {
         if (!pronti) return@DisposableEffect onDispose { }
-        val mp: MediaPlayer? = null   // 07/12: niente più traccia unica; suoni a tempo (battito, fischio, tiro, rete, boato)
+        // 08/12: sotto tutto il rumore dello stadio (mp3 di Marco, res/raw/folla_loop), il volume segue l'azione
+        val mp: MediaPlayer? = if (suoni) try {
+            MediaPlayer.create(c, it.androcalcio.R.raw.folla_loop)?.apply { isLooping = true; setVolume(0.35f, 0.35f); start() }
+        } catch (_: RuntimeException) { null } else null
+        folla[0] = mp
         if (suoni) tts[0] = try {
             TextToSpeech(c) { stato ->
                 if (stato == TextToSpeech.SUCCESS) tts[0]?.apply { language = if (Lingua.inglese) Locale.ENGLISH else Locale.ITALIAN; setPitch(0.85f); setSpeechRate(0.9f) }
             }
         } catch (_: RuntimeException) { null }
         onDispose {
+            folla[0] = null
             try { mp?.release() } catch (_: IllegalStateException) {}
             tts[0]?.let { try { it.stop(); it.shutdown() } catch (_: RuntimeException) {} }
         }
@@ -123,20 +134,34 @@ fun IntroScena(onFine: () -> Unit) {
         if (!pronti) return@LaunchedEffect
         val zero = withFrameNanos { it }
         var annunciato = false
-        val scaletta = mutableListOf(0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_TENSIONE, 2.5f to it.androcalcio.engine.Suoni.Effetto.FISCHIO_FALLO, 4.4f to it.androcalcio.engine.Suoni.Effetto.TIRO,
+        val scaletta = mutableListOf(0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_TENSIONE, copione.tiro to it.androcalcio.engine.Suoni.Effetto.TIRO,
             Rig.FLASH to it.androcalcio.engine.Suoni.Effetto.GOL, Rig.FLASH + 0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_BOATO, Rig.FLASH + 2.2f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO,
             Rig.FOLLA to it.androcalcio.engine.Suoni.Effetto.FOLLA_BOATO, Rig.FOLLA + 1.2f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO,
             Rig.LETTERE to it.androcalcio.engine.Suoni.Effetto.FISCHIO_INIZIO, Rig.TITOLO to it.androcalcio.engine.Suoni.Effetto.GOL,
-            Rig.TITOLO + 0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_BOATO)
-        // il cuore batte sempre più veloce fino al tiro
+            Rig.TITOLO + 0.05f to it.androcalcio.engine.Suoni.Effetto.FOLLA_BOATO, Rig.TITOLO + 1.6f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO,
+            Rig.TITOLO + 4.5f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO, Rig.TITOLO + 7.5f to it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO)
+        when (copione) {
+            Copione.RIGORE, Copione.PUNIZIONE -> scaletta += 2.5f to it.androcalcio.engine.Suoni.Effetto.FISCHIO_FALLO
+            Copione.CONTROPIEDE -> { scaletta += 2.4f to it.androcalcio.engine.Suoni.Effetto.FOLLA_OOH; scaletta += 4.2f to it.androcalcio.engine.Suoni.Effetto.FOLLA_OOH }
+            else -> { scaletta += 3.6f to it.androcalcio.engine.Suoni.Effetto.TOCCO; scaletta += 4.0f to it.androcalcio.engine.Suoni.Effetto.FOLLA_OOH }
+        }
+        // il cuore batte sempre più veloce fino al tiro (solo sui piazzati, quando lo stadio trattiene il fiato)
         var b = 0.2f; var passo = 0.95f
-        while (b < 4.5f) { scaletta += b to it.androcalcio.engine.Suoni.Effetto.CUORE; b += passo; passo = (passo * 0.9f).coerceAtLeast(0.5f) }
+        while (copione.fermo && b < 4.5f) { scaletta += b to it.androcalcio.engine.Suoni.Effetto.CUORE; b += passo; passo = (passo * 0.9f).coerceAtLeast(0.5f) }
         scaletta.sortBy { it.first }
         var prossimo = 0
         var urlato = false
         // Dopo il titolo resta fermo su "TOCCA PER GIOCARE": si va avanti solo toccando lo schermo
         while (true) {
             withFrameNanos { ns -> t = (ns - zero) / 1e9f }
+            // volume dello stadio: basso nell'attesa, al massimo al gol e sui cori del titolo
+            val vol = when {
+                t < Rig.FLASH -> 0.35f + 0.25f * ((t - copione.tiro) / 1.5f).coerceIn(0f, 1f)
+                t < Rig.FOLLA -> 1f
+                t < Rig.TITOLO -> 0.85f
+                else -> 0.75f
+            }
+            try { folla[0]?.setVolume(vol, vol) } catch (_: IllegalStateException) {}
             while (prossimo < scaletta.size && t >= scaletta[prossimo].first) { audio?.suona(scaletta[prossimo].second); prossimo++ }
             if (!urlato && t >= Rig.FLASH + 0.3f) {   // esultanza a voce del tiratore (a caso)
                 urlato = true
@@ -157,17 +182,18 @@ fun IntroScena(onFine: () -> Unit) {
         // Scossa della telecamera al gol
         val scossa = ((0.6f - (t - Rig.FLASH)) / 0.6f).coerceIn(0f, 1f) * (if (t >= Rig.FLASH) 1f else 0f)
         val vScena = Rig.sezione(t, 0f, Rig.FOLLA + 0.3f)
-        if (vScena > 0f) ScenaRigore3D(t, squadre, Modifier.fillMaxSize().alpha(vScena).graphicsLayer {
+        if (vScena > 0f) ScenaAzione3D(t, squadre, copione, minuto, Modifier.fillMaxSize().alpha(vScena).graphicsLayer {
             translationX = scossa * 22f * kotlin.math.sin(t * 90f); translationY = scossa * 16f * kotlin.math.cos(t * 77f)
         })
         // 08/12 (foto di Marco): tribuna con le bandiere, poi il nome a lettere di bandiere, poi il titolo
         val vFolla = Rig.sezione(t, Rig.FOLLA, Rig.LETTERE + 0.3f)
-        if (vFolla > 0f) Tribuna(t - Rig.FOLLA, Color(squadre.first.colorPrimary), Color(squadre.first.colorSecondary), Modifier.fillMaxSize().alpha(vFolla))
+        if (vFolla > 0f) Tribuna(t - Rig.FOLLA, Color(squadre.first.colorPrimary), Color(squadre.first.colorSecondary), Modifier.fillMaxSize().alpha(vFolla)
+            .graphicsLayer { val z = 1f + 0.12f * ((t - Rig.FOLLA) / 3f).coerceIn(0f, 1f); scaleX = z; scaleY = z })
         val vLettere = Rig.sezione(t, Rig.LETTERE, Rig.TITOLO + 0.3f)
         if (vLettere > 0f) LettereBandiere(t - Rig.LETTERE, Modifier.fillMaxSize().alpha(vLettere))
         if (t >= Rig.TITOLO - 0.3f) SfondoTitolo(t - Rig.TITOLO, Color(squadre.first.colorPrimary), Color(squadre.second.colorPrimary),
             Modifier.fillMaxSize().alpha(((t - Rig.TITOLO + 0.3f) / 0.5f).coerceIn(0f, 1f)))
-        EffettiIntro(t)
+        EffettiIntro(t, copione, "$gara · $minuto · 0-0")
         // bagliore alla palla in rete
         val fl = Rig.flash(t)
         if (fl > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = fl)))
@@ -228,16 +254,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.bandiera(n: Int, x:
                                                                        modo: androidx.compose.ui.graphics.BlendMode) {
     fun r(c: Color, x0: Float, y0: Float, x1: Float, y1: Float) =
         drawRect(c, Offset(x + w * x0, y + h * y0), Size(w * (x1 - x0), h * (y1 - y0)), blendMode = modo)
-    fun verticali(vararg c: Color) = c.forEachIndexed { i, col -> r(col, i / c.size.toFloat(), 0f, (i + 1) / c.size.toFloat(), 1f) }
-    fun orizzontali(vararg c: Color) = c.forEachIndexed { i, col -> r(col, 0f, i / c.size.toFloat(), 1f, (i + 1) / c.size.toFloat()) }
+    fun verticali(c: List<Color>) = c.forEachIndexed { i, col -> r(col, i / c.size.toFloat(), 0f, (i + 1) / c.size.toFloat(), 1f) }
+    fun orizzontali(c: List<Color>) = c.forEachIndexed { i, col -> r(col, 0f, i / c.size.toFloat(), 1f, (i + 1) / c.size.toFloat()) }
     val rosso = Color(0xFFE53935); val bianco = Color.White; val blu = Color(0xFF1E5BFF); val verde = Color(0xFF1B7F3A)
     val giallo = Color(0xFFFFCC00); val celeste = Color(0xFF6CB4EE)
     when (n % 12) {
-        0 -> verticali(verde, bianco, rosso)                                   // Italia
-        1 -> verticali(blu, bianco, rosso)                                     // Francia
-        2 -> orizzontali(Color(0xFF111111), rosso, giallo)                     // Germania
-        3 -> orizzontali(rosso, giallo, giallo, rosso)                         // Spagna
-        4 -> orizzontali(celeste, bianco, celeste)                             // Argentina
+        0 -> verticali(listOf(verde, bianco, rosso))                                   // Italia
+        1 -> verticali(listOf(blu, bianco, rosso))                                     // Francia
+        2 -> orizzontali(listOf(Color(0xFF111111), rosso, giallo))                     // Germania
+        3 -> orizzontali(listOf(rosso, giallo, giallo, rosso))                         // Spagna
+        4 -> orizzontali(listOf(celeste, bianco, celeste))                             // Argentina
         5 -> {                                                                 // Brasile
             r(verde, 0f, 0f, 1f, 1f)
             drawPath(androidx.compose.ui.graphics.Path().apply {
@@ -246,7 +272,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.bandiera(n: Int, x:
             }, giallo, blendMode = modo)
             drawCircle(Color(0xFF0D2F8A), minOf(w, h) * 0.22f, Offset(x + w / 2, y + h / 2), blendMode = modo)
         }
-        6 -> orizzontali(rosso, bianco, blu)                                   // Olanda
+        6 -> orizzontali(listOf(rosso, bianco, blu))                                   // Olanda
         7 -> { r(blu, 0f, 0f, 1f, 1f); r(giallo, 0.3f, 0f, 0.42f, 1f); r(giallo, 0f, 0.42f, 1f, 0.58f) }   // Svezia
         8 -> { r(bianco, 0f, 0f, 1f, 1f); drawCircle(rosso, minOf(w, h) * 0.28f, Offset(x + w / 2, y + h / 2), blendMode = modo) }   // Giappone
         9 -> { r(bianco, 0f, 0f, 1f, 1f); r(rosso, 0.43f, 0f, 0.57f, 1f); r(rosso, 0f, 0.4f, 1f, 0.6f) }   // Inghilterra
@@ -280,16 +306,20 @@ private fun Tribuna(t: Float, c1: Color, c2: Color, modifier: Modifier = Modifie
         // Pubblico: quadretti di volti e maglie che saltano a onde
         val lato = w / 40f
         val righe = ((pubblicita - tetto * 0.92f) / lato).toInt() + 1
-        for (rr in 0 until righe) for (cc in 0 until 40) {
-            val v = celle[(rr * 40 + cc) % celle.size]
+        val scorre = t * 1.6f                                  // panoramica lenta verso sinistra (colonne al secondo)
+        val primaCol = scorre.toInt(); val resto = (scorre - primaCol) * lato
+        for (rr in 0 until righe) for (k in 0 until 41) {
+            val cc = k
+            val v = celle[(rr * 60 + (k + primaCol) % 60) % celle.size]
             val salto = (kotlin.math.sin(t * 7f + cc * 0.35f + rr * 0.9f)).coerceAtLeast(0f) * lato * 0.35f * (if ((rr + cc / 6) % 3 == 0) 1f else 0.3f)
             val y0 = tetto * 0.92f + rr * lato - salto
-            drawRect(maglie[v % maglie.size], Offset(cc * lato, y0 + lato * 0.45f), Size(lato, lato * 0.6f))
-            drawRect(pelli[v % pelli.size], Offset(cc * lato + lato * 0.2f, y0), Size(lato * 0.6f, lato * 0.5f))
+            val x0 = cc * lato - resto
+            drawRect(maglie[v % maglie.size], Offset(x0, y0 + lato * 0.45f), Size(lato, lato * 0.6f))
+            drawRect(pelli[v % pelli.size], Offset(x0 + lato * 0.2f, y0), Size(lato * 0.6f, lato * 0.5f))
         }
         // Bandiere e sciarpe che sventolano
         bandiere.forEach { b ->
-            val px = b[0] * w; val py = b[1] * h; val lw = w * 0.16f * b[4]; val lh = lw * 0.5f
+            val px = (((b[0] - t * 0.04f) % 1.2f + 1.2f) % 1.2f - 0.1f) * w; val py = b[1] * h; val lw = w * 0.16f * b[4]; val lh = lw * 0.5f
             val sciarpa = b[3] > 0.5f
             val strisce = 12
             for (k in 0 until strisce) {
@@ -310,6 +340,7 @@ private fun Tribuna(t: Float, c1: Color, c2: Color, modifier: Modifier = Modifie
 @Composable
 private fun LettereBandiere(t: Float, modifier: Modifier = Modifier) {
     val st = TextStyle(fontSize = 72.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.SansSerif, color = Color.White)
+    val caso = remember { val r = java.util.Random(); List(11) { floatArrayOf(r.nextFloat() * 6.28f, r.nextFloat() * 2f - 1f, r.nextInt(12).toFloat()) } }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             var n = 0
@@ -317,9 +348,15 @@ private fun LettereBandiere(t: Float, modifier: Modifier = Modifier) {
                 androidx.compose.foundation.layout.Row {
                     parola.forEach { lettera ->
                         val i = n++
-                        val k = ((t - 0.2f - i * 0.16f) / 0.25f).coerceIn(0f, 1f)
-                        val giro = (t / 0.55f).toInt()
-                        Box(Modifier.scale(0.4f + 0.6f * k).alpha(k)
+                        val k = ((t - 0.2f - i * 0.16f) / 0.35f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
+                        val giro = (t / 0.55f).toInt() + caso[i][2].toInt()
+                        val ondeggia = if (k >= 1f) kotlin.math.sin(t * 5f + i * 0.7f) * 6f else 0f
+                        Box(Modifier.alpha(k)
+                            .graphicsLayer {
+                                val via = (1f - k) * 900f
+                                translationX = kotlin.math.cos(caso[i][0]) * via; translationY = kotlin.math.sin(caso[i][0]) * via + ondeggia
+                                rotationZ = (1f - k) * 360f * caso[i][1]; scaleX = 0.4f + 0.6f * k; scaleY = scaleX
+                            }
                             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
@@ -395,92 +432,187 @@ internal fun Titolone(testo: String, dimensione: Int, modifier: Modifier = Modif
 }
 
 
+/** Azione dell'intro, scelta a caso a ogni avvio (Marco 08/12: "dinamica", più azioni di gioco). */
+internal enum class Copione(val tiro: Float, val scritta: String, val daScritta: Float, val fermo: Boolean) {
+    RIGORE(4.4f, "RIGORE!", 2.5f, true),
+    PUNIZIONE(4.4f, "PUNIZIONE!", 2.5f, true),
+    CONTROPIEDE(5.6f, "CONTROPIEDE!", 0.5f, false),
+    CROSS_TESTA(5.6f, "CROSS!", 3.4f, false),
+    ROVESCIATA(5.6f, "CROSS!", 3.4f, false);
+    /** Cosa c'è scritto in alto all'inizio (gara e minuto, a caso). */
+    companion object { val GARE = listOf("FINALE", "SEMIFINALE", "DERBY", "SPAREGGIO") }
+}
+
 /**
- * Intro in 3D dal vivo (07/12, rifatta "spettacolare" per Marco): finale di notte, rigore all'ultimo minuto.
- * Tempi dell'audio: 0-2,5 s battito (primo piano del rigorista), 2,5-4,4 fischio e rincorsa,
- * 4,4-8,75 tiro al rallentatore con i flash dei fotografi, poi la rete, la festa e il titolo.
+ * Intro in 3D dal vivo: un'azione decisiva all'ultimo minuto, diversa a ogni avvio (rigore, punizione, contropiede
+ * con dribbling, cross e testa, rovesciata). La palla entra sempre in rete a Rig.FLASH (audio a tempo), con il
+ * rallentatore dal tiro in poi; poi la festa più lenta (Marco 08/12) e la telecamera che segue la palla.
  */
 @Composable
-private fun ScenaRigore3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>, modifier: Modifier = Modifier) {
+private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>, cop: Copione, minuto: String,
+                          modifier: Modifier = Modifier) {
     val (squadraA, squadraB) = squadre
-    // Esultanza scelta a caso tra quelle del gioco (Marco 07/12)
     val esultanza = remember { it.androcalcio.engine.Esultanza.Tipo.values().random() }
+    val versoBandierina = remember { if (Math.random() < 0.5) 0.1f else 0.9f }
     val festa0 = t - Rig.FLASH
     val hud = remember(festa0 >= 0f) {
-        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, "90'+4", "", stemmi = true, scala = 0.6f)
+        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, minuto, "", stemmi = true, scala = 0.6f)
     }
     val rosso = Color(squadraA.colorPrimary); val giallo = Color(0xFFFFD21F)
     val blu = Color(squadraB.colorPrimary).let { if (it == rosso) Color(squadraB.colorSecondary) else it }
+    val FERMA = it.androcalcio.engine.Esultanza.Pose.FERMA
     fun o(x: Float, y: Float, m: Color, n: Int, casa: Boolean, portiere: Boolean = false, forza: it.androcalcio.engine.Animazioni.Gesto? = null,
-          forzaT: Float = 0f, lato: Float = 1f, id: Long = 0L, pose: it.androcalcio.engine.Esultanza.Pose = it.androcalcio.engine.Esultanza.Pose.FERMA) =
+          forzaT: Float = 0f, lato: Float = 1f, id: Long = 0L, pose: it.androcalcio.engine.Esultanza.Pose = FERMA) =
         Omino3D(x, y, m, Color.White, Color(0xFF1A1A1A), Pelli[n % Pelli.size], Capelli[n % Capelli.size],
             casa = casa, id = id, ruolo = if (portiere) "P" else "", num = n, guanti = if (portiere) Color(0xFFFF7A00) else Color.White,
             forza = forza, forzaT = forzaT, forzaLato = lato, forzaEsito = 0, pose = pose)
     fun lungo(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)
     fun liscio(k: Float) = k.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-    val dopoTiro = t - 4.4f
+    fun tra(a: Offset, b: Offset, k: Float) = Offset(lungo(a.x, b.x, k), lungo(a.y, b.y, k))
+    val ts = cop.tiro
+    val dopoTiro = t - ts
     val festa = t - Rig.FLASH
-    // Rigorista: sistema la palla, indietreggia, rincorsa, tiro; poi corre verso la bandierina saltando
-    val kRun = liscio((t - 2.5f) / 1.9f)
-    val kPos = when {
-        t < 1.2f -> Offset(lungo(0.893f, 0.892f, t), 0.5f)
-        t < 2.5f -> Offset(lungo(0.892f, 0.86f, liscio((t - 1.2f) / 1.0f)), lungo(0.5f, 0.535f, liscio((t - 1.2f) / 1.0f)))
-        dopoTiro < 0f -> Offset(lungo(0.86f, 0.888f, kRun), lungo(0.535f, 0.505f, kRun))
-        festa < 0f -> Offset(lungo(0.888f, 0.9f, dopoTiro / 1.5f), lungo(0.505f, 0.495f, dopoTiro / 1.5f))
-        else -> Offset(lungo(0.9f, 0.975f, liscio(festa / 4.2f)), lungo(0.495f, 0.1f, liscio(festa / 4.2f)))   // ~7 m/s (prima 13)
+    val kb = (dopoTiro / (Rig.FLASH - ts)).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }   // parte veloce, poi rallenta
+
+    // --- Tiratore prima del tiro, punto di battuta e bersaglio ---
+    val tiratore: Offset; val battuta: Offset; val q0: Float; val bersaglio: Offset; val qt: Float
+    var gestoTiro = it.androcalcio.engine.Animazioni.Gesto.CALCIO
+    var pallaPrima: Triple<Float, Float, Float>
+    when (cop) {
+        Copione.RIGORE, Copione.PUNIZIONE -> {
+            val pun = cop == Copione.PUNIZIONE
+            battuta = if (pun) Offset(0.80f, 0.40f) else Offset(0.895f, 0.5f)
+            val dietro = Offset(battuta.x - 0.035f, battuta.y + 0.03f)
+            val kRun = liscio((t - 2.5f) / 1.9f)
+            tiratore = when {
+                t < 1.2f -> Offset(battuta.x - 0.003f, battuta.y)
+                t < 2.5f -> tra(Offset(battuta.x - 0.003f, battuta.y), dietro, liscio((t - 1.2f) / 1.0f))
+                else -> tra(dietro, Offset(battuta.x - 0.007f, battuta.y + 0.005f), kRun)
+            }
+            pallaPrima = Triple(battuta.x, battuta.y, 0f)
+            q0 = 0f
+            bersaglio = Offset(1f, if (pun) 0.555f else 0.535f); qt = if (pun) 0.36f else 0.2f
+        }
+        Copione.CONTROPIEDE -> {
+            // corsa palla al piede da centrocampo, due dribbling (finte a destra e sinistra), tiro dal limite
+            val k = liscio(t / ts)
+            val finta = 0.03f * kotlin.math.sin(((t - 2.2f) / 0.6f).coerceIn(0f, 1f) * 3.14f) - 0.035f * kotlin.math.sin(((t - 4.0f) / 0.6f).coerceIn(0f, 1f) * 3.14f)
+            tiratore = Offset(lungo(0.56f, 0.858f, k), lungo(0.32f, 0.46f, k) + finta)
+            val tocco = 0.006f + 0.004f * kotlin.math.abs(kotlin.math.sin(t * 4.2f))
+            pallaPrima = Triple(tiratore.x + tocco, tiratore.y + 0.004f, 0f)
+            battuta = Offset(0.866f, 0.465f); q0 = 0f
+            bersaglio = Offset(1f, 0.56f); qt = 0.33f
+        }
+        Copione.CROSS_TESTA, Copione.ROVESCIATA -> {
+            val rov = cop == Copione.ROVESCIATA
+            // l'ala corre sulla fascia e crossa a 3,6 s; il centravanti attacca il primo palo e colpisce a ts
+            val kAla = liscio(t / 3.6f)
+            val ala = Offset(lungo(0.70f, 0.94f, kAla), 0.1f)
+            val kc = ((t - 3.6f) / (ts - 3.6f)).coerceIn(0f, 1f)
+            pallaPrima = if (t < 3.6f) Triple(ala.x + 0.007f, ala.y + 0.004f, 0f)
+                else Triple(lungo(0.947f, 0.915f, kc), lungo(0.104f, 0.5f, kc), (if (rov) 0.3f else 0.38f) * kc + 0.9f * kotlin.math.sin(3.14f * kc) * 0.5f)
+            tiratore = tra(Offset(0.83f, 0.66f), Offset(0.912f, 0.505f), liscio((t - 2.4f) / (ts - 2.4f)))
+            battuta = Offset(0.915f, 0.5f); q0 = if (rov) 0.3f else 0.38f
+            bersaglio = Offset(1f, if (rov) 0.555f else 0.54f); qt = if (rov) 0.3f else 0.2f
+            gestoTiro = if (rov) it.androcalcio.engine.Animazioni.Gesto.ROVESCIATA else it.androcalcio.engine.Animazioni.Gesto.TESTA
+        }
     }
-    // Il piede tocca la palla esattamente quando parte (impatto a 0,43 del gesto, come nella partita)
-    val calcio = if (dopoTiro in -0.6f..0.8f) it.androcalcio.engine.Animazioni.Gesto.CALCIO else null
-    val poseKicker = if (festa > 4.2f) it.androcalcio.engine.Esultanza.poseMarcatore(esultanza, festa - 4.2f)   // esulta quando è arrivato
-        else it.androcalcio.engine.Esultanza.Pose.FERMA
-    val kicker = o(kPos.x, kPos.y, rosso, 9, true, forza = calcio, forzaT = ((dopoTiro + 0.6f) / 1.4f).coerceIn(0f, 1f), id = 9L, pose = poseKicker)
-    val tuffo = t >= 6.0f
-    // il portiere intuisce il lato sbagliato: si tuffa a sinistra, la palla va a destra
-    val portiere = o(0.987f, lungo(0.5f, 0.47f, (t - 6.0f) / 1.2f), giallo, 1, false, portiere = true,
-        forza = if (tuffo) it.androcalcio.engine.Animazioni.Gesto.TUFFO else null, forzaT = ((t - 6.0f) * 0.55f).coerceIn(0f, 1.4f), lato = -1f, id = 1L)   // 08/12: resta a terra (prima si rialzava girando)
-    // Gli altri al limite dell'area; al gol i compagni corrono dal rigorista, gli avversari restano a terra o con le mani in testa
-    val base = listOf(0.3f, 0.38f, 0.46f, 0.54f, 0.62f, 0.7f)
-    val altri = base.mapIndexed { i, y ->
-        val compagno = i % 2 == 0
-        val x0 = if (i < 3) 0.815f else 0.805f
-        val pos = if (compagno && festa > 0.6f) Offset(lungo(x0, kPos.x - 0.012f * (i + 1), liscio((festa - 0.6f) / 4.6f)),
-            lungo(y, kPos.y + 0.02f * (i - 2), liscio((festa - 0.6f) / 4.6f))) else Offset(x0 + 0.004f * kotlin.math.sin(t * 1.3f + i), y)
-        val p = if (compagno && festa > 5.2f) it.androcalcio.engine.Esultanza.poseCompagno(esultanza, festa - 5.2f, i)
-            else it.androcalcio.engine.Esultanza.Pose.FERMA
-        o(pos.x, pos.y, if (compagno) rosso else blu, 4 + i, compagno, id = 20L + i, pose = p)
+    // --- Festa: corsa verso la bandierina (circa 7 m/s), esultanza solo all'arrivo ---
+    val kPos = when {
+        dopoTiro < 0f -> tiratore
+        festa < 0f -> tra(battuta, Offset(battuta.x + 0.012f, battuta.y - 0.005f), dopoTiro / 1.5f)
+        else -> tra(Offset(battuta.x + 0.012f, battuta.y - 0.005f), Offset(0.975f, versoBandierina), liscio(festa / 4.2f))
+    }
+    val lungoGesto = if (gestoTiro == it.androcalcio.engine.Animazioni.Gesto.CALCIO) 1.4f else 1.6f
+    val calcio = if (dopoTiro in -0.6f..(lungoGesto - 0.6f)) gestoTiro else null
+    val poseKicker = if (festa > 4.2f) it.androcalcio.engine.Esultanza.poseMarcatore(esultanza, festa - 4.2f) else FERMA
+    val kicker = o(kPos.x, kPos.y, rosso, 9, true, forza = calcio, forzaT = ((dopoTiro + 0.6f) / lungoGesto).coerceIn(0f, 1f), id = 9L, pose = poseKicker)
+    // Portiere: esce un passo e si tuffa dalla parte sbagliata; poi resta a terra
+    val tTuffo = ts + (Rig.FLASH - ts) * 0.36f
+    val portiere = o(lungo(0.987f, 0.978f, (t - 1f) / 3f), lungo(0.5f, 0.47f, (t - tTuffo) / 1.2f), giallo, 1, false, portiere = true,
+        forza = if (t >= tTuffo) it.androcalcio.engine.Animazioni.Gesto.TUFFO else null, forzaT = ((t - tTuffo) * 0.55f).coerceIn(0f, 1.4f), lato = -1f, id = 1L)
+    // --- Gli altri ---
+    val altri = mutableListOf<Omino3D>()
+    fun compagnoInFesta(i: Int, da: Offset): Offset =
+        if (festa > 0.6f) tra(da, Offset(kPos.x - 0.012f * (i + 1), kPos.y + 0.02f * (i - 2)), liscio((festa - 0.6f) / 4.6f)) else da
+    fun poseComp(i: Int) = if (festa > 5.2f) it.androcalcio.engine.Esultanza.poseCompagno(esultanza, festa - 5.2f, i) else FERMA
+    when (cop) {
+        Copione.RIGORE -> listOf(0.3f, 0.38f, 0.46f, 0.54f, 0.62f, 0.7f).forEachIndexed { i, y ->
+            val comp = i % 2 == 0; val x0 = if (i < 3) 0.815f else 0.805f
+            val pos = if (comp) compagnoInFesta(i, Offset(x0, y)) else Offset(x0 + 0.004f * kotlin.math.sin(t * 1.3f + i), y)
+            altri += o(pos.x, pos.y, if (comp) rosso else blu, 4 + i, comp, id = 20L + i, pose = if (comp) poseComp(i) else FERMA)
+        }
+        Copione.PUNIZIONE -> {
+            // barriera a 9 m che salta sul tiro
+            for (i in 0 until 4) {
+                val salto = if (dopoTiro in 0f..0.9f) 0.7f * kotlin.math.sin(3.14f * dopoTiro / 0.9f) else 0f
+                altri += o(0.885f + 0.002f * i, 0.43f + 0.022f * i, blu, 12 + i, false, id = 30L + i,
+                    pose = it.androcalcio.engine.Esultanza.Pose(dy = salto))
+            }
+            listOf(0.56f, 0.62f, 0.68f).forEachIndexed { i, y ->
+                val pos = compagnoInFesta(i, Offset(0.93f - 0.01f * i, y))
+                altri += o(pos.x, pos.y, rosso, 5 + i, true, id = 20L + i, pose = poseComp(i))
+            }
+        }
+        Copione.CONTROPIEDE -> {
+            // due difensori saltati: il primo in scivolata, il secondo si lancia e resta piantato
+            val d1 = Offset(0.70f, 0.42f); val d2 = Offset(0.80f, 0.47f)
+            altri += o(lungo(d1.x, d1.x + 0.03f, (t - 2.0f) / 0.8f), d1.y, blu, 3, false, id = 31L,
+                forza = if (t >= 2.0f) it.androcalcio.engine.Animazioni.Gesto.SCIVOLATA else null, forzaT = ((t - 2.0f) / 0.8f).coerceIn(0f, 0.75f))
+            altri += o(lungo(d2.x, d2.x + 0.015f, (t - 3.8f) / 0.5f), lungo(d2.y, d2.y - 0.03f, (t - 3.8f) / 0.5f), blu, 5, false, id = 32L,
+                forza = if (t in 3.8f..4.8f) it.androcalcio.engine.Animazioni.Gesto.CONTRASTO else null, forzaT = ((t - 3.8f) / 1f).coerceIn(0f, 1f))
+            // un avversario rincorre, due compagni accompagnano l'azione
+            altri += o(lungo(0.50f, 0.83f, liscio(t / ts)), lungo(0.30f, 0.40f, t / ts), blu, 6, false, id = 33L)
+            listOf(Offset(0.52f, 0.62f), Offset(0.48f, 0.2f)).forEachIndexed { i, da ->
+                val corsa = tra(da, Offset(0.86f, if (i == 0) 0.62f else 0.25f), liscio(t / (ts + 1f)))
+                altri += o(compagnoInFesta(i, corsa).x, compagnoInFesta(i, corsa).y, rosso, 7 + i * 3, true, id = 20L + i, pose = poseComp(i))
+            }
+        }
+        Copione.CROSS_TESTA, Copione.ROVESCIATA -> {
+            val kAla = liscio(t / 3.6f)
+            val ala = compagnoInFesta(0, Offset(lungo(0.70f, 0.94f, kAla), 0.1f))
+            altri += o(ala.x, ala.y, rosso, 11, true, id = 21L, forza = if (t in 3.3f..4.0f) it.androcalcio.engine.Animazioni.Gesto.CALCIO else null,
+                forzaT = ((t - 3.3f) / 0.7f).coerceIn(0f, 1f), pose = poseComp(0))
+            // terzino che insegue l'ala, due difensori in area: il marcatore salta in ritardo
+            altri += o(lungo(0.66f, 0.92f, kAla), 0.14f, blu, 2, false, id = 34L)
+            val marc = tra(Offset(0.86f, 0.6f), Offset(0.905f, 0.53f), liscio((t - 2.6f) / (ts - 2.6f)))
+            altri += o(marc.x, marc.y, blu, 4, false, id = 35L, forza = if (dopoTiro in -0.2f..1f) it.androcalcio.engine.Animazioni.Gesto.TESTA else null,
+                forzaT = ((dopoTiro + 0.2f) / 1.2f).coerceIn(0f, 1f))
+            altri += o(0.93f, 0.42f, blu, 5, false, id = 36L)
+            val c2 = compagnoInFesta(2, tra(Offset(0.8f, 0.5f), Offset(0.86f, 0.4f), liscio(t / ts)))
+            altri += o(c2.x, c2.y, rosso, 10, true, id = 22L, pose = poseComp(2))
+        }
     }
     val omini = listOf(kicker, portiere) + altri
-    // Palla: sul dischetto, il rigorista la sistema; tiro al rallentatore all'incrocio basso a destra del portiere
-    val kb = (dopoTiro / 4.35f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }   // parte più veloce, poi rallenta
-    // Tiro a mezza altezza (1,2 m) all'angolo: passa sotto la traversa, arriva al fondo della rete (2,8 m dietro la linea),
-    // la spinge fuori mentre si gonfia, poi cade a terra e rimbalza piano dentro la porta (Marco 07/12)
+    // --- Palla: prima del tiro segue il copione, poi al rallentatore in rete; dentro la porta gonfia la rete e rimbalza ---
     val rete = ((t - Rig.FLASH) / 0.6f).coerceIn(0f, 1f)
     val fondo = 1f + 2.8f / 105f
-    val bx = when {
-        dopoTiro < 0f -> if (t < 1.2f) lungo(0.889f, 0.895f, t / 1.2f) else 0.895f
-        festa < 0f -> lungo(0.895f, fondo, kb)
-        else -> fondo + 0.012f * kotlin.math.sin(kotlin.math.PI.toFloat() * rete) - 0.006f * liscio((festa - 0.6f) / 0.8f)
+    val bx: Float; val by: Float; val quota: Float
+    when {
+        dopoTiro < 0f -> { bx = pallaPrima.first; by = pallaPrima.second; quota = pallaPrima.third }
+        festa < 0f -> {
+            bx = lungo(battuta.x, fondo, kb); by = lungo(battuta.y, bersaglio.y, kb)
+            quota = lungo(q0, qt, kb) + (if (cop == Copione.PUNIZIONE) 0.12f * kotlin.math.sin(3.14f * kb) else 0.04f * kotlin.math.sin(3.14f * kb))
+        }
+        else -> {
+            bx = fondo + 0.012f * kotlin.math.sin(kotlin.math.PI.toFloat() * rete) - 0.006f * liscio((festa - 0.6f) / 0.8f); by = bersaglio.y
+            quota = qt * 0.7f * (1f - liscio(festa / 0.45f)) + 0.03f * kotlin.math.abs(kotlin.math.sin(festa * 7f)) * (1f - (festa / 1.2f).coerceIn(0f, 1f)) * (if (festa > 0.45f) 1f else 0f)
+        }
     }
-    val by = if (dopoTiro < 0f) 0.5f else lungo(0.5f, 0.535f, kb)
-    val quota = when {
-        dopoTiro <= 0f -> 0f
-        festa < 0f -> 0.2f * kotlin.math.min(1f, kb * 1.4f) * (1f - 0.3f * kotlin.math.max(0f, kb - 0.85f) / 0.15f)
-        else -> 0.14f * (1f - liscio(festa / 0.45f)) + 0.03f * kotlin.math.abs(kotlin.math.sin(festa * 7f)) * (1f - (festa / 1.2f).coerceIn(0f, 1f)) * (if (festa > 0.45f) 1f else 0f)
-    }
-    // Regia: primo piano, carrellata sulla rincorsa, inseguimento della palla, poi campo largo sulla festa
+    // --- Regia: segue la palla, si stringe sul rallentatore, si allarga sulla festa ---
+    val pulsa = if (dopoTiro in 0f..0.5f) 0.12f * kotlin.math.sin(3.14f * dopoTiro / 0.5f) else 0f
     val (focus, zoom) = when {
-        t < 2.5f -> Offset(0.87f, 0.5f) to 1.1f
-        t < 4.4f -> Offset(lungo(0.87f, 0.9f, kRun), 0.5f) to 1.0f
-        t < Rig.FLASH -> Offset(lungo(0.9f, 0.95f, kb), 0.5f) to 1.0f
-        else -> Offset(lungo(0.95f, 0.93f, festa / 4.5f), lungo(0.5f, 0.25f, liscio(festa / 4.5f))) to 1.0f
-    }.let { (f, z) -> f to z * 0.85f }   // 07/12 sera: Marco vuole vedere tutta la porta e il portiere (prima 1,45)
+        dopoTiro < 0f -> Offset(lungo(bx, 0.9f, 0.35f), lungo(by, 0.5f, 0.4f)) to (if (cop.fermo) 1.1f else 0.95f)
+        festa < 0f -> Offset(lungo(lungo(battuta.x, 0.9f, 0.35f), 0.95f, kb), 0.5f) to 1.05f + pulsa + 0.1f * kb
+        else -> Offset(lungo(0.95f, 0.93f, festa / 4.5f), lungo(0.5f, lungo(0.5f, versoBandierina, 0.6f), liscio(festa / 4.5f))) to 1.0f
+    }.let { (f, z) -> f to z * 0.85f }   // Marco 07/12: si devono vedere tutta la porta e il portiere
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 4.5f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
         rete = rete, focus = focus, zoom = zoom, hud = hud, proporzioniIss = false)
 }
 
 /** Effetti sopra la scena: bande cinema, battito, flash dei fotografi, coriandoli, fuochi e raggi del titolo. */
 @Composable
-private fun EffettiIntro(t: Float) {
+private fun EffettiIntro(t: Float, cop: Copione, inizio: String) {
     val coriandoli = remember {
         val r = java.util.Random(7)
         List(170) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.6f + 0.25f, r.nextFloat() * 6.28f, r.nextFloat(), r.nextInt(6).toFloat()) }
@@ -490,13 +622,13 @@ private fun EffettiIntro(t: Float) {
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height
         // Battito del cuore: alone rosso ai bordi che pulsa (fino al fischio)
-        if (t < 4.4f) {
+        if (cop.fermo && t < 4.4f) {
             val b = (t * 1.15f) % 1f
             val pulsa = (if (b < 0.12f) b / 0.12f else (1f - (b - 0.12f) / 0.5f)).coerceIn(0f, 1f) * (1f - t / 4.4f * 0.5f)
             drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xFF8B0000).copy(alpha = 0.55f * pulsa)), Offset(w / 2, h / 2), maxOf(w, h) * 0.7f))
         }
         // Flash dei fotografi in tribuna durante il rallentatore
-        if (t in 4.4f..9f) flash.forEach { f ->
+        if (t in cop.tiro..9f) flash.forEach { f ->
             val d = t - f[2]
             if (d in 0f..0.18f) {
                 val c = Offset(f[0] * w, f[1] * h); val a = 1f - d / 0.18f
@@ -547,17 +679,17 @@ private fun EffettiIntro(t: Float) {
     }
     // Scritte del racconto
     val scritta = when {
-        t in 0.3f..2.4f -> "FINALE · 90'+4 · 0-0"
-        t in 2.5f..3.6f -> "RIGORE!"
-        t in 4.6f..8.6f -> "● RALLENTATORE"
+        t in cop.daScritta..(cop.daScritta + 1.1f) -> cop.scritta
+        t in 0.3f..2.4f -> inizio
+        t in (cop.tiro + 0.2f)..8.6f -> "● RALLENTATORE"
         else -> null
     }
     if (scritta != null) Box(Modifier.fillMaxSize().padding(top = 70.dp, start = 18.dp)) {
-        val grande = scritta == "RIGORE!"
-        if (grande) Titolone(scritta, 52, Modifier.align(Alignment.Center).scale(1f + 0.6f * (1f - ((t - 2.5f) / 0.25f).coerceIn(0f, 1f))))
+        val grande = scritta == cop.scritta
+        if (grande) Titolone(scritta, 52, Modifier.align(Alignment.Center).scale(1f + 0.6f * (1f - ((t - cop.daScritta) / 0.25f).coerceIn(0f, 1f))))
         else {
             val piena = if (Lingua.inglese) Traduzioni.en(scritta) else scritta
-            val lettere = if (scritta.startsWith("FINALE")) (((t - 0.3f) * 14).toInt()).coerceIn(0, piena.length) else piena.length
+            val lettere = if (scritta == inizio) (((t - 0.3f) * 14).toInt()).coerceIn(0, piena.length) else piena.length
             val vis = if (scritta.startsWith("●") && ((t * 2).toInt() % 2 == 1)) 0.35f else 1f
             androidx.compose.material3.Text(piena.take(lettere), Modifier.alpha(vis), color = if (scritta.startsWith("●")) Color(0xFFFF5252) else Color.White,
                 fontSize = 17.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
