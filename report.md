@@ -318,6 +318,11 @@ Revisione traduzioni, blocco 1 (Marco: "revisionare tutta l'app e le traduzioni"
 ## Lavoro 60 (08/12, Sonnet; 0.9.76; da provare sul telefono)
 Intro (richiesta di Marco): festa con zoom più largo (0,6 invece di 0,85, si vede tutta la scena); nella schermata del titolo i due giocatori che saltano sono sostituiti da un dribbling (l'attaccante fa le finte con il pallone al piede, il difensore lo segue e tenta l'intervento). File: `ui/IntroScena.kt` (`ScenaAzione3D`, `SfondoTitolo`).
 
+## Lavoro 61 (08/12, Sonnet; 0.9.77; da provare sul telefono)
+Revisione traduzioni, blocco 2: altri ~620 testi in `ui/TraduzioniEnRev2..7.kt` (nomi `EN_REV2..EN_REV7`, nella lista di `Traduzioni.TUTTE` dopo EN_REV1): messaggi del ViewModel (squalifiche, trattative, scioperi, bilancio, staff, derby, fair play), conferenze stampa, Compiti di ruolo e Stili di gioco, esultanze, Psicologo, Presidente, commento tattico, Migliorie, Pubblico, Achievement, assistente allenatore e live, Notti brave, Tifoserie, Staffing, Conoscenza, social, eventi, mutui, tipi di gol, report avversario, Sfide, Maglie, coppe e altro.
+- Non tradotti di proposito: elenchi di cognomi (Nomi, NomiExtra), All Star con nomi di fantasia, stemmi.
+- Restano: stringhe con testo costruito a pezzi (frammenti con `{}` in mezzo) e qualche voce della UI; riesegui `python3 tools/controlla_traduzioni.py --tutti` per l'elenco aggiornato.
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 
