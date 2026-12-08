@@ -437,7 +437,7 @@ fun MangaPitch(
             if (sim?.fermo?.startsWith("VAR") == true) Offset(0.5f, 0.98f)
             else if (esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO && posiz.getOrNull(idPerIndice.indexOf(esultanza.marcatoreId)) != null)
                 posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else arbitroPos.value,
-            bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, hud = hud3D,
+            bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, proporzioniIss = false, hud = hud3D,
             meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve, vento = vento,
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },

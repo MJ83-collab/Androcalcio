@@ -239,7 +239,7 @@ Da un video di ISS Deluxe (7 tipi di gol) e dalle richieste di Marco. Risultati 
 - Intro con le proporzioni delle foto di ISS: giocatori 1,45 volte più grandi (zoom dell'intro), campo a tutto schermo senza bande nere (Campo3D proporzioniIss = false), scritte in alto più piccole (Hud3D.scala 0,6).
 - Pallone più piccolo ovunque (raggio 0,15 m, circa 1/6 del giocatore). Pixel della scena calcolati sull'area (kPix), così anche un riquadro alto resta circa 512×448.
 - Calendario: tutta la pagina scorre (prima la lista delle partite restava tagliata).
-- Da chiedere a Marco: stesse proporzioni anche nella partita 3D?
+- Partita 3D: ora come l'intro (Marco 08/12, lavoro 69).
 
 ## Lavoro 46 (07/12, Opus; 0.9.50; da provare sul telefono)
 - Velocità della partita dal vivo (scelta di Marco: ×1 come ISS, le altre in proporzione). MangaPitch(ritmo) e rememberPalla(scalaTempo): ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 su corsa, palla, fischi e pause; esultanza a tempo vero; ×20 = veloce senza animazioni (prima ×4 era già "veloce").
@@ -373,6 +373,11 @@ Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Par
 • Cadute: BARCOLLA = inciampo (già esistente), CORTA = a terra 1,6 s, LUNGA = a terra 2,8 s, poi si rialza senza zoppicare (`aTerraFine`; i colpi leggeri restano a 3 s e poi zoppicano).
 • I falli di scena NON entrano nelle statistiche (`extra.falli` resta del motore): sono solo scena.
 • Fisica completa: 4 passi su 4 (palla vera, vento, effetto, contrasti e cadute). Da provare: contrasti in 2D e 3D, un fallo fischiato, un vantaggio, un cartellino (chi subisce cade).
+
+## Lavoro 69 (08/12, Sonnet; 0.9.85; da provare sul telefono)
+- Prezzi macchinari ribassati e confermati da Marco (Macchinari.kt, totale 2.800.000).
+- Partita 3D a tutto schermo come l'intro: Manga.kt passa proporzioniIss = false al Campo3D (niente bande nere). Non provato sul telefono: se i giocatori risultano troppo grandi o il campo tagliato, rimettere true (o regolare vistaMetri).
+- Tolta la voce cloud e sfide online.
 
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
