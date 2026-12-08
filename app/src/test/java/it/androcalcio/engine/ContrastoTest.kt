@@ -12,7 +12,7 @@ class ContrastoTest {
     @Test fun impattoSegueMassaEVelocita() {
         val forte = Contrasto.impatto(Duelli.Tipo.SPALLA, pesante, leggero)
         val debole = Contrasto.impatto(Duelli.Tipo.SPALLA, leggero, pesante)
-        assertTrue("$forte > $debole", forte > 1.2f && debole < 0.9f)
+        assertTrue("$forte > $debole", forte > 1.2f && debole < 1.0f && forte > debole + 0.5f)
         // pari: la spallata pesa più della scivolata, che pesa più del piede
         assertTrue(Contrasto.impatto(Duelli.Tipo.SPALLA, medio, medio) > Contrasto.impatto(Duelli.Tipo.SCIVOLATA, medio, medio))
         assertTrue(Contrasto.impatto(Duelli.Tipo.SCIVOLATA, medio, medio) > Contrasto.impatto(Duelli.Tipo.PIEDE, medio, medio))
