@@ -33,12 +33,57 @@ object Arbitri {
         return (bx + dietro).coerceIn(0.06f, 0.94f) to (by + lato).coerceIn(0.1f, 0.9f)
     }
 
-    /** Un passo verso il punto [mira]: corre fino a ~7 m/s ([dt] in secondi, campo 105 m × 68 m). */
-    fun segui(da: Pair<Float, Float>, mira: Pair<Float, Float>, dt: Float): Pair<Float, Float> {
+    /**
+     * Arbitro in diagonale (pezzo 1, 08/12). I guardalinee stanno a y ≈ 1 nella metà destra e a y ≈ 0 nella sinistra,
+     * quindi l'arbitro corre sulla diagonale da (0,15; 0,78) a (0,85; 0,22): l'azione resta tra lui e il guardalinee.
+     * Sta a 15-20 m dalla palla, un po' dietro l'azione, e si sposta se è sulla linea di passaggio verso un
+     * [compagni] del portatore. In [contropiede] resta quasi alla pari con la palla, verso l'area.
+     */
+    fun miraDiagonale(bx: Float, by: Float, casaAttacca: Boolean?, compagni: List<Pair<Float, Float>> = emptyList(),
+                      contropiede: Boolean = false): Pair<Float, Float> {
+        val L = Falso3D.LUNGHEZZA; val W = Falso3D.LARGHEZZA
+        val dir = when (casaAttacca) { true -> 1f; false -> -1f; null -> 0f }
+        val rx = (bx - dir * (if (contropiede) 0.04f else 0.10f)).coerceIn(0.12f, 0.88f)
+        val diag = 0.78f - (rx - 0.15f) / 0.70f * 0.56f
+        var px = rx; var py = diag + (by - diag) * 0.25f
+        // distanza dalla palla tra 15 e 20 m
+        var dx = (px - bx) * L; var dy = (py - by) * W
+        var d = kotlin.math.hypot(dx, dy)
+        if (d < 0.5f) { dx = -(if (dir == 0f) 1f else dir); dy = if (by > 0.5f) -1f else 1f; d = kotlin.math.hypot(dx, dy) }
+        val voluta = d.coerceIn(15f, 20f)
+        px = bx + dx / d * voluta / L; py = by + dy / d * voluta / W
+        // fuori dalle linee di passaggio: almeno 4 m dal segmento palla-compagno
+        for ((cx, cy) in compagni) {
+            val ax = (cx - bx) * L; val ay = (cy - by) * W
+            val qx = (px - bx) * L; val qy = (py - by) * W
+            val l2 = ax * ax + ay * ay
+            if (l2 < 1f) continue
+            val t = ((qx * ax + qy * ay) / l2).coerceIn(0f, 1f)
+            val ex = qx - ax * t; val ey = qy - ay * t
+            val e = kotlin.math.hypot(ex, ey)
+            if (e < 4f) {
+                val (ux, uy) = if (e > 0.01f) (ex / e) to (ey / e) else (-ay / kotlin.math.sqrt(l2)) to (ax / kotlin.math.sqrt(l2))
+                px += ux * (4f - e) / L; py += uy * (4f - e) / W
+            }
+        }
+        return px.coerceIn(0.04f, 0.96f) to py.coerceIn(0.05f, 0.95f)
+    }
+
+    /** Il guardalinee corre di lato lungo la linea verso [linea] (x), al massimo a [vmax] m/s; [dt] in secondi. */
+    fun corsaGuardalinee(da: Float, linea: Float, dt: Float, vmax: Float = 6.5f): Float {
+        val d = (linea - da) * Falso3D.LUNGHEZZA
+        val ad = abs(d)
+        if (ad < 0.05f) return da
+        val passo = minOf(ad, vmax * dt.coerceIn(0f, 0.1f) * (if (ad > 3f) 1f else 0.4f + ad / 5f))
+        return da + (if (d > 0f) 1f else -1f) * passo / Falso3D.LUNGHEZZA
+    }
+
+    /** Un passo verso il punto [mira]: corre fino a [vmax] m/s, di solito ~7 ([dt] in secondi, campo 105 m × 68 m). */
+    fun segui(da: Pair<Float, Float>, mira: Pair<Float, Float>, dt: Float, vmax: Float = 7f): Pair<Float, Float> {
         val mx = (mira.first - da.first) * Falso3D.LUNGHEZZA; val my = (mira.second - da.second) * Falso3D.LARGHEZZA
         val d = kotlin.math.hypot(mx, my)
         if (d < 0.05f) return da
-        val passo = minOf(d, 7f * dt.coerceIn(0f, 0.1f) * (if (d > 6f) 1f else 0.5f + d / 12f))
+        val passo = minOf(d, vmax * dt.coerceIn(0f, 0.1f) * (if (d > 6f) 1f else 0.5f + d / 12f))
         return (da.first + mx / d * passo / Falso3D.LUNGHEZZA) to (da.second + my / d * passo / Falso3D.LARGHEZZA)
     }
 

@@ -165,7 +165,12 @@ object Cervello {
             x[g] = lim(golX + (if (casa) 1f else -1f) * avanza + (pallaX - golX) * 0.04f)
             y[g] = (0.5f + (pallaY - 0.5f) * (if (distPorta < 0.22f) 0.38f else 0.22f)).coerceIn(0.36f, 0.64f)
         }
-        // nessuno sopra un altro: i giocatori troppo vicini si scostano un poco
+        scosta(x, y)
+    }
+
+    /** Nessuno sopra un altro: i giocatori troppo vicini si scostano un poco (anche dopo Comportamenti). */
+    fun scosta(x: FloatArray, y: FloatArray) {
+        if (x.size < 22 || y.size < 22) return
         repeat(2) {
             for (a in 0 until 22) for (b in a + 1 until 22) {
                 val dx = x[b] - x[a]; val dy = y[b] - y[a]

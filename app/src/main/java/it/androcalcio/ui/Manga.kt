@@ -110,7 +110,8 @@ fun MangaPitch(
     ritmo: Float = 1f,           // velocità dell'animazione: ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 (Marco 07/12)
     fotogramma: List<Offset>? = null,   // replay registrato: posizioni dei 22 giocatori di questo fotogramma (niente simulazione)
     registra: ((Float, List<Offset>) -> Unit)? = null,   // replay: a ogni fotogramma simulato riceve il tempo di gioco e le posizioni
-    tifo: it.androcalcio.ui.components.TifoVista? = null  // pubblico vivo (pezzo 3, 08/12): gesti di curva e ospiti; null = spalti fermi
+    tifo: it.androcalcio.ui.components.TifoVista? = null,  // pubblico vivo (pezzo 3, 08/12): gesti di curva e ospiti; null = spalti fermi
+    minuto: Int = 0              // minuto di gioco (pezzo 1): il pressing cala con la stanchezza
 ) {
     val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
     val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
@@ -169,6 +170,14 @@ fun MangaPitch(
         return Offset(x0 + (pbx - x0) * k, y0 + (pby - y0) * k)
     }
     val bersagli = Array<Offset?>(22) { null }
+    // Pezzo 1: ciclo di gioco (+1 ogni 2,2 s) per i tempi degli smarcamenti, e resistenza (RE) dei 22 da 0 a 1
+    val cicloGioco = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val resistenzaGioc = remember(homeXI, awayXI, hf, af) {
+        FloatArray(22) { i ->
+            val pl = (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second
+            ((pl?.re ?: 50).coerceIn(1, 99) - 1) / 98f
+        }
+    }
     // Senza palla ogni giocatore scivola verso il suo ruolo di non possesso, tanto più quanto più la squadra difende
     fun spostaFase(nums: List<Pair<Int, Player>>, ruoli: Map<Long, String>, i: Int, casa: Boolean): Pair<Float, Float> {
         val p = nums.getOrNull(i)?.second ?: return 0f to 0f
@@ -192,7 +201,12 @@ fun MangaPitch(
         it.androcalcio.engine.Cervello.reparti(hf.lines).forEachIndexed { i, v -> rep[i] = v }
         it.androcalcio.engine.Cervello.reparti(af.lines).forEachIndexed { i, v -> rep[11 + i] = v }
         // pressing e marcature sulla palla vera (senza ritardo): chi difende reagisce subito a passaggi e dribbling
+        val primaX = xs.copyOf(); val primaY = ys.copyOf()
         it.androcalcio.engine.Cervello.applica(xs, ys, rep, bx, by, sp, tatCasa = tatticaCasa, tatOspiti = tatticaOspiti)
+        // Pezzo 1 (08/12): smarcamenti a tempo, coperture e scalate, pressing di squadra, linea del fuorigioco viva
+        it.androcalcio.engine.Comportamenti.applica(xs, ys, primaX, primaY, rep, bx, by, sp,
+            sim?.azione(minuto, cicloGioco.intValue) ?: it.androcalcio.engine.Comportamenti.Azione(minuto = minuto, ciclo = cicloGioco.intValue),
+            resistenzaGioc, tatticaCasa, tatticaOspiti)
         // Tiro: il portiere di chi difende va (e si tuffa) verso il punto di arrivo
         tiro?.let { t ->
             if (t.t >= 0f) { val gk = if (t.casa) 11 else 0; xs[gk] = t.portiereX; ys[gk] = t.portiereY }
@@ -247,6 +261,9 @@ fun MangaPitch(
     // Arbitro (07/12): corre davvero dietro l'azione in diagonale, sempre nell'inquadratura
     val pallaOra = androidx.compose.runtime.rememberUpdatedState(bx to by)
     val arbitroPos = remember { androidx.compose.runtime.mutableStateOf(Offset(0.42f, 0.58f)) }
+    // Pezzo 1 (08/12): guardalinee che corrono di lato a velocità vera (x di quello a destra e di quello a sinistra)
+    val guardalinee = remember { androidx.compose.runtime.mutableStateOf(0.75f to 0.25f) }
+    val tempoCiclo = remember { FloatArray(4) }   // tempo del ciclo, palla di prima (x, y), velocità della palla verso la porta
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var prima = 0L
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
@@ -256,6 +273,9 @@ fun MangaPitch(
             val fg = fotogrammaOra.value
             if (fg != null) {   // replay registrato: i giocatori sono dove erano, nessuna simulazione
                 for (i in 0 until minOf(22, fg.size)) { posiz[i] = fg[i]; partiti[i] = true }
+                val rbx = pallaOra.value.first   // guardalinee sulla linea del fotogramma (pezzo 1)
+                guardalinee.value = it.androcalcio.engine.Arbitri.linea((11..21).map { j -> posiz[j].x }, rbx, true) to
+                    it.androcalcio.engine.Arbitri.linea((0..10).map { j -> posiz[j].x }, rbx, false)
                 return@withFrameNanos
             }
             esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dtVero else 0f
@@ -307,9 +327,30 @@ fun MangaPitch(
             run {
                 val (pbx, pby) = pallaOra.value
                 val chi = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 }
+                // ciclo di gioco per i tempi degli smarcamenti (pezzo 1)
+                tempoCiclo[0] += dt
+                if (tempoCiclo[0] >= 2.2f) { tempoCiclo[0] = 0f; cicloGioco.intValue = cicloGioco.intValue + 1 }
+                // velocità della palla lungo il campo (m/s, media mobile): contropiede se corre forte verso la porta
+                val vPalla = if (dt > 0f) (pbx - tempoCiclo[1]) * it.androcalcio.engine.Falso3D.LUNGHEZZA / dt else 0f
+                tempoCiclo[1] = pbx; tempoCiclo[2] = pby
+                tempoCiclo[3] += (vPalla.coerceIn(-30f, 30f) - tempoCiclo[3]) * kotlin.math.min(1f, dt * 2f)
+                val contropiede = chi != null && (if (chi) tempoCiclo[3] else -tempoCiclo[3]) > 5f
+                // arbitro in diagonale, a 15-20 m dalla palla, fuori dalle linee di passaggio
+                val compagni = if (chi == null) emptyList() else (if (chi) 1..10 else 12..21)
+                    .filter { j -> j != sim?.possessore && j < posiz.size }
+                    .sortedBy { j -> hypot(posiz[j].x - pbx, posiz[j].y - pby) }.take(3)
+                    .map { j -> posiz[j].x to posiz[j].y }
                 val a0 = arbitroPos.value
-                val n = it.androcalcio.engine.Arbitri.segui(a0.x to a0.y, sim?.miraArbitro() ?: it.androcalcio.engine.Arbitri.mira(pbx, pby, chi), dt)
+                val n = it.androcalcio.engine.Arbitri.segui(a0.x to a0.y,
+                    sim?.miraArbitro() ?: it.androcalcio.engine.Arbitri.miraDiagonale(pbx, pby, chi, compagni, contropiede), dt,
+                    if (contropiede) 8f else 7f)
                 arbitroPos.value = Offset(n.first, n.second)
+                // guardalinee: sul penultimo difensore (o sulla palla se più avanti), correndo di lato
+                val (gd, gs) = guardalinee.value
+                guardalinee.value = it.androcalcio.engine.Arbitri.corsaGuardalinee(gd,
+                    it.androcalcio.engine.Arbitri.linea((11..21).map { j -> posiz[j].x }, pbx, true), dt) to
+                    it.androcalcio.engine.Arbitri.corsaGuardalinee(gs,
+                        it.androcalcio.engine.Arbitri.linea((0..10).map { j -> posiz[j].x }, pbx, false), dt)
             }
             if (dt > 0f) registraOra.value?.invoke(dt, posiz)
         }
@@ -399,7 +440,7 @@ fun MangaPitch(
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },
             piazzato = sim?.piazzato,
             gestoArbitro = sim?.gestoArbitro() ?: it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
-            lineeGuardalinee = it.androcalcio.engine.Arbitri.linea((11..21).map { posiz[it].x }, bx, true) to it.androcalcio.engine.Arbitri.linea((0..10).map { posiz[it].x }, bx, false),
+            lineeGuardalinee = guardalinee.value,
             bandiera = if (sim?.fermo == "FUORIGIOCO") (if (bx >= 0.5f) 1 else 2) else 0,
             caduta = sim?.caduta,
             attaccoCasa = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa,
@@ -988,6 +1029,18 @@ class PallonePista {
     var dy by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     private var ricevente = -1
     private var mira = Offset.Zero
+    /** Comportamenti (pezzo 1, 08/12): punto da cui è partito l'ultimo passaggio. */
+    private var partenza = Offset.Zero
+    /** Comportamenti (pezzo 1): cosa fa la palla adesso, per smarcamenti, pressing e linea del fuorigioco. */
+    fun azione(minuto: Int, ciclo: Int): it.androcalcio.engine.Comportamenti.Azione {
+        val ric = if (volo) ricevente else -1
+        val dir = if (ric in 0..10) 1f else -1f
+        return it.androcalcio.engine.Comportamenti.Azione(
+            possessore = possessore, ricevente = ric, miraX = if (ric >= 0) mira.x else -1f,
+            passaggioIndietro = ric >= 0 && dir * (mira.x - partenza.x) < -0.02f,
+            pallaLibera = possessore < 0 && ric < 0 && scenaTiro == null && fermo == null,
+            minuto = minuto, ciclo = ciclo)
+    }
     /** Il tiro in corso (calcio, tuffo, rete); resta per 2,4 secondi. */
     var scenaTiro by androidx.compose.runtime.mutableStateOf<it.androcalcio.engine.ScenaTiro.Tiro?>(null)
         private set
@@ -1147,6 +1200,7 @@ class PallonePista {
             }
         if (r == null) { x = verso.x; y = verso.y; z = 0f; return }
         val att = nuovo()
+        partenza = Offset(x, y)
         portando = false; possessore = -1; ricevente = r; mira = verso
         vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true; aereoFatto = quotaArrivo > 0f; persaAlArrivo = false
         zFine = quotaArrivo; zInizio = 0f

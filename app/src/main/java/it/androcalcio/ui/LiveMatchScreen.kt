@@ -355,6 +355,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
                 ritmo = ritmoAnim,
+                minuto = m.minute,
                 vista3D = Vista3D.attiva,
                 hud3D = if (!Vista3D.attiva) null else it.androcalcio.ui.components.Hud3D(
                     m.home, m.away,

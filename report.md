@@ -296,6 +296,16 @@ Motore, pezzo 3: pubblico vivo. `engine/Tifo.kt` (+ `TifoTest`), `ui/components/
 - Da fare con Sonnet dopo la prova: traduzioni inglesi delle scritte, volumi e tempi.
 Prossimo: pezzo 1, comportamenti (Opus), poi pezzo 2, fisica.
 
+## Lavoro 58 (08/12, Opus; 0.9.74; da provare sul telefono)
+Motore, pezzo 1: comportamenti. `engine/Comportamenti.kt` (+ `ComportamentiTest`), dopo `Cervello.applica` in Manga.kt. Solo movimento, niente rng/rngI del motore (il distratto è un Random fisso sul ciclo).
+- Smarcamenti a tempo: punte sul filo del fuorigioco, scattano alle spalle quando parte il passaggio in avanti; a turno una viene incontro e l'altra va in profondità; incroci tra le due punte (ciclo di 2,2 s).
+- Coperture e scalate: se esce un difensore i compagni scalano verso il buco e il mediano lo chiude; se esce un centrocampista lo copre il compagno più vicino; il terzino lontano dalla palla stringe.
+- Pressing di squadra: con pressing medio o alto il 2° e il 3° chiudono le linee di passaggio verso i 2 compagni più vicini del portatore (i centrali non escono). Cala dal 55' (fino a -35% al 90', meno con RE alta). `MangaPitch(minuto = …)`.
+- Linea viva: sale sul passaggio indietro avversario, scappa su palla libera o lancio alle spalle; 1 volta su 4 un difensore distratto resta ~3 m indietro e tiene in gioco.
+- Arbitro: `Arbitri.miraDiagonale` (diagonale da (0,15; 0,78) a (0,85; 0,22), 15-20 m dalla palla, 4 m fuori dalle linee di passaggio, in contropiede quasi alla pari e 8 m/s). Le punizioni usano ancora `miraArbitro`.
+- Guardalinee (3D): `Arbitri.corsaGuardalinee`, corsa laterale max 6,5 m/s verso il penultimo difensore o la palla (prima si spostavano di colpo). Nel replay seguono il fotogramma.
+Prossimo: pezzo 2, fisica (Opus).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 
