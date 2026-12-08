@@ -344,6 +344,13 @@ Motore, pezzo 2 (fisica), passo 1 di 4: palla vera. Scelte di Marco: A2 (vento c
 - `rememberPalla(terreno = …)` da LiveMatchScreen (tempo e campo del minuto). Tiri e cross al volo invariati (tempi della scena del portiere). Solo scena.
 Prossimo: passo 2, vento (scena + piccolo effetto sul risultato, A2), dopo il sì di Marco.
 
+## Lavoro 65 (08/12, Opus; 0.9.81; da provare sul telefono)
+Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Partita, Opzioni). Causa: il vecchio controllo saltava le scritte corte e leggeva solo la prima voce di ogni riga dei dizionari.
+- `ui/TraduzioniEnRev10.kt` (EN_REV10, primo in `Traduzioni.TUTTE`: le voci già esistenti vincono): ~280 voci. Stili e istruzioni tattiche, mentalità, ruoli, trofei, difficoltà ("Budget · incassi · infortuni · dirigenza"), fondamentali ("{} vacante"), maglie, migliorie, esultanze, tifo, arbitri, infortuni, psicologo, staff, scouting, mercato, proprietà, bilancio, mutui, competizioni; etichette anche senza i due punti.
+- `tools/controlla_traduzioni_tutte.py`: controllo completo (anche scritte corte). Restano ~700 voci, quasi tutte nomi propri (squadre, cognomi, sponsor, banche di fantasia), testi già in inglese, SQL e intestazioni CSV.
+- Test: `TraduzioniRev10Test`.
+- Gli screenshot della Home erano di una versione vecchia (menu "NATIONAL TEA" tagliato, già corretto nella 0.9.79).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 
