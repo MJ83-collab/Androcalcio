@@ -877,6 +877,14 @@ private fun MenuLinguetta(aperto: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Voci del menu in ordine alfabetico nella lingua scelta (Marco 08/12); la Home resta in cima. */
+private fun inOrdineAlfabetico(voci: List<Screen>): List<Screen> {
+    val ing = Lingua.inglese
+    val c = java.text.Collator.getInstance(if (ing) java.util.Locale.ENGLISH else java.util.Locale.ITALIAN).apply { strength = java.text.Collator.PRIMARY }
+    fun nome(s: Screen) = if (ing) Traduzioni.en(s.label) else s.label
+    return voci.filter { it == Screen.HOME } + voci.filter { it != Screen.HOME }.sortedWith { a, b -> c.compare(nome(a), nome(b)) }
+}
+
 @Composable
 fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Screen) -> Unit) {
     if (AC.pc7) {
@@ -887,7 +895,7 @@ fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Scr
                 .verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Screen.values().filter { it !in nascoste }.forEach { sc ->
+            inOrdineAlfabetico(Screen.values().filter { it !in nascoste }).forEach { sc ->
                 val on = sc == current
                 val shape = RoundedCornerShape(2.dp)
                 Row(
@@ -917,7 +925,7 @@ fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Scr
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Screen.values().filter { it !in nascoste }.forEach { sc ->
+        inOrdineAlfabetico(Screen.values().filter { it !in nascoste }).forEach { sc ->
             val on = sc == current
             Text(
                 sc.label,
