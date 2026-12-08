@@ -315,6 +315,9 @@ Revisione traduzioni, blocco 1 (Marco: "revisionare tutta l'app e le traduzioni"
 - `tools/controlla_traduzioni.py` (`--corto` per le etichette brevi, `--file nome`, `--tutti`): elenca le scritte italiane senza traduzione (stima, ~1000 con la prima passata). Test: `TraduzioniRevTest`.
 - Restano (blocchi 2..n): motore (Relazioni, Compiti, Stili, Esultanza, Psicologo, PresidenteMomenti, Telecronaca, Migliorie, Pubblico, Achievement, AssistantCoach…), AndrocalcioViewModel (~120 messaggi), nomi (NomiStaff, Stemmi, AvatarGen: probabilmente nomi propri, da controllare).
 
+## Lavoro 60 (08/12, Sonnet; 0.9.76; da provare sul telefono)
+Intro (richiesta di Marco): festa con zoom più largo (0,6 invece di 0,85, si vede tutta la scena); nella schermata del titolo i due giocatori che saltano sono sostituiti da un dribbling (l'attaccante fa le finte con il pallone al piede, il difensore lo segue e tenta l'intervento). File: `ui/IntroScena.kt` (`ScenaAzione3D`, `SfondoTitolo`).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

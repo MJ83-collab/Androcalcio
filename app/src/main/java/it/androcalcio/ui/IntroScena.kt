@@ -373,7 +373,7 @@ private fun LettereBandiere(t: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Sfondo della schermata del titolo: cielo chiaro, prato, pennellata rossa e due giocatori che saltano di testa. */
+/** Sfondo della schermata del titolo: cielo chiaro, prato, pennellata rossa e un dribbling (uno prova a scartare l'altro). */
 @Composable
 private fun SfondoTitolo(t: Float, c1: Color, c2: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
@@ -392,26 +392,39 @@ private fun SfondoTitolo(t: Float, c1: Color, c2: Color, modifier: Modifier = Mo
             close()
         }
         drawPath(p, Brush.horizontalGradient(listOf(Color(0xFFD50000), Color(0xFFFF6F00), Color(0xFFFFB300).copy(alpha = 0.6f))))
-        // Due giocatori che saltano insieme per colpire di testa; la palla rimbalza tra le teste
+        // Dribbling (Marco 08/12): un giocatore prova a scartare l'altro con una finta, il difensore lo segue e tenta l'intervento
         val base = h * 0.7f; val u = w * 0.03f
-        fun omino(x: Float, maglia: Color, fase: Float, verso: Float) {
-            val salto = kotlin.math.abs(kotlin.math.sin(t * 2.6f + fase)) * u * 2.2f
-            drawOval(Color(0xFF2E4A1E), Offset(x - u * 1.3f, base + u * 3.3f), Size(u * 2.6f, u * 0.7f))
-            val y = base - salto
-            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.4f, y + u * 1.6f), Offset(x - u * 0.6f, y + u * 3.4f), u * 0.45f)
-            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.4f, y + u * 1.6f), Offset(x + u * 0.7f, y + u * 3.3f), u * 0.45f)
-            drawRect(Color.White, Offset(x - u * 0.85f, y + u * 1.0f), Size(u * 1.7f, u * 0.8f))
-            drawRect(maglia, Offset(x - u * 0.9f, y - u * 0.9f), Size(u * 1.8f, u * 2.0f))
-            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.9f, y - u * 0.6f), Offset(x - u * 1.7f, y - u * 1.6f * verso.coerceAtLeast(0.5f)), u * 0.4f)
-            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.9f, y - u * 0.6f), Offset(x + u * 1.7f, y + u * 0.4f), u * 0.4f)
-            drawCircle(Color(0xFFE6B48A), u * 0.7f, Offset(x, y - u * 1.6f))
-            drawArc(Color(0xFF3A2A1A), 180f, 180f, true, Offset(x - u * 0.7f, y - u * 2.3f), Size(u * 1.4f, u * 1.4f))
+        val T = 3.2f; val fz = (t % T) / T
+        fun liscio(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+        val ax = w * (0.26f + 0.50f * liscio(fz / 0.9f))                       // l'attaccante avanza da sinistra a destra
+        val finta = kotlin.math.sin(fz * 6.2832f * 2.5f) * (1f - liscio((fz - 0.55f) / 0.3f))   // finta a destra e a sinistra, poi scatto
+        val ay = base + finta * u * 1.4f
+        val dx = w * 0.54f - liscio((fz - 0.35f) / 0.4f) * w * 0.03f + (if (fz > 0.6f) liscio((fz - 0.6f) / 0.3f) * w * 0.05f else 0f)
+        val dy = base + finta * u * 1.0f * (1f - liscio((fz - 0.6f) / 0.2f)) - (if (fz > 0.6f) liscio((fz - 0.6f) / 0.2f) * u * 0.8f else 0f)
+        val passo = t * 9f
+        fun omino(x: Float, y: Float, maglia: Color, verso: Float, intervento: Float) {
+            val salto = kotlin.math.abs(kotlin.math.sin(passo + x * 0.01f)) * u * 0.35f
+            val yy = y - salto
+            val inclina = verso * (0.25f * u + intervento * u * 1.2f)
+            val sw = kotlin.math.sin(passo + x * 0.01f) * u * 0.7f
+            drawOval(Color(0xFF2E4A1E), Offset(x - u * 1.3f, y + u * 3.3f), Size(u * 2.6f, u * 0.7f))
+            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.4f, yy + u * 1.6f), Offset(x - u * 0.6f + sw + inclina, yy + u * 3.4f), u * 0.45f)
+            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.4f, yy + u * 1.6f), Offset(x + u * 0.7f - sw + inclina + verso * intervento * u * 1.4f, yy + u * 3.3f), u * 0.45f)
+            drawRect(Color.White, Offset(x - u * 0.85f, yy + u * 1.0f), Size(u * 1.7f, u * 0.8f))
+            drawRect(maglia, Offset(x - u * 0.9f + inclina * 0.4f, yy - u * 0.9f), Size(u * 1.8f, u * 2.0f))
+            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.9f, yy - u * 0.6f), Offset(x - u * 1.6f - sw * 0.5f, yy + u * 0.5f), u * 0.4f)
+            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.9f, yy - u * 0.6f), Offset(x + u * 1.6f + sw * 0.5f, yy + u * 0.5f), u * 0.4f)
+            drawCircle(Color(0xFFE6B48A), u * 0.7f, Offset(x + inclina * 0.5f, yy - u * 1.6f))
+            drawArc(Color(0xFF3A2A1A), 180f, 180f, true, Offset(x - u * 0.7f + inclina * 0.5f, yy - u * 2.3f), Size(u * 1.4f, u * 1.4f))
         }
-        omino(w * 0.43f, c1, 0f, 1f)
-        omino(w * 0.57f, c2, 0.15f, -1f)
-        val bx = w * 0.5f + kotlin.math.sin(t * 1.3f) * w * 0.03f
-        val by = base - u * 5.2f - kotlin.math.abs(kotlin.math.sin(t * 2.6f + 0.07f)) * u * 2.4f
-        drawCircle(Color.White, u * 0.55f, Offset(bx, by)); drawCircle(Color(0xFF222222), u * 0.2f, Offset(bx, by))
+        val tackle = liscio((fz - 0.45f) / 0.15f) * (1f - liscio((fz - 0.75f) / 0.2f))
+        omino(dx, dy, c2, -1f, tackle)
+        omino(ax, ay, c1, 1f, 0f)
+        // Pallone incollato al piede dell'attaccante, che lo sposta a ogni finta
+        val bx = ax + u * 1.6f + finta * u * 0.6f
+        val by = ay + u * 3.1f - kotlin.math.abs(kotlin.math.sin(passo * 1.3f)) * u * 0.25f
+        drawOval(Color(0x55000000), Offset(bx - u * 0.5f, by + u * 0.35f), Size(u * 1.0f, u * 0.3f))
+        drawCircle(Color.White, u * 0.5f, Offset(bx, by)); drawCircle(Color(0xFF222222), u * 0.18f, Offset(bx, by))
     }
 }
 
@@ -605,7 +618,7 @@ private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.a
         dopoTiro < 0f -> Offset(lungo(bx, 0.9f, 0.35f), lungo(by, 0.5f, 0.4f)) to (if (cop.fermo) 1.1f else 0.95f)
         festa < 0f -> Offset(lungo(lungo(battuta.x, 0.9f, 0.35f), 0.95f, kb), 0.5f) to 1.05f + pulsa + 0.1f * kb
         else -> Offset(lungo(0.95f, 0.93f, festa / 4.5f), lungo(0.5f, lungo(0.5f, versoBandierina, 0.6f), liscio(festa / 4.5f))) to 1.0f
-    }.let { (f, z) -> f to z * 0.85f }   // Marco 07/12: si devono vedere tutta la porta e il portiere
+    }.let { (f, z) -> f to z * (if (festa >= 0f) 0.6f else 0.85f) }   // festa: più largo, si vede tutta la scena (Marco 08/12)   // Marco 07/12: si devono vedere tutta la porta e il portiere
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 4.5f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
         rete = rete, focus = focus, zoom = zoom, hud = hud, proporzioniIss = false)
 }
