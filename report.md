@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 07/12/2026 notte: versione 0.9.66 / 75; lavori A, B, C, D, tattica FM, scouting FM, macchinari fatti; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 08/12/2026 sera: versione 0.9.84 / 93; fisica completa, passi 1-4: palla, vento, effetto, contrasti e cadute; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
