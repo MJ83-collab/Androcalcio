@@ -95,7 +95,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
     // Velocità dell'animazione legata alla velocità scelta (Marco 07/12): ×½ metà, ×2 doppio, ×4 quadruplo; ×20 senza animazioni
     val ritmoAnim = when (info.speed) { 0 -> 0.5f; 1 -> 1f; 2 -> 2f; 4 -> 4f; else -> 1f }
-    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f, inPausa = info.paused,
+    val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f,
+        terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), inPausa = info.paused,
         scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it })
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {

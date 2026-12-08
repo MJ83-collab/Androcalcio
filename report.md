@@ -336,6 +336,14 @@ Dagli screenshot di Marco (Home in inglese con molte voci italiane; probabilment
 - Intro: nella festa la telecamera passa dalla rete al marcatore e stringe su di lui (zoom fino a 1,65×0,85).
 Test: TraduzioniRevTest 7, Avvisi e Mercato verdi (13 in tutto).
 
+## Lavoro 64 (08/12, Opus; 0.9.80; da provare sul telefono)
+Motore, pezzo 2 (fisica), passo 1 di 4: palla vera. Scelte di Marco: A2 (vento con piccolo effetto sul risultato), B2 (cadute collegate ai falli), C2 (tutti e 4 i passi, uno alla volta, con il suo sì).
+- `engine/PallaFisica.kt` (+ `PallaFisicaTest`): Terreno (attrito, rimbalzo, presa) da campo e tempo. Palla alta: parabola fino alla caduta, poi 2 rimbalzi (quota × rimbalzo², lunghezza × rimbalzo × presa) che finiscono sul ricevitore. Prato ottimo: cade prima e salta avanti; pesante/neve: cade e muore. Pioggia: il rasoterra scivola.
+- Rasoterra frenato dall'attrito del prato. Dopo ogni rimbalzo la palla corre meno.
+- Cerchio arancione (ISS): sul passaggio alto ora è il punto della prima caduta e sparisce dopo.
+- `rememberPalla(terreno = …)` da LiveMatchScreen (tempo e campo del minuto). Tiri e cross al volo invariati (tempi della scena del portiere). Solo scena.
+Prossimo: passo 2, vento (scena + piccolo effetto sul risultato, A2), dopo il sì di Marco.
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

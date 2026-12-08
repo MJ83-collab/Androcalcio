@@ -1024,7 +1024,19 @@ class PallonePista {
     /** Tiro che parte dall'aria (testa, rovesciata, al volo): quota iniziale. */
     private var zInizio = 0f
     /** Punto dove cadrà la palla alta (cerchio arancione di ISS); null se la palla è bassa o ferma. */
-    val caduta: Offset? get() = if (volo && picco > 0.3f) mira else null
+    val caduta: Offset? get() = when {
+        !volo || picco <= 0.3f -> null
+        // Fisica (pezzo 2): sul passaggio alto il cerchio è dove la palla tocca terra la prima volta, poi rimbalza
+        ricevente >= 0 && zFine <= 0f -> if (tVolo >= it.androcalcio.engine.PallaFisica.caduta(terreno)) null else {
+            val k = it.androcalcio.engine.PallaFisica.caduta(terreno)
+            Offset(partenza.x + (mira.x - partenza.x) * k, partenza.y + (mira.y - partenza.y) * k)
+        }
+        else -> mira
+    }
+    /** Fisica (motore, pezzo 2, 08/12): prato e tempo decidono attrito e rimbalzi. Lo imposta rememberPalla. */
+    var terreno = it.androcalcio.engine.PallaFisica.NORMALE
+    /** Frazione del tragitto già fatta dalla palla in volo (0..1). */
+    private var tVolo = 0f
     var dx by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     var dy by androidx.compose.runtime.mutableFloatStateOf(0f); private set
     private var ricevente = -1
@@ -1380,15 +1392,21 @@ class PallonePista {
                 if (chi != null && rec != null) duello = Duello(ricevente, chi, it.androcalcio.engine.Duelli.Tipo.AEREO,
                     it.androcalcio.engine.Duelli.esito(it.androcalcio.engine.Duelli.Tipo.AEREO, atleta(chi), atleta(ricevente), caso.nextFloat()), if (p[chi].y >= rec.y) 1f else -1f)
             }
-            // Attrito: il passaggio rasoterra parte forte e rallenta; quello alto rallenta poco
-            val passo = vel * dt * (if (!passaggio) 1f else if (picco <= 0f) 1.3f - 0.6f * t else 1.1f - 0.2f * t)
+            tVolo = t
+            // Attrito (fisica, pezzo 2): il rasoterra parte forte e il prato lo frena; quello alto vola quasi costante
+            // e perde velocità a ogni rimbalzo. I tiri restano costanti (la scena del portiere conta sui tempi).
+            val passo = vel * dt * when {
+                !passaggio -> 1f
+                picco <= 0f -> it.androcalcio.engine.PallaFisica.ritmoRasoterra(t, terreno)
+                zFine > 0f -> 1.1f - 0.2f * t
+                else -> it.androcalcio.engine.PallaFisica.ritmoAlto(t, terreno)
+            }
             // Palla alta: parabola fino all'80% del tragitto, poi un rimbalzo basso prima del controllo
             z = when {
                 !passaggio && (picco > 0f || zInizio > 0f) -> zInizio * (1f - t) + picco * 4f * t * (1f - t)
                 passaggio && zFine > 0f -> zFine * t + picco * 4f * t * (1f - t)   // cross per il colpo al volo: niente rimbalzo
-                picco <= 0f -> 0f
-                !passaggio || t < 0.8f -> { val u = if (passaggio) t / 0.8f else t; picco * 4f * u * (1f - u) }
-                else -> { val u = (t - 0.8f) / 0.2f; picco * 0.18f * 4f * u * (1f - u) }
+                // Palla alta (fisica, pezzo 2): parabola fino alla caduta, poi due rimbalzi sempre più bassi
+                else -> it.androcalcio.engine.PallaFisica.quota(t, picco, terreno)
             }
             // Effetto: la palla si apre di lato a metà volo e rientra sul punto d'arrivo
             val ddx = d.x - x; val ddy = d.y - y
@@ -1465,6 +1483,7 @@ fun rememberPalla(
     events: List<it.androcalcio.engine.MatchEvent>, minuto: Int, possessoCasa: Int, veloce: Boolean,
     hf: it.androcalcio.engine.Formation, af: it.androcalcio.engine.Formation,
     fattoreTempo: Float = 1f,  // > 1 con pioggia, neve o prato pesante: la palla corre meno
+    terreno: it.androcalcio.engine.PallaFisica.Terreno = it.androcalcio.engine.PallaFisica.NORMALE,  // fisica: prato e tempo
     inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
     scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
     onAzione: (Boolean) -> Unit = {},  // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
@@ -1473,6 +1492,7 @@ fun rememberPalla(
     val scalaOra = androidx.compose.runtime.rememberUpdatedState(scalaTempo)
     suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
     val sim = remember { PallonePista() }
+    sim.terreno = terreno
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
     val scia = remember { androidx.compose.runtime.mutableStateListOf<Offset>() }
     var attacco by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
