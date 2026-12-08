@@ -94,9 +94,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val lento = tempoOra == it.androcalcio.engine.Meteo.Tempo.PIOGGIA || tempoOra == it.androcalcio.engine.Meteo.Tempo.NEVE ||
         pratoOra == it.androcalcio.engine.Meteo.Campo.PESANTE || pratoOra == it.androcalcio.engine.Meteo.Campo.PESSIMO
     // Velocità dell'animazione legata alla velocità scelta (Marco 07/12): ×½ metà, ×2 doppio, ×4 quadruplo; ×20 senza animazioni
+    // Vento del minuto (fisica, passo 2): nella scena casa attacca a destra; si gira nel secondo tempo
+    val ventoOra = m.vento()
     val ritmoAnim = when (info.speed) { 0 -> 0.5f; 1 -> 1f; 2 -> 2f; 4 -> 4f; else -> 1f }
     val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f,
-        terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), inPausa = info.paused,
+        terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), vento = ventoOra, inPausa = info.paused,
         scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it })
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
@@ -353,6 +355,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
                 pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
                 neve = cond?.let { c -> it.androcalcio.engine.Meteo.neveATerra(c, m.minute) } ?: 0f,
+                vento = ventoOra,
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
                 ritmo = ritmoAnim,
@@ -362,7 +365,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     m.home, m.away,
                     if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home },
                     if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home },
-                    orologio, tempoOra.icona,
+                    orologio, tempoOra.icona + it.androcalcio.engine.Vento.freccia(ventoOra).let { f -> if (f.isEmpty()) "" else " $f" },
                     it.androcalcio.engine.Falso3D.cartellini(events),
                     events.indexOfLast { e -> it.androcalcio.engine.Falso3D.scritta(e) != null }.takeIf { it >= 0 }
                         ?.let { i -> (i + 1) to it.androcalcio.engine.Falso3D.scritta(events[i])!! },

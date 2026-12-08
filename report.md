@@ -351,6 +351,12 @@ Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Par
 - Test: `TraduzioniRev10Test`.
 - Gli screenshot della Home erano di una versione vecchia (menu "NATIONAL TEA" tagliato, già corretto nella 0.9.79).
 
+## Lavoro 66 (08/12, Opus; 0.9.82; da provare sul telefono)
+• Fisica, passo 2 di 4: il vento (decisione A2, sì di Marco 08/12: ±3% / ±1%, brezza sì, freccia sì). File nuovo `engine/Vento.kt`, test `VentoTest`.
+• Forza: 2 (forte) solo con tempo VENTO; nebbia = calmo; altrimenti brezza (forza 1) nel 40% delle partite. Direzione e brezza da un numero fisso (squadre + meteo), NON da `rng`.
+• Risultato: chi ha il vento alle spalle +3% su tiri da lontano e cross (brezza +1%), chi ce l'ha contro −3% (−1%), in proporzione alla parte "lunga" del vento. Si gira al 46' (cambio di campo; `refresh()` al 46' solo se c'è vento). L'effetto uguale per tutti del tempo VENTO resta.
+• Scena: sul passaggio alto il vento sposta la prima caduta (più lunga a favore, più corta contro: `PallaFisica.caduta(te, spinta)`) e fa scivolare la palla di lato. Rasoterra e tiri non cambiano. Bandierine d'angolo che sventolano nel 2D (nuove) e nel 3D; freccia del vento nel 2D in alto al centro e accanto all'icona del meteo nel 3D (doppia = forte). Il replay resta senza vento.
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

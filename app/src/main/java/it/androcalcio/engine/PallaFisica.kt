@@ -41,22 +41,31 @@ object PallaFisica {
     /** Quanto si accorcia ogni rimbalzo rispetto al volo precedente (in distanza). */
     private fun q(te: Terreno) = (te.rimbalzo * te.presa).coerceIn(0.05f, 0.9f)
 
-    /** Frazione del tragitto in cui la palla alta tocca terra la prima volta (poi due rimbalzi fino all'arrivo). */
-    fun caduta(te: Terreno): Float { val k = q(te); return 1f / (1f + k + k * k) }
+    /**
+     * Frazione del tragitto in cui la palla alta tocca terra la prima volta (poi due rimbalzi fino all'arrivo).
+     * [spinta] (passo 2, vento): > 0 vento alle spalle, la palla vola più lunga e cade dopo; < 0 vento contro, cade prima.
+     */
+    fun caduta(te: Terreno, spinta: Float = 0f): Float {
+        val k = q(te); val base = 1f / (1f + k + k * k)
+        return if (spinta == 0f) base else (base * (1f + spinta)).coerceIn(0.30f, 0.95f)
+    }
+
+    /** Lunghezza del primo rimbalzo: il resto del tragitto si divide tra i due rimbalzi come k : k². */
+    private fun primo(te: Terreno, tl: Float): Float = (1f - tl) / (1f + q(te))
 
     /** Rimbalzo in corso: 0 = ancora in volo, 1 = primo rimbalzo, 2 = secondo. */
-    fun rimbalzo(t: Float, te: Terreno): Int {
-        val tl = caduta(te); val k = q(te)
-        return when { t < tl -> 0; t < tl * (1f + k) -> 1; else -> 2 }
+    fun rimbalzo(t: Float, te: Terreno, spinta: Float = 0f): Int {
+        val tl = caduta(te, spinta)
+        return when { t < tl -> 0; t < tl + primo(te, tl) -> 1; else -> 2 }
     }
 
     /** Quota della palla alta (stessa scala di [picco]) alla frazione [t] del tragitto. */
-    fun quota(t: Float, picco: Float, te: Terreno): Float {
+    fun quota(t: Float, picco: Float, te: Terreno, spinta: Float = 0f): Float {
         if (picco <= 0f) return 0f
         val tt = t.coerceIn(0f, 1f)
-        val tl = caduta(te); val k = q(te); val e2 = te.rimbalzo * te.rimbalzo
+        val tl = caduta(te, spinta); val k = q(te); val e2 = te.rimbalzo * te.rimbalzo
         fun arco(u: Float, h: Float) = h * 4f * u * (1f - u)
-        val l1 = tl * k
+        val l1 = primo(te, tl)
         return when {
             tt < tl -> arco(tt / tl, picco)
             tt < tl + l1 -> arco((tt - tl) / l1, picco * e2)
@@ -65,8 +74,8 @@ object PallaFisica {
     }
 
     /** Velocità orizzontale della palla alta (× velocità di partenza): in volo quasi costante, poi frenata a ogni rimbalzo. */
-    fun ritmoAlto(t: Float, te: Terreno): Float = when (rimbalzo(t, te)) {
-        0 -> 1.1f - 0.1f * (t / caduta(te)).coerceIn(0f, 1f)
+    fun ritmoAlto(t: Float, te: Terreno, spinta: Float = 0f): Float = when (rimbalzo(t, te, spinta)) {
+        0 -> 1.1f - 0.1f * (t / caduta(te, spinta)).coerceIn(0f, 1f) + 0.3f * spinta
         1 -> te.presa
         else -> te.presa * te.presa
     }.coerceAtLeast(0.35f)

@@ -103,6 +103,7 @@ fun MangaPitch(
     usura: Float = 0f,          // prato rovinato 0..1
     pozze: Int = 0,             // pozzanghere sul campo
     neve: Float = 0f,           // neve a terra 0..1
+    vento: it.androcalcio.engine.Vento.Stato = it.androcalcio.engine.Vento.CALMO,   // bandierine e freccia del vento (fisica, passo 2)
     tatticaCasa: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,   // indicazioni tattiche: pressing, linea, ampiezza, mentalità
     tatticaOspiti: it.androcalcio.engine.Cervello.Tattica = it.androcalcio.engine.Cervello.Tattica.NORMALE,
     tiroScena: it.androcalcio.engine.ScenaTiro.Tiro? = null,  // replay: il tiro da disegnare (dal vivo lo dà sim)
@@ -435,7 +436,7 @@ fun MangaPitch(
             else if (esultanza?.tipo?.extra == it.androcalcio.engine.Esultanza.Extra.ARBITRO && posiz.getOrNull(idPerIndice.indexOf(esultanza.marcatoreId)) != null)
                 posiz[idPerIndice.indexOf(esultanza.marcatoreId)].let { m -> Offset((m.x + 0.04f).coerceAtMost(0.97f), m.y) } else arbitroPos.value,
             bx, by, quota, (riquadro ?: Modifier).border(3.dp, Inchiostro), riempi = riquadro != null, hud = hud3D,
-            meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve,
+            meteo = meteo, prato = prato, sera = sera, usura = usura, pozze = pozze, neve = neve, vento = vento,
             reteCasaAttacca = tiro?.casa == true, rete = tiro?.rete ?: 0f,
             festa = esultanza?.let { e -> posiz.getOrNull(idPerIndice.indexOf(e.marcatoreId))?.let { p -> Triple(e.tipo, p, esuT.floatValue) } },
             piazzato = sim?.piazzato,
@@ -478,6 +479,30 @@ fun MangaPitch(
         drawLine(bianco, p(0.5f, m), p(0.5f, 1 - m), 2.5f)
         drawCircle(bianco, ph * 0.15f, p(0.5f, 0.5f), style = st)
         drawCircle(bianco, 3.5f, p(0.5f, 0.5f))
+        // Vento (fisica, passo 2): bandierine d'angolo che sventolano nel verso del vento e freccia in alto al centro
+        run {
+            val tens = it.androcalcio.engine.Vento.tensione(vento)
+            val lv = kotlin.math.hypot(vento.lungo, vento.largo).coerceAtLeast(0.001f)
+            val ux = if (vento.calmo) 0.25f else vento.lungo / lv; val uy = if (vento.calmo) 1f else vento.largo / lv
+            val ond = kotlin.math.sin(System.nanoTime() / 1.6e8f) * 0.25f * tens
+            val lb = ph * (0.035f + 0.02f * tens)
+            for (cx in listOf(m, 1 - m)) for (cy in listOf(m, 1 - m)) {
+                val o = p(cx, cy)
+                val px = -uy; val py = ux   // perpendicolare: larghezza del drappo
+                val punta = Offset(o.x + (ux + px * ond) * lb, o.y + (uy + py * ond) * lb)
+                val lato2 = Offset(o.x + px * lb * 0.45f, o.y + py * lb * 0.45f)
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(o.x, o.y); lineTo(punta.x, punta.y); lineTo(lato2.x, lato2.y); close() }, Color(0xFFFFD21F))
+                drawCircle(Color.White, 2.5f, o)
+            }
+            if (!vento.calmo) {
+                val c = p(0.5f, 0.10f); val l = ph * (0.05f + 0.025f * vento.forza)
+                val fine = Offset(c.x + ux * l / 2, c.y + uy * l / 2); val via = Offset(c.x - ux * l / 2, c.y - uy * l / 2)
+                val col = Color.White.copy(alpha = 0.75f)
+                drawLine(col, via, fine, 3f)
+                for (sg in listOf(-1f, 1f)) drawLine(col, fine, Offset(fine.x - ux * l * 0.3f + -uy * sg * l * 0.2f, fine.y - uy * l * 0.3f + ux * sg * l * 0.2f), 3f)
+                if (vento.forza >= 2) drawLine(col, Offset(via.x + -uy * l * 0.12f, via.y + ux * l * 0.12f), Offset(via.x - -uy * l * 0.12f, via.y - ux * l * 0.12f), 3f)
+            }
+        }
         for (lato in 0..1) {
             val x0 = if (lato == 0) m else 1 - m - 0.14f
             drawRect(bianco, p(x0, 0.22f), Size(w * 0.14f, ph * 0.56f), style = st)
@@ -1027,14 +1052,18 @@ class PallonePista {
     val caduta: Offset? get() = when {
         !volo || picco <= 0.3f -> null
         // Fisica (pezzo 2): sul passaggio alto il cerchio è dove la palla tocca terra la prima volta, poi rimbalza
-        ricevente >= 0 && zFine <= 0f -> if (tVolo >= it.androcalcio.engine.PallaFisica.caduta(terreno)) null else {
-            val k = it.androcalcio.engine.PallaFisica.caduta(terreno)
+        ricevente >= 0 && zFine <= 0f -> if (tVolo >= it.androcalcio.engine.PallaFisica.caduta(terreno, spinta)) null else {
+            val k = it.androcalcio.engine.PallaFisica.caduta(terreno, spinta)
             Offset(partenza.x + (mira.x - partenza.x) * k, partenza.y + (mira.y - partenza.y) * k)
         }
         else -> mira
     }
     /** Fisica (motore, pezzo 2, 08/12): prato e tempo decidono attrito e rimbalzi. Lo imposta rememberPalla. */
     var terreno = it.androcalcio.engine.PallaFisica.NORMALE
+    /** Vento (fisica, passo 2): nella scena, casa attacca a destra. Lo imposta rememberPalla. */
+    var vento = it.androcalcio.engine.Vento.CALMO
+    /** Spinta del vento sul passaggio alto in corso (>0 vola più lungo). */
+    private var spinta = 0f
     /** Frazione del tragitto già fatta dalla palla in volo (0..1). */
     private var tVolo = 0f
     var dx by androidx.compose.runtime.mutableFloatStateOf(0f); private set
@@ -1162,7 +1191,7 @@ class PallonePista {
                     .minByOrNull { distanza(p[it], punto) / (0.8f + atleta(it).ve / 250f) } ?: return
                 persaAlArrivo = (chi < 11) != (d.att < 11)
                 portando = false; possessore = -1; ricevente = chi; mira = punto
-                vel = 0.13f; picco = 0.22f; dist0 = maxOf(distanza(p[chi], Offset(x, y)), 0.01f); volo = true; curva = 0f
+                vel = 0.13f; picco = 0.22f; dist0 = maxOf(distanza(p[chi], Offset(x, y)), 0.01f); volo = true; curva = 0f; spinta = 0f
                 recupero = testo to punto; recuperoT = 0f
             }
             it.androcalcio.engine.Duelli.Esito.SALTATO -> {
@@ -1217,6 +1246,9 @@ class PallonePista {
         vel = velocita; picco = alto; dist0 = maxOf(distanza(pos[r], Offset(x, y)), 0.01f); volo = true; aereoFatto = quotaArrivo > 0f; persaAlArrivo = false
         zFine = quotaArrivo; zInizio = 0f
         curva = if (alto > 0f) (caso.nextFloat() - 0.5f) * 0.05f else 0f
+        // Vento: sul passaggio alto allunga o accorcia il volo e lo fa scivolare di lato (rasoterra: niente)
+        spinta = if (alto > 0f && quotaArrivo <= 0f) it.androcalcio.engine.Vento.spintaVolo(vento, verso.x - x, verso.y - y) else 0f
+        if (alto > 0f) curva += it.androcalcio.engine.Vento.derivaVolo(vento, verso.x - x, verso.y - y)
         att.await()
     }
 
@@ -1399,14 +1431,14 @@ class PallonePista {
                 !passaggio -> 1f
                 picco <= 0f -> it.androcalcio.engine.PallaFisica.ritmoRasoterra(t, terreno)
                 zFine > 0f -> 1.1f - 0.2f * t
-                else -> it.androcalcio.engine.PallaFisica.ritmoAlto(t, terreno)
+                else -> it.androcalcio.engine.PallaFisica.ritmoAlto(t, terreno, spinta)
             }
             // Palla alta: parabola fino all'80% del tragitto, poi un rimbalzo basso prima del controllo
             z = when {
                 !passaggio && (picco > 0f || zInizio > 0f) -> zInizio * (1f - t) + picco * 4f * t * (1f - t)
                 passaggio && zFine > 0f -> zFine * t + picco * 4f * t * (1f - t)   // cross per il colpo al volo: niente rimbalzo
                 // Palla alta (fisica, pezzo 2): parabola fino alla caduta, poi due rimbalzi sempre più bassi
-                else -> it.androcalcio.engine.PallaFisica.quota(t, picco, terreno)
+                else -> it.androcalcio.engine.PallaFisica.quota(t, picco, terreno, spinta)
             }
             // Effetto: la palla si apre di lato a metà volo e rientra sul punto d'arrivo
             val ddx = d.x - x; val ddy = d.y - y
@@ -1484,6 +1516,7 @@ fun rememberPalla(
     hf: it.androcalcio.engine.Formation, af: it.androcalcio.engine.Formation,
     fattoreTempo: Float = 1f,  // > 1 con pioggia, neve o prato pesante: la palla corre meno
     terreno: it.androcalcio.engine.PallaFisica.Terreno = it.androcalcio.engine.PallaFisica.NORMALE,  // fisica: prato e tempo
+    vento: it.androcalcio.engine.Vento.Stato = it.androcalcio.engine.Vento.CALMO,  // fisica, passo 2: spinge la palla alta
     inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
     scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
     onAzione: (Boolean) -> Unit = {},  // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
@@ -1493,6 +1526,7 @@ fun rememberPalla(
     suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
     val sim = remember { PallonePista() }
     sim.terreno = terreno
+    sim.vento = vento
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
     val scia = remember { androidx.compose.runtime.mutableStateListOf<Offset>() }
     var attacco by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }

@@ -173,10 +173,14 @@ class LiveMatch(
         if (mio == Istruzioni.Effetto() && suo == Istruzioni.Effetto()) r
         else MatchEngine.Ratings(r.atk * Istruzioni.attacco(mio, suo), r.mid, r.def * mio.difesa, r.gk, r.stamina, r.players)
     // Meteo (tetto 8%): ricalcolato a ogni cambio e quando il tempo cambia
-    private fun pesoMeteo(xi: List<Player>, fasce: Fasce, min: Int) =
-        meteo?.let { Meteo.peso(Meteo.effetti(it, min), xi, fasce) } ?: Meteo.Peso()
-    private var meteoH = pesoMeteo(xiH, homeFasce, 0)
-    private var meteoA = pesoMeteo(xiA, awayFasce, 0)
+    // Vento (fisica, passo 2): alle spalle o contro, si gira nel secondo tempo; entro ±3% su tiri da lontano e cross
+    private val chiaveVento = meteo?.let { Vento.chiave(home.id, away.id, it) } ?: 0L
+    /** Vento nella scena al minuto [min] (casa attacca a destra); calmo senza meteo. */
+    fun vento(min: Int = minute): Vento.Stato = meteo?.let { Vento.alMinuto(it, chiaveVento, min) } ?: Vento.CALMO
+    private fun pesoMeteo(xi: List<Player>, fasce: Fasce, min: Int, casa: Boolean) =
+        meteo?.let { Meteo.peso(Vento.conVento(Meteo.effetti(it, min), Vento.bonus(vento(min), casa)), xi, fasce) } ?: Meteo.Peso()
+    private var meteoH = pesoMeteo(xiH, homeFasce, 0, true)
+    private var meteoA = pesoMeteo(xiA, awayFasce, 0, false)
     private fun conMeteo(r: MatchEngine.Ratings, m: Meteo.Peso) =
         if (m == Meteo.Peso()) r
         else MatchEngine.Ratings(r.atk * m.attacco, r.mid * m.centrocampo, r.def, r.gk * m.portiere, r.stamina, r.players)
@@ -337,7 +341,7 @@ class LiveMatch(
         fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
         intH = bonusIntesa(xiH, homeIntesa); intA = bonusIntesa(xiA, awayIntesa)
         istH = Istruzioni.effetto(homeIstr, xiH, xiA); istA = Istruzioni.effetto(awayIstr, xiA, xiH)
-        meteoH = pesoMeteo(xiH, homeFasce, minute); meteoA = pesoMeteo(xiA, awayFasce, minute)
+        meteoH = pesoMeteo(xiH, homeFasce, minute, true); meteoA = pesoMeteo(xiA, awayFasce, minute, false)
         h = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiH, homeF, homeCoach, energy), ritmoH.attacco, fxH, intH), istH, istA), meteoH)
         a = conMeteo(conIstr(conAttacco(MatchEngine.ratings(xiA, awayF, awayCoach, energy), ritmoA.attacco, fxA, intA), istA, istH), meteoA)
     }
@@ -532,6 +536,8 @@ class LiveMatch(
             events += MatchEvent(minute, EventType.COMMENTO, true, Meteo.testoCambio(c), 0.5f, 0.5f)
             refresh()
         }
+        // Secondo tempo: si cambia campo e il vento si gira (solo se c'è vento: senza, nulla cambia)
+        if (nuovoMinuto && minute == 46 && !vento(46).calmo) refresh()
         xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica).coerceAtLeast(0.40) }
         xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica).coerceAtLeast(0.40) }
         // Intervallo: un po' di recupero
