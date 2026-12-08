@@ -270,13 +270,16 @@ Da un video di ISS Deluxe (7 tipi di gol) e dalle richieste di Marco. Risultati 
 ## Richieste aperte di Marco (07/12 sera, dopo la 0.9.49; da fare con Opus, una alla volta)
 A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati giocabili.
 
+## Lavoro 53 (08/12, Sonnet; 0.9.67)
+- Avvisi del ViewModel tradotti in inglese: ui/TraduzioniEnAvvisi.kt (modelli interi, parole sciolte giorno/anno/giornata), registrato in TUTTE. Test: TraduzioniAvvisiTest. Voci già presenti in EN_MERCATO/EN_UI2 lasciate com'erano.
+
 ## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.66. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
+Stato: main = 0.9.67. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
 
 Da fare, in ordine:
 1. (Marco) Provare 0.9.55: replay, duelli, orologio coi secondi, movimenti, telecamera dei piazzati, tattica che cambia modulo, centro scouting, macchinari. Mandare screenshot.
-2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Restano: tradurre i circa 350 avvisi minori del ViewModel (Sonnet); 20 cloud e sfide online (da decidere).
+2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Lavoro 53 (0.9.67, Sonnet): tradotti ~190 avvisi del ViewModel (ui/TraduzioniEnAvvisi.kt + test). Restano gli avvisi fuori da AndrocalcioViewModel e quelli con pezzi condizionali; 20 cloud e sfide online (da decidere).
 3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
 4. 20 (cloud e sfide online): serve server e configurazione Google, da decidere con Marco.
 
