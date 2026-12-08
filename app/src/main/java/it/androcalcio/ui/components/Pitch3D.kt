@@ -153,7 +153,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Chi attacca (telecamera "Dietro"): true = la squadra di casa verso destra. */
             attaccoCasa: Boolean? = null,
             /** Punizione (08/12): linea della bomboletta con la sua trasparenza, e scritta sopra l'arbitro (passi, 9,15 m). */
-            schiuma: it.androcalcio.engine.Barriera.Schiuma? = null, alfaSchiuma: Float = 1f, scrittaArbitro: String? = null) {
+            schiuma: it.androcalcio.engine.Barriera.Schiuma? = null, alfaSchiuma: Float = 1f, scrittaArbitro: String? = null,
+            /** Soccorsi (08/12): barella (x, y, sollevata) portata dai medici; null = nessuna. */
+            barella: Triple<Float, Float, Boolean>? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -257,6 +259,23 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 drawLine(bianco, s(ax, ay), s(ax + (bx0 - ax) * schiuma.fatta, ay + (by0 - ay) * schiuma.fatta),
                     (metro(ax, ay) * 0.14f).coerceAtLeast(1.5f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
             }
+        }
+        if (barella != null) {   // barella dei soccorsi: telo bianco con i due manici, sollevata quando la portano
+            val (cx, cy, su) = barella
+            val q = if (su) 0.75f else 0.12f
+            val lx = 1.0f / Falso3D.LUNGHEZZA; val ly = 0.32f / Falso3D.LARGHEZZA
+            val telo = Path().apply {
+                val a = s(cx - lx, cy - ly, q); moveTo(a.x, a.y)
+                s(cx + lx, cy - ly, q).let { lineTo(it.x, it.y) }
+                s(cx + lx, cy + ly, q).let { lineTo(it.x, it.y) }
+                s(cx - lx, cy + ly, q).let { lineTo(it.x, it.y) }
+                close()
+            }
+            val u = metro(cx, cy)
+            if (su) drawOval(Color.Black.copy(alpha = 0.25f), Offset(s(cx, cy).x - 1.1f * u, s(cx, cy).y - 0.2f * u), Size(2.2f * u, 0.4f * u))
+            drawPath(telo, Color(0xFFF4F4F4))
+            drawPath(telo, Color(0xFF8A1C1C), style = Stroke(width = (0.05f * u).coerceAtLeast(1f)))
+            for (lato in listOf(-1f, 1f)) drawLine(Color(0xFF666666), s(cx - lx * 1.25f, cy + ly * lato, q), s(cx + lx * 1.25f, cy + ly * lato, q), (0.05f * u).coerceAtLeast(1f))
         }
         if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
