@@ -394,3 +394,8 @@ Da fare, in ordine:
 Comandi da incollare nella nuova chat:
 • Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md (lavori 47-49) e controlla la build della 0.9.55. Chiedi a Marco com'è andata la prova. Poi traduci in inglese il Centro Pro."
 • Opus: `/model claude-opus-5-5` poi "Leggi report.md e fai le migliorie 2, 6, 7, 11, 14, 18 una alla volta, con build verde a ogni passo."
+
+## Lavoro 55 (08/12 sera, Sonnet; 0.9.86; da provare sul telefono)
+- Staff: ASSUMERE su un posto vacante pubblica l'annuncio e mostra subito sotto il riquadro (a tutta larghezza) la lista dei candidati, i più bravi in cima; tocca un candidato per dettagli e "Ingaggia". Pulsanti "ALTRI 10 (25.000)" (nuova decina, costa un annuncio) e "CHIUDI".
+- Candidati: ora 10 per volta (Annunci.PER_VOLTA), skill 28-100, con probabilità 18-58% (secondo il fascino del club) di un fuoriclasse da 5 stelle (skill 95-100). Test: StaffRifinituraTest.
+- La sezione "Annunci e candidati" in fondo resta (risposte mensili).

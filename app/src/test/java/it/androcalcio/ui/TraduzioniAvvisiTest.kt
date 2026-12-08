@@ -27,4 +27,9 @@ class TraduzioniAvvisiTest {
         assertEquals("1 suspended: not playing today.", t("1 squalificato: oggi non gioca."))
         assertEquals("Teamwork training already done: repeat in 2 days.", t("Allenamento di intesa già fatto: ripeti tra 2 giorni."))
     }
+
+    @Test fun candidatiStaff() {
+        assertEquals("Candidates: Assistant coach (10)", t("Candidati: Allenatore in seconda (10)"))
+        assertEquals("CLOSE", t("CHIUDI"))
+    }
 }

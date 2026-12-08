@@ -675,6 +675,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         annunci = vm.annunci.collectAsStateWithLifecycle().value,
                         risposte = vm.candidatiAnnunci.collectAsStateWithLifecycle().value,
                         onPubblica = { r, sp -> vm.pubblicaAnnuncio(r, sp) },
+                        onAltri = { r, sp -> vm.pubblicaAnnuncio(r, sp, altri = true) },
                         onRitira = { vm.ritiraAnnuncio(it) },
                         onRinnova = { s, a -> vm.rinnovaStaff(s, a) },
                         focus = vm.staffFocus.collectAsStateWithLifecycle().value,

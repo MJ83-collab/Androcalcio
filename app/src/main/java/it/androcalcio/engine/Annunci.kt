@@ -11,6 +11,8 @@ import kotlin.random.Random
  */
 object Annunci {
     const val COSTO = 25_000L
+    /** Quanti candidati rispondono a ogni annuncio (e a ogni "altri"). */
+    const val PER_VOLTA = 10
     const val KEY_ANNUNCI = "staff_annunci"
     const val KEY_CAND = "staff_cand"
     const val KEY_MESE = "staff_mese"
@@ -47,12 +49,13 @@ object Annunci {
      */
     fun risposte(teamId: Long, a: Annuncio, mese: String, fascino: Int, scala: Double = 1.0,
                  rng: Random = Random((teamId.toString() + a.chiave + mese).hashCode())): List<Staff> {
-        val probabilita = 0.25 + fascino / 100.0 * 0.65
         val lista = mutableListOf<Staff>()
-        // Almeno tre persone rispondono sempre; con più fascino possono essere fino a cinque
-        val n = 3 + (0 until 2).count { rng.nextDouble() < probabilita }
-        repeat(n) {
-            val sk = (rng.nextInt(30, 56) + (fascino * 0.45).toInt() + rng.nextInt(-6, 7)).coerceIn(30, 92)
+        // 08/12 (Marco): una decina di candidati per volta, e tra loro può esserci anche un fuoriclasse da 5 stelle
+        val fuoriclasse = rng.nextDouble() < 0.18 + fascino / 100.0 * 0.4
+        val posFuori = rng.nextInt(PER_VOLTA)
+        repeat(PER_VOLTA) { i ->
+            val sk = if (fuoriclasse && i == posFuori) rng.nextInt(95, 101)
+                else (rng.nextInt(28, 66) + (fascino * 0.4).toInt() + rng.nextInt(-6, 7)).coerceIn(28, 94)
             lista += Staff(
                 teamId = 0, role = a.role, specialita = a.specialita,
                 name = NomiStaff.genera(rng),

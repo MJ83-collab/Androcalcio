@@ -2,6 +2,8 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "Candidati: {} ({})" to "Candidates: {} ({})", "Nessuna risposta: premi \"Altri\"." to "No replies: press \"More\".",
+    "ALTRI {} ({})" to "MORE {} ({})", "CHIUDI" to "CLOSE",
     "🌍 Sosta per le nazionali prima di questa giornata ({}/{}): i convocati tornano per la partita." to "🌍 International break before this matchday ({}/{}): call-ups return for the match.",
     "Organizza un'amichevole durante la sosta" to "Arrange a friendly during the break",
     "Fine della sosta per le nazionali: tornano {} convocati." to "End of the international break: {} call-ups return.",

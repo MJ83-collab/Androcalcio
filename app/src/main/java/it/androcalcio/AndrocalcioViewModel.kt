@@ -4460,17 +4460,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Pubblica un annuncio per un posto: costa poco e le risposte arrivano subito. */
-    fun pubblicaAnnuncio(role: String, spec: String) {
+    /** Pubblica un annuncio per un posto: costa poco e le risposte arrivano subito. Con [altri] aggiunge una nuova decina a un annuncio già attivo. */
+    fun pubblicaAnnuncio(role: String, spec: String, altri: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val a = Annunci.Annuncio(role, spec)
             val att = Annunci.decodeAnnunci(dao.stato(Annunci.KEY_ANNUNCI + me.id))
-            if (att.any { it.chiave == a.chiave }) { _notice.value = "Hai già un annuncio per ${a.nome.lowercase()}."; return@launch }
+            val esiste = att.any { it.chiave == a.chiave }
+            if (esiste && !altri) { _notice.value = "Hai già un annuncio per ${a.nome.lowercase()}."; return@launch }
             if (me.budget < Annunci.COSTO) { _notice.value = "Budget insufficiente per l'annuncio (${money(Annunci.COSTO)})."; return@launch }
             dao.updateTeam(me.copy(budget = me.budget - Annunci.COSTO))
-            val nuovi = att + a
-            dao.setStato(Stato(Annunci.KEY_ANNUNCI + me.id, Annunci.encodeAnnunci(nuovi)))
+            if (!esiste) dao.setStato(Stato(Annunci.KEY_ANNUNCI + me.id, Annunci.encodeAnnunci(att + a)))
             val prima = Annunci.decodeCand(dao.stato(Annunci.KEY_CAND + me.id))
             val rispo = generaRisposte(me, listOf(a), nuove = true)
             dao.setStato(Stato(Annunci.KEY_CAND + me.id, Annunci.encodeCand(prima + rispo)))

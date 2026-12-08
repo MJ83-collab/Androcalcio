@@ -7,11 +7,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StaffRifinituraTest {
-    @Test fun almenoTreRisposteSempre() {
+    @Test fun unaDecinaDiRisposteSempre() {
         val a = Annunci.Annuncio(Staffing.ALLENATORE)
         for (fascino in listOf(10, 50, 95)) for (mese in 1..24) {
             val r = Annunci.risposte(7, a, "2026-$mese", fascino)
-            assertTrue("fascino $fascino mese $mese: ${r.size}", r.size in 3..5)
+            assertEquals("fascino $fascino mese $mese", 10, r.size)
+            assertTrue(r.all { it.skill in 28..100 })
+        }
+    }
+
+    @Test fun traICandidatiCiSonoAnche5Stelle() {
+        val a = Annunci.Annuncio(Staffing.PREPARATORE, "FORMA")
+        for (fascino in listOf(10, 50, 95)) {
+            val tutti = (1..200).flatMap { Annunci.risposte(it.toLong(), a, "2026-$it", fascino) }
+            val cinque = tutti.count { Staffing.mezzeStelle(it.skill) == 10 }
+            assertTrue("fascino $fascino: $cinque su ${tutti.size}", cinque > 0)
+            assertTrue("troppi 5 stelle: $cinque", cinque < tutti.size / 5)
         }
     }
 

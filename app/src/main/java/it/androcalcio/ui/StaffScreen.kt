@@ -80,9 +80,12 @@ fun StaffScreen(
     onFocusUsato: () -> Unit = {},
     scala: Double = 1.0,
     onCorso: (Staff) -> Unit = {},
-    onArchivio: () -> Unit = {}
+    onArchivio: () -> Unit = {},
+    onAltri: (String, String) -> Unit = { _, _ -> }
 ) {
     if (team == null) return
+    // 08/12: posto di cui si sta guardando la lista dei candidati, subito sotto il suo riquadro
+    var espanso by remember { mutableStateOf<String?>(null) }
     var aperto by remember { mutableStateOf<Staff?>(null) }
     var rinnovo by remember { mutableStateOf<Staff?>(null) }
     focus?.let { f ->
@@ -191,6 +194,7 @@ fun StaffScreen(
                     style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
             }
             items(posti.chunked(2)) { coppia ->
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     coppia.forEach { posto ->
                         val s = staff.firstOrNull { Staffing.stessoPosto(it, posto) }
@@ -199,13 +203,28 @@ fun StaffScreen(
                             Modifier.weight(1f), Staffing.roleName(posto.role, posto.specialita),
                             nome = if (tu) allenatore else s?.name, s = if (tu) null else s, tu = tu,
                             onApri = { if (s != null) aperto = s },
-                            onAssumi = { onPubblica(posto.role, posto.specialita) },
+                            onAssumi = {
+                                val k = Annunci.Annuncio(posto.role, posto.specialita).chiave
+                                if (annunci.none { it.chiave == k }) onPubblica(posto.role, posto.specialita)
+                                espanso = if (espanso == k && annunci.any { it.chiave == k }) null else k
+                            },
                             onRinnova = { if (s != null) rinnovo = s },
                             onLicenzia = { if (s != null) licenzia = s }
                         )
                     }
                     if (coppia.size == 1) Spacer(Modifier.weight(1f))
                 }
+                coppia.forEach { posto ->
+                    val k = Annunci.Annuncio(posto.role, posto.specialita).chiave
+                    val vacante = staff.none { Staffing.stessoPosto(it, posto) } && !(posto.role == Staffing.ALLENATORE && allenatore != null)
+                    if (espanso == k && vacante) ListaCandidati(
+                        Staffing.roleName(posto.role, posto.specialita),
+                        risposte.filter { it.role == posto.role && it.specialita == posto.specialita }
+                            .sortedByDescending { it.skill },
+                        onApri = { aperto = it }, onAltri = { onAltri(posto.role, posto.specialita) }, onChiudi = { espanso = null }
+                    )
+                }
+              }
             }
         }
 
@@ -341,6 +360,37 @@ private fun DettaglioStaff(
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Chiudi") } }
     )
+}
+
+/** Candidati di un posto, subito sotto il suo riquadro: i più bravi in cima, tocca per i dettagli e per ingaggiare. */
+@Composable
+private fun ListaCandidati(ruolo: String, lista: List<Staff>, onApri: (Staff) -> Unit, onAltri: () -> Unit, onChiudi: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0B1A45))
+            .border(1.dp, Color(0xFFFFE23D), RoundedCornerShape(12.dp)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("Candidati: $ruolo (${lista.size})", color = Color(0xFFFFE23D), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+        if (lista.isEmpty()) Text("Nessuna risposta: premi \"Altri\".", color = Color(0xFFB9C6E8), fontSize = 12.sp)
+        lista.forEach { c ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C3A8A)).clickable { onApri(c) }.padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Avatar(c.name, 34.dp)
+                Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                    Text(c.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Stelle(Staffing.mezzeStelle(c.skill), 12.sp, Color(0xFFFFE23D))
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(money(c.salary), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("${c.contract} ${if (c.contract == 1) "anno" else "anni"}", color = Color(0xFFB9C6E8), fontSize = 10.sp)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BottoneStaff("ALTRI ${Annunci.PER_VOLTA} (${money(Annunci.COSTO)})", Color(0xFFFFE23D), Modifier.weight(1f), onAltri)
+            BottoneStaff("CHIUDI", Color.White, Modifier.weight(1f), onChiudi)
+        }
+    }
 }
 
 /** Riquadro di un posto dello staff in stile PC Calcio 7: fascia blu col ruolo, avatar, nome, stelle, ingaggio e pulsanti. */
