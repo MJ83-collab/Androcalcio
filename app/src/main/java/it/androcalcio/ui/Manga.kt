@@ -109,7 +109,8 @@ fun MangaPitch(
     riquadro: Modifier? = null,  // tutto schermo: dimensione del campo decisa da fuori (null = larghezza piena, rapporto 1,45)
     ritmo: Float = 1f,           // velocità dell'animazione: ×½ = 0,5, ×1 = 1, ×2 = 2, ×4 = 4 (Marco 07/12)
     fotogramma: List<Offset>? = null,   // replay registrato: posizioni dei 22 giocatori di questo fotogramma (niente simulazione)
-    registra: ((Float, List<Offset>) -> Unit)? = null   // replay: a ogni fotogramma simulato riceve il tempo di gioco e le posizioni
+    registra: ((Float, List<Offset>) -> Unit)? = null,   // replay: a ogni fotogramma simulato riceve il tempo di gioco e le posizioni
+    tifo: it.androcalcio.ui.components.TifoVista? = null  // pubblico vivo (pezzo 3, 08/12): gesti di curva e ospiti; null = spalti fermi
 ) {
     val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
     val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
@@ -404,7 +405,8 @@ fun MangaPitch(
             attaccoCasa = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa,
             schiuma = sim?.schiuma(), alfaSchiuma = it.androcalcio.engine.Barriera.alfaSchiuma(sim?.schiumaDopo ?: 0f),
             scrittaArbitro = sim?.scrittaArbitro() ?: sim?.scrittaSoccorso(),
-            barella = sim?.soccorso?.let { so -> so.punto?.let { pu -> it.androcalcio.engine.Soccorsi.barella(pu.x, pu.y, so.caso, so.t) } })
+            barella = sim?.soccorso?.let { so -> so.punto?.let { pu -> it.androcalcio.engine.Soccorsi.barella(pu.x, pu.y, so.caso, so.t) } },
+            tifo = tifo)
         return
     }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
@@ -412,8 +414,8 @@ fun MangaPitch(
         val top = h * 0.10f; val bottom = h * 0.90f; val ph = bottom - top
         fun p(fx: Float, fy: Float) = Offset(fx * w, top + fy * ph)
 
-        tribuna(0f, top, mH.first, mA.first)
-        tribuna(bottom, h - bottom, mA.first, mH.first)
+        tribuna(0f, top, mH.first, mA.first, tifo, alta = true)
+        tribuna(bottom, h - bottom, mA.first, mH.first, tifo, alta = false)
         for (i in 0 until 4) cartellone(i, i * w / 4f + 1f, top - h * 0.05f, w / 4f - 2f, h * 0.05f)
 
         // Prato: strisce del tosaerba, luce dei riflettori dall'alto, bordi più scuri
@@ -828,7 +830,10 @@ private fun DrawScope.luciSera() {
 }
 
 /** Tribuna con il pubblico disegnato a retino: puntini nei colori delle due squadre e bianchi. */
-private fun DrawScope.tribuna(y: Float, alt: Float, c1: Color, c2: Color) {
+private fun DrawScope.tribuna(y: Float, alt: Float, c1: Color, c2: Color,
+                              tifo: it.androcalcio.ui.components.TifoVista? = null, alta: Boolean = true) {
+    val ora = System.nanoTime()
+    val fase = (ora / 90_000_000L).toInt()
     drawRect(Color(0xFF1B1F3A), Offset(0f, y), Size(size.width, alt))
     val passo = size.width / 70f
     var riga = 0
@@ -837,8 +842,26 @@ private fun DrawScope.tribuna(y: Float, alt: Float, c1: Color, c2: Color) {
         var x = passo / 2 + (riga % 2) * passo / 2
         var k = riga * 7
         while (x < size.width) {
-            val c = when ((k * 31 + riga * 17) % 5) { 0, 1 -> c1; 2 -> c2; 3 -> Color.White; else -> Color(0xFF8A93C9) }
-            drawCircle(c.copy(alpha = 0.75f), passo * 0.32f, Offset(x, yy))
+            if (tifo == null) {
+                val c = when ((k * 31 + riga * 17) % 5) { 0, 1 -> c1; 2 -> c2; 3 -> Color.White; else -> Color(0xFF8A93C9) }
+                drawCircle(c.copy(alpha = 0.75f), passo * 0.32f, Offset(x, yy))
+            } else {
+                // Pubblico vivo: in alto a destra il settore ospiti; salti, braccia, luce e posti vuoti
+                val hh = k * 31 + riga * 17
+                val osp = alta && x / size.width > it.androcalcio.ui.components.TifoVista.OSPITI_DA_2D
+                val posto = if (alta) x / size.width else 1f - x / size.width
+                if (tifo.vuoto(osp, hh)) drawCircle(Color(0xFF2A2F52), passo * 0.26f, Offset(x, yy))
+                else {
+                    val su = tifo.salto(osp, posto, hh, ora) * passo * 0.7f
+                    val c = if (tifo.flash(osp, hh, fase, ora)) Color.White
+                        else tifo.colore(osp, hh, listOf(Color.White, Color(0xFF8A93C9))).conLuce2D(tifo.luce(osp, ora))
+                    drawCircle(c.copy(alpha = 0.85f), passo * 0.32f, Offset(x, yy - su))
+                    if (tifo.braccia(osp, posto, ora)) {
+                        drawLine(c, Offset(x - passo * 0.25f, yy - su - passo * 0.1f), Offset(x - passo * 0.38f, yy - su - passo * 0.55f), passo * 0.12f)
+                        drawLine(c, Offset(x + passo * 0.25f, yy - su - passo * 0.1f), Offset(x + passo * 0.38f, yy - su - passo * 0.55f), passo * 0.12f)
+                    }
+                }
+            }
             x += passo; k++
         }
         yy += passo * 0.9f; riga++
@@ -1642,3 +1665,7 @@ fun rememberPalla(
 
 /** Il colore come numero ARGB, per i calcoli del motore. */
 private fun Color.argb(): Long = toArgb().toLong() and 0xFFFFFFFFL
+
+
+/** Luce del settore nel 2D (zitti o tesi = più scuro). */
+private fun Color.conLuce2D(k: Float): Color = if (k >= 0.999f) this else Color(red * k, green * k, blue * k, alpha)

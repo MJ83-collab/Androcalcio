@@ -175,12 +175,53 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         it.androcalcio.engine.Suoni.campo = if (suoniOn && !info.paused && !m.finished && info.speed < 20) suoni else it.androcalcio.engine.Suoni.Silenzio
         onDispose { it.androcalcio.engine.Suoni.campo = it.androcalcio.engine.Suoni.Silenzio }
     }
-    // Cori della curva ripetuti: più spesso con l'umore alto; fermi in pausa, a fine partita e ad alta velocità
-    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, info.speed, suoniOn, datiPub) {
-        while (suoniOn && !info.paused && !m.finished && info.speed < 20) {
+    // Pubblico vivo (motore, pezzo 3, 08/12): un momento alla volta (gesti, scritta, suono), il più forte copre il più debole
+    var tifoMom by remember { mutableStateOf<it.androcalcio.engine.Tifo.Momento?>(null) }
+    var tifoInizio by remember { mutableStateOf(0L) }
+    val scopeTifo = androidx.compose.runtime.rememberCoroutineScope()
+    val suoniOra = androidx.compose.runtime.rememberUpdatedState(suoniOn && info.speed < 20)
+    fun avviaTifo(mo: it.androcalcio.engine.Tifo.Momento) {
+        val trascorso = (System.nanoTime() - tifoInizio) / 1_000_000_000f
+        if (!it.androcalcio.engine.Tifo.copre(mo, tifoMom, trascorso)) return
+        tifoMom = mo; tifoInizio = System.nanoTime()
+        if (suoniOra.value) mo.suono?.let { ef -> suoni.suona(ef) }
+    }
+    androidx.compose.runtime.LaunchedEffect(tifoMom, tifoInizio) {
+        val mo = tifoMom ?: return@LaunchedEffect
+        kotlinx.coroutines.delay((mo.durata * 1000).toLong()); tifoMom = null
+    }
+    val golCasaOra = events.count { e -> e.type == EventType.GOAL && e.home }
+    val golOspitiOra = events.count { e -> e.type == EventType.GOAL && !e.home }
+    val partitaOra = androidx.compose.runtime.rememberUpdatedState(Triple(m.minute, golCasaOra, golOspitiOra))
+    val nomeCoro = it.androcalcio.engine.Tifo.nomeCoro(m.home.name, m.home.shortName)
+    // Cori della curva ripetuti, con il nome della squadra: più spesso con l'umore alto; fermi in pausa, a fine partita e ad alta velocità
+    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, info.speed, datiPub) {
+        var n = 0L
+        while (!info.paused && !m.finished && info.speed < 20) {
             kotlinx.coroutines.delay(it.androcalcio.engine.Pubblico.pausaCori(datiPub.umore) * 1000L)
-            suoni.suona(it.androcalcio.engine.Suoni.Effetto.FOLLA_CORO)
+            val (mi, gc, go) = partitaOra.value
+            avviaTifo(it.androcalcio.engine.Tifo.momentoCoro(it.androcalcio.engine.Tifo.coro(nomeCoro, gc, go, m.home.id + mi + n++)))
         }
+    }
+    // Ola nel finale vinto di 2 o più gol: ogni 20-35 secondi
+    androidx.compose.runtime.LaunchedEffect(info.paused, m.finished, info.speed) {
+        val rnd = java.util.Random(m.home.id * 13L + m.away.id)
+        while (!info.paused && !m.finished && info.speed < 20) {
+            kotlinx.coroutines.delay(20_000L + rnd.nextInt(15_000))
+            val (mi, gc, go) = partitaOra.value
+            if (it.androcalcio.engine.Tifo.olaPossibile(mi, gc, go)) avviaTifo(it.androcalcio.engine.Tifo.momentoOla())
+        }
+    }
+    val tifoVista = run {
+        val ch = Color(m.home.colorPrimary); val oc = Color(m.away.colorPrimary)
+        val simile = kotlin.math.abs(ch.red - oc.red) + kotlin.math.abs(ch.green - oc.green) + kotlin.math.abs(ch.blue - oc.blue) < 0.45f
+        val mo = tifoMom
+        it.androcalcio.ui.components.TifoVista(
+            mo?.casa ?: it.androcalcio.engine.Tifo.Gesto.NORMALE, mo?.ospiti ?: it.androcalcio.engine.Tifo.Gesto.NORMALE,
+            tifoInizio, mo?.durata ?: 0f,
+            it.androcalcio.engine.Tifo.presenzaCasa(m.minute, golCasaOra, golOspitiOra),
+            ch to Color(m.home.colorSecondary),
+            if (simile) Color(m.away.colorSecondary) to oc else oc to Color(m.away.colorSecondary))
     }
     var sintesi by remember { mutableStateOf<Pair<List<it.androcalcio.engine.MatchEvent>, Int>?>(null) }
     var reazionePub by remember { mutableStateOf<it.androcalcio.engine.Pubblico.Reazione?>(null) }
@@ -215,8 +256,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             visti = events.size
             if (info.speed < 20 && suoniOn) nuovi.forEach { e ->
                 it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
-                it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
                 val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
+                // Pubblico vivo: se lo stadio ha un momento per l'evento, il suono lo dà lui (anche in ritardo: VAR, piazzati, barella)
+                if (it.androcalcio.engine.Tifo.momenti(e).isEmpty() && e.type != EventType.FULLTIME)
+                    it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
                 (if (Lingua.inglese) it.androcalcio.engine.CommentoVocale::fraseEn else it.androcalcio.engine.CommentoVocale::frase)(e, m.home.name, m.away.name,
                     fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
                     ?.let { f -> try {
@@ -227,6 +270,15 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     } catch (_: RuntimeException) {} }
             }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
+            // Gesti, scritte e suoni del pubblico vivo (2D e 3D): anche senza suono, non a velocità ×20
+            if (info.speed < 20) nuovi.forEach { e ->
+                val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
+                it.androcalcio.engine.Tifo.momenti(e, fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
+                    .forEach { mo ->
+                        if (mo.ritardo <= 0f) avviaTifo(mo)
+                        else scopeTifo.launch { kotlinx.coroutines.delay((mo.ritardo / ritmoAnim * 1000).toLong()); avviaTifo(mo) }
+                    }
+            }
             if (info.speed < 20) {
                 nuovi.lastOrNull { e -> e.type == EventType.GOAL }?.let { g -> golPendente = g }
                 val scelta = it.androcalcio.engine.Scene.scegli(nuovi, ultimaMinore)
@@ -291,6 +343,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     }
     val orologio = if (info.speed >= 20) "${m.etichetta}'" else "${m.etichetta}:${secondi.toString().padStart(2, '0')}"
     val campo: @Composable (Modifier?) -> Unit = { riq ->
+                Box {
                 MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
@@ -316,7 +369,10 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                         Triple(nome, events.count { it.type == EventType.GOAL && it.playerId == g.playerId && g.playerId != 0L }.coerceAtLeast(1),
                             it.androcalcio.engine.TipoGol.di(g)?.takeIf { t -> t.speciale }?.nome)
                     }),
-                riquadro = riq)
+                riquadro = riq,
+                tifo = tifoVista)
+                tifoMom?.scritta?.let { sc -> ScrittaTifo(sc, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
+                }
     }
 
     androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
@@ -743,4 +799,12 @@ private fun SubDialog(
         },
         dismissButton = { TextButton(onClick = { onDone(null, null) }) { Text("Chiudi") } }
     )
+}
+
+
+/** Scritta del pubblico vivo (cori, "OOOH!", "FUORI!"...) sopra il campo, come uno striscione che compare. */
+@Composable
+private fun ScrittaTifo(testo: String, modifier: Modifier = Modifier) {
+    Text(testo, color = Color(0xFFFFE066), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 2.dp))
 }

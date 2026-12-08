@@ -187,6 +187,47 @@ def folla_tensione():
     _voce_folla(buf, 0.0, 3.0, 150, 190, 0.35, seme=30, rumore=0.5, picco=0.9)
     return buf
 
+
+def _applauso(buf, inizio, durata, densita, vol, seme):
+    """Tanti battimani sparsi: brevi colpi di rumore filtrato, a caso nel tempo."""
+    r = random.Random(seme); n0 = int(inizio * SR); n = int(durata * SR)
+    for _ in range(int(densita * durata)):
+        t = r.uniform(0, durata); c0 = n0 + int(t * SR); lung = int(r.uniform(0.012, 0.03) * SR); y = 0.0
+        k = t / durata; env = min(1.0, k / 0.1) * min(1.0, (1 - k) / 0.35)
+        a = vol * env * r.uniform(0.4, 1.0)
+        for i in range(lung):
+            if c0 + i >= len(buf): break
+            y += 0.7 * (r.uniform(-1, 1) - y)
+            buf[c0 + i] += y * (1 - i / lung) ** 3 * a
+
+def folla_applausi():
+    """Applauso dello stadio (barella, vittoria): battimani fitti che si spengono piano."""
+    buf = [0.0] * int(4.5 * SR)
+    _applauso(buf, 0.0, 4.5, 900, 0.9, 41)
+    _voce_folla(buf, 0.0, 4.0, 200, 180, 0.12, seme=42, rumore=0.3, picco=0.3)
+    return buf
+
+def folla_battimani():
+    """Piazzato a favore: battimani all'unisono che accelerano, brusio che sale."""
+    buf = [0.0] * int(4.0 * SR); r = random.Random(43); t = 0.0; passo = 0.62
+    while t < 3.8:
+        for _ in range(40):                               # 40 mani quasi insieme
+            c0 = int((t + r.uniform(0, 0.025)) * SR); lung = int(0.02 * SR); y = 0.0; a = 0.05 * (0.6 + 0.4 * t / 3.8)
+            for i in range(lung):
+                if c0 + i >= len(buf): break
+                y += 0.7 * (r.uniform(-1, 1) - y); buf[c0 + i] += y * (1 - i / lung) ** 3 * a
+        t += passo; passo = max(0.26, passo * 0.9)
+    _voce_folla(buf, 0.0, 4.0, 150, 240, 0.3, seme=44, rumore=0.4, picco=0.95)
+    return buf
+
+def folla_ola():
+    """Ola: un 'uuuooo' che gira per lo stadio (sale, si allarga, scende) due volte."""
+    buf = [0.0] * int(5.0 * SR)
+    for g in range(2):
+        _voce_folla(buf, g * 2.4, 2.4, 240, 380, 0.6, seme=45 + g, rumore=0.25, picco=0.55)
+        _applauso(buf, g * 2.4 + 1.0, 1.4, 300, 0.4, 47 + g)
+    return buf
+
 def sega(fase):
     f = fase % 1.0
     return 2 * f - 1
@@ -415,6 +456,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["pubblico"]:         # solo le voci del pubblico: gli altri file restano come sono
         for nome, f in [("folla_boato", folla_boato), ("folla_ooh", folla_ooh), ("folla_sospiro", folla_sospiro),
                         ("folla_fischi", folla_fischi), ("folla_coro", folla_coro), ("folla_tensione", folla_tensione)]:
+            salva(nome, f(), alta=True)
+        print("fatto"); sys.exit(0)
+    if sys.argv[1:] == ["tifo"]:             # pezzo 3, pubblico vivo: applausi, battimani, ola
+        for nome, f in [("folla_applausi", folla_applausi), ("folla_battimani", folla_battimani), ("folla_ola", folla_ola)]:
             salva(nome, f(), alta=True)
         print("fatto"); sys.exit(0)
     salva("musica_partita", colonna_partita())

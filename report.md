@@ -288,6 +288,14 @@ Motore, pezzo 5: punizioni. `engine/Barriera.kt` (+ test). Barriera a 6 m, l'arb
 Motore, pezzo 4: soccorsi. `engine/Soccorsi.kt` (+ test). Grave (INJURY): fischio, arbitro chiama la panchina, 2 medici con barella dal lato panchine, cure, fuori in barella, non rientra. Sembra grave (1 colpo leggero su 3, scelta fissa per evento, solo grafica): stessa scena, poi aspetta oltre la linea e rientra al cenno dell'arbitro ("RIENTRA IN CAMPO", 15,5 s). Barella visibile nel 3D (`Campo3D`: `barella`). Fermo 8,4 s.
 Ordine deciso da Marco per i pezzi restanti: 3 pubblico vivo, poi 1 comportamenti, poi 2 fisica (la più dettagliata e realistica).
 
+## Lavoro 57 (08/12, Opus; 0.9.73; da provare sul telefono)
+Motore, pezzo 3: pubblico vivo. `engine/Tifo.kt` (+ `TifoTest`), `ui/components/TifoVista.kt`. Un momento alla volta (gesto casa, gesto ospiti, scritta, suono, durata, ritardo, forza: il più forte copre il più debole).
+- Gol (salta chi segna, l'altro zitto); OOOH su tiro/parata/palo; arbitro: fischi "BUUU!" contro di noi, "FUORI!" per loro; VAR: silenzio teso 3,5 s poi esito; barella: applauso dopo le cure; "sembra grave" avversario che rientra: "SCENEGGIATA!"; piazzati a favore: battimani ritmico fino al tiro; finale: applausi o "TUTTI A CASA!"; dopo l'80' sotto di 2+ la curva si svuota (fino a -35%/-50%); ola dal 70' sopra di 2+ (ogni 20-35 s); cori col nome della squadra.
+- 2D: tribune di Manga.kt (settore ospiti in alto a destra). 3D: tribuna ISS e stadio in diagonale (ospiti oltre x 40 m). Scritta gialla sopra il campo (`ScrittaTifo`).
+- Suoni nuovi generati: folla_applausi, folla_battimani, folla_ola (`tools/genera_musica.py tifo`). Le voci del pubblico ora passano da Tifo; `Suoni.pubblicoPerEvento` resta per gli eventi senza momento.
+- Da fare con Sonnet dopo la prova: traduzioni inglesi delle scritte, volumi e tempi.
+Prossimo: pezzo 1, comportamenti (Opus), poi pezzo 2, fisica.
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

@@ -155,7 +155,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Punizione (08/12): linea della bomboletta con la sua trasparenza, e scritta sopra l'arbitro (passi, 9,15 m). */
             schiuma: it.androcalcio.engine.Barriera.Schiuma? = null, alfaSchiuma: Float = 1f, scrittaArbitro: String? = null,
             /** Soccorsi (08/12): barella (x, y, sollevata) portata dai medici; null = nessuna. */
-            barella: Triple<Float, Float, Boolean>? = null) {
+            barella: Triple<Float, Float, Boolean>? = null,
+            /** Pubblico vivo (pezzo 3, 08/12): gesti della curva e degli ospiti; null = tribuna come prima. */
+            tifo: TifoVista? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -223,7 +225,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
         if (allenamento) drawRect(Color(0xFF2F5A26))
         else if (cam.yaw == 0f) {
-            tribuna(cam, ns)
+            tribuna(cam, ns, tifo)
             if (strutture != null) struttureStadio(cam, strutture, cantieri, ns)
             drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         } else drawRect(Fuori)   // telecamera in diagonale (07/12): intorno al campo solo prato più scuro
@@ -231,7 +233,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         grana(cam, scala)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
-        if (cam.yaw != 0f) stadio3D(cam, ns)
+        if (cam.yaw != 0f) stadio3D(cam, ns, tifo)
         // Palla dentro la porta: si disegna prima di pali, traversa e rete, così resta dietro (Marco 07/12)
         val pallaInPorta = bx > 1f || bx < 0f
         if (caduta != null) {   // cerchio di caduta della palla alta (ISS): arancione, pulsa piano
@@ -545,7 +547,8 @@ private fun Fascia(o: Omino3D?, hud: Hud3D, mod: Modifier, lato: Alignment.Horiz
 }
 
 /** Tribuna sul lato lontano e cielo, stile PES: muro di pubblico a puntini colorati, con piccoli flash. */
-private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) {
+private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long, tifo: TifoVista? = null) {
+    val ora = System.nanoTime()
     drawRect(Brush.verticalGradient(listOf(Color(0xFF0E1A3A), Color(0xFF26375F))))
     val L = Falso3D.LUNGHEZZA / 2; val y0 = Falso3D.LARGHEZZA / 2 + 6f
     // Gradoni: 10 file che salgono e si allontanano
@@ -565,7 +568,8 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long) 
                 val k = ((mx / passo).toInt() * 7 + r * 13).let { if (it < 0) -it else it }
                 val flash = (k + fase) % 97 == 0
                 val lato = p.pxMetro * 0.55f
-                drawRect(if (flash) Color.White else colori[k % colori.size], Offset(p.x - lato / 2, p.y - lato), Size(lato, lato * 1.3f))
+                if (tifo == null) drawRect(if (flash) Color.White else colori[k % colori.size], Offset(p.x - lato / 2, p.y - lato), Size(lato, lato * 1.3f))
+                else tifoso3D(tifo, mx > TifoVista.OSPITI_DA_METRI, ((mx + L) / (2 * L)).coerceIn(0f, 1f), k, fase, ora, p.x, p.y, lato, colori)
             }
             mx += passo
         }
@@ -874,7 +878,8 @@ private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, sca
 private val ColoriTifo = listOf(Color(0xFFD62828), Color(0xFFF1FAEE), Color(0xFFFFB703), Color(0xFF3A86FF), Color(0xFF2A9D8F),
     Color(0xFF6C757D), Color(0xFFE76F51), Color(0xFF264653))
 private val ColoriCartelli = listOf(Color(0xFF0D47A1), Color(0xFFC62828), Color(0xFF00897B), Color(0xFFF9A825), Color(0xFF4A148C))
-private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long) {
+private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long, tifo: TifoVista? = null) {
+    val ora = System.nanoTime()
     val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
     val livello = it.androcalcio.ui.Grafica.livello
     fun q(x: Float, y: Float, z: Float): Offset { val p = cam.metri(x, y, z); return Offset(p.x, p.y) }
@@ -899,11 +904,16 @@ private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long)
                     if (c.x in -20f..size.width + 20f && c.y in -20f..size.height + 20f) {
                         val pm = cam.metri(l.ax + ux * k, l.ay + uy * k, z0).pxMetro
                         val h = ((k * 7.3f).toInt() * 31 + r * 17 + (l.nx * 3 + l.ny * 5).toInt() * 101).let { if (it < 0) -it else it }
+                        val lato = pm * 0.42f
+                        if (tifo != null) {
+                            val wx = l.ax + ux * k
+                            tifoso3D(tifo, wx > TifoVista.OSPITI_DA_METRI, ((wx + L) / (2 * L)).coerceIn(0f, 1f), h, fase, ora, c.x, c.y, lato, ColoriTifo, testa = true)
+                        } else {
                         val salta = ((h + fase) % 23 == 0)
                         val col = if ((h + fase) % 211 == 0) Color.White else ColoriTifo[h % ColoriTifo.size]
-                        val lato = pm * 0.42f
                         drawRect(col, Offset(c.x - lato / 2, c.y - lato * (if (salta) 1.6f else 1.2f)), Size(lato, lato * 1.15f))
                         drawCircle(Color(0xFFE8B98F), lato * 0.32f, Offset(c.x, c.y - lato * (if (salta) 1.85f else 1.45f)))
+                        }
                     }
                     k += 1.3f
                 }
@@ -978,5 +988,27 @@ private fun DrawScope.struttureStadio(cam: it.androcalcio.engine.Prospettiva, f:
         val w = (cam.metri(x, y0 + 28f, 0f).pxMetro * 0.5f).coerceAtLeast(2f)
         drawLine(Color(0xFFFFC107), base, cima, w); drawLine(Color(0xFFFFC107), cima, braccio, w)
         drawLine(Color(0xFF424242), braccio, q(x + 14f, y0 + 28f, alto + 10f + 4f * kotlin.math.sin(ns / 1e9f + i)), (w * 0.3f).coerceAtLeast(1f))
+    }
+}
+
+
+/**
+ * Un tifoso del pubblico vivo (pezzo 3, 08/12): corpo nei colori della squadra, salta, alza le braccia,
+ * si spegne quando lo stadio ammutolisce; posto vuoto se la gente se ne va. [h] = numero fisso del posto.
+ */
+private fun DrawScope.tifoso3D(tifo: TifoVista, ospite: Boolean, posto: Float, h: Int, fase: Int, ora: Long,
+                               x: Float, y: Float, lato: Float, neutri: List<Color>, testa: Boolean = false) {
+    if (tifo.vuoto(ospite, h)) {   // seggiolino vuoto
+        drawRect(Color(0xFF39415F), Offset(x - lato / 2, y - lato * 0.5f), Size(lato, lato * 0.5f))
+        return
+    }
+    val su = tifo.salto(ospite, posto, h, ora) * lato
+    val col = if (tifo.flash(ospite, h, fase, ora)) Color.White else tifo.colore(ospite, h, neutri).conLuce(tifo.luce(ospite, ora))
+    drawRect(col, Offset(x - lato / 2, y - lato * 1.2f - su), Size(lato, lato * 1.15f))
+    if (testa) drawCircle(Color(0xFFE8B98F).conLuce(tifo.luce(ospite, ora)), lato * 0.32f, Offset(x, y - lato * 1.45f - su))
+    if (tifo.braccia(ospite, posto, ora)) {
+        val b = lato * 0.2f
+        drawRect(col, Offset(x - lato / 2 - b * 0.3f, y - lato * 1.95f - su), Size(b, lato * 0.8f))
+        drawRect(col, Offset(x + lato / 2 - b * 0.7f, y - lato * 1.95f - su), Size(b, lato * 0.8f))
     }
 }

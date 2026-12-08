@@ -47,6 +47,9 @@ class Riproduttore(private val contesto: Context? = null) : Suoni.Sorgente {
             Suoni.Effetto.FOLLA_FISCHI -> voce(R.raw.folla_fischi, 0.8f)
             Suoni.Effetto.FOLLA_CORO -> voce(R.raw.folla_coro, 0.8f)
             Suoni.Effetto.FOLLA_TENSIONE -> voce(R.raw.folla_tensione, 0.7f)
+            Suoni.Effetto.FOLLA_APPLAUSI -> voce(R.raw.folla_applausi, 0.8f)
+            Suoni.Effetto.FOLLA_BATTIMANI -> voce(R.raw.folla_battimani, 0.85f)
+            Suoni.Effetto.FOLLA_OLA -> voce(R.raw.folla_ola, 0.8f)
         }
     }
 

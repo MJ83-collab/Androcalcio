@@ -10,6 +10,8 @@ object Suoni {
         FISCHIO_INIZIO, FISCHIO_FINALE, FOLLA, TIRO, PALO, GOL, FISCHIO_FALLO, CARTELLINO,
         /** Voci del pubblico, una per situazione */
         FOLLA_BOATO, FOLLA_OOH, FOLLA_SOSPIRO, FOLLA_FISCHI, FOLLA_CORO, FOLLA_TENSIONE,
+        /** Pubblico vivo (pezzo 3, 08/12): applausi, battimani ritmico, ola */
+        FOLLA_APPLAUSI, FOLLA_BATTIMANI, FOLLA_OLA,
         /** Tocco di palla nel campo 3D (passaggio o tiro) e parata */
         TOCCO, PARATA,
         /** Battito del cuore (intro) */
