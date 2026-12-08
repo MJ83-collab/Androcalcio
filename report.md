@@ -281,6 +281,9 @@ A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati gi
 - 0.9.69 intro dinamica (Marco: diversa a ogni avvio, più movimento, più azioni, cori dello stadio): `Copione` a caso tra RIGORE, PUNIZIONE (barriera che salta), CONTROPIEDE (due dribbling, scivolata e contrasto), CROSS_TESTA, ROVESCIATA; gara e minuto a caso; bandierina a caso; telecamera che segue la palla e si stringe sul rallentatore; tribuna con panoramica e zoom; lettere che volano dentro girando con bandiere a caso; sotto tutto folla_loop (mp3 di Marco) con volume che sale al gol; cori ripetuti sul titolo.
 - 0.9.70: menu laterale in ordine alfabetico nella lingua scelta (Collator; Home in cima), AndrocalcioApp `inOrdineAlfabetico`.
 
+## Per riprendere in una nuova chat (08/12)
+Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
+
 ## Per riprendere in una nuova chat (07/12)
 Stato: main = 0.9.70. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
 Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
