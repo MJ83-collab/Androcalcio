@@ -1,6 +1,6 @@
 # Androcalcio
 
-Gioco manageriale di calcio per Android, ispirato a PC Calcio 6.0. Kotlin 2.0, Jetpack Compose, Room (DB v24).
+Gioco manageriale di calcio per Android. Kotlin 2.0, Jetpack Compose, Room (DB v24).
 
 ## Cosa c'è
 - Campionati, coppe, europee, nazionali; partita dal vivo con tabellone TV e formazione con volti.
