@@ -54,7 +54,7 @@ fun TabelloneTV(
                 .padding(horizontal = 26.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(titolo.uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, maxLines = 1)
+            Text(maiuscolo(titolo), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp, maxLines = 1)
             Row(Modifier.width(56.dp).height(2.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF2E9E4F)))
                 Box(Modifier.weight(1f).fillMaxHeight().background(Color.White))
@@ -115,7 +115,7 @@ fun FormazioneAvatar(
             Modifier.fillMaxWidth().background(AC.Night).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(titolo.uppercase() + " · ${formation.label}", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+            Text(maiuscolo(titolo) + " · ${formation.label}", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
             if (squadra != null) Crest(squadra, 30.dp)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.82f).background(AC.PitchB)) {

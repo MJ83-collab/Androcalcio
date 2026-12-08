@@ -617,8 +617,9 @@ private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.a
     val (focus, zoom) = when {
         dopoTiro < 0f -> Offset(lungo(bx, 0.9f, 0.35f), lungo(by, 0.5f, 0.4f)) to (if (cop.fermo) 1.1f else 0.95f)
         festa < 0f -> Offset(lungo(lungo(battuta.x, 0.9f, 0.35f), 0.95f, kb), 0.5f) to 1.05f + pulsa + 0.1f * kb
-        else -> Offset(lungo(0.95f, 0.93f, festa / 4.5f), lungo(0.5f, lungo(0.5f, versoBandierina, 0.6f), liscio(festa / 4.5f))) to 1.0f
-    }.let { (f, z) -> f to z * (if (festa >= 0f) 0.6f else 0.85f) }   // festa: più largo, si vede tutta la scena (Marco 08/12)   // Marco 07/12: si devono vedere tutta la porta e il portiere
+        // Festa (Marco 08/12, seconda richiesta): un attimo sulla rete, poi la telecamera va sul marcatore e stringe su di lui
+        else -> liscio((festa - 0.6f) / 1.4f).let { k -> tra(Offset(0.95f, 0.5f), kPos, k) to lungo(1.0f, 1.65f, k) }
+    }.let { (f, z) -> f to z * 0.85f }   // Marco 07/12: prima del gol si devono vedere tutta la porta e il portiere
     Campo3D(omini, Offset(lungo(0.86f, 0.9f, festa / 4.5f), 0.2f), bx, by, quota, modifier, riempi = true, reteCasaAttacca = true,
         rete = rete, focus = focus, zoom = zoom, hud = hud, proporzioniIss = false)
 }

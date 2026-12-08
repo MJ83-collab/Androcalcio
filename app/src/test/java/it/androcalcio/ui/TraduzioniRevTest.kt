@@ -38,4 +38,13 @@ class TraduzioniRevTest {
         assertEquals("Tap a face below to edit it.", Traduzioni.en("Tocca un volto qui sotto per modificarlo."))
         assertEquals("Next match: Sunday 16 August 2026, in 1 day. Matchday 1, away at Lecco BC3.", Traduzioni.en("Prossima partita: Domenica 16 agosto 2026, tra 1 giorno. Giornata 1, in trasferta contro Lecco BC3."))
     }
+
+    @Test fun testiComposti() {
+        assertEquals("Effects: Passes −2% · Dribbling −3% · Fatigue +3% · Injuries +2%",
+            Traduzioni.en("Effetti: Passaggi −2% · Dribbling −3% · Fatica +3% · Infortuni +2%"))
+        assertEquals("☁ Cloudy · heavy pitch · evening, floodlights on", Traduzioni.en("☁ Nuvoloso · campo pesante · di sera, luci accese"))
+        assertEquals("matchday 1 · vs Lecco BC3", Traduzioni.en("giornata 1 · contro Lecco BC3"))
+        assertEquals("RESULTS", Traduzioni.en("RISULTATI"))
+        assertEquals("Serie C Group A", Traduzioni.en("Serie C Girone A"))
+    }
 }

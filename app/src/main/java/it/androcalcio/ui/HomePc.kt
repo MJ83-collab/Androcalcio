@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import it.androcalcio.ui.components.Text
+import it.androcalcio.ui.components.maiuscolo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -228,7 +229,7 @@ private fun Blocco(titolo: String, colore: Color, modifier: Modifier, info: Stri
     Row(modifier.clip(RoundedCornerShape(4.dp)).background(Color(0x33000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(4.dp))) {
         Box(Modifier.width(18.dp).height(150.dp).background(Color(0xFF0E1A33)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                titolo.forEach { c -> Text(c.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 9.sp, lineHeight = 10.sp) }
+                maiuscolo(titolo).forEach { c -> androidx.compose.material3.Text(c.toString(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 9.sp, lineHeight = 10.sp) }
             }
         }
         Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -255,7 +256,7 @@ private fun Nastro(testo: String, colore: Color, icona: androidx.compose.ui.grap
         Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(28.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFF3EBD8)).border(1.dp, Color(0xFF0E1A33), RoundedCornerShape(4.dp)),
                 contentAlignment = Alignment.Center) { Icon(icona, null, tint = colore, modifier = Modifier.size(20.dp)) }
-            Text(testo.uppercase(), Modifier.weight(1f).padding(start = 6.dp), color = Color.White, fontWeight = FontWeight.Black,
+            Text(maiuscolo(testo), Modifier.weight(1f).padding(start = 6.dp), color = Color.White, fontWeight = FontWeight.Black,
                 fontSize = 12.sp, maxLines = 1, style = androidx.compose.ui.text.TextStyle(
                     shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1.5f, 1.5f), 1f)))
         }
@@ -310,7 +311,7 @@ private fun Trofeo(prossima: MatchResult?, team: Team) {
 
 @Composable
 private fun Targa(testo: String, colore: Color, modifier: Modifier, onClick: () -> Unit) {
-    Text(testo.uppercase(), modifier.clip(RoundedCornerShape(3.dp))
+    Text(maiuscolo(testo), modifier.clip(RoundedCornerShape(3.dp))
         .background(Brush.verticalGradient(listOf(colore, Color(colore.red * 0.55f, colore.green * 0.55f, colore.blue * 0.55f))))
         .border(1.dp, Color(0xFF0E1A33), RoundedCornerShape(3.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
         color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
@@ -325,7 +326,7 @@ private fun BarraInferiore(go: (Screen) -> Unit) {
         listOf("Salvare" to Screen.SALVATAGGI, "Notizie" to Screen.GIORNALE, "Continua" to Screen.PARTITA).forEach { (t, s) ->
             Row(Modifier.clickable { go(s) }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(s.icon, null, tint = if (s == Screen.PARTITA) Color(0xFF5BD16B) else Color(0xFF9FC1FF), modifier = Modifier.size(20.dp))
-                Text(t.uppercase(), Modifier.padding(start = 4.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                Text(maiuscolo(t), Modifier.padding(start = 4.dp), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
             }
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import it.androcalcio.ui.components.Text
+import it.androcalcio.ui.components.maiuscolo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,7 +133,7 @@ fun NastroTesto(titolo: String, info: String, colore: Color, modifier: Modifier 
             drawLine(Color.White.copy(alpha = 0.5f), Offset(sl + 4f, 3f), Offset(w - 6f, 3f), strokeWidth = 2f)
         }
         Column(Modifier.padding(start = 16.dp, end = 14.dp)) {
-            Text(titolo.uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1,
+            Text(maiuscolo(titolo), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, maxLines = 1,
                 style = TextStyle(shadow = Shadow(Color.Black, Offset(1.5f, 1.5f), 1f)))
             Text(info, color = Color.White, fontSize = 9.sp, maxLines = 2, lineHeight = 10.sp,
                 style = TextStyle(shadow = Shadow(Color.Black, Offset(1f, 1f), 1f)))

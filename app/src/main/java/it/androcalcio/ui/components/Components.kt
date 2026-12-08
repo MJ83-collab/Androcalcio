@@ -331,7 +331,7 @@ fun PcButton(
                 .padding(horizontal = if (compatto) 4.dp else 14.dp, vertical = 9.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(text.uppercase(Locale.ITALY), color = if (!enabled) AC.TextDim else Color.White,
+            Text(maiuscolo(text), color = if (!enabled) AC.TextDim else Color.White,
                 fontWeight = FontWeight.ExtraBold, fontSize = if (compatto) 12.sp else 13.sp, letterSpacing = 0.8.sp, maxLines = 1)
         }
         return
@@ -347,7 +347,7 @@ fun PcButton(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text.uppercase(Locale.ITALY),
+            maiuscolo(text),
             color = if (!enabled) AC.BtnBorder else if (main) AC.Accent else Color.White,
             fontWeight = FontWeight.ExtraBold,
             fontSize = if (compatto) 12.sp else 13.sp,
@@ -412,7 +412,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     if (AC.manga) {
         Box(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)) {
             Text(
-                text.uppercase(Locale.ITALY),
+                maiuscolo(text),
                 Modifier.vignetta(2.dp).background(AC.Accent).border(2.dp, Color.White).padding(horizontal = 10.dp, vertical = 3.dp),
                 color = Color.White, fontFamily = PcTitle, fontSize = 13.sp, letterSpacing = 1.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -431,7 +431,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
                 drawLine(Color.White.copy(alpha = 0.45f), Offset(sl + 3f, 2.5f), Offset(w - 6f, 2.5f), strokeWidth = 1.5f)
             }
             Text(
-                text.uppercase(Locale.ITALY), Modifier.padding(horizontal = 16.dp), color = Color.White, fontFamily = PcTitle,
+                maiuscolo(text), Modifier.padding(horizontal = 16.dp), color = Color.White, fontFamily = PcTitle,
                 fontSize = 12.sp, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall.copy(shadow = Shadow(Color(0xFF0B1240), Offset(1f, 1f), 2f))
             )
@@ -439,7 +439,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         return
     }
     Text(
-        text.uppercase(Locale.ITALY),
+        maiuscolo(text),
         modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
         style = MaterialTheme.typography.labelSmall,
         color = AC.TextDim,

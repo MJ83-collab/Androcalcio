@@ -51,3 +51,6 @@ fun Text(
         lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines, minLines = minLines,
         inlineContent = inlineContent, onTextLayout = onTextLayout, style = style)
 }
+
+/** Testo già tradotto e poi in MAIUSCOLO (pulsanti, menu, lettere in colonna): si traduce prima di cambiare le maiuscole. */
+fun maiuscolo(s: String): String = (if (Lingua.inglese) Traduzioni.en(s) else s).uppercase()

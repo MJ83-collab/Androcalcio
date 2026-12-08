@@ -95,13 +95,20 @@ object Traduzioni {
                 return riempi(v) { trovati.getOrElse(k++) { "" } }
             }
         }
-        if (livello > 1 || it.length > 400) return it
-        for ((rx, v) in md) {
+        if (livello <= 1 && it.length <= 400) for ((rx, v) in md) {
             val m = rx.find(it) ?: continue
             // Un {} non deve inghiottire un'altra frase ("Benvenuto alla Varese. Il club conta su di lei."): si traduce frase per frase
             if (m.groupValues.drop(1).any { g -> fineFrase.containsMatchIn(g) }) continue
             var k = 1
             return riempi(v) { traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1, bassa) }
+        }
+        dividi(it, livello, bassa)?.let { return it }
+        if (livello > 1 || it.length > 400) return it
+        // Parola o frase che inizia minuscola dentro un testo composto ("campo pesante", "giornata 1"): si cerca con l'iniziale maiuscola
+        if (!bassa && it.first().isLowerCase()) {
+            val su = it.replaceFirstChar { c -> c.uppercase() }
+            val r = traduci(su, livello + 1, false)
+            if (r != su) return r.replaceFirstChar { c -> c.lowercase() }
         }
         // Più frasi di seguito (commenti composti): si traduce una frase alla volta
         if (it.length > 24) {
@@ -114,6 +121,27 @@ object Traduzioni {
         return it
     }
 
+    private val etichetta = Regex("^([^:·]{2,30}):\\s+(.+)$", RegexOption.DOT_MATCHES_ALL)
+
+    /**
+     * Testi composti senza una voce intera nel dizionario (revisione 08/12): "A · B · C" si traduce pezzo per pezzo,
+     * "Etichetta: resto" separa l'etichetta dal resto. I pezzi sono più corti, quindi la ricorsione finisce.
+     */
+    private fun dividi(it: String, livello: Int, bassa: Boolean): String? {
+        if (it.length > 400) return null
+        if (it.contains(" · ")) {
+            val parti = it.split(" · ")
+            val t = parti.map { p -> if (p.isBlank()) p else traduci(p, livello, bassa) }
+            if (t != parti) return t.joinToString(" · ")
+        }
+        etichetta.find(it)?.let { m ->
+            val testa = m.groupValues[1]; val coda = m.groupValues[2]
+            val a = traduci(testa, livello, bassa); val b = traduci(coda, livello, bassa)
+            if (a != testa || b != coda) return a + ": " + b
+        }
+        return null
+    }
+
     /** Sostituisce ogni {} senza regex (08/12: su Android "\\{}" non compila e l'app si chiudeva). */
     private inline fun riempi(v: String, valore: () -> String): String {
         val sb = StringBuilder(); var i = 0
@@ -124,5 +152,5 @@ object Traduzioni {
         }
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_REV8, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_REV9, EN_REV8, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
 }

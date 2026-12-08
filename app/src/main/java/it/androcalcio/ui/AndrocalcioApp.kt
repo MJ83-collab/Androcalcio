@@ -83,6 +83,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import it.androcalcio.ui.components.Text
+import it.androcalcio.ui.components.maiuscolo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -797,7 +798,7 @@ fun HeaderBar(team: Team?, season: String, screen: Screen) {
                 style = MaterialTheme.typography.bodySmall, color = AC.TextDim, maxLines = 1)
         }
         Text(
-            if (screen == Screen.HOME) "ANDROCALCIO" else screen.label.uppercase(),
+            if (screen == Screen.HOME) "ANDROCALCIO" else maiuscolo(screen.label),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
             color = AC.Accent
@@ -843,7 +844,7 @@ fun HeaderBarPc7(team: Team?, season: String, screen: Screen) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (screen == Screen.HOME) "ANDROCALCIO" else screen.label.uppercase(),
+                if (screen == Screen.HOME) "ANDROCALCIO" else maiuscolo(screen.label),
                 color = Color.White, fontSize = 13.sp, fontFamily = PcTitle,
                 letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -911,9 +912,9 @@ fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Scr
                     PcIconBadge(sc.icon, sc.tint, size = 20.dp)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        sc.label.uppercase(), color = if (on) AC.Accent else Color.White,
-                        fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp,
-                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip
+                        maiuscolo(sc.label), color = if (on) AC.Accent else Color.White,
+                        fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp, lineHeight = 11.sp,
+                        maxLines = 2, softWrap = true, overflow = TextOverflow.Clip   // voci lunghe (inglese) su due righe, non tagliate
                     )
                 }
             }
@@ -1030,7 +1031,7 @@ fun MenuTile(s: Screen, modifier: Modifier = Modifier, onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             PcIconBadge(s.icon, s.tint, size = 38.dp)
-            Text(s.label.uppercase(), Modifier.padding(top = 6.dp), color = Color.White, fontSize = 13.sp,
+            Text(maiuscolo(s.label), Modifier.padding(top = 6.dp), color = Color.White, fontSize = 13.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 0.5.sp, maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall.copy(
