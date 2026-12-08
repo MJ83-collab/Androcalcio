@@ -38,14 +38,14 @@ object Traduzioni {
             val v = mappa[numeri.replace(it, "{}")]
             if (v != null) {
                 var k = 0
-                return Regex("\\{}").replace(v) { trovati.getOrElse(k++) { "" } }
+                return riempi(v) { trovati.getOrElse(k++) { "" } }
             }
         }
         if (livello > 1 || it.length > 400) return it
         for ((rx, v) in modelli) {
             val m = rx.find(it) ?: continue
             var k = 1
-            return Regex("\\{}").replace(v) { _ -> traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1) }
+            return riempi(v) { traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1) }
         }
         // Più frasi di seguito (commenti composti): si traduce una frase alla volta
         if (it.length > 24) {
@@ -56,6 +56,16 @@ object Traduzioni {
             }
         }
         return it
+    }
+
+    /** Sostituisce ogni {} senza regex (08/12: su Android "\\{}" non compila e l'app si chiudeva). */
+    private inline fun riempi(v: String, valore: () -> String): String {
+        val sb = StringBuilder(); var i = 0
+        while (true) {
+            val j = v.indexOf("{}", i)
+            if (j < 0) { sb.append(v, i, v.length); return sb.toString() }
+            sb.append(v, i, j).append(valore()); i = j + 2
+        }
     }
 
     private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
