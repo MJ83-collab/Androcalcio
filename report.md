@@ -306,6 +306,15 @@ Motore, pezzo 1: comportamenti. `engine/Comportamenti.kt` (+ `ComportamentiTest`
 - Guardalinee (3D): `Arbitri.corsaGuardalinee`, corsa laterale max 6,5 m/s verso il penultimo difensore o la palla (prima si spostavano di colpo). Nel replay seguono il fotogramma.
 Prossimo: pezzo 2, fisica (Opus).
 
+## Lavoro 59 (08/12, Sonnet; 0.9.75; da provare sul telefono)
+Revisione traduzioni, blocco 1 (Marco: "revisionare tutta l'app e le traduzioni"; procedere da solo, rilasci a blocchi).
+- Causa principale delle scritte italiane in inglese: pulsanti e titoli di sezione (PcButton, SectionTitle, menu laterale) mettono il testo in MAIUSCOLO prima di tradurlo, quindi il dizionario non trovava la chiave. `Traduzioni.daMaiuscolo`: per un testo tutto maiuscolo cerca la frase senza distinguere le maiuscole (mappaBassa, modelliBassi) e rimette in maiuscolo.
+- `Traduzioni.date`: date italiane ("Mercoledì 1 luglio 2026", "dom 16 ago 2026") in inglese, valgono ovunque.
+- `ui/TraduzioniEnRev1.kt` (EN_REV1, primo nella lista: le voci già esistenti vincono): Tifoserie, Giardiniere e cantieri, Calendario, Dirigenza, Editor, Società, Salvataggi, Finanze, Psicologo, Vivaio, Archivio, Maglie e altre schermate.
+- Opzioni: le file di pulsanti (velocità, suoni, testo, batteria) scorrono di lato: il "130%" non va più a capo in verticale.
+- `tools/controlla_traduzioni.py` (`--corto` per le etichette brevi, `--file nome`, `--tutti`): elenca le scritte italiane senza traduzione (stima, ~1000 con la prima passata). Test: `TraduzioniRevTest`.
+- Restano (blocchi 2..n): motore (Relazioni, Compiti, Stili, Esultanza, Psicologo, PresidenteMomenti, Telecronaca, Migliorie, Pubblico, Achievement, AssistantCoach…), AndrocalcioViewModel (~120 messaggi), nomi (NomiStaff, Stemmi, AvatarGen: probabilmente nomi propri, da controllare).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

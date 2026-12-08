@@ -10,6 +10,10 @@ object Traduzioni {
         HashMap<String, String>(4096).also { m -> TUTTE.forEach { m.putAll(it) } }
     }
     private val numeri = Regex("\\d+")
+    /** Stesse voci con la chiave tutta minuscola e i modelli senza distinzione di maiuscole: per i testi MAIUSCOLI. */
+    private val mappaBassa: Map<String, String> by lazy {
+        HashMap<String, String>(4096).also { m -> mappa.forEach { (k, v) -> m.putIfAbsent(k.lowercase(java.util.Locale.ITALY), v) } }
+    }
 
     private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -20,38 +24,87 @@ object Traduzioni {
         }
     }
 
+    private val modelliBassi: List<Pair<Regex, String>> by lazy {
+        mappaBassa.entries.filter { it.key.contains("{}") }.sortedByDescending { it.key.length }.map { e ->
+            Regex("^" + e.key.split("{}").joinToString("(.+?)") { p -> Regex.escape(p) } + "$", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)) to e.value
+        }
+    }
+
+    private val giorniIt = listOf("lunedì" to "Monday", "martedì" to "Tuesday", "mercoledì" to "Wednesday", "giovedì" to "Thursday",
+        "venerdì" to "Friday", "sabato" to "Saturday", "domenica" to "Sunday")
+    private val mesiIt = listOf("gennaio" to "January", "febbraio" to "February", "marzo" to "March", "aprile" to "April", "maggio" to "May",
+        "giugno" to "June", "luglio" to "July", "agosto" to "August", "settembre" to "September", "ottobre" to "October",
+        "novembre" to "November", "dicembre" to "December")
+    private val giorniBrevi = listOf("lun" to "Mon", "mar" to "Tue", "mer" to "Wed", "gio" to "Thu", "ven" to "Fri", "sab" to "Sat", "dom" to "Sun")
+    private val mesiBrevi = listOf("gen" to "Jan", "feb" to "Feb", "mar" to "Mar", "apr" to "Apr", "mag" to "May", "giu" to "Jun",
+        "lug" to "Jul", "ago" to "Aug", "set" to "Sep", "ott" to "Oct", "nov" to "Nov", "dic" to "Dec")
+    private val dataLunga = Regex("(?:\\b(" + giorniIt.joinToString("|") { it.first } + ")\\s+)?\\b(\\d{1,2})\\s+(" +
+        mesiIt.joinToString("|") { it.first } + ")\\b(?:\\s+(\\d{4}))?", RegexOption.IGNORE_CASE)
+    private val dataBreve = Regex("\\b(" + giorniBrevi.joinToString("|") { it.first } + ")\\s+(\\d{1,2})\\s+(" +
+        mesiBrevi.joinToString("|") { it.first } + ")\\b(?:\\s+(\\d{4}))?")
+
+    /** Date scritte in italiano ("Mercoledì 1 luglio 2026", "dom 16 ago 2026") → inglese ("Wednesday 1 July 2026"). */
+    fun date(it: String): String {
+        if (it.none { c -> c.isDigit() }) return it
+        var r = dataLunga.replace(it) { m ->
+            val g = m.groupValues[1].lowercase(java.util.Locale.ITALY)
+            val mese = mesiIt.first { p -> p.first == m.groupValues[3].lowercase(java.util.Locale.ITALY) }.second
+            (if (g.isNotEmpty()) giorniIt.first { p -> p.first == g }.second + " " else "") + m.groupValues[2] + " " + mese +
+                (if (m.groupValues[4].isNotEmpty()) " " + m.groupValues[4] else "")
+        }
+        r = dataBreve.replace(r) { m ->
+            giorniBrevi.first { p -> p.first == m.groupValues[1] }.second + " " + m.groupValues[2] + " " +
+                mesiBrevi.first { p -> p.first == m.groupValues[3] }.second + (if (m.groupValues[4].isNotEmpty()) " " + m.groupValues[4] else "")
+        }
+        return r
+    }
+
     fun en(it: String): String {
         if (it.isEmpty()) return it
         cache[it]?.let { return it }
-        val r = traduci(it, 0)
+        val r = traduci(date(it), 0)
         if (cache.size > 6000) cache.clear()
         cache[it] = r
         return r
     }
 
-    private fun traduci(it: String, livello: Int): String {
-        mappa[it]?.let { return it }
+    /**
+     * Testo tutto MAIUSCOLO (pulsanti e titoli di sezione lo mettono così prima di tradurre): si cerca la stessa frase
+     * senza distinguere le maiuscole ("STATO DEL CAMPO" → "Stato del campo") e il risultato torna maiuscolo.
+     */
+    private fun daMaiuscolo(it: String, livello: Int): String? {
+        if (livello > 1 || it.length < 3 || it.none { c -> c.isLetter() } || it != it.uppercase(java.util.Locale.ITALY)) return null
+        val basso = it.lowercase(java.util.Locale.ITALY)
+        val r = traduci(basso, livello + 1, true)
+        return if (r != basso) r.uppercase(java.util.Locale.ENGLISH) else null
+    }
+
+    private fun traduci(it: String, livello: Int, bassa: Boolean = false): String {
+        val mp = if (bassa) mappaBassa else mappa
+        val md = if (bassa) modelliBassi else modelli
+        mp[it]?.let { return it }
         val nudo = it.trim()
-        if (nudo.isNotEmpty() && nudo != it) return it.substringBefore(nudo) + traduci(nudo, livello) + it.substringAfterLast(nudo)
+        if (nudo.isNotEmpty() && nudo != it) return it.substringBefore(nudo) + traduci(nudo, livello, bassa) + it.substringAfterLast(nudo)
+        if (!bassa) daMaiuscolo(it, livello)?.let { return it }
         val trovati = numeri.findAll(it).map { m -> m.value }.toList()
         if (trovati.isNotEmpty() && trovati.size <= 6) {
-            val v = mappa[numeri.replace(it, "{}")]
+            val v = mp[numeri.replace(it, "{}")]
             if (v != null) {
                 var k = 0
                 return riempi(v) { trovati.getOrElse(k++) { "" } }
             }
         }
         if (livello > 1 || it.length > 400) return it
-        for ((rx, v) in modelli) {
+        for ((rx, v) in md) {
             val m = rx.find(it) ?: continue
             var k = 1
-            return riempi(v) { traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1) }
+            return riempi(v) { traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1, bassa) }
         }
         // Più frasi di seguito (commenti composti): si traduce una frase alla volta
         if (it.length > 24) {
             val parti = it.split(Regex("(?<=[.!?])\\s+"))
             if (parti.size > 1) {
-                val t = parti.map { p -> traduci(p, livello + 1) }
+                val t = parti.map { p -> traduci(p, livello + 1, bassa) }
                 if (t != parti) return t.joinToString(" ")
             }
         }
@@ -68,5 +121,5 @@ object Traduzioni {
         }
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_REV1, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
 }

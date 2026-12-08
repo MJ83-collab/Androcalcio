@@ -156,20 +156,20 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
             ProfiloSlider("Severità dirigenza", profilo.dirigenza, 30, 250) { onProfilo(profilo.copy(dirigenza = it)) }
         }
         SectionTitle("Velocità partita dal vivo")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(0, 1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text(if (x == 0) "×½" else "×$x") }) }
         }
         SectionTitle("Suoni e musica in partita")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PcChip(selected = op.suoni, onClick = { onSuoni(true) }, label = { Text("Accesi") })
             PcChip(selected = !op.suoni, onClick = { onSuoni(false) }, label = { Text("Spenti") })
         }
         SectionTitle("Dimensione del testo")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(85, 100, 115, 130).forEach { p -> PcChip(selected = testoPct == p, onClick = { onTesto(p) }, label = { Text("$p%") }) }
         }
         SectionTitle("Risparmio batteria")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PcChip(selected = !risparmio, onClick = { onRisparmio(false) }, label = { Text("Normale") })
             PcChip(selected = risparmio, onClick = { onRisparmio(true) }, label = { Text("Risparmio") })
         }
