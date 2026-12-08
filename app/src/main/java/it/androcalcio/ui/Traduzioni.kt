@@ -10,6 +10,7 @@ object Traduzioni {
         HashMap<String, String>(4096).also { m -> TUTTE.forEach { m.putAll(it) } }
     }
     private val numeri = Regex("\\d+")
+    private val fineFrase = Regex("[.!?]\\s+\\p{Lu}")
     /** Stesse voci con la chiave tutta minuscola e i modelli senza distinzione di maiuscole: per i testi MAIUSCOLI. */
     private val mappaBassa: Map<String, String> by lazy {
         HashMap<String, String>(4096).also { m -> mappa.forEach { (k, v) -> m.putIfAbsent(k.lowercase(java.util.Locale.ITALY), v) } }
@@ -97,6 +98,8 @@ object Traduzioni {
         if (livello > 1 || it.length > 400) return it
         for ((rx, v) in md) {
             val m = rx.find(it) ?: continue
+            // Un {} non deve inghiottire un'altra frase ("Benvenuto alla Varese. Il club conta su di lei."): si traduce frase per frase
+            if (m.groupValues.drop(1).any { g -> fineFrase.containsMatchIn(g) }) continue
             var k = 1
             return riempi(v) { traduci(m.groupValues.getOrElse(k++) { "" }, livello + 1, bassa) }
         }
@@ -121,5 +124,5 @@ object Traduzioni {
         }
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_REV8, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI)
 }

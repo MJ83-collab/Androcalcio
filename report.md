@@ -323,6 +323,10 @@ Revisione traduzioni, blocco 2: altri ~620 testi in `ui/TraduzioniEnRev2..7.kt` 
 - Non tradotti di proposito: elenchi di cognomi (Nomi, NomiExtra), All Star con nomi di fantasia, stemmi.
 - Restano: stringhe con testo costruito a pezzi (frammenti con `{}` in mezzo) e qualche voce della UI; riesegui `python3 tools/controlla_traduzioni.py --tutti` per l'elenco aggiornato.
 
+## Lavoro 62 (08/12, Sonnet; 0.9.78; da provare sul telefono)
+Revisione traduzioni, blocco 3 (ultimo): `EN_REV8` (benvenuto del presidente, testi dell'Editor, "Prossima partita", report mensile del preparatore) e correzione di un difetto: un `{}` di un modello non inghiotte più una frase intera ("...benvenuto alla Varese. Il club conta su di lei." restava metà italiano); ora il testo si traduce frase per frase. Menu: "Stadio e centro" ora è "Stadium & centre" (prima veniva tagliato). Le voci restanti dell'audit (~50) sono falsi positivi: cognomi, All Star, stemmi, virgolette e a capo nel codice.
+Release: il flusso `release.yml` ora ha una coda (una alla volta) e ignora i push con soli `.md`/`tools`, così non rifallisce con "tag già esistente".
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 

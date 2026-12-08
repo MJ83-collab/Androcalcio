@@ -132,7 +132,7 @@ internal val EN_UI4: Map<String, String> = mapOf(
     "Squadre (consultazione)" to "Teams (browse)",
     "Squalificati" to "Suspended",
     "Stadio" to "Stadium",
-    "Stadio e centro" to "Stadium and training centre",
+    "Stadio e centro" to "Stadium & centre",
     "Staff" to "Staff",
     "Staff tecnico" to "Technical staff",
     "Stagione" to "Season",
