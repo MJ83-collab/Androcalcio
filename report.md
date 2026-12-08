@@ -281,6 +281,13 @@ A, B, C, D: fatti (lavori 47-49). Resta di D: freccia per mirare nei piazzati gi
 - 0.9.69 intro dinamica (Marco: diversa a ogni avvio, più movimento, più azioni, cori dello stadio): `Copione` a caso tra RIGORE, PUNIZIONE (barriera che salta), CONTROPIEDE (due dribbling, scivolata e contrasto), CROSS_TESTA, ROVESCIATA; gara e minuto a caso; bandierina a caso; telecamera che segue la palla e si stringe sul rallentatore; tribuna con panoramica e zoom; lettere che volano dentro girando con bandiere a caso; sotto tutto folla_loop (mp3 di Marco) con volume che sale al gol; cori ripetuti sul titolo.
 - 0.9.70: menu laterale in ordine alfabetico nella lingua scelta (Collator; Home in cima), AndrocalcioApp `inOrdineAlfabetico`.
 
+## Lavoro 55 (08/12, Opus; 0.9.71; build verde; da provare sul telefono)
+Motore, pezzo 5: punizioni. `engine/Barriera.kt` (+ test). Barriera a 6 m, l'arbitro conta 10 passi (scritta), barriera indietro a 9,15 m, bomboletta (linea + segno sul pallone, sparisce in 3,5 s), protesta "!?" una volta su due (gesto `PROTESTA` in AtletaHD/Atleta3D). Sosta 4,6 s. 2D e 3D (`Campo3D`: `schiuma`, `scrittaArbitro`).
+
+## Lavoro 56 (08/12, Opus; 0.9.72; build verde; da provare sul telefono)
+Motore, pezzo 4: soccorsi. `engine/Soccorsi.kt` (+ test). Grave (INJURY): fischio, arbitro chiama la panchina, 2 medici con barella dal lato panchine, cure, fuori in barella, non rientra. Sembra grave (1 colpo leggero su 3, scelta fissa per evento, solo grafica): stessa scena, poi aspetta oltre la linea e rientra al cenno dell'arbitro ("RIENTRA IN CAMPO", 15,5 s). Barella visibile nel 3D (`Campo3D`: `barella`). Fermo 8,4 s.
+Ordine deciso da Marco per i pezzi restanti: 3 pubblico vivo, poi 1 comportamenti, poi 2 fisica (la più dettagliata e realistica).
+
 ## Per riprendere in una nuova chat (08/12)
 Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
 
