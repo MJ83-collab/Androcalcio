@@ -383,9 +383,8 @@ Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `g
 
 Da fare, in ordine:
 1. (Marco) Provare 0.9.55: replay, duelli, orologio coi secondi, movimenti, telecamera dei piazzati, tattica che cambia modulo, centro scouting, macchinari. Mandare screenshot.
-2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Lavoro 53 (0.9.67, Sonnet): tradotti ~190 avvisi del ViewModel (ui/TraduzioniEnAvvisi.kt + test). Restano gli avvisi fuori da AndrocalcioViewModel e quelli con pezzi condizionali; 20 cloud e sfide online (da decidere).
+2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Lavoro 53 (0.9.67, Sonnet): tradotti ~190 avvisi del ViewModel (ui/TraduzioniEnAvvisi.kt + test). Restano gli avvisi fuori da AndrocalcioViewModel e quelli con pezzi condizionali.
 3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
-4. 20 (cloud e sfide online): serve server e configurazione Google, da decidere con Marco.
 
 Comandi da incollare nella nuova chat:
 • Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md (lavori 47-49) e controlla la build della 0.9.55. Chiedi a Marco com'è andata la prova. Poi traduci in inglese il Centro Pro."
