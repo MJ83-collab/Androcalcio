@@ -2707,6 +2707,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Rosa di una squadra qualunque, aggiornata in tempo reale (scheda squadra e trattative). */
+    fun rosaDi(teamId: Long): kotlinx.coroutines.flow.Flow<List<Player>> = dao.playersOf(teamId).sicuro()
+
     /** Scheda di una squadra qualunque (consultazione): posizione attesa dalla forza, finanze, rosa, rivalità. */
     suspend fun infoSquadra(t: Team): InfoSquadra {
         val tutti = dao.allPlayers().groupBy { it.teamId }

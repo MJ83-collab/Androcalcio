@@ -196,4 +196,8 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "sa giocare per la squadra (passaggio {})" to "plays for the team (passing {})",
     "è veloce ({}): resta alto per il contropiede" to "is quick ({}): stays high for the counter",
     "in area è letale (finalizzazione {})" to "is lethal in the box (finishing {})",
+    "◀ Squadre" to "◀ Teams",
+    "Scheda club" to "Club sheet",
+    "È la tua squadra: {} giocatori." to "This is your team: {} players.",
+    "{} giocatori. Tocca un giocatore per fare un'offerta" to "{} players. Tap a player to make an offer",
 )

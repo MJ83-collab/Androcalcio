@@ -107,9 +107,6 @@ fun MercatoScreen(
     var onlyFree by rememberSaveable { mutableStateOf(false) }  // solo svincolati
     var caratt by rememberSaveable { mutableStateOf("") }      // caratteristica (Caratteristica.name)
     var target by remember { mutableStateOf<Player?>(null) }
-    var amount by remember { mutableStateOf(0L) }
-    var wageOffer by remember { mutableStateOf(0L) }
-    var years by remember { mutableStateOf(3) }
     var sellTarget by remember { mutableStateOf<Player?>(null) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -131,7 +128,7 @@ fun MercatoScreen(
                 Text("Nessuna trattativa aperta. Un club deve prima accettare la tua offerta.", color = AC.TextDim)
             } else {
                 MarketTable(inTrattativa, { byId[it.teamId]?.name ?: "" }, { Market.value(it) }, Modifier.weight(1f)) {
-                    target = it; amount = Market.value(it); years = 3; wageOffer = wageAsk(it, 3); tab = 0
+                    target = it; tab = 0
                 }
             }
         } else if (tab == 0) {
@@ -186,7 +183,7 @@ fun MercatoScreen(
             val shown = (if (affordable) filtrati.filter { Market.value(it) <= team.budget } else filtrati)
             MarketTable(shown, { byId[it.teamId]?.name ?: if (it.teamId == Market.SVINCOLATO_ID) "SVINCOLATO" else "" },
                 { Market.value(it) }, Modifier.weight(1f)) {
-                target = it; amount = Market.value(it); years = 3; wageOffer = wageAsk(it, 3)
+                target = it
             }
         } else {
             MarketTable(mySquad, { team.name }, { (Market.value(it) * 0.9).toLong() }, Modifier.weight(1f)) { sellTarget = it }
@@ -194,73 +191,7 @@ fun MercatoScreen(
     }
 
     target?.let { p ->
-        val step = maxOf(10_000L, Market.value(p) / 20)
-        val pre = preContratto(p)
-        val libero = p.teamId == Market.SVINCOLATO_ID || pre
-        val clubOk = p.id in clubAccepted
-        AlertDialog(
-            onDismissRequest = { target = null },
-            title = { Text(p.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PassiTrattativa(libero, clubOk, if (libero || clubOk) 1 else 0)
-                    Text("${byId[p.teamId]?.name ?: if (libero) "Svincolato" else ""} · ${p.age} anni · valore ${p.overall}")
-                    // Confronto con il tuo titolare nel ruolo
-                    val titolare = mySquad.filter { it.role == p.role }.maxByOrNull { it.overall }
-                    Text(
-                        if (titolare == null) "Non hai nessun ${TacticalRoles.label(p.pos.ifEmpty { p.role })} in rosa."
-                        else "Il tuo migliore nel ruolo: ${titolare.name} (${titolare.overall}). " +
-                            (if (p.overall > titolare.overall) "Questo giocatore è più forte di ${p.overall - titolare.overall}."
-                             else "Questo giocatore non supera il titolare."),
-                        color = AC.Text, fontSize = 12.sp
-                    )
-                    Text("Valore di mercato ${money(Market.value(p))}", color = AC.TextDim)
-                    if (pre) Text("Pre-contratto: l'ultimo anno di contratto. Firmi senza pagare il club.",
-                        color = AC.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    if (!libero && !clubOk) {
-                        Text("Prezzo al club (risposta alla prossima giornata)", color = AC.TextDim, fontSize = 11.sp)
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PcAction(onClick = { amount = (amount - step).coerceAtLeast(step) }) { Text("−") }
-                            Text(money(amount), fontWeight = FontWeight.Bold, color = AC.Accent)
-                            PcAction(onClick = { amount += step }) { Text("+") }
-                        }
-                    } else {
-                        Text(if (libero) "Svincolato: trattativa diretta col giocatore."
-                             else "Il club ha accettato: ora trattate con il giocatore.",
-                            color = AC.Accent, fontSize = 12.sp)
-                    }
-                    Text("Consiglio del vice: ${advice(p, years)}", color = AC.TextDim, fontSize = 11.sp)
-                    RiepilogoCosti(
-                        prezzo = if (libero) 0L else amount,
-                        commissione = Agenti.commissione(p, wageOffer, years),
-                        ingaggio = wageOffer, anni = years, budget = team.budget
-                    )
-                    val wStep = maxOf(10_000L, wageAsk(p, years) / 20)
-                    Text("Ingaggio annuo (richiesta ~${money(wageAsk(p, years))}, margine ${money(wageRoom.coerceAtLeast(0))})",
-                        color = AC.TextDim, fontSize = 11.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PcAction(onClick = { wageOffer = (wageOffer - wStep).coerceAtLeast(wStep) }) { Text("−") }
-                        Text(money(wageOffer), fontWeight = FontWeight.Bold, color = AC.Accent)
-                        PcAction(onClick = { wageOffer += wStep }) { Text("+") }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PcAction(onClick = { years = (years - 1).coerceAtLeast(1) }) { Text("−") }
-                        Text("$years ${if (years == 1) "anno" else "anni"}", fontWeight = FontWeight.Bold, color = AC.Accent)
-                        PcAction(onClick = { years = (years + 1).coerceAtMost(5) }) { Text("+") }
-                    }
-                }
-            },
-            confirmButton = {
-                PcAction(
-                    onClick = { onOffer(p, amount, wageOffer, years); target = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
-                ) { Text("Offri") }
-            },
-            dismissButton = { TextButton(onClick = { target = null }) { Text("Annulla") } }
-        )
+        TrattativaDialog(p, team, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer) { target = null }
     }
 
     sellTarget?.let { p ->
@@ -274,41 +205,12 @@ fun MercatoScreen(
         )
     }
 
-    result?.let { r ->
-        when (r) {
-            is OfferResult.Counter -> AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text("Controfferta") },
-                text = { Text("Il club chiede ${money(r.price)} per ${r.player.name}.") },
-                confirmButton = { PcAction(onClick = { onOffer(r.player, r.price, r.wage, r.years) }) { Text("Accetta") } },
-                dismissButton = { TextButton(onClick = onDismiss) { Text("Rifiuta") } }
-            )
-            is OfferResult.WageCounter -> AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text("Il giocatore chiede di più") },
-                text = { Text("${r.player.name} accetta per ${money(r.wage)} l'anno (${r.years} anni).") },
-                confirmButton = { PcAction(onClick = { onOffer(r.player, r.price, r.wage, r.years) }) { Text("Accetta") } },
-                dismissButton = { TextButton(onClick = onDismiss) { Text("Rifiuta") } }
-            )
-            is OfferResult.Pending -> AlertDialog(
-                onDismissRequest = onDismiss, title = { Text("In attesa del club") }, text = { Text(r.msg) },
-                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
-            )
-            is OfferResult.Accepted -> AlertDialog(
-                onDismissRequest = onDismiss, title = { Text("Fatto") }, text = { Text(r.msg) },
-                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
-            )
-            is OfferResult.Rejected -> AlertDialog(
-                onDismissRequest = onDismiss, title = { Text("Rifiutata") }, text = { Text(r.msg) },
-                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
-            )
-        }
-    }
+    RisultatoOfferta(result, onOffer, onDismiss)
 }
 
 /** Tabella su carta bianca: ruolo, giocatore con squadra, età, media e prezzo. */
 @Composable
-private fun MarketTable(
+internal fun MarketTable(
     ps: List<Player>, club: (Player) -> String, price: (Player) -> Long,
     modifier: Modifier = Modifier, onClick: (Player) -> Unit
 ) {
@@ -393,5 +295,122 @@ private fun RiepilogoCosti(prezzo: Long, commissione: Long, ingaggio: Long, anni
             if (resta >= 0) "Ti resta in cassa: ${money(resta)}" else "Budget insufficiente: mancano ${money(-resta)}",
             color = if (resta >= 0) AC.Accent else AC.Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold
         )
+    }
+}
+
+/** Finestra di trattativa per un giocatore (club poi giocatore). Usata da Mercato e dalla scheda squadra. */
+@Composable
+fun TrattativaDialog(
+    p: Player, team: Team, byId: Map<Long, Team>, mySquad: List<Player>,
+    clubAccepted: Set<Long>, wageAsk: (Player, Int) -> Long, wageRoom: Long,
+    advice: (Player, Int) -> String, preContratto: (Player) -> Boolean,
+    onOffer: (Player, Long, Long, Int) -> Unit, onClose: () -> Unit
+) {
+    var amount by remember(p.id) { mutableStateOf(Market.value(p)) }
+    var years by remember(p.id) { mutableStateOf(3) }
+    var wageOffer by remember(p.id) { mutableStateOf(wageAsk(p, 3)) }
+    run {
+        val step = maxOf(10_000L, Market.value(p) / 20)
+        val pre = preContratto(p)
+        val libero = p.teamId == Market.SVINCOLATO_ID || pre
+        val clubOk = p.id in clubAccepted
+        AlertDialog(
+            onDismissRequest = onClose,
+            title = { Text(p.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PassiTrattativa(libero, clubOk, if (libero || clubOk) 1 else 0)
+                    Text("${byId[p.teamId]?.name ?: if (libero) "Svincolato" else ""} · ${p.age} anni · valore ${p.overall}")
+                    // Confronto con il tuo titolare nel ruolo
+                    val titolare = mySquad.filter { it.role == p.role }.maxByOrNull { it.overall }
+                    Text(
+                        if (titolare == null) "Non hai nessun ${TacticalRoles.label(p.pos.ifEmpty { p.role })} in rosa."
+                        else "Il tuo migliore nel ruolo: ${titolare.name} (${titolare.overall}). " +
+                            (if (p.overall > titolare.overall) "Questo giocatore è più forte di ${p.overall - titolare.overall}."
+                             else "Questo giocatore non supera il titolare."),
+                        color = AC.Text, fontSize = 12.sp
+                    )
+                    Text("Valore di mercato ${money(Market.value(p))}", color = AC.TextDim)
+                    if (pre) Text("Pre-contratto: l'ultimo anno di contratto. Firmi senza pagare il club.",
+                        color = AC.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (!libero && !clubOk) {
+                        Text("Prezzo al club (risposta alla prossima giornata)", color = AC.TextDim, fontSize = 11.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PcAction(onClick = { amount = (amount - step).coerceAtLeast(step) }) { Text("−") }
+                            Text(money(amount), fontWeight = FontWeight.Bold, color = AC.Accent)
+                            PcAction(onClick = { amount += step }) { Text("+") }
+                        }
+                    } else {
+                        Text(if (libero) "Svincolato: trattativa diretta col giocatore."
+                             else "Il club ha accettato: ora trattate con il giocatore.",
+                            color = AC.Accent, fontSize = 12.sp)
+                    }
+                    Text("Consiglio del vice: ${advice(p, years)}", color = AC.TextDim, fontSize = 11.sp)
+                    RiepilogoCosti(
+                        prezzo = if (libero) 0L else amount,
+                        commissione = Agenti.commissione(p, wageOffer, years),
+                        ingaggio = wageOffer, anni = years, budget = team.budget
+                    )
+                    val wStep = maxOf(10_000L, wageAsk(p, years) / 20)
+                    Text("Ingaggio annuo (richiesta ~${money(wageAsk(p, years))}, margine ${money(wageRoom.coerceAtLeast(0))})",
+                        color = AC.TextDim, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PcAction(onClick = { wageOffer = (wageOffer - wStep).coerceAtLeast(wStep) }) { Text("−") }
+                        Text(money(wageOffer), fontWeight = FontWeight.Bold, color = AC.Accent)
+                        PcAction(onClick = { wageOffer += wStep }) { Text("+") }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PcAction(onClick = { years = (years - 1).coerceAtLeast(1) }) { Text("−") }
+                        Text("$years ${if (years == 1) "anno" else "anni"}", fontWeight = FontWeight.Bold, color = AC.Accent)
+                        PcAction(onClick = { years = (years + 1).coerceAtMost(5) }) { Text("+") }
+                    }
+                }
+            },
+            confirmButton = {
+                PcAction(
+                    onClick = { onOffer(p, amount, wageOffer, years); onClose() },
+                    colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
+                ) { Text("Offri") }
+            },
+            dismissButton = { TextButton(onClick = { onClose() }) { Text("Annulla") } }
+        )
+        }
+}
+
+/** Risposta del club o del giocatore a un'offerta. */
+@Composable
+fun RisultatoOfferta(result: OfferResult?, onOffer: (Player, Long, Long, Int) -> Unit, onDismiss: () -> Unit) {
+    result?.let { r ->
+        when (r) {
+            is OfferResult.Counter -> AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text("Controfferta") },
+                text = { Text("Il club chiede ${money(r.price)} per ${r.player.name}.") },
+                confirmButton = { PcAction(onClick = { onOffer(r.player, r.price, r.wage, r.years) }) { Text("Accetta") } },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("Rifiuta") } }
+            )
+            is OfferResult.WageCounter -> AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text("Il giocatore chiede di più") },
+                text = { Text("${r.player.name} accetta per ${money(r.wage)} l'anno (${r.years} anni).") },
+                confirmButton = { PcAction(onClick = { onOffer(r.player, r.price, r.wage, r.years) }) { Text("Accetta") } },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("Rifiuta") } }
+            )
+            is OfferResult.Pending -> AlertDialog(
+                onDismissRequest = onDismiss, title = { Text("In attesa del club") }, text = { Text(r.msg) },
+                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            )
+            is OfferResult.Accepted -> AlertDialog(
+                onDismissRequest = onDismiss, title = { Text("Fatto") }, text = { Text(r.msg) },
+                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            )
+            is OfferResult.Rejected -> AlertDialog(
+                onDismissRequest = onDismiss, title = { Text("Rifiutata") }, text = { Text(r.msg) },
+                confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            )
+        }
     }
 }

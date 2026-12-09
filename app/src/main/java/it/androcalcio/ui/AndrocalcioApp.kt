@@ -552,8 +552,20 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         { s, f -> vm.inviaRicercaMirata(s, f) }, { screen = Screen.STAFF }, players, { s, area -> vm.inviaOsservatore(s, area) })
                 }
                 Screen.SQUADRE -> {   // solo consultazione: la panchina cambia con le offerte
+                    var rosaDi by remember { mutableStateOf<Team?>(null) }
                     var scheda by remember { mutableStateOf<Team?>(null) }
-                    TeamList(teamsReali, team?.id) { scheda = it }
+                    val sel = rosaDi
+                    if (sel == null) {
+                        TeamList(teamsReali, team?.id) { rosaDi = it }
+                    } else {
+                        val rosaSq by remember(sel.id) { vm.rosaDi(sel.id) }.collectAsStateWithLifecycle(emptyList())
+                        val offerSq by vm.offerResult.collectAsStateWithLifecycle()
+                        val clubOkSq by vm.clubAccepted.collectAsStateWithLifecycle()
+                        SquadraRosaScreen(sel, team, rosaSq, teamsReali, players, clubOkSq,
+                            { p, y -> vm.wageAsk(p, y) }, vm.wageRoom(), { p, y -> vm.consiglioVice(p, y) }, { vm.preContratto(it) },
+                            offerSq, { p, price, w, y -> vm.offer(p, price, w, y) }, { vm.clearOffer() },
+                            { scheda = sel }, { rosaDi = null })
+                    }
                     scheda?.let { t -> SquadraSchedaDialog(t, { x -> vm.infoSquadra(x) }, { scheda = null }) }
                 }
                 Screen.PARTITA -> {

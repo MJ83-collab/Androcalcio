@@ -2,6 +2,9 @@ package it.androcalcio.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import it.androcalcio.engine.Market
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import it.androcalcio.ui.components.Text
@@ -46,4 +49,37 @@ fun SquadraSchedaDialog(t: Team, carica: suspend (Team) -> InfoSquadra, onClose:
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Chiudi") } }
     )
+}
+
+/** Rosa di una squadra: si apre toccando la squadra in lista. Toccando un giocatore si apre la trattativa d'acquisto. */
+@Composable
+fun SquadraRosaScreen(
+    t: Team, mia: Team?, rosa: List<it.androcalcio.data.Player>, teams: List<Team>, mySquad: List<it.androcalcio.data.Player>,
+    clubAccepted: Set<Long>, wageAsk: (it.androcalcio.data.Player, Int) -> Long, wageRoom: Long,
+    advice: (it.androcalcio.data.Player, Int) -> String, preContratto: (it.androcalcio.data.Player) -> Boolean,
+    result: it.androcalcio.engine.OfferResult?, onOffer: (it.androcalcio.data.Player, Long, Long, Int) -> Unit,
+    onDismiss: () -> Unit, onInfo: () -> Unit, onBack: () -> Unit
+) {
+    var target by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<it.androcalcio.data.Player?>(null) }
+    val byId = androidx.compose.runtime.remember(teams) { teams.associateBy { it.id } }
+    val mio = mia?.id == t.id
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onBack) { Text("◀ Squadre") }
+            TextButton(onClick = onInfo) { Text("Scheda club") }
+        }
+        Text(t.name, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            if (mio) "È la tua squadra: ${rosa.size} giocatori."
+            else "${rosa.size} giocatori. Tocca un giocatore per fare un'offerta" +
+                (if (mia != null) " (budget ${money(mia.budget)})." else "."),
+            color = AC.TextDim
+        )
+        MarketTable(rosa.sortedByDescending { it.overall }, { t.name }, { Market.value(it) },
+            Modifier.weight(1f)) { if (!mio) target = it }
+    }
+    if (mia != null) target?.let { p ->
+        TrattativaDialog(p, mia, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer) { target = null }
+    }
+    RisultatoOfferta(result, onOffer, onDismiss)
 }

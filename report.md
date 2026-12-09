@@ -551,3 +551,9 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Ogni consiglio ha "Applica" (`ViceTattico.Mossa` → `vm.applicaMossa`: ruoli, compiti, cambio di titolare, marcatura, posizione libera). Parere "Formazione e tattica" fino a 8 punti.
 - Prossimi pezzi: 2 avversario e tattica, 3 in partita, 4 rosa e mercato. Poi le tattiche nuove (stili, moduli, tattiche salvate).
 
+
+## Lavoro 83 (09/12 sera, Sonnet; 0.9.107 / 116; da provare sul telefono)
+- Squadre: toccando una squadra si apre la sua ROSA (non più solo la scheda). Toccando un giocatore si apre la trattativa d'acquisto (club, poi giocatore), la stessa del Mercato.
+- Pulsante "Scheda club" per le finanze e i dati della squadra. "◀ Squadre" per tornare alla lista.
+- La finestra di trattativa è stata spostata in `TrattativaDialog` (MercatoScreen.kt) e riusata. Il Mercato funziona come prima.
+- Sulla tua squadra si vede la rosa ma non si fanno offerte.
