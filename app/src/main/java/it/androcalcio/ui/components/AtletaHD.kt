@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipPath
+import it.androcalcio.engine.Maglie.Stile as StileMaglia
+import it.androcalcio.engine.Maglie.Colletto as CollettoMaglia
 import androidx.compose.ui.graphics.nativeCanvas
 import it.androcalcio.engine.Animazioni
 import it.androcalcio.engine.Prospettiva
@@ -315,6 +318,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     }
 
     val pelle = o.pelle; val maglia = o.maglia; val pant = o.calzoncini
+    val manica = o.kit?.let { k -> if (k.stile == StileMaglia.MANICHE || k.stile == StileMaglia.SPALLE) Color(k.c2) else maglia } ?: maglia
     val mani = if (portiere) o.guanti else pelle
     val parti = ArrayList<Pair<Float, () -> Unit>>(16)
     fun lerp(a: P, b: P, k: Float) = P(a.u + (b.u - a.u) * k, a.v + (b.v - a.v) * k, a.z + (b.z - a.z) * k)
@@ -346,6 +350,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             val sx = minOf(a.x, b.x, c.x, d.x); val dxp = maxOf(a.x, b.x, c.x, d.x)
             drawPath(tor, Brush.horizontalGradient(listOf(chiaro(maglia, 0.3f), maglia, ombraC(maglia, 0.7f)), sx, dxp))
         } else drawPath(tor, maglia)
+        o.kit?.let { k -> motivoMaglia(k, tor, a, b, c, d, hd) }
         // Numero sulla schiena quando il giocatore dà le spalle alla telecamera
         val schiena = fx * cam.avantiX + fy * cam.avantiY
         if (schiena > 0.3f && o.num > 0 && m > 6f) {
@@ -365,7 +370,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val (sp, gom, mano) = br
         parti += pr(lerp(sp, gom, 0.5f)) to {
             cilindro(sc(sp), sc(gom), 0.07f, 0.055f, pelle)
-            cilindro(sc(sp), sc(lerp(sp, gom, 0.55f)), 0.08f, 0.07f, maglia)   // manica
+            cilindro(sc(sp), sc(lerp(sp, gom, 0.55f)), 0.08f, 0.07f, manica)   // manica
         }
         parti += pr(lerp(gom, mano, 0.5f)) to {
             cilindro(sc(gom), sc(mano), 0.05f, 0.04f, if (portiere) maglia else pelle)
@@ -424,4 +429,47 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         if (pz.rot != 0f) rotate(pz.rot, piedi)
         if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, piedi)
     }) { parti.forEach { it.second() } }
+}
+
+
+/**
+ * Motivo della divisa del gioco sul busto (09/12): il busto è il quadrilatero a-b (spalle) e d-c (vita);
+ * ogni forma è data in coordinate (u lungo le spalle, v dall'alto in basso) e ritagliata dentro [tor].
+ */
+private fun DrawScope.motivoMaglia(k: it.androcalcio.engine.Maglie.Kit, tor: Path, a: Offset, b: Offset, c: Offset, d: Offset, hd: Boolean) {
+    val c2 = Color(k.c2); val c3 = Color(k.c3)
+    fun pt(u: Float, v: Float): Offset {
+        val top = Offset(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)
+        val bot = Offset(d.x + (c.x - d.x) * u, d.y + (c.y - d.y) * u)
+        return Offset(top.x + (bot.x - top.x) * v, top.y + (bot.y - top.y) * v)
+    }
+    fun forma(col: Color, vararg uv: Float) {
+        val p = Path(); var i = 0
+        while (i < uv.size) { val q = pt(uv[i], uv[i + 1]); if (i == 0) p.moveTo(q.x, q.y) else p.lineTo(q.x, q.y); i += 2 }
+        p.close(); drawPath(p, col)
+    }
+    fun rett(col: Color, u0: Float, u1: Float, v0: Float, v1: Float) = forma(col, u0, v0, u1, v0, u1, v1, u0, v1)
+    clipPath(tor) {
+        when (k.stile) {
+            StileMaglia.TINTA, StileMaglia.MANICHE -> {}
+            StileMaglia.STRISCE -> { var u = 0.05f; while (u < 1f) { rett(c2, u, u + 0.09f, 0f, 1f); u += 0.2f } }
+            StileMaglia.STRISCE_LARGHE -> { rett(c2, 0.12f, 0.36f, 0f, 1f); rett(c2, 0.64f, 0.88f, 0f, 1f) }
+            StileMaglia.CERCHI -> { var v = 0.1f; while (v < 1f) { rett(c2, 0f, 1f, v, v + 0.12f); v += 0.25f } }
+            StileMaglia.META -> rett(c2, 0.5f, 1f, 0f, 1f)
+            StileMaglia.BANDA -> forma(c2, 0.05f, 0f, 0.35f, 0f, 0.95f, 1f, 0.65f, 1f)
+            StileMaglia.SPALLE -> rett(c2, 0f, 1f, 0f, 0.22f)
+            StileMaglia.FASCIA -> rett(c2, 0f, 1f, 0.3f, 0.5f)
+            StileMaglia.GESSATO -> { var u = 0.08f; while (u < 1f) { rett(c2, u, u + 0.025f, 0f, 1f); u += 0.12f } }
+            StileMaglia.QUARTI -> { rett(c2, 0.5f, 1f, 0f, 0.5f); rett(c2, 0f, 0.5f, 0.5f, 1f) }
+            StileMaglia.SFUMATO -> drawPath(tor, Brush.verticalGradient(listOf(Color.Transparent, c2.copy(alpha = 0.9f)), a.y, d.y))
+            StileMaglia.CHEVRON -> forma(c2, 0f, 0.25f, 0.5f, 0.48f, 1f, 0.25f, 1f, 0.4f, 0.5f, 0.63f, 0f, 0.4f)
+            StileMaglia.CROCE -> { rett(c2, 0.42f, 0.58f, 0f, 1f); rett(c2, 0f, 1f, 0.28f, 0.42f) }
+        }
+        // colletto del terzo colore
+        val q1 = pt(0.36f, 0f); val q2 = pt(0.5f, if (k.colletto == CollettoMaglia.V) 0.16f else 0.06f); val q3 = pt(0.64f, 0f)
+        val w = maxOf(1.5f, (b - a).getDistance() * 0.06f)
+        drawLine(c3, q1, q2, w); drawLine(c3, q2, q3, w)
+    }
+    if (hd) drawPath(tor, Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.Black.copy(alpha = 0.18f)),
+        minOf(a.x, b.x, c.x, d.x), maxOf(a.x, b.x, c.x, d.x)))
 }

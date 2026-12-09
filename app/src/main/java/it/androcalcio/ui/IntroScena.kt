@@ -195,7 +195,7 @@ fun IntroScena(onFine: () -> Unit) {
         // Scossa della telecamera al gol
         val scossa = ((0.6f - (t - Rig.FLASH)) / 0.6f).coerceIn(0f, 1f) * (if (t >= Rig.FLASH) 1f else 0f)
         val vScena = Rig.sezione(t, 0f, Rig.FOLLA + 0.3f)
-        if (vScena > 0f) ScenaAzione3D(t, squadre, copione, minuto, Modifier.fillMaxSize().alpha(vScena).graphicsLayer {
+        if (vScena > 0f) ScenaAzione3D(t, squadre, divise, copione, minuto, Modifier.fillMaxSize().alpha(vScena).graphicsLayer {
             translationX = scossa * 22f * kotlin.math.sin(t * 90f); translationY = scossa * 16f * kotlin.math.cos(t * 77f)
         })
         // 08/12 (foto di Marco): tribuna con le bandiere, poi il nome a lettere di bandiere, poi il titolo
@@ -484,7 +484,8 @@ internal enum class Copione(val tiro: Float, val scritta: String, val daScritta:
  * rallentatore dal tiro in poi; poi la festa più lenta (Marco 08/12) e la telecamera che segue la palla.
  */
 @Composable
-private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>, cop: Copione, minuto: String,
+private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>,
+                          divise: Pair<it.androcalcio.engine.Maglie.Kit, it.androcalcio.engine.Maglie.Kit>, cop: Copione, minuto: String,
                           modifier: Modifier = Modifier) {
     val (squadraA, squadraB) = squadre
     val esultanza = remember { it.androcalcio.engine.Esultanza.Tipo.values().random() }
@@ -493,12 +494,15 @@ private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.a
     val hud = remember(festa0 >= 0f) {
         it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, minuto, "", stemmi = true, scala = 0.6f)
     }
-    val rosso = Color(squadraA.colorPrimary); val giallo = Color(0xFFFFD21F)
-    val blu = Color(squadraB.colorPrimary).let { if (it == rosso) Color(squadraB.colorSecondary) else it }
+    // 09/12: le stesse divise del gioco del titolo (casa per chi segna, la più diversa per gli avversari)
+    val rosso = Color(divise.first.c1); val giallo = Color(0xFFFFD21F)
+    val blu = Color(divise.second.c1)
     val FERMA = it.androcalcio.engine.Esultanza.Pose.FERMA
+    fun kitDi(m: Color) = when (m) { rosso -> divise.first; blu -> divise.second; else -> null }
     fun o(x: Float, y: Float, m: Color, n: Int, casa: Boolean, portiere: Boolean = false, forza: it.androcalcio.engine.Animazioni.Gesto? = null,
           forzaT: Float = 0f, lato: Float = 1f, id: Long = 0L, pose: it.androcalcio.engine.Esultanza.Pose = FERMA) =
-        Omino3D(x, y, m, Color.White, Color(0xFF1A1A1A), Pelli[n % Pelli.size], Capelli[n % Capelli.size],
+        Omino3D(x, y, m, kitDi(m)?.let { k -> Color(k.c3) } ?: Color.White, kitDi(m)?.let { k -> Color(k.c3) } ?: Color(0xFF1A1A1A),
+            Pelli[n % Pelli.size], Capelli[n % Capelli.size], kit = if (portiere) null else kitDi(m),
             casa = casa, id = id, ruolo = if (portiere) "P" else "", num = n, guanti = if (portiere) Color(0xFFFF7A00) else Color.White,
             forza = forza, forzaT = forzaT, forzaLato = lato, forzaEsito = 0, pose = pose)
     fun lungo(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)

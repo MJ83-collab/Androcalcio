@@ -80,6 +80,8 @@ data class Omino3D(
     val forzaEsito: Int = 0, val forzaAlto: Boolean = false,
     // Difende vicino alla palla: posizione d'attesa (gambe larghe, ginocchia piegate)
     val attesa: Boolean = false,
+    // 09/12: divisa del gioco (stile, secondo colore, colletto); null = maglia a tinta unita
+    val kit: it.androcalcio.engine.Maglie.Kit? = null,
 )
 
 /**

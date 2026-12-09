@@ -406,3 +406,7 @@ Comandi da incollare nella nuova chat:
 ## Lavoro 57 (09/12, Sonnet; 0.9.88; da provare sul telefono)
 - Titolo dell'intro: i due giocatori del dribbling ora indossano vere divise del gioco (Maglie.genera con marchio, stile, colletto e colori di due squadre a caso; la seconda sceglie tra casa e trasferta quella più diversa). Calzettoni del colore della maglia, calzoncini del terzo colore. MagliaKit ora usa `disegnaMagliaKit` (MaglieScreen.kt), riutilizzabile in un Canvas.
 - Non toccato: nella scena 3D del rigore/azione gli omini hanno ancora maglia a tinta unita (Omino3D non supporta gli stili). Se Marco lo vuole: estendere AtletaHD con il disegno dello stile.
+
+## Lavoro 58 (09/12, Opus; 0.9.90; da provare sul telefono)
+- Divise del gioco anche nella scena 3D dell'intro: Omino3D ha `kit: Maglie.Kit?`; AtletaHD disegna il motivo (`motivoMaglia`: strisce, bande, cerchi, metà, banda, spalle, fascia, gessato, quarti, sfumato, chevron, croce) ritagliato sul busto, colletto del terzo colore, maniche a contrasto per MANICHE/SPALLE. Numero e calzoncini del terzo colore. Le divise sono le stesse del titolo (IntroScena `divise`). Il portiere resta con la sua maglia.
+- Si può riusare in partita passando `kit` agli Omino3D (non fatto: in partita le squadre hanno già la divisa salvata in Maglie, da collegare se Marco lo chiede).
