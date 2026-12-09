@@ -64,6 +64,7 @@ fun SquadraRosaScreen(
     var target by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<it.androcalcio.data.Player?>(null) }
     val byId = androidx.compose.runtime.remember(teams) { teams.associateBy { it.id } }
     val mio = mia?.id == t.id
+    val apri = LocalApriGiocatore.current
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onBack) { Text("◀ Squadre") }
@@ -76,8 +77,11 @@ fun SquadraRosaScreen(
                 (if (mia != null) " (budget ${money(mia.budget)})." else "."),
             color = AC.TextDim
         )
-        MarketTable(rosa.sortedByDescending { it.overall }, { t.name }, { Market.value(it) },
-            Modifier.weight(1f)) { if (!mio) target = it }
+        // Toccare il nome apre la trattativa (non la scheda): così l'offerta parte da qualunque punto della riga
+        androidx.compose.runtime.CompositionLocalProvider(LocalApriGiocatore provides { p: it.androcalcio.data.Player -> if (!mio) target = p else apri(p) }) {
+            MarketTable(rosa.sortedByDescending { it.overall }, { t.name }, { Market.value(it) },
+                Modifier.weight(1f)) { if (!mio) target = it }
+        }
     }
     if (mia != null) target?.let { p ->
         TrattativaDialog(p, mia, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer) { target = null }

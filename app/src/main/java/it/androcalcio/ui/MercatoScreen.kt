@@ -375,7 +375,10 @@ fun TrattativaDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
                 ) { Text("Offri") }
             },
-            dismissButton = { TextButton(onClick = { onClose() }) { Text("Annulla") } }
+            dismissButton = {
+                val apri = LocalApriGiocatore.current
+                Row { TextButton(onClick = { apri(p) }) { Text("Scheda") }; TextButton(onClick = onClose) { Text("Annulla") } }
+            }
         )
         }
 }
