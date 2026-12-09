@@ -384,6 +384,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SchermoPartita.intero = false } }
     var viceLive by remember { mutableStateOf(false) }
+    var urliAperto by remember { mutableStateOf(false) }
+    var parlaAperto by remember { mutableStateOf(false) }
+    var interPausa by remember { mutableStateOf(false) }   // la partita si ferma mentre parli e riparte quando chiudi
+    fun apriInter(apri: () -> Unit) { if (!info.paused) { interPausa = true; vm.setLivePaused(true) }; apri() }
+    fun chiudiInter() { if (interPausa) { interPausa = false; vm.setLivePaused(false) } }
     var viceInPausa by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().fondoApp(Brush.verticalGradient(listOf(AC.Night, AC.NightHi)))) {
     ChiediVice(
@@ -395,6 +400,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         aperto = viceLive,
         onChiudi = { viceLive = false; if (viceInPausa) { viceInPausa = false; vm.setLivePaused(false) } }
     )
+    if (urliAperto) UrliDialog(m.attesaUrlo(info.userHome), m.urloAttivo(info.userHome), { vm.liveUrla(it) }) { urliAperto = false; chiudiInter() }
+    if (parlaAperto) ParlaDialog((if (info.userHome) m.xiH else m.xiA).toList(), { m.votoLive(it) }, { p, w -> vm.liveParla(p, w)?.testo }) { parlaAperto = false; chiudiInter() }
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -411,6 +418,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 }
             }
             item { PcChip(selected = false, onClick = { if (!info.paused) { viceInPausa = true; vm.setLivePaused(true) }; viceLive = true }, label = { Text("🧠 Chiedi al vice") }) }
+            if (!m.finished) item {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = m.urloAttivo(info.userHome) != null, onClick = { apriInter { urliAperto = true } },
+                        label = { Text(m.urloAttivo(info.userHome)?.let { "📣 ${it.nome}" } ?: "📣 Urla") })
+                    PcChip(selected = false, onClick = { apriInter { parlaAperto = true } }, label = { Text("🗣️ Parla a un giocatore") })
+                }
+            }
             item { Text("Arbitro: ${m.arbitro.nome} · ${m.arbitro.profilo}" + (if (m.varAttivo) " · VAR" else "") +
                 (if (info.atmosfera.isNotEmpty()) " · Stadio ${info.atmosfera}" else ""),
                 color = AC.NavyText, fontSize = 11.sp, fontWeight = FontWeight.Bold) }

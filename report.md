@@ -458,6 +458,13 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 - 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
 - 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
+## Lavoro 76 (09/12 sera, Opus; 0.9.100 / 109; da provare sul telefono)
+Lavoro 12 di Marco: più interazione con giocatori e tattica in partita. Scelte di Claude (Marco ha detto "Falli tutti").
+- `engine/Urli.kt`: 5 urla dalla panchina (Attaccate!, Tutti dietro!, Teniamo palla, Pressate!, Concentrazione!): effetto 6 minuti, una ogni 10 minuti; fattori su occasioni create/concesse, possesso, fatica. 5 parole ai singoli (Complimenti, Svegliati!, Calmati, Tira di più, Passala di più): morale ±1-3 (anche nel database), tiro in porta ±5-10% per 15 minuti, peso nella scelta di chi tira ×1,6/×0,5, "Calmati" = se è ammonito lascia il fallo a un compagno.
+- `LiveMatch`: urla(), parla(), urloAttivo(), attesaUrlo(), votoLive(). Senza urla né parole tutti i fattori valgono 1: partite identiche a prima (test). closeSeason non toccata.
+- UI: in partita, sotto "Chiedi al vice", chip "📣 Urla" e "🗣️ Parla a un giocatore" (`ui/InterazioneLive.kt`); la partita si ferma mentre il dialogo è aperto. Test `UrliTest`.
+- Mancano le traduzioni inglesi dei testi nuovi (lavori 73-76).
+
 ## Lavoro 75 (09/12 sera, Opus; 0.9.99 / 108; da provare sul telefono)
 Lavori 8, 9 e 11 di Marco: cantieri visibili e migliorie che cambiano la grafica.
 - `ui/Cantieri.kt`: strisce gialle e nere, ruspa, camion, gru (2D dall'alto), cantiere completo, lotti della fascia esterna (vuoto tratteggiato, cantiere, edificio nel colore del club con icona).

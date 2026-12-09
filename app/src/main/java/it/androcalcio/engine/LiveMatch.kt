@@ -134,6 +134,41 @@ class LiveMatch(
     private val energy = HashMap<Long, Double>()
     // Ammonizioni a testa (la seconda è rosso), espulsi e infortunati durante la partita
     private val gialli = HashMap<Long, Int>()
+
+    // ---- Interazione in partita (lavoro 12 di Marco, 09/12): urla dalla panchina e parole ai singoli.
+    // Solo per la squadra che le usa: senza urla né parole tutti i fattori valgono 1 e non si estrae nessun numero in più.
+    var urloH: Urli.Urlo? = null; private set
+    var urloA: Urli.Urlo? = null; private set
+    private var urloFinoH = -1; private var urloFinoA = -1
+    private var ultimoUrloH = -100; private var ultimoUrloA = -100
+    private val caricaGol = HashMap<Long, Pair<Double, Int>>()   // id -> fattore sul suo tiro, fino al minuto
+    private val pesoTiroExtra = HashMap<Long, Double>()          // id -> peso nella scelta di chi tira
+    private val calmi = HashSet<Long>()                          // chi ha ricevuto "Calmati"
+    fun votoLive(id: Long): Double = pRatings[id] ?: 6.0
+    /** Minuti che mancano per poter urlare di nuovo (0 = si può). */
+    fun attesaUrlo(homeSide: Boolean): Int = (Urli.PAUSA - (minute - if (homeSide) ultimoUrloH else ultimoUrloA)).coerceAtLeast(0)
+    fun urloAttivo(homeSide: Boolean): Urli.Urlo? = if (homeSide) urloH?.takeIf { minute <= urloFinoH } else urloA?.takeIf { minute <= urloFinoA }
+    fun urla(homeSide: Boolean, u: Urli.Urlo): Boolean {
+        if (finished || attesaUrlo(homeSide) > 0) return false
+        if (homeSide) { urloH = u; urloFinoH = minute + Urli.DURATA; ultimoUrloH = minute }
+        else { urloA = u; urloFinoA = minute + Urli.DURATA; ultimoUrloA = minute }
+        events += MatchEvent(minute, EventType.TACTIC, homeSide, "${(if (homeSide) home else away).shortName}, dalla panchina: \"${u.grido}\"", 0.5f, 0.5f)
+        return true
+    }
+    fun parla(homeSide: Boolean, p: Player, parola: Urli.Parola): Urli.Esito? {
+        val xi = if (homeSide) xiH else xiA
+        val k = xi.indexOfFirst { it.id == p.id }
+        if (finished || k < 0) return null
+        val e = Urli.esito(parola, xi[k], votoLive(p.id), gialli[p.id] ?: 0)
+        if (e.morale != 0) xi[k] = xi[k].copy(morale = (xi[k].morale + e.morale).coerceIn(0, 100))
+        if (e.gol != 1.0) caricaGol[p.id] = e.gol to (minute + Urli.DURATA_PAROLA)
+        e.pesoTiro?.let { pesoTiroExtra[p.id] = it }
+        if (e.calmo) calmi += p.id
+        events += MatchEvent(minute, EventType.COMMENTO, homeSide, e.testo, 0.5f, 0.5f, p.id)
+        refresh()
+        return e
+    }
+    private fun fattoreGol(id: Long): Double = caricaGol[id]?.takeIf { minute <= it.second }?.first ?: 1.0
     private val espulsi = mutableSetOf<Long>()
     private val infortunati = mutableSetOf<Long>()
     // Minuto di ingresso e di uscita di chi ha cambiato, per i minuti giocati a fine partita
@@ -598,8 +633,8 @@ class LiveMatch(
         }
         // Secondo tempo: si cambia campo e il vento si gira (solo se c'è vento: senza, nulla cambia)
         if (nuovoMinuto && minute == 46 && !vento(46).calmo) refresh()
-        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica).coerceAtLeast(0.40) }
-        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica).coerceAtLeast(0.40) }
+        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica * (urloAttivo(true)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
+        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica * (urloAttivo(false)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
         // Intervallo: un po' di recupero
         if (minute == 46) (xiH + xiA).forEach { p -> energy[p.id] = (energyOf(p) + 0.04 + p.re / 2500.0).coerceAtMost(1.0) }
         if (minute % 5 == 0) refresh()
@@ -619,8 +654,8 @@ class LiveMatch(
         mH = nH; mA = nA
         if (rng.nextDouble() < MatchEngine.ATTACK_PER_MINUTE * meteoGol * (mH.tempo + mA.tempo) / 2) {
             val posH = effettoPosizioni(true); val posA = effettoPosizioni(false)
-            val ph = h.mid * MatchEngine.HOME_BONUS * campo * pressH.poss * lineH.poss * ampH.poss * fxH.poss * posH.possesso
-            val pNow = ph / (ph + a.mid * pressA.poss * lineA.poss * ampA.poss * fxA.poss * posA.possesso)
+            val ph = h.mid * MatchEngine.HOME_BONUS * campo * pressH.poss * lineH.poss * ampH.poss * fxH.poss * posH.possesso * (urloAttivo(true)?.possesso ?: 1.0)
+            val pNow = ph / (ph + a.mid * pressA.poss * lineA.poss * ampA.poss * fxA.poss * posA.possesso * (urloAttivo(false)?.possesso ?: 1.0))
             val homeAtt = rng.nextDouble() < pNow
             azione = if (homeAtt) 1 else 2
             val att = if (homeAtt) h else a
@@ -639,6 +674,9 @@ class LiveMatch(
             ratio *= if (homeAtt) homeFasce.fattore(xiH) else awayFasce.fattore(xiA)
             // Posizioni per fase: le tue occasioni (attacco) e quelle che concedi (subito); nessun numero in più estratto
             ratio *= if (homeAtt) posH.attacco * posA.subito else posA.attacco * posH.subito
+            // Urla dalla panchina (lavoro 12): occasioni create da chi attacca e concesse da chi difende
+            urloAttivo(homeAtt)?.let { ratio *= it.attacco }
+            urloAttivo(!homeAtt)?.let { ratio *= it.subito }
             // Trappola del fuorigioco: spesso ferma l'azione, ma se salta l'attaccante va in porta da solo
             val trappola = (if (homeAtt) trapA else trapH) && lDef == DefLine.ALTA
             val rT = rng.nextDouble()
@@ -650,13 +688,15 @@ class LiveMatch(
             } else if (trappola && rT < 0.21) ratio *= 1.8
             if (ratio > 0.0 && rng.nextDouble() < (0.45 * ratio).coerceIn(0.2, 0.7)) {
                 if (homeAtt) hs++ else asht++
-                val sh = MatchEngine.shooter(att.players, rng, (if (homeAtt) homePiano else awayPiano)?.let { pn -> { p: Player -> pn.pesoTiro(p) } } ?: { 1.0 })
+                val pesoBase: (Player) -> Double = (if (homeAtt) homePiano else awayPiano)?.let { pn -> { p: Player -> pn.pesoTiro(p) } } ?: { 1.0 }
+                val sh = MatchEngine.shooter(att.players, rng, if (pesoTiroExtra.isEmpty()) pesoBase else { p: Player -> pesoBase(p) * (pesoTiroExtra[p.id] ?: 1.0) })
                 val who = sh?.name ?: "Attaccante"
                 val (x, y) = pos(homeAtt)
                 val pGoal = (Taratura.GOL_TIRO * (att.atk / dfn.gk).pow(1.5) *
                     (if (homeAtt) MatchEngine.HOME_FINISH else 1.0)).coerceIn(Taratura.GOL_TIRO_MIN, Taratura.GOL_TIRO_MAX) *
                     // Cinico: nel finale con il risultato in bilico finalizza meglio (vedi Tratti.fattoreFinale)
-                    (sh?.let { Tratti.fattoreFinale(it, minute, if (homeAtt) hg else ag, if (homeAtt) ag else hg) } ?: 1.0)
+                    (sh?.let { Tratti.fattoreFinale(it, minute, if (homeAtt) hg else ag, if (homeAtt) ag else hg) } ?: 1.0) *
+                    (sh?.let { fattoreGol(it.id) } ?: 1.0)   // parola al giocatore (lavoro 12)
                 if (immersivo && azioniGiocabili && rigoriMiei != null) {
                     // Azione giocabile (lavori 9 e 10): la partita si ferma e l'occasione la giochi tu
                     azioneInAttesa = AzioneInAttesa(homeAtt, sh, pGoal, x, y, homeAtt == rigoriMiei, if (homeAtt) xiH else xiA, if (homeAtt) xiA else xiH)
@@ -679,7 +719,7 @@ class LiveMatch(
             if (ps.isNotEmpty()) {
                 val primo = MatchEngine.aggressive(ps, rng)
                 // Chi è già ammonito sta più attento: spesso il fallo lo fa un compagno (lavoro 14, meno rossi)
-                val p = if ((gialli[primo.id] ?: 0) >= 1 && rng.nextDouble() < Taratura.AMMONITO_PRUDENTE)
+                val p = if ((gialli[primo.id] ?: 0) >= 1 && (rng.nextDouble() < Taratura.AMMONITO_PRUDENTE || primo.id in calmi))
                     ps.filter { (gialli[it.id] ?: 0) == 0 }.randomOrNull(rng) ?: primo else primo
                 val t = if (side) home else away
                 bump(p, -0.5)

@@ -1931,6 +1931,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun liveModulo(f: Formation) { val i = _live.value ?: return; i.m.setModulo(i.userHome, f); bump() }
     fun liveRitmo(r: Ritmo) { val i = _live.value ?: return; i.m.setRitmo(i.userHome, r); bump() }
+    /** Urlo dalla panchina (lavoro 12): false se è troppo presto dall'ultimo. */
+    fun liveUrla(u: it.androcalcio.engine.Urli.Urlo): Boolean { val i = _live.value ?: return false; val ok = i.m.urla(i.userHome, u); bump(); return ok }
+    /** Parola a un giocatore (lavoro 12): effetto in partita; il morale cambia anche nel database. */
+    fun liveParla(p: Player, w: it.androcalcio.engine.Urli.Parola): it.androcalcio.engine.Urli.Esito? {
+        val i = _live.value ?: return null
+        val e = i.m.parla(i.userHome, p, w) ?: return null
+        if (e.morale != 0) viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            dao.updatePlayers(dao.playersOnce(me.id).filter { it.id == p.id }.map { it.copy(morale = (it.morale + e.morale).coerceIn(0, 100)) })
+        }
+        bump()
+        return e
+    }
     fun liveContropiede(on: Boolean) { val i = _live.value ?: return; i.m.setContropiede(i.userHome, on); bump() }
     fun livePressing(p: Pressing) { val i = _live.value ?: return; i.m.setPressing(i.userHome, p); bump() }
     fun liveLine(l: DefLine) { val i = _live.value ?: return; i.m.setLine(i.userHome, l); bump() }
