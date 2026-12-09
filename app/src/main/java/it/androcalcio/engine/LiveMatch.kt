@@ -207,11 +207,11 @@ class LiveMatch(
     private var intervallo = false
     /** Minuto da mostrare sull'orologio: 45+2, 90+3... */
     val etichetta: String get() = if (minute == 45 && oltre45 > 0) "45+$oltre45" else etichettaMinuto(minute)
-    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null
+    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null
 
     /** Fischio finale scritto dopo l'ultima scelta (rigore o azione all'ultimo minuto), con il risultato giusto. */
     private fun fischioFinale() {
-        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && events.none { it.type == EventType.FULLTIME })
+        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null && events.none { it.type == EventType.FULLTIME })
             events += MatchEvent(minute, EventType.FULLTIME, true, "Fine partita $hg-$ag", 0.5f, 0.5f)
     }
 
@@ -506,6 +506,50 @@ class LiveMatch(
         }
         fischioFinale()
     }
+    /**
+     * Piazzati giocabili (Marco 09/12): punizioni e angoli della tua squadra (vedi [PiazzatiGiocabili]).
+     * [r] e [paratoSeNonGol] sono i numeri già estratti dal motore: la scelta non cambia la sequenza dei numeri.
+     */
+    class PiazzatoInAttesa(
+        val casaTira: Boolean, val battitore: Player, val angolo: Boolean, val indizio: String,
+        internal val chiSegna: Player, internal val pGoal: Double, internal val r: Double, internal val paratoSeNonGol: Boolean,
+        internal val x: Float, internal val y: Float, internal val scena: List<Pair<Float, Float>>, internal val zona: String, internal val kind: String
+    )
+    var piazzatiGiocabili = false
+    var piazzatoInAttesa: PiazzatoInAttesa? = null
+        private set
+
+    /** Scelta: vedi [PiazzatiGiocabili]; -1 = decide il computer (esito uguale a prima). */
+    fun risolviPiazzato(scelta: Int) {
+        val p = piazzatoInAttesa ?: return
+        piazzatoInAttesa = null
+        val pEff = (p.pGoal * PiazzatiGiocabili.fattore(p.angolo, scelta, p.r)).coerceAtMost(0.95)
+        // Angolo: il cross va dove hai mirato
+        val scena = if (scelta >= 0 && p.angolo && p.scena.size >= 3) p.scena.toMutableList().also {
+            val band = p.scena.first().second
+            val piano = PiazzatiPersonali.Piano(angolo = when (scelta % 3) { 0 -> PiazzatiPersonali.Angolo.PRIMO_PALO; 1 -> PiazzatiPersonali.Angolo.CENTRO; else -> PiazzatiPersonali.Angolo.SECONDO_PALO })
+            it[it.size - 2] = PiazzatiPersonali.puntoCross(piano, true, p.casaTira, band)
+        } else p.scena
+        val parato = if (p.r < p.pGoal) PiazzatiGiocabili.parataDaCifre(p.r) else p.paratoSeNonGol
+        esitoPiazzato(p.r < pEff, parato, p.casaTira, p.battitore, p.chiSegna, p.kind, p.zona + PiazzatiGiocabili.testoScelta(p.angolo, scelta), p.x, p.y, scena)
+        fischioFinale()
+    }
+
+    private fun esitoPiazzato(gol: Boolean, parato: Boolean, homeAtt: Boolean, taker: Player, chiSegna: Player, kind: String, zona: String,
+                              x: Float, y: Float, scena: List<Pair<Float, Float>>) {
+        val team = if (homeAtt) home else away
+        if (gol) {
+            if (homeAtt) hg++ else ag++
+            bump(chiSegna, 1.0)
+            if (chiSegna !== taker) bump(taker, 0.4)   // assist del battitore
+            events += MatchEvent(minute, EventType.GOAL, homeAtt,
+                "Gol su $kind! ${chiSegna.name} (${team.shortName})$zona", x, y, chiSegna.id, if (chiSegna !== taker) taker.id else 0, scena)
+        } else if (parato) {
+            events += MatchEvent(minute, EventType.SAVE, homeAtt, "$kind di ${chiSegna.name}$zona, para il portiere", x, y, 0, 0, scena)
+        } else {
+            events += MatchEvent(minute, EventType.MISS, homeAtt, "$kind di ${chiSegna.name}$zona, fuori", x, y, 0, 0, scena)
+        }
+    }
     var rigoreInAttesa: RigoreInAttesa? = null
         private set
 
@@ -541,7 +585,7 @@ class LiveMatch(
     /** Gioca un minuto. */
     fun step() {
         if (finished) return
-        if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null) return   // si aspetta la tua scelta
+        if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null || piazzatoInAttesa != null) return   // si aspetta la tua scelta
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
         val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
@@ -833,17 +877,17 @@ class LiveMatch(
             rigoreInAttesa = RigoreInAttesa(homeAtt, taker, homeAtt == rigoriMiei, pGoal, x, y, zona)
             return
         }
-        if (rng.nextDouble() < pGoal) {
-            if (homeAtt) hg++ else ag++
-            bump(chiSegna, 1.0)
-            if (chiSegna !== taker) bump(taker, 0.4)   // assist del battitore
-            events += MatchEvent(minute, EventType.GOAL, homeAtt,
-                "Gol su $kind! ${chiSegna.name} (${team.shortName})$zona", x, y, chiSegna.id, if (chiSegna !== taker) taker.id else 0, scena)
-        } else if (rng.nextBoolean()) {
-            events += MatchEvent(minute, EventType.SAVE, homeAtt, "$kind di ${chiSegna.name}$zona, para il portiere", x, y, 0, 0, scena)
-        } else {
-            events += MatchEvent(minute, EventType.MISS, homeAtt, "$kind di ${chiSegna.name}$zona, fuori", x, y, 0, 0, scena)
+        // Stessi numeri di sempre, estratti subito: con la scelta in sospeso la sequenza del motore non cambia
+        val r = rng.nextDouble()
+        val parato = r >= pGoal && rng.nextBoolean()
+        // Piazzati giocabili (Marco 09/12): punizioni dirette e angoli della tua squadra si fermano per mirare
+        val diretta = angolo || piano == null || piano.punizione == PiazzatiPersonali.Punizione.DIRETTA
+        if (!penalty && diretta && immersivo && piazzatiGiocabili && rigoriMiei == homeAtt) {
+            piazzatoInAttesa = PiazzatoInAttesa(homeAtt, taker, angolo, PiazzatiGiocabili.indizio(angolo, r),
+                chiSegna, pGoal, r, parato, x, y, scena, zona, kind)
+            return
         }
+        esitoPiazzato(r < pGoal, parato, homeAtt, taker, chiSegna, kind, zona, x, y, scena)
     }
 
     /**
@@ -946,6 +990,7 @@ class LiveMatch(
         rigoriMiei = null; risolviRigore(-1)   // nessuno sceglie: rigori automatici
         azioniGiocabili = false; risolviAzione(-1)
         parateGiocabili = false; risolviParata(-1)
+        piazzatiGiocabili = false; risolviPiazzato(-1)
         while (!finished) step()
     }
 

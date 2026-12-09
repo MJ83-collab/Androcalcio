@@ -559,6 +559,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 NeonTile(if (m.parateGiocabili) "Parate ✓" else "Parate", Icons.Filled.PlayArrow, m.parateGiocabili, Modifier.weight(1f), glifo = "🧤") {
                     vm.setParateGiocabili(!m.parateGiocabili)
                 }
+                NeonTile(if (m.piazzatiGiocabili) "Piazzati ✓" else "Piazzati", Icons.Filled.PlayArrow, m.piazzatiGiocabili, Modifier.weight(1f), glifo = "🎯") {
+                    vm.setPiazzatiGiocabili(!m.piazzatiGiocabili)
+                }
                 NeonTile(if (info.paused) "Riprendi" else "Pausa", Icons.Filled.PlayArrow, info.paused, Modifier.weight(1f),
                     glifo = if (info.paused) null else "❚❚", colore = if (info.paused) AC.Ok else null) {
                     vm.setLivePaused(!info.paused)
@@ -579,7 +582,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var discorsoFatto by remember { mutableStateOf(false) }
     val intervalloVisto = events.any { it.type == EventType.HALFTIME } && mostrati >= tutti.size && !m.finished && m.minute <= 60
     androidx.compose.runtime.LaunchedEffect(intervalloVisto) { if (intervalloVisto && !discorsoFatto) vm.setLivePaused(true) }
-    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null && m.parataInAttesa == null) {
+    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null && m.parataInAttesa == null && m.piazzatoInAttesa == null) {
         it.androcalcio.ui.DiscorsoIntervalloDialog(if (info.userHome) m.hg else m.ag, if (info.userHome) m.ag else m.hg) {
             vm.proDiscorso(it); discorsoFatto = true; vm.setLivePaused(false)
         }
@@ -587,6 +590,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
     if (m.rigoreInAttesa == null) m.parataInAttesa?.let { pa -> ParataLiveDialog(pa) { vm.parataLive(it) } }
+    m.piazzatoInAttesa?.let { pz -> PiazzatoLiveDialog(pz) { vm.piazzatoLive(it) } }   // piazzati giocabili (Marco 09/12)
     // Tendina tra le scene (gol, intervallo, fine), come in ISS: strisce nere che chiudono e riaprono lo schermo
     val nScene = tutti.count { it.type == EventType.GOAL || it.type == EventType.HALFTIME || it.type == EventType.FULLTIME }
     val tendina = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }

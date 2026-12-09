@@ -1662,6 +1662,9 @@ fun rememberPalla(
             val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
             var (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
             if (piazzato == "RIGORE" && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = 0.5f + (e.percorso.last().second - 0.5f) * 0.6f
+            // Piazzati giocabili (Marco 09/12): la punizione va sul lato scelto
+            val mira = if (piazzato == "PUNIZIONE") it.androcalcio.engine.PiazzatiGiocabili.daTesto(e.text) else null
+            if (mira != null && esito != it.androcalcio.engine.ScenaTiro.Esito.FUORI) ay = when (mira.first) { 0 -> 0.455f; 1 -> 0.5f; else -> 0.545f }
             when {
                 // Gol olimpico: dalla bandierina dritto in porta, palla a giro sul primo palo
                 tipo == TG.OLIMPICO -> sim.calcia(e.home, esito, Offset(ax, if (sim.y < 0.5f) 0.47f else 0.53f), 0.3f * ritmo, 0.55f, e.playerId, tipo, 0f,
@@ -1674,7 +1677,9 @@ fun rememberPalla(
                 else -> sim.calcia(e.home, esito, Offset(ax, ay), 0.35f * ritmo, if (piazzato == "PUNIZIONE" && e.percorso.size < 3) 0.7f else 0f, e.playerId,
                     tipo ?: TG.RASOTERRA, 0f,
                     // Effetto (fisica, passo 3): punizione diretta a giro o a foglia morta (il rigore resta secco)
-                    if (piazzato == "PUNIZIONE" && e.percorso.size < 3) it.androcalcio.engine.Effetto.scegli(it.androcalcio.engine.Effetto.Contesto.PUNIZIONE, if (e.home) 1f - sx else sx, it.androcalcio.engine.TipoGol.seme(e) + 313)
+                    if (piazzato == "PUNIZIONE" && e.percorso.size < 3 && mira != null && !mira.second) it.androcalcio.engine.Effetto.NESSUNO   // tiro secco scelto
+                    else if (piazzato == "PUNIZIONE" && e.percorso.size < 3) it.androcalcio.engine.Effetto.scegli(it.androcalcio.engine.Effetto.Contesto.PUNIZIONE, if (e.home) 1f - sx else sx, it.androcalcio.engine.TipoGol.seme(e) + 313)
+                        .let { c -> if (mira != null && c.tipo == it.androcalcio.engine.Effetto.Tipo.NESSUNO) it.androcalcio.engine.Effetto.Colpo(it.androcalcio.engine.Effetto.Tipo.GIRO) else c }   // a giro scelto
                     else it.androcalcio.engine.Effetto.NESSUNO)
             }
             scia.add(Offset(sim.x, sim.y))
