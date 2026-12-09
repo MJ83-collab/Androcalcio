@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 08/12/2026 sera: versione 0.9.84 / 93; fisica completa, passi 1-4: palla, vento, effetto, contrasti e cadute; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.94 / 103; lavagna tattica con giocatori trascinabili per fase, lavoro 70; build verde; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -423,6 +423,21 @@ Comandi da incollare nella nuova chat:
 ## Lavoro 61 (0.9.93)
 - Mercato: pannello Filtri alto max 150dp (scorrevole) così la lista giocatori resta visibile e scorre.
 
+## Richiesta di Marco (09/12; FATTA nel lavoro 70)
+- Lavagna tattica (ui/LavagnaUi.kt, engine/Lavagna.kt): Marco vuole **selezionare un giocatore e trascinarlo col dito dove vuole** sulla lavagna.
+- Risposte di Marco (09/12):
+  1. Cambia anche la tattica vera.
+  2. Ogni spostamento vale solo per la fase in cui lo fai (Difesa bassa, Pressing, Costruzione, Attacco). Stesso giocatore, fase diversa = posizione diversa.
+  3. Le posizioni restano salvate. Aggiungere il tasto "Ripristina fase" (rimette solo la fase aperta).
+  4. Si spostano solo i tuoi giocatori (cerchi), non gli avversari.
+- Idea di lavoro: posizioni per fase salvate per squadra (4 fasi × 11 giocatori); Cervello.applica le usa in partita (2D, 3D, replay) al posto di quelle calcolate, quando la fase è quella.
+- Risposta 5 (Marco 09/12): cambiano movimenti E risultati, "come nella realtà": le posizioni per fase influiscono sulla tattica, sull'andamento della partita e sull'avversario.
+- Quindi nel motore (LiveMatch e simulazione) servono effetti delle posizioni per fase, per esempio: terzini alti in Attacco = più cross e occasioni, ma più spazio ai contropiedi avversari; linea bassa in Difesa bassa = meno gol subiti in profondità, più tiri da fuori avversari; giocatori ammassati = meno linee di passaggio. Effetti piccoli e bilanciati (guadagno e rischio).
+- Dopo il lavoro: rifare la taratura (TaraturaMotoreTest: gol, casa, pareggi, trasferta) e controllare che le squadre del computer non cambino.
+- closeSeason non va toccata.
+- Nota dagli screenshot (3-5-2, Costruzione): alcuni giocatori si sovrappongono (2 sopra 8, 5 sopra 9). Da controllare insieme a questo lavoro.
+- Modello: Opus (cambia la tattica vera).
+
 ## Lavoro 70 (09/12, Opus; 0.9.94 / 103; da provare sul telefono)
 Lavagna tattica: giocatori trascinabili per fase (richiesta di Marco 09/12; risposte 1-5 sopra).
 - `engine/PosizioniFase.kt` (+ `PosizioniFaseTest`): posizioni salvate per modulo e per fase (prefs "posizioni_fase", vm.posizioniFase / setPosizioniFase). Un altro modulo ha le sue posizioni.
@@ -432,3 +447,13 @@ Lavagna tattica: giocatori trascinabili per fase (richiesta di Marco 09/12; risp
 - Solo la tua squadra: senza spostamenti nulla cambia, quindi la taratura delle altre partite resta uguale (non rifatta).
 - Lavagna: i cerchi non si sovrappongono più (2 sopra 8, 5 sopra 9 nel 3-5-2).
 - Da provare: trascinamento sul telefono (precisione del dito), effetto visibile in partita, numeri dell'effetto.
+
+## Richiesta aperta di Marco (09/12 pomeriggio; DA FARE con Opus, build verde a ogni passo)
+Piazzati giocabili con freccia per mirare. Decisioni di Marco:
+- Quali: punizioni dirette E calci d'angolo, solo della tua squadra (quelli avversari restano decisi dal computer).
+- Effetto: anche il risultato (come nel rigore: mirare bene sposta la probabilità di gol), non solo la scena.
+- Stato del codice: il rigore giocabile esiste già (LiveMatch.rigoreInAttesa / risolviRigore; RigoriUi.RigoreLiveDialog + FrecceMira con 3 frecce blu). Punizioni e angoli sono decisi da LiveMatch.setPiece (pGoal = 0,04 + 0,08 × TI/99, × schema, × PiazzatiPersonali.fattore) e non si fermano ad aspettare la scelta.
+- Idea: stesso schema del rigore (`punizioneInAttesa` / `angoloInAttesa`, risolvi...(scelta)), frecce nuove: punizione = sinistra/centro/destra e a giro o secco; angolo = primo palo/centro/secondo palo (usare i punti di PiazzatiPersonali.puntoCross). La scelta sposta pGoal in modo piccolo e bilanciato (a caso la media non cambia, come in ParateGiocabiliTest); "Decide il computer" lascia tutto com'era. Scena e TipoGol seguono la scelta. runToEnd e simulazioni senza scelta restano uguali.
+- Poi: controllare la taratura (TaraturaMotoreTest) e che closeSeason non sia toccata.
+- Modello: Opus (cambia il motore).
+- Comando per la nuova chat: `/model claude-opus-5-5` poi "Leggi report.md e fai la Richiesta aperta di Marco del 09/12 pomeriggio (piazzati giocabili con freccia per mirare)."
