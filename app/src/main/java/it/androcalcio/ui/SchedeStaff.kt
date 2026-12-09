@@ -73,7 +73,8 @@ private fun Pagina(content: @Composable () -> Unit) {
 /** Capo preparatori: riepilogo del giorno, poi i giocatori raggruppati per attività con il motivo della scelta. */
 @Composable
 fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: AndrocalcioViewModel.GiornoStato?, onStaff: () -> Unit,
-    piano: TrainingPlan? = null, tendenze: Map<Long, Int> = emptyMap()) {
+    piano: TrainingPlan? = null, tendenze: Map<Long, Int> = emptyMap(),
+    tendenzeFM: Map<Long, it.androcalcio.engine.TendenzaFM.Tendenza> = emptyMap()) {
     val capo = staff.firstOrNull { it.role == Staffing.PREPARATORE && it.specialita == Staffing.GENERALE }
         ?: staff.firstOrNull { it.role == Staffing.PREPARATORE }
     val skill = capo?.skill ?: Staffing.VUOTO
@@ -128,10 +129,12 @@ fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: Androcalci
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             OvrFreccia(r.p.overall, tendenze[r.p.id] ?: 0)
-                            Text("Forma ${r.p.condition}", fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                color = when { r.p.condition >= 80 -> AC.ColGreen; r.p.condition >= 60 -> AC.ColOrange; else -> AC.ColEn })
-                            Text("Morale ${r.p.morale}", fontSize = 11.sp,
-                                color = when { r.p.morale >= 70 -> AC.ColGreen; r.p.morale >= 45 -> AC.ColOrange; else -> AC.ColEn })
+                            NumeroFreccia("Forma ${r.p.condition}",
+                                when { r.p.condition >= 80 -> AC.ColGreen; r.p.condition >= 60 -> AC.ColOrange; else -> AC.ColEn },
+                                tendenzeFM[r.p.id]?.forma ?: 0, fontSize = 11.sp)
+                            NumeroFreccia("Morale ${r.p.morale}",
+                                when { r.p.morale >= 70 -> AC.ColGreen; r.p.morale >= 45 -> AC.ColOrange; else -> AC.ColEn },
+                                tendenzeFM[r.p.id]?.morale ?: 0, fontSize = 11.sp)
                         }
                     }
                 }
@@ -179,7 +182,7 @@ fun SchedaFisio(
         SectionTitle("Test di propensione agli infortuni")
         Text("Costo ${money(Fisio.costoTest(prv))} a giocatore · precisione ±${Fisio.errore(prv)} (dipende dal fisio della prevenzione).",
             color = AC.TextDim, fontSize = 11.sp)
-        Text("Per abbassare la propensione: PREVENZIONE (a pagamento, −${Fisio.puntiPrevenzione(prv)} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −1 a settimana di gioco). Massimo −${Fisio.PREV_MAX}. Il rischio in partita scende davvero.",
+        Text("Per abbassare la propensione: PREVENZIONE (a pagamento, −${Fisio.puntiPrevenzione(prv)} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −1 a settimana di gioco, ma il giocatore cresce il ${((1 - Fisio.CRESCITA_CARICO) * 100).toInt()}% in meno). Massimo −${Fisio.PREV_MAX}. Il rischio in partita scende davvero.",
             color = AC.TextDim, fontSize = 11.sp)
         PaperPanel(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

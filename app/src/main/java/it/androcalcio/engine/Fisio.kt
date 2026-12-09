@@ -15,6 +15,14 @@ object Fisio {
 
     const val PREV_MAX = 30
 
+    /** Con il carico leggero il giocatore si allena meno: la sua crescita vale solo questa parte (Marco 09/12: "cresce meno"). */
+    const val CRESCITA_CARICO = 0.7
+
+    /** Tuoi giocatori con il carico leggero acceso (caricati dal ViewModel; le altre squadre non ne hanno: motore invariato). */
+    val caricoLeggero: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun fattoreCrescita(id: Long): Double = if (id in caricoLeggero) CRESCITA_CARICO else 1.0
+
     /** Punti tolti alla fragilità dei TUOI giocatori (caricati dal ViewModel; le altre squadre non ne hanno: motore invariato). */
     val riduzioni = java.util.concurrent.ConcurrentHashMap<Long, Int>()
 

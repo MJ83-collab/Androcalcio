@@ -1,6 +1,7 @@
 package it.androcalcio
 
 import androidx.room.withTransaction
+import it.androcalcio.engine.TendenzaFM
 import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.StoricoValori
@@ -1797,6 +1798,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (coreo) dao.setStato(Stato("coreo", ""))
         // Prevenzione infortuni: i punti tolti alla fragilità dei tuoi giocatori contano dal vivo
         selectedTeam.value?.let { t -> dao.playersOnce(t.id).forEach { pl -> dao.stato(Fisio.chiavePrev(pl.id))?.toIntOrNull()?.let { Fisio.riduzioni[pl.id] = it } } }
+        ricaricaCarico()
         val m = LiveMatch(
             home, if (userHome) res.xi else opp, away, if (userHome) opp else res.xi,
             if (userHome) _formation.value else oppF, if (userHome) oppF else _formation.value,
@@ -3872,15 +3874,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 rosa.mapNotNull { p -> dao.stato(Fisio.chiavePrev(p.id))?.toIntOrNull()?.let { p.id to it } }.toMap(),
                 rosa.filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.map { it.id }.toSet())
             Fisio.riduzioni.clear(); Fisio.riduzioni.putAll(_fisio.value.prev)
+            Fisio.caricoLeggero.clear(); Fisio.caricoLeggero.addAll(_fisio.value.carico)
         }
     }
 
     /** Frecce di tendenza dell'abilità (Marco 09/12): +1 sta migliorando, −1 peggiorando, 0 stabile (dall'ultimo cambio nello storico). */
     private val _tendenze = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val tendenze: StateFlow<Map<Long, Int>> = _tendenze
+    /** Frecce su forma, SF e morale (calcolate a ogni giorno passato da [salvaGiorni]). */
+    private val _tendenzeFM = MutableStateFlow<Map<Long, TendenzaFM.Tendenza>>(emptyMap())
+    val tendenzeFM: StateFlow<Map<Long, TendenzaFM.Tendenza>> = _tendenzeFM
     fun caricaTendenze() {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
+            _tendenzeFM.value = dao.playersOnce(me.id).associate { p -> p.id to TendenzaFM.decodifica(dao.stato(TendenzaFM.chiaveTendenza(p.id))) }
             _tendenze.value = dao.playersOnce(me.id).associate { p ->
                 val r = dao.storicoDi(p.id).sortedBy { it.giorno }
                 val ultimo = r.lastOrNull()?.overall
@@ -6124,12 +6131,18 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val prima = dao.stato(CalendarioGiorni.KEY_OGGI + s)?.toLongOrNull()
         val giorniPassati = if (prima == null) 1 else (nuovoOggi.toEpochDay() - prima).toInt().coerceIn(1, 120)
         dao.updatePlayers(Tutoraggio.avanza(rosa, giorniPassati))
+        // Frecce su forma, SF e morale: confronto con i valori salvati all'ultimo giorno passato
+        rosa.forEach { p ->
+            dao.setStato(Stato(TendenzaFM.chiaveTendenza(p.id), TendenzaFM.codifica(TendenzaFM.calcola(p, dao.stato(TendenzaFM.chiaveUltimo(p.id))))))
+            dao.setStato(Stato(TendenzaFM.chiaveUltimo(p.id), TendenzaFM.scrivi(p)))
+        }
         // Carico leggero: la propensione agli infortuni scende piano
         rosa.filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.forEach { p ->
             val gia = dao.stato(Fisio.chiavePrev(p.id))?.toIntOrNull() ?: 0
             val nuovo = (gia + Fisio.puntiCarico(giorniPassati)).coerceAtMost(Fisio.PREV_MAX)
             if (nuovo != gia) { dao.setStato(Stato(Fisio.chiavePrev(p.id), nuovo.toString())); Fisio.riduzioni[p.id] = nuovo }
         }
+        ricaricaCarico()
         dao.setStatoInt(CalendarioGiorni.KEY_PREP, prep)
         dao.setStato(Stato(CalendarioGiorni.KEY_DIARIO + s, CalendarioGiorni.scriviDiario(diario)))
         dao.setStato(Stato(CalendarioGiorni.KEY_OGGI + s, nuovoOggi.toEpochDay().toString()))
@@ -7131,6 +7144,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     // Avvio: tutte le operazioni iniziali partono SOLO quando ogni proprietà è già creata.
     // Prima alcune partivano a metà costruzione e trovavano stati ancora nulli (crash all'avvio, v0.4-v0.6).
     init { avvio1(); avvio2(); avvio3(); avvio4(); avvio5(); avvio6(); avvio7() }
+
+    /** Carico leggero: chi lo ha acceso cresce meno (Fisio.fattoreCrescita). Ricaricato all'avvio, a ogni giorno e prima delle partite. */
+    private suspend fun ricaricaCarico() {
+        val t = selectedTeam.value ?: return
+        val acceso = dao.playersOnce(t.id).filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.map { it.id }
+        Fisio.caricoLeggero.clear(); Fisio.caricoLeggero.addAll(acceso)
+    }
+    init { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { selectedTeam.collect { if (it != null) ricaricaCarico() } } }
 
     /** Allenatori dei fondamentali: tiene aggiornate le assegnazioni valide (allenatore in carica, giocatori in rosa, posti). */
     private fun avvio7() {

@@ -246,6 +246,7 @@ fun TatticaFmScreen(
                 Text(if (piazzati == null) "⚽ Calci piazzati: crea i tuoi schemi" else "⚽ Calci piazzati: ${piazzati.angolo.nome.lowercase()} · ${piazzati.punizione.nome.lowercase()}") } }
             item { it.androcalcio.ui.components.PcAction(onClick = onAllenaIntesa, modifier = Modifier.fillMaxWidth()) { Text("Allenamento di intesa (+${Intesa.PASSO_ALLENAMENTO} all'undici, ogni ${Intesa.GIORNI_ALLENAMENTO} giorni)") } }
             item { Text("Linee di intesa: verde forte 70+, verde 50-69, giallo 30-49, tratteggiata sotto 30. Il numero è l'intesa tra i due. Cresce giocando insieme.", color = Fm.Dim, fontSize = 11.sp) }
+            item { LegendaPallini() }
         } else {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -325,6 +326,26 @@ fun TatticaFmScreen(
 }
 
 // ------------------------------------------------------------------ pezzi piccoli
+
+/** Legenda dei pallini sulle carte dei giocatori: quanto bene sanno fare il ruolo in cui sono schierati (Marco 09/12). */
+@Composable
+private fun LegendaPallini() {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fm.Carta).border(1.dp, Fm.Bordo, RoundedCornerShape(8.dp)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("PALLINI SULLE CARTE: quanto sa fare il ruolo", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        listOf(
+            Color(0xFF43D17A) to "Verde: ruolo naturale o ottimo (affinità 80 o più).",
+            Color(0xFFFFC928) to "Giallo: lo sa fare, ma non al meglio (affinità 50-79).",
+            Color(0xFFFF4A3D) to "Rosso: fuori ruolo o ruolo sconosciuto (sotto 50): rende meno."
+        ).forEach { (c, t) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(c).border(0.5.dp, Color.Black, CircleShape))
+                Text(t, color = Fm.Testo, fontSize = 11.sp)
+            }
+        }
+        Text("Tocca un giocatore e cambia il ruolo, oppure fagli imparare un ruolo nuovo con l'allenamento.", color = Fm.Dim, fontSize = 10.sp)
+    }
+}
 
 @Composable
 private fun Pulsante(testo: String, viola: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {

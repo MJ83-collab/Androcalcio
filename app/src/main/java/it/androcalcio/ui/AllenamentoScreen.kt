@@ -48,7 +48,8 @@ import it.androcalcio.ui.theme.AC
 fun AllenamentoScreen(
     players: List<Player>, staff: List<Staff>, plan: TrainingPlan, onPlan: (TrainingPlan) -> Unit,
     assegnazioni: Map<String, List<Long>>, onAssegna: (Player, String?) -> Unit,
-    onIndietro: () -> Unit, onStaff: () -> Unit, tendenze: Map<Long, Int> = emptyMap()
+    onIndietro: () -> Unit, onStaff: () -> Unit, tendenze: Map<Long, Int> = emptyMap(),
+    tendenzeFM: Map<Long, it.androcalcio.engine.TendenzaFM.Tendenza> = emptyMap()
 ) {
     var scelto by remember { mutableStateOf<Long?>(null) }
     val attivi = Fondamentali.validi(assegnazioni, staff, players.map { it.id }.toSet())
@@ -97,8 +98,8 @@ fun AllenamentoScreen(
                                 fontWeight = if (scelto == p.id) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1)
                             OvrFreccia(p.overall, tendenze[p.id] ?: 0, Modifier.width(40.dp))
                             it.androcalcio.ui.components.StelleGiocatore(p, 11.sp, Color(0xFFC27A00), Modifier.width(70.dp))
-                            Text("${p.fo}", Modifier.width(30.dp), color = colore(p.fo), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("${p.morale}", Modifier.width(30.dp), color = colore(p.morale), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            NumeroFreccia("${p.fo}", colore(p.fo), tendenzeFM[p.id]?.sf ?: 0, Modifier.width(30.dp))
+                            NumeroFreccia("${p.morale}", colore(p.morale), tendenzeFM[p.id]?.morale ?: 0, Modifier.width(30.dp))
                             Text(ga, Modifier.width(30.dp), color = if (ga == "–") AC.PaperDim else Color(0xFF1565C0),
                                 fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         }
@@ -112,6 +113,16 @@ fun AllenamentoScreen(
 }
 
 /** Overall del giocatore (sempre il primo valore) con freccia verde in su / rossa in giù se sta migliorando o peggiorando. */
+/** Numero con una freccia piccola accanto: ▲ verde sale, ▼ rossa scende, niente se stabile (Marco 09/12). */
+@Composable
+fun NumeroFreccia(testo: String, colore: Color, tendenza: Int, modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 12.sp) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(testo, color = colore, fontSize = fontSize, fontWeight = FontWeight.Bold)
+        if (tendenza > 0) Text("▲", color = Color(0xFF2E7D32), fontSize = 8.sp)
+        else if (tendenza < 0) Text("▼", color = Color(0xFFC62828), fontSize = 8.sp)
+    }
+}
+
 @Composable
 fun OvrFreccia(ovr: Int, tendenza: Int, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {

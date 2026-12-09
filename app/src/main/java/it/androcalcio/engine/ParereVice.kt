@@ -10,12 +10,14 @@ import it.androcalcio.data.Player
 object ParereVice {
     enum class Azione { APPLICA_XI, APPLICA_TATTICA }
 
-    data class Punto(val testo: String, val azione: Azione? = null, val urgenza: Int = 1)
+    /** [live]: azione da fare subito durante la partita (mentalità, ritmo, contropiede, cambio): il dialogo mostra il tasto Applica. */
+    data class Punto(val testo: String, val azione: Azione? = null, val urgenza: Int = 1, val live: AssistenteLive.Azione? = null)
     data class Parere(val titolo: String, val punti: List<Punto>)
 
     const val MAX_PUNTI = 5
 
     private fun scegli(l: List<Punto>) = l.sortedByDescending { it.urgenza }.take(MAX_PUNTI)
+    private fun reparto1(r: String) = when (r) { "P" -> "portiere"; "D" -> "difensore"; "C" -> "centrocampista"; else -> "attaccante" }
     private fun reparto(r: String) = when (r) { "P" -> "portieri"; "D" -> "difensori"; "C" -> "centrocampisti"; else -> "attaccanti" }
 
     /** Formazione e tattica: chi schierare al posto di chi, stanchi, tattica contro il prossimo avversario. */
@@ -111,7 +113,7 @@ object ParereVice {
         val punti = mutableListOf<Punto>()
         val minimi = mapOf("P" to 2, "D" to 6, "C" to 6, "A" to 4)
         val scoperti = minimi.filter { (r, n) -> rosa.count { it.role == r } < n }
-        scoperti.forEach { (r, n) -> punti += Punto("Ti manca un ${reparto(r).removeSuffix("i")}: ne hai ${rosa.count { it.role == r }} su $n. Cerca prima lì.", urgenza = 3) }
+        scoperti.forEach { (r, n) -> punti += Punto("Ti manca un ${reparto1(r)}: ne hai ${rosa.count { it.role == r }} su $n. Cerca prima lì.", urgenza = 3) }
         val titolari = rosa.sortedByDescending { it.overall }.take(11)
         val mediaTit = if (titolari.isEmpty()) 0.0 else titolari.map { it.overall }.average()
         val debole = listOf("P", "D", "C", "A").mapNotNull { r ->
@@ -133,7 +135,7 @@ object ParereVice {
 
     /** In partita: tutti i consigli validi adesso, dal più urgente. */
     fun partita(consigli: List<AssistenteLive.Consiglio>, minuto: Int, golMiei: Int, golLoro: Int): Parere {
-        val punti = consigli.take(MAX_PUNTI).map { Punto(it.testo, urgenza = it.urgenza) }.toMutableList()
+        val punti = consigli.take(MAX_PUNTI).map { Punto(it.testo, urgenza = it.urgenza, live = it.azione) }.toMutableList()
         if (punti.isEmpty()) punti += Punto(
             when {
                 golMiei > golLoro -> "Siamo avanti ($golMiei-$golLoro) al $minuto': niente da cambiare, continua così."

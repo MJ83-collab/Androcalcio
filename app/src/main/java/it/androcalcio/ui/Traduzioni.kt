@@ -63,9 +63,25 @@ object Traduzioni {
     fun en(it: String): String {
         if (it.isEmpty()) return it
         cache[it]?.let { return it }
-        val r = traduci(date(it), 0)
+        val r = rifiniture(traduci(date(it), 0))
         if (cache.size > 6000) cache.clear()
         cache[it] = r
+        return r
+    }
+
+    private val rifiniture = listOf(
+        Regex("\\(forma (\\d+)\\)") to "(form $1)",
+        Regex("\\(overall (\\d+), forma (\\d+)\\)") to "(overall $1, form $2)",
+        Regex("\\((\\d+) anni, overall (\\d+)\\)") to "($1 years old, overall $2)",
+        Regex("\\((\\d+) anni, forma (\\d+)\\)") to "($1 years old, form $2)",
+        Regex("\\((\\d+) turni\\)") to "($1 rounds)"
+    )
+
+    /** Pezzi ripetuti dentro elenchi di nomi ("Rossi (forma 55), Bianchi (forma 60)"), che il dizionario non vede uno per uno. */
+    private fun rifiniture(t: String): String {
+        if (!t.contains('(')) return t
+        var r = t
+        for ((rx, v) in rifiniture) r = rx.replace(r, v)
         return r
     }
 
@@ -152,5 +168,5 @@ object Traduzioni {
         }
     }
 
-    private val TUTTE: List<Map<String, String>> = listOf(EN_REV10, EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_REV9, EN_REV8, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI, EN_LEGENDA, EN_CRONACA, EN_PIAZZATI, EN_SCUOLE)
+    private val TUTTE: List<Map<String, String>> = listOf(EN_REV10, EN_VICE, EN_REV1, EN_REV2, EN_REV3, EN_REV4, EN_REV5, EN_REV6, EN_REV7, EN_REV9, EN_REV8, EN_MENU, EN_OPZIONI, EN_NUOVE, EN_UI1, EN_UI2, EN_UI3, EN_UI4, EN_UI5, EN_MODELLI, EN_TELE, EN_LIVE, EN_METEO, EN_GIORNALE, EN_EVENTI, EN_PRO, EN_MERCATO, EN_TIPOGOL, EN_AVVISI, EN_LEGENDA, EN_CRONACA, EN_PIAZZATI, EN_SCUOLE)
 }

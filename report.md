@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.98 / 107; lavoro 74 (7 richieste Sonnet del 09/12 sera); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.101 / 110; lavoro 77 (5 lavori piccoli Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -507,3 +507,16 @@ Piazzati giocabili con freccia per mirare. Decisioni di Marco:
 - Poi: controllare la taratura (TaraturaMotoreTest) e che closeSeason non sia toccata.
 - Modello: Opus (cambia il motore).
 - Comando per la nuova chat: `/model claude-opus-5-5` poi "Leggi report.md e fai la Richiesta aperta di Marco del 09/12 pomeriggio (piazzati giocabili con freccia per mirare)."
+
+## Lavoro 77 (09/12 sera, Sonnet; 0.9.101 / 110; da provare sul telefono)
+Marco ha confermato scuole calcio e piazzati personalizzati ("ok") e ha delegato i 5 lavori piccoli ("fai tutto").
+- 1 Traduzioni inglesi dei lavori 72-76: `ui/TraduzioniEnVice.kt` (EN_VICE, registrato in `Traduzioni.TUTTE`): pareri del vice, urla e parole ai giocatori, scheda nazionale, lavagna, legenda, testo del Fisio. `Traduzioni.rifiniture` traduce "(forma N)", "(N anni, overall M)", "(N turni)" dentro gli elenchi di nomi. Test `TraduzioniViceTest`. Corretto "Ti manca un difensor" (singolare: `ParereVice.reparto1`). Restano in italiano i nomi delle scuole calcio (nomi propri).
+- 2 Tattica FM: legenda dei pallini (verde 80+, giallo 50-79, rosso sotto 50) sotto le linee di intesa (`LegendaPallini` in TatticaFm.kt).
+- 3 Frecce ▲/▼ su forma, SF e morale (Allenamento: SF e ME; Preparatori: Forma e Morale). `engine/TendenzaFM.kt`: a ogni giorno passato (`salvaGiorni`) si confronta con i valori del giorno prima (soglia 2 punti) e si salva "fm_tr_ID"; `vm.tendenzeFM`. Test `TendenzaFMTest`. La prima volta non c'è nessuna freccia (manca il confronto).
+- 4 In partita, "Chiedi al vice": ogni punto con un'azione (mentalità, ritmo, contropiede, cambio) ha il tasto Applica (`ParereVice.Punto.live`, `onApplicaLive` in LiveMatchScreen). Il cambio apre la finestra dei cambi e la partita riparte come prima. Test in `ParereViceTest`.
+- 5 Carico leggero: il giocatore cresce il 30% in meno (`Fisio.CRESCITA_CARICO` = 0,7, `Fisio.caricoLeggero`, usato da `Training.apply`; solo i tuoi giocatori; l'insieme si ricarica con `ricaricaCarico()` all'avvio, a ogni giorno, prima delle partite). Il testo del Fisio lo dice. Test `FisioCaricoCresceMenoTest`.
+- closeSeason non toccata. Motore delle partite invariato.
+- Da provare sul telefono: frecce (compaiono dopo il secondo giorno passato), legenda, tasto Applica del vice in partita (anche il cambio), testo del Fisio in inglese.
+- Domande aperte: il 30% di crescita in meno col carico leggero va bene? Le soglie delle frecce (2 punti) vanno bene?
+- Prossimo (Opus, uno alla volta): nessun lavoro in coda; chiedere a Marco com'è andata la prova della 0.9.100/0.9.101.
+

@@ -1,0 +1,136 @@
+package it.androcalcio.ui
+
+/** Traduzioni dei lavori 72-76 (pareri del vice, urla e parole in partita, scheda nazionale, lavagna). Marco 09/12. */
+internal val EN_VICE: Map<String, String> = mapOf(
+    // Titoli e pulsanti
+    "Formazione e tattica" to "Lineup and tactics",
+    "Mercato e contratti" to "Market and contracts",
+    "In partita" to "In the match",
+    "🧠 Il vice" to "🧠 The assistant",
+    "🧠 Chiedi al vice" to "🧠 Ask the assistant",
+    "Applica l'undici consigliato" to "Apply the recommended eleven",
+    "Applica la tattica" to "Apply the tactic",
+    // Formazione
+    "Non hai un allenatore in seconda: assumilo dallo Staff per avere i suoi pareri." to
+        "You have no assistant coach: hire one in Staff to get his opinions.",
+    "Metti {} (overall {}, forma {}) al posto di {} (overall {}, forma {})." to
+        "Play {} (overall {}, form {}) instead of {} (overall {}, form {}).",
+    "L'undici attuale è anche il mio: confermo la formazione." to "The current eleven is also mine: I confirm the lineup.",
+    "Hai {} titolari scelti: lascio decidere a me l'undici, applica la formazione consigliata." to
+        "You have {} starters picked: leave the eleven to me, apply the recommended lineup.",
+    "Mettigli sopra il difensore più veloce." to "Put your fastest defender on him.",
+    // Rosa
+    "Da far riposare: {}. Sotto 60 rendono meno e si infortunano di più." to
+        "To rest: {}. Below 60 they perform worse and get injured more.",
+    "Morale basso: {}. Falli giocare o parla con lo psicologo, altrimenti rendono sotto le attese." to
+        "Low morale: {}. Play them or talk to the psychologist, otherwise they underperform.",
+    "Infermeria: {}. Non forzare i rientri." to "Infirmary: {}. Do not rush the returns.",
+    "Reparto scoperto: hai solo {} {} disponibili su un minimo di {}. Cercane uno sul mercato o promuovi un giovane." to
+        "Short-staffed unit: you only have {} {} available out of a minimum of {}. Find one on the market or promote a youngster.",
+    "Contratto in scadenza e {} anni: {} (overall {}). Ancora utile: rinnovo breve (1 anno)." to
+        "Contract expiring and {} years old: {} (overall {}). Still useful: short renewal (1 year).",
+    "Contratto in scadenza e {} anni: {} (overall {}). Meglio lasciarlo andare e investire sui giovani." to
+        "Contract expiring and {} years old: {} (overall {}). Better to let him go and invest in youngsters.",
+    "Da far crescere: {} ({} anni, overall {}): ha margine. Dagli minuti e un allenatore del fondamentale." to
+        "To develop: {} ({} years old, overall {}): has room to grow. Give him minutes and a fundamentals coach.",
+    "La rosa sta bene: nessun problema di forma, morale o organico." to "The squad is fine: no issues with form, morale or numbers.",
+    // Allenamento
+    "Forma media {}: abbassa l'intensità (ora {}) o fai riposare, altrimenti salgono gli infortuni." to
+        "Average form {}: lower the intensity (now {}) or rest them, otherwise injuries go up.",
+    "Forma media {}: la squadra sta bene, puoi alzare l'intensità e far crescere di più i giocatori." to
+        "Average form {}: the team is doing well, you can raise the intensity and make the players grow more.",
+    "Forma media {} con intensità {}: va bene così." to "Average form {} with intensity {}: all good.",
+    "Assegna un allenatore del fondamentale a {}: hanno margine e crescono il 50% in più." to
+        "Assign a fundamentals coach to {}: they have room to grow and develop 50% more.",
+    "Il reparto più debole sono i {} (media titolari {}): metti lì gli allenatori dei fondamentali e il focus tecnica." to
+        "The weakest unit is the {} (starters' average {}): put the fundamentals coaches there and the technique focus.",
+    "Veterani da gestire: {}. Usa il carico leggero dai fisioterapisti." to
+        "Veterans to manage: {}. Use the light workload with the physios.",
+    "{} giocatori sotto forma {}: una giornata di riposo prima della partita vale più di un allenamento." to
+        "{} players below form {}: a rest day before the match is worth more than a training session.",
+    // Mercato
+    "Ti manca un {}: ne hai {} su {}. Cerca prima lì." to "You are missing a {}: you have {} out of {}. Look there first.",
+    "Punto debole: i {} (media {}). Un titolare da overall {} o più li alza." to
+        "Weak spot: the {} (average {}). A starter with overall {} or more raises them.",
+    "Contratto in scadenza: {}. Rinnovali prima che vadano via a zero." to "Contract expiring: {}. Renew them before they leave for free.",
+    "Venderei ora: {}. A questa età il valore scende ogni anno." to "I would sell now: {}. At this age the value drops every year.",
+    "Rosa quasi piena ({}/{}): fai spazio vendendo {}." to "Squad almost full ({}/{}): make room by selling {}.",
+    "Budget disponibile: {}M. Non spenderlo tutto: tieni una riserva per gli stipendi." to
+        "Available budget: {}M. Do not spend it all: keep a reserve for wages.",
+    "Budget finito: puoi comprare solo vendendo prima." to "Budget used up: you can only buy by selling first.",
+    // In partita
+    "Siamo avanti ({}-{}) al {}': niente da cambiare, continua così." to "We are ahead ({}-{}) at {}': nothing to change, keep it up.",
+    "Siamo sotto ({}-{}) al {}': per ora non vedo errori evidenti, tieni il ritmo e valuta i cambi." to
+        "We are behind ({}-{}) at {}': no obvious mistakes for now, keep the pace and consider substitutions.",
+    "Parità ({}-{}) al {}': la partita è equilibrata, nessun cambio urgente." to
+        "Level ({}-{}) at {}': the match is balanced, no urgent changes.",
+    // Urla dalla panchina
+    "📣 Urla dalla panchina" to "📣 Shout from the bench",
+    "Ora vale: {}" to "Now active: {}",
+    "Potrai urlare di nuovo tra {} minuti." to "You can shout again in {} minutes.",
+    "L'effetto dura {} minuti. Poi devi aspettare {} minuti." to "The effect lasts {} minutes. Then you must wait {} minutes.",
+    "Attaccate!" to "Attack!",
+    "Tutti avanti, attaccate!" to "Everybody forward, attack!",
+    "Più occasioni per noi, ma ne concediamo qualcuna in più." to "More chances for us, but we concede a few more.",
+    "Tutti dietro!" to "Everybody back!",
+    "Stringete, tutti dietro!" to "Tighten up, everybody back!",
+    "Concediamo meno, ma attacchiamo meno." to "We concede less, but we attack less.",
+    "Teniamo palla" to "Keep the ball",
+    "Calma, fate girare la palla!" to "Calm down, move the ball around!",
+    "Più possesso e meno fatica, un po' meno pericolosi." to "More possession and less fatigue, a bit less dangerous.",
+    "Pressate!" to "Press!",
+    "Pressate, aggrediteli!" to "Press them, go at them!",
+    "Più palloni recuperati, ma si stancano di più." to "More balls won back, but they get more tired.",
+    "Concentrazione!" to "Concentration!",
+    "Concentrati, non regaliamo niente!" to "Stay focused, we give nothing away!",
+    "Meno occasioni concesse, il resto uguale." to "Fewer chances conceded, the rest unchanged.",
+    // Parole ai singoli
+    "🗣️ Parla a un giocatore" to "🗣️ Talk to a player",
+    "🗣️ Parla con {}" to "🗣️ Talk to {}",
+    "voto {} · morale {}" to "rating {} · morale {}",
+    "Non è più in campo." to "He is no longer on the pitch.",
+    "‹ Indietro" to "‹ Back",
+    "👏 Complimenti" to "👏 Well done",
+    "😠 Svegliati!" to "😠 Wake up!",
+    "🤚 Calmati" to "🤚 Calm down",
+    "🎯 Tira di più" to "🎯 Shoot more",
+    "🔁 Passala di più" to "🔁 Pass more",
+    "Funziona se sta giocando bene (voto 6,5 o più)." to "Works if he is playing well (rating 6.5 or more).",
+    "Se gioca male e ha il morale alto si accende; con il morale basso si abbatte." to
+        "If he plays badly and has high morale he fires up; with low morale he gets down.",
+    "Se è ammonito o aggressivo rischia meno cartellini." to "If he is booked or aggressive he risks fewer cards.",
+    "Cercherà la porta più spesso." to "He will look for goal more often.",
+    "Tirerà meno e cercherà i compagni." to "He will shoot less and look for teammates.",
+    "{} apprezza i complimenti: gioca ancora più sicuro." to "{} appreciates the praise: he plays even more confidently.",
+    "{} non capisce i complimenti: sa di giocare male." to "{} does not get the praise: he knows he is playing badly.",
+    "{} si offende: stava giocando bene." to "{} is offended: he was playing well.",
+    "{} reagisce e si accende." to "{} reacts and fires up.",
+    "{} si abbatte ancora di più." to "{} gets even more down.",
+    "{} abbassa i toni: rischia meno cartellini." to "{} calms down: he risks fewer cards.",
+    "{} era già tranquillo." to "{} was already calm.",
+    "{} cercherà di più la porta." to "{} will look for goal more.",
+    "{} cercherà di più i compagni." to "{} will look for teammates more.",
+    // Scheda nazionale
+    "Forza (media dei convocati): {} · giocatori disponibili: {}" to "Strength (average of call-ups): {} · available players: {}",
+    "Titoli: {}" to "Titles: {}",
+    "nessuno" to "none",
+    "svincolato" to "free agent",
+    "CONVOCATI ATTUALI ({})" to "CURRENT CALL-UPS ({})",
+    "PARTITE DELLA STAGIONE" to "SEASON MATCHES",
+    "Nessun convocabile." to "No one can be called up.",
+    "Nessuna partita." to "No matches.",
+    "Nessuna partita internazionale." to "No international matches.",
+    "{} pres. {} gol" to "{} apps {} goals",
+    // Lavagna
+    "Effetto in partita: {}" to "Effect in the match: {}",
+    "Occasioni {} · Gol subiti {} · Possesso {}" to "Chances {} · Goals conceded {} · Possession {}",
+    // Legenda dei pallini (Tattica FM)
+    "PALLINI SULLE CARTE: quanto sa fare il ruolo" to "DOTS ON THE CARDS: how well he plays the role",
+    "Verde: ruolo naturale o ottimo (affinità 80 o più)." to "Green: natural or excellent role (affinity 80 or more).",
+    "Giallo: lo sa fare, ma non al meglio (affinità 50-79)." to "Yellow: he can play it, but not at his best (affinity 50-79).",
+    "Rosso: fuori ruolo o ruolo sconosciuto (sotto 50): rende meno." to "Red: out of position or unknown role (below 50): he performs worse.",
+    "Tocca un giocatore e cambia il ruolo, oppure fagli imparare un ruolo nuovo con l'allenamento." to
+        "Tap a player and change the role, or have him learn a new role through training.",
+    "Per abbassare la propensione: PREVENZIONE (a pagamento, −{} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −{} a settimana di gioco, ma il giocatore cresce il {}% in meno). Massimo −{}. Il rischio in partita scende davvero." to
+        "To lower the proneness: PREVENTION (paid, −{} points, costs more at every step) or LIGHT WORKLOAD (free, −{} per game week, but the player grows {}% less). Maximum −{}. The risk in matches really goes down.",
+)

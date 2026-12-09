@@ -452,7 +452,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.PREPARATORI -> {
                     LaunchedEffect(Unit) { vm.caricaTendenze() }
                     SchedaPreparatori(vm.staff.collectAsStateWithLifecycle().value, players, giornoGlobale, { screen = Screen.STAFF },
-                        vm.training.collectAsStateWithLifecycle().value, vm.tendenze.collectAsStateWithLifecycle().value)
+                        vm.training.collectAsStateWithLifecycle().value, vm.tendenze.collectAsStateWithLifecycle().value,
+                        vm.tendenzeFM.collectAsStateWithLifecycle().value)
                 }
                 Screen.ANALISTA -> {
                     val consigli by vm.assistantAdvice.collectAsStateWithLifecycle()
@@ -535,7 +536,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     LaunchedEffect(Unit) { vm.caricaTendenze() }
                     AllenamentoScreen(players, vm.staff.collectAsStateWithLifecycle().value, allen, { vm.setTraining(it) },
                         vm.fondamentali.collectAsStateWithLifecycle().value, { p, s -> vm.setFondamentale(p, s) },
-                        { screen = Screen.ROSA }, { screen = Screen.STAFF }, vm.tendenze.collectAsStateWithLifecycle().value)
+                        { screen = Screen.ROSA }, { screen = Screen.STAFF }, vm.tendenze.collectAsStateWithLifecycle().value,
+                        vm.tendenzeFM.collectAsStateWithLifecycle().value)
                 }
                 Screen.ARCHIVIO -> {
                     val osservati by vm.scouted.collectAsStateWithLifecycle()

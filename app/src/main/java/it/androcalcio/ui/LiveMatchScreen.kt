@@ -397,6 +397,20 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             val gl = if (info.userHome) m.ag else m.hg
             it.androcalcio.engine.ParereVice.partita(it.androcalcio.engine.AssistenteLive.tutti(m, info.userHome), m.minute, gm, gl)
         },
+        onApplicaLive = { az ->
+            when (az) {
+                is it.androcalcio.engine.AssistenteLive.Azione.Mentalita -> vm.liveMentality(az.m)
+                is it.androcalcio.engine.AssistenteLive.Azione.Contropiede -> vm.liveContropiede(az.on)
+                is it.androcalcio.engine.AssistenteLive.Azione.Ritmo -> vm.liveRitmo(az.r)
+                is it.androcalcio.engine.AssistenteLive.Azione.Cambio -> {}
+            }
+            if (az is it.androcalcio.engine.AssistenteLive.Azione.Cambio) {
+                // La partita è già ferma per il dialogo: dopo il cambio riparte come prima di aprirlo
+                pausaPrima = if (viceInPausa) false else info.paused
+                viceInPausa = false; viceLive = false
+                vm.setLivePaused(true); subOpen = true
+            } else { viceLive = false; if (viceInPausa) { viceInPausa = false; vm.setLivePaused(false) } }
+        },
         aperto = viceLive,
         onChiudi = { viceLive = false; if (viceInPausa) { viceInPausa = false; vm.setLivePaused(false) } }
     )

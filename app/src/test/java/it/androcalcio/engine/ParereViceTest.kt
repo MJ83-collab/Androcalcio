@@ -32,4 +32,13 @@ class ParereViceTest {
         val p = ParereVice.allenamento(rosa, TrainingPlan(TrainFocus.FISICO, TrainIntensity.ALTA))
         assertTrue(p.punti.any { it.testo.contains("abbassa") || it.testo.contains("riposo") })
     }
+
+    @Test fun inPartitaIConsigliConAzioneHannoIlTastoApplica() {
+        val c = AssistenteLive.Consiglio("avanti", "Siamo avanti: proteggiamo il risultato, mentalità difensiva.", 2,
+            AssistenteLive.Azione.Mentalita(Mentality.DIFENSIVA))
+        val s = AssistenteLive.Consiglio("info", "Solo un'informazione.", 1)
+        val p = ParereVice.partita(listOf(c, s), 70, 1, 0)
+        assertTrue(p.punti[0].live is AssistenteLive.Azione.Mentalita)
+        assertTrue(p.punti[1].live == null)
+    }
 }
