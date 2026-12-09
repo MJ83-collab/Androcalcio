@@ -151,7 +151,7 @@ fun MercatoScreen(
                 }
             }
             if (showFilters) {
-                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                     Text("Età ${eta.start.toInt()}–${eta.endInclusive.toInt()} anni", color = AC.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     RangeSlider(value = eta, onValueChange = { eta = it }, valueRange = 10f..45f, steps = 34)
                     Text("Media ${media.start.toInt()}–${media.endInclusive.toInt()}", color = AC.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)

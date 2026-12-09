@@ -419,3 +419,6 @@ Comandi da incollare nella nuova chat:
 - Maglie: 32 trame (18 nuove: righine, banda centrale, fianchi, tre bande, tricolore, tre fasce, anello, fascia in vita, doppia fascia, banda inversa, doppia diagonale, scacchi, petto, croce di Sant'Andrea, V sul petto, bordi, freccia). Disegno comune `Maglie.motivo` (forme in coordinate 0..1, colori 2 e 3) usato dall'anteprima (stili nuovi) e dai giocatori 3D (tutti). Ogni marchio ha ora 8 trame. Test MaglieTrameTest.
 - Giardiniere (Screen.GIARDINIERE): testa (chi è, stato del campo) + tutta MigliorieScreen (disegno 2D/3D, cantieri, lavori, eventi, macchinari). MigliorieScreen ha il parametro `testa`.
 - Home: colonna staff con "‹" per chiuderla e striscia "›" per riaprirla; nuovo tasto MKT (Marketing: sponsor e offerte).
+
+## Lavoro 61 (0.9.93)
+- Mercato: pannello Filtri alto max 150dp (scorrevole) così la lista giocatori resta visibile e scorre.
