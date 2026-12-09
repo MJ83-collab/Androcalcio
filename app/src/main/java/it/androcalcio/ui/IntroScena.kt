@@ -68,6 +68,16 @@ private object Rig {
  * Due squadre a caso tra tutte quelle del gioco (assets/squadre.json), diverse a ogni avvio (Marco 07/12:
  * niente nazionali né bandiere). La prima tira il rigore.
  */
+/** Due divise vere del gioco per il titolo: casa della prima squadra e, della seconda, quella tra casa e trasferta che si distingue di più. */
+private fun diviseACaso(s: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>): Pair<it.androcalcio.engine.Maglie.Kit, it.androcalcio.engine.Maglie.Kit> {
+    val rng = kotlin.random.Random.Default
+    val m = it.androcalcio.engine.Maglie
+    val a = m.genera(m.MARCHI.random(rng), s.first.colorPrimary, s.first.colorSecondary, rng)
+    val b = m.genera(m.MARCHI.random(rng), s.second.colorPrimary, s.second.colorSecondary, rng)
+    fun dist(x: Long, y: Long): Int = (0..2).sumOf { i -> val sh = 16 - 8 * i; Math.abs(((x shr sh) and 0xFF).toInt() - ((y shr sh) and 0xFF).toInt()) }
+    return a.casa to listOf(b.casa, b.trasferta).maxByOrNull { dist(it.c1, a.casa.c1) }!!
+}
+
 private fun squadreACaso(c: android.content.Context): Pair<it.androcalcio.data.Team, it.androcalcio.data.Team> {
     fun sq(id: Long, nome: String, sigla: String, c1: Long, c2: Long) = it.androcalcio.data.Team(
         id = id, name = nome, shortName = sigla, colorPrimary = c1, colorSecondary = c2, budget = 0L, stadiumCapacity = 0, ticketPrice = 0, sponsor = "")
@@ -93,6 +103,8 @@ private val Capelli = listOf(Color(0xFF3A2A1A), Color(0xFF111111), Color(0xFFC9A
 fun IntroScena(onFine: () -> Unit) {
     val c = LocalContext.current
     val squadre = remember { squadreACaso(c) }
+    // 09/12: nel titolo i giocatori indossano vere divise del gioco (stile, colori, colletto), a caso a ogni avvio
+    val divise = remember { diviseACaso(squadre) }
     // 08/12: a ogni avvio un'azione, una gara e un minuto diversi
     val copione = remember { Copione.values().random() }
     val gara = remember { Copione.GARE.random() }
@@ -191,7 +203,7 @@ fun IntroScena(onFine: () -> Unit) {
             .graphicsLayer { val z = 1f + 0.12f * ((t - Rig.FOLLA) / 3f).coerceIn(0f, 1f); scaleX = z; scaleY = z })
         val vLettere = Rig.sezione(t, Rig.LETTERE, Rig.TITOLO + 0.3f)
         if (vLettere > 0f) LettereBandiere(t - Rig.LETTERE, Modifier.fillMaxSize().alpha(vLettere))
-        if (t >= Rig.TITOLO - 0.3f) SfondoTitolo(t - Rig.TITOLO, Color(squadre.first.colorPrimary), Color(squadre.second.colorPrimary),
+        if (t >= Rig.TITOLO - 0.3f) SfondoTitolo(t - Rig.TITOLO, divise.first, divise.second,
             Modifier.fillMaxSize().alpha(((t - Rig.TITOLO + 0.3f) / 0.5f).coerceIn(0f, 1f)))
         EffettiIntro(t, copione, "$gara · $minuto · 0-0")
         // bagliore alla palla in rete
@@ -375,7 +387,7 @@ private fun LettereBandiere(t: Float, modifier: Modifier = Modifier) {
 
 /** Sfondo della schermata del titolo: cielo chiaro, prato, pennellata rossa e un dribbling (uno prova a scartare l'altro). */
 @Composable
-private fun SfondoTitolo(t: Float, c1: Color, c2: Color, modifier: Modifier = Modifier) {
+private fun SfondoTitolo(t: Float, kitA: it.androcalcio.engine.Maglie.Kit, kitB: it.androcalcio.engine.Maglie.Kit, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width; val h = size.height
         val orizzonte = h * 0.5f
@@ -402,24 +414,33 @@ private fun SfondoTitolo(t: Float, c1: Color, c2: Color, modifier: Modifier = Mo
         val dx = w * 0.54f - liscio((fz - 0.35f) / 0.4f) * w * 0.03f + (if (fz > 0.6f) liscio((fz - 0.6f) / 0.3f) * w * 0.05f else 0f)
         val dy = base + finta * u * 1.0f * (1f - liscio((fz - 0.6f) / 0.2f)) - (if (fz > 0.6f) liscio((fz - 0.6f) / 0.2f) * u * 0.8f else 0f)
         val passo = t * 9f
-        fun omino(x: Float, y: Float, maglia: Color, verso: Float, intervento: Float) {
+        fun omino(x: Float, y: Float, kit: it.androcalcio.engine.Maglie.Kit, verso: Float, intervento: Float) {
+            val pelle = Color(0xFFE6B48A)
             val salto = kotlin.math.abs(kotlin.math.sin(passo + x * 0.01f)) * u * 0.35f
             val yy = y - salto
             val inclina = verso * (0.25f * u + intervento * u * 1.2f)
             val sw = kotlin.math.sin(passo + x * 0.01f) * u * 0.7f
             drawOval(Color(0xFF2E4A1E), Offset(x - u * 1.3f, y + u * 3.3f), Size(u * 2.6f, u * 0.7f))
-            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.4f, yy + u * 1.6f), Offset(x - u * 0.6f + sw + inclina, yy + u * 3.4f), u * 0.45f)
-            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.4f, yy + u * 1.6f), Offset(x + u * 0.7f - sw + inclina + verso * intervento * u * 1.4f, yy + u * 3.3f), u * 0.45f)
-            drawRect(Color.White, Offset(x - u * 0.85f, yy + u * 1.0f), Size(u * 1.7f, u * 0.8f))
-            drawRect(maglia, Offset(x - u * 0.9f + inclina * 0.4f, yy - u * 0.9f), Size(u * 1.8f, u * 2.0f))
-            drawLine(Color(0xFFE6B48A), Offset(x - u * 0.9f, yy - u * 0.6f), Offset(x - u * 1.6f - sw * 0.5f, yy + u * 0.5f), u * 0.4f)
-            drawLine(Color(0xFFE6B48A), Offset(x + u * 0.9f, yy - u * 0.6f), Offset(x + u * 1.6f + sw * 0.5f, yy + u * 0.5f), u * 0.4f)
-            drawCircle(Color(0xFFE6B48A), u * 0.7f, Offset(x + inclina * 0.5f, yy - u * 1.6f))
+            // gambe: coscia nuda e calzettone del colore della maglia, scarpini neri
+            fun gamba(x0: Float, x1: Float) {
+                val xm = x0 + (x1 - x0) * 0.45f
+                drawLine(pelle, Offset(x0, yy + u * 1.7f), Offset(xm, yy + u * 2.5f), u * 0.5f)
+                drawLine(Color(kit.c1), Offset(xm, yy + u * 2.5f), Offset(x1, yy + u * 3.4f), u * 0.5f)
+                drawLine(Color(0xFF111111), Offset(x1, yy + u * 3.3f), Offset(x1 + u * 0.3f, yy + u * 3.5f), u * 0.5f)
+            }
+            gamba(x - u * 0.4f, x - u * 0.6f + sw + inclina)
+            gamba(x + u * 0.4f, x + u * 0.7f - sw + inclina + verso * intervento * u * 1.4f)
+            drawRect(Color(kit.c3), Offset(x - u * 0.95f, yy + u * 1.0f), Size(u * 1.9f, u * 0.9f))
+            drawLine(pelle, Offset(x - u * 1.3f, yy - u * 0.3f), Offset(x - u * 1.6f - sw * 0.5f, yy + u * 0.6f), u * 0.4f)
+            drawLine(pelle, Offset(x + u * 1.3f, yy - u * 0.3f), Offset(x + u * 1.6f + sw * 0.5f, yy + u * 0.6f), u * 0.4f)
+            // la maglia vera del gioco: stile, colori, colletto e bordino
+            androidx.compose.ui.graphics.drawscope.translate(x - u * 1.6f + inclina * 0.4f, yy - u * 1.0f) { disegnaMagliaKit(kit, u * 3.2f, u * 2.4f) }
+            drawCircle(pelle, u * 0.7f, Offset(x + inclina * 0.5f, yy - u * 1.6f))
             drawArc(Color(0xFF3A2A1A), 180f, 180f, true, Offset(x - u * 0.7f + inclina * 0.5f, yy - u * 2.3f), Size(u * 1.4f, u * 1.4f))
         }
         val tackle = liscio((fz - 0.45f) / 0.15f) * (1f - liscio((fz - 0.75f) / 0.2f))
-        omino(dx, dy, c2, -1f, tackle)
-        omino(ax, ay, c1, 1f, 0f)
+        omino(dx, dy, kitB, -1f, tackle)
+        omino(ax, ay, kitA, 1f, 0f)
         // Pallone incollato al piede dell'attaccante, che lo sposta a ogni finta
         val bx = ax + u * 1.6f + finta * u * 0.6f
         val by = ay + u * 3.1f - kotlin.math.abs(kotlin.math.sin(passo * 1.3f)) * u * 0.25f

@@ -402,3 +402,7 @@ Comandi da incollare nella nuova chat:
 
 ## Lavoro 56 (09/12, Sonnet; 0.9.87)
 - Staff: pulsante "📖 Legenda: bonus e malus di ogni ruolo" in cima alla schermata; apre LegendaStaffDialog (ui/LegendaStaff.kt) con regole sulle stelle e, per ogni ruolo, cosa influenza, bonus e malus. Testi coerenti con Staffing.effetti; traduzioni in TraduzioniEnLegenda.kt, test LegendaStaffTest. Se cambiano gli effetti in Staffing.effetti, aggiornare anche la legenda.
+
+## Lavoro 57 (09/12, Sonnet; 0.9.88; da provare sul telefono)
+- Titolo dell'intro: i due giocatori del dribbling ora indossano vere divise del gioco (Maglie.genera con marchio, stile, colletto e colori di due squadre a caso; la seconda sceglie tra casa e trasferta quella più diversa). Calzettoni del colore della maglia, calzoncini del terzo colore. MagliaKit ora usa `disegnaMagliaKit` (MaglieScreen.kt), riutilizzabile in un Canvas.
+- Non toccato: nella scena 3D del rigore/azione gli omini hanno ancora maglia a tinta unita (Omino3D non supporta gli stili). Se Marco lo vuole: estendere AtletaHD con il disegno dello stile.

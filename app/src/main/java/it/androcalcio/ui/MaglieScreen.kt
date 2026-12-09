@@ -142,9 +142,13 @@ private fun TreMaglie(d: Maglie.Divisa, lato: Int) {
 /** Disegna una maglia: corpo, motivo dello stile, colletto e bordino sulle maniche. */
 @Composable
 fun MagliaKit(k: Maglie.Kit, modifier: Modifier = Modifier) {
+    Canvas(modifier) { disegnaMagliaKit(k, size.width, size.height) }
+}
+
+/** Disegna la maglia [k] in un rettangolo di [w] x [h] con l'angolo in alto a sinistra nell'origine (usata anche dal titolo dell'intro). */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k: Maglie.Kit, w: Float, h: Float) {
     val c1 = Color(k.c1); val c2 = Color(k.c2); val c3 = Color(k.c3)
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
+    run {
         val corpo = Path().apply {
             moveTo(w * 0.30f, 0f); lineTo(w * 0.70f, 0f); lineTo(w, h * 0.22f); lineTo(w * 0.86f, h * 0.42f)
             lineTo(w * 0.77f, h * 0.35f); lineTo(w * 0.77f, h); lineTo(w * 0.23f, h); lineTo(w * 0.23f, h * 0.35f)
