@@ -57,11 +57,16 @@ fun PiazzatiDialog(xi: List<Player>, attuale: PiazzatiPersonali.Piano?, onSalva:
                     Punizione.values().forEach { p -> PcChip(piano.punizione == p, { piano = piano.copy(punizione = p) }, { Text(p.nome, fontSize = 11.sp) }) }
                 }
                 Text(piano.punizione.spiega, fontSize = 11.sp)
-                Text("Uomo di riferimento in area (testa / tiro)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Chi colpisce di testa in area", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Sceglie solo chi colpisce il cross: NON cambia ruoli né formazione. Qui i 5 migliori di testa.", fontSize = 11.sp)
                 PcChip(piano.riferimentoId == 0L, { piano = piano.copy(riferimentoId = 0L) }, { Text("Automatico: il migliore di testa", fontSize = 11.sp) })
-                xi.filter { it.role != "P" }.sortedByDescending { PiazzatiPersonali.testa(it) }.forEach { p ->
-                    PcChip(piano.riferimentoId == p.id, { piano = piano.copy(riferimentoId = p.id) },
-                        { Text("${p.name} · ${p.role} · testa ${PiazzatiPersonali.testa(p)} · tiro ${p.ti} · vel. ${p.ve}", fontSize = 11.sp) })
+                xi.filter { it.role != "P" && it.id != battAngolo?.id }.sortedByDescending { PiazzatiPersonali.testa(it) }.take(5).forEach { p ->
+                    PcChip(piano.riferimentoId == p.id, { piano = piano.copy(riferimentoId = p.id) }, {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            it.androcalcio.ui.components.RuoloChip(p.role, p.pos)
+                            Text("${p.name} · testa ${PiazzatiPersonali.testa(p)}", fontSize = 11.sp)
+                        }
+                    })
                 }
                 Text("Efficacia stimata — angoli ${stima(fAngolo)} (riferimento ${rifAngolo?.name ?: "-"}), punizioni ${stima(fPunizione)}.",
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (fAngolo + fPunizione >= 2.0) Color(0xFF2E7D32) else Color(0xFFC62828))

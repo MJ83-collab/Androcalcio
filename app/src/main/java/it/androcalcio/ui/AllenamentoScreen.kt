@@ -48,7 +48,7 @@ import it.androcalcio.ui.theme.AC
 fun AllenamentoScreen(
     players: List<Player>, staff: List<Staff>, plan: TrainingPlan, onPlan: (TrainingPlan) -> Unit,
     assegnazioni: Map<String, List<Long>>, onAssegna: (Player, String?) -> Unit,
-    onIndietro: () -> Unit, onStaff: () -> Unit
+    onIndietro: () -> Unit, onStaff: () -> Unit, tendenze: Map<Long, Int> = emptyMap()
 ) {
     var scelto by remember { mutableStateOf<Long?>(null) }
     val attivi = Fondamentali.validi(assegnazioni, staff, players.map { it.id }.toSet())
@@ -86,7 +86,7 @@ fun AllenamentoScreen(
             item {
                 PaperPanel(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Intest("Giocatore", Modifier.weight(1f)); Intest("Valore", Modifier.width(78.dp))
+                        Intest("Giocatore", Modifier.weight(1f)); Intest("OVR", Modifier.width(40.dp)); Intest("Valore", Modifier.width(70.dp))
                         Intest("SF", Modifier.width(30.dp)); Intest("ME", Modifier.width(30.dp)); Intest("GA", Modifier.width(30.dp))
                     }
                     gruppo.forEachIndexed { i, p ->
@@ -95,7 +95,8 @@ fun AllenamentoScreen(
                             .then(if (scelto == p.id) Modifier.background(Color(0x332B57C9)) else Modifier)) {
                             Text(p.name, Modifier.weight(1f), color = AC.PaperText, fontSize = 13.sp,
                                 fontWeight = if (scelto == p.id) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1)
-                            it.androcalcio.ui.components.StelleGiocatore(p, 11.sp, Color(0xFFC27A00), Modifier.width(78.dp))
+                            OvrFreccia(p.overall, tendenze[p.id] ?: 0, Modifier.width(40.dp))
+                            it.androcalcio.ui.components.StelleGiocatore(p, 11.sp, Color(0xFFC27A00), Modifier.width(70.dp))
                             Text("${p.fo}", Modifier.width(30.dp), color = colore(p.fo), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text("${p.morale}", Modifier.width(30.dp), color = colore(p.morale), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Text(ga, Modifier.width(30.dp), color = if (ga == "–") AC.PaperDim else Color(0xFF1565C0),
@@ -107,6 +108,16 @@ fun AllenamentoScreen(
             val p = gruppo.firstOrNull { it.id == scelto } ?: return@forEach
             item { SchedaParametri(p, attivi[p.id], ::allenatore, ::occupati, onAssegna) }
         }
+    }
+}
+
+/** Overall del giocatore (sempre il primo valore) con freccia verde in su / rossa in giù se sta migliorando o peggiorando. */
+@Composable
+fun OvrFreccia(ovr: Int, tendenza: Int, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text("$ovr", color = colore(ovr), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        if (tendenza > 0) Text("▲", color = Color(0xFF2E7D32), fontSize = 10.sp)
+        else if (tendenza < 0) Text("▼", color = Color(0xFFC62828), fontSize = 10.sp)
     }
 }
 

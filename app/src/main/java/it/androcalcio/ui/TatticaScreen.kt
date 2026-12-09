@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import it.androcalcio.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -260,15 +262,41 @@ fun TatticaScreen(
             confirmButton = { PcButton("Chiudi", { roleFor = null }, main = true) }
         )
     }
+    var consiglioAperto by remember { mutableStateOf(false) }
+    if (consiglioAperto) {
+        // Un solo tasto (Marco 09/12): prima c'erano Allenatore, Consigliato e Tattica
+        AlertDialog(
+            onDismissRequest = { consiglioAperto = false },
+            title = { Text("Consiglio dell'allenatore in seconda", fontSize = 16.sp) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (advice?.assistantName == null) {
+                        Text("Non hai un allenatore in seconda: assumilo dallo Staff per avere i suoi consigli. Intanto puoi far scegliere l'undici migliore all'allenatore.", fontSize = 12.sp)
+                    } else {
+                        Text("${advice.assistantName} consiglia:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        advice.xiNotes.forEach { Text("• $it", fontSize = 12.sp) }
+                        advice.tatticaNota?.let { Text("Tattica: $it", fontSize = 12.sp) }
+                        if (advice.xiNotes.isEmpty() && advice.tatticaNota == null) Text("Nessun avviso: l'undici va bene così.", fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (advice?.assistantName != null) TextButton(onClick = { onApplyXI(); consiglioAperto = false }) { Text("Applica l'undici") }
+                    if (advice?.tattica != null) TextButton(onClick = { onApplyTattica(); consiglioAperto = false }) { Text("Applica la tattica") }
+                    if (advice?.assistantName == null) TextButton(onClick = { onCoach(); consiglioAperto = false }) { Text("Undici automatico") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { consiglioAperto = false }) { Text("Chiudi") } }
+        )
+    }
     LazyColumn(contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PcButton("Tiri e capitano", { tiriAperti = true }, Modifier.fillMaxWidth()) }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.weight(1f)) { LineupTable(xi, onRole = { roleFor = it }) }
                 Column(Modifier.width(120.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PcButton("Allenatore", onCoach, Modifier.fillMaxWidth())
-                    PcButton("Consigliato", onApplyXI, Modifier.fillMaxWidth(), enabled = advice?.assistantName != null)
-                    PcButton("Tattica", onApplyTattica, Modifier.fillMaxWidth(), enabled = advice?.tattica != null)
+                    PcButton("Consiglio allenatore in seconda", { consiglioAperto = true }, Modifier.fillMaxWidth())
                     PcButton("Ver rivale", onOpenAvversario, Modifier.fillMaxWidth(), main = true)
                 }
             }

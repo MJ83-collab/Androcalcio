@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -527,21 +528,28 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                         } else Modifier
                     )
             ) {
-                ChipGiocatore(p, etichetta, mostrato, if (p.role == "P") coloreLinea("POR") else coloreLinea(mostrato), conIstr) { onGiocatore(p) }
+                ChipGiocatore(p, etichetta, mostrato, if (p.role == "P") coloreLinea("POR") else coloreLinea(mostrato), conIstr,
+                    affinita = if (p.role == "P") 100 else (if (conPalla == p.pos) 100 else it.androcalcio.engine.RuoliExtra.affinita(p, conPalla) ?: 0)) { onGiocatore(p) }
             }
         }
     }
 }
 
 @Composable
-private fun ChipGiocatore(p: Player, etichetta: String, ruoloStelle: String, colore: Color, conIstr: Boolean, onClick: () -> Unit) {
+private fun ChipGiocatore(p: Player, etichetta: String, ruoloStelle: String, colore: Color, conIstr: Boolean, affinita: Int = 100, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Fm.Carta).border(1.dp, Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(etichetta + if (conIstr) " •" else "", Modifier.fillMaxWidth().background(colore).padding(vertical = 1.dp), color = Color.White, fontSize = 9.sp,
-            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+        Box(Modifier.fillMaxWidth().background(colore)) {
+            Text(etichetta + if (conIstr) " •" else "", Modifier.fillMaxWidth().padding(vertical = 1.dp), color = Color.White, fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+            // Pallino dell'affinità con il ruolo in campo (Marco 09/12): verde naturale/ottimo, giallo lo sa fare, rosso fuori ruolo
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(7.dp).clip(CircleShape)
+                .background(when { affinita >= 80 -> Color(0xFF43D17A); affinita >= 50 -> Color(0xFFFFC928); else -> Color(0xFFFF4A3D) })
+                .border(0.5.dp, Color.Black, CircleShape))
+        }
         Stelle(mezzeStelle(p, ruoloStelle), 8.sp, Fm.Oro)
         Text(p.name.substringAfterLast(' '), Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 1.dp), color = Fm.Testo, fontSize = 9.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)

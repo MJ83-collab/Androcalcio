@@ -32,6 +32,7 @@ import it.androcalcio.data.Player
 import it.androcalcio.data.Staff
 import it.androcalcio.engine.CalendarioGiorni
 import it.androcalcio.engine.Fisio
+import it.androcalcio.engine.TrainingPlan
 import it.androcalcio.engine.Migliorie
 import it.androcalcio.engine.PreparatoreCapo
 import it.androcalcio.engine.Staffing
@@ -71,7 +72,8 @@ private fun Pagina(content: @Composable () -> Unit) {
 
 /** Capo preparatori: riepilogo del giorno, poi i giocatori raggruppati per attività con il motivo della scelta. */
 @Composable
-fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: AndrocalcioViewModel.GiornoStato?, onStaff: () -> Unit) {
+fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: AndrocalcioViewModel.GiornoStato?, onStaff: () -> Unit,
+    piano: TrainingPlan? = null, tendenze: Map<Long, Int> = emptyMap()) {
     val capo = staff.firstOrNull { it.role == Staffing.PREPARATORE && it.specialita == Staffing.GENERALE }
         ?: staff.firstOrNull { it.role == Staffing.PREPARATORE }
     val skill = capo?.skill ?: Staffing.VUOTO
@@ -115,8 +117,17 @@ fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: Androcalci
                         Column(Modifier.weight(1f).padding(start = 6.dp)) {
                             Text(r.p.name, color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(r.motivo, color = AC.PaperDim, fontSize = 11.sp)
+                            // Che allenamento sta facendo e che cosa gli è stato attribuito (Marco 09/12)
+                            if (r.p.injuredRounds == 0) {
+                                val foc = it.androcalcio.engine.Training.individuali[r.p.id] ?: piano?.focus
+                                val fond = it.androcalcio.engine.Fondamentali.attivi[r.p.id]?.uppercase()
+                                Text("Lavoro: " + (foc?.label ?: "—") + (if (it.androcalcio.engine.Training.individuali[r.p.id] != null) " (assegnato a lui)" else "") +
+                                    (piano?.let { " · intensità ${it.intensity.label.lowercase()}" } ?: "") +
+                                    (fond?.let { " · fondamentale $it" } ?: ""), color = AC.PaperText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                         Column(horizontalAlignment = Alignment.End) {
+                            OvrFreccia(r.p.overall, tendenze[r.p.id] ?: 0)
                             Text("Forma ${r.p.condition}", fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 color = when { r.p.condition >= 80 -> AC.ColGreen; r.p.condition >= 60 -> AC.ColOrange; else -> AC.ColEn })
                             Text("Morale ${r.p.morale}", fontSize = 11.sp,
@@ -134,7 +145,8 @@ fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: Androcalci
 fun SchedaFisio(
     staff: List<Staff>, rosa: List<Player>, onStaff: () -> Unit,
     fisio: AndrocalcioViewModel.FisioStato = AndrocalcioViewModel.FisioStato(),
-    onTest: (Player) -> Unit = {}, onOpera: (Player) -> Unit = {}
+    onTest: (Player) -> Unit = {}, onOpera: (Player) -> Unit = {},
+    onPrevenzione: (Player) -> Unit = {}, onCarico: (Player, Boolean) -> Unit = { _, _ -> }
 ) {
     fun sk(spec: String) = staff.firstOrNull { it.role == Staffing.FISIOTERAPISTA && it.specialita == spec }?.skill ?: Staffing.NEUTRAL
     val rec = sk(Staffing.RECUPERO); val prv = sk(Staffing.PREVENZIONE)
@@ -167,6 +179,8 @@ fun SchedaFisio(
         SectionTitle("Test di propensione agli infortuni")
         Text("Costo ${money(Fisio.costoTest(prv))} a giocatore · precisione ±${Fisio.errore(prv)} (dipende dal fisio della prevenzione).",
             color = AC.TextDim, fontSize = 11.sp)
+        Text("Per abbassare la propensione: PREVENZIONE (a pagamento, −${Fisio.puntiPrevenzione(prv)} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −1 a settimana di gioco). Massimo −${Fisio.PREV_MAX}. Il rischio in partita scende davvero.",
+            color = AC.TextDim, fontSize = 11.sp)
         PaperPanel(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 rosa.sortedBy { it.name }.forEach { p ->
@@ -178,6 +192,14 @@ fun SchedaFisio(
                             t.contains("ALTA") -> AC.ColEn; t.contains("MEDIA") -> AC.PaperText; else -> AC.Ok
                         }, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         else PcButton("TEST", { onTest(p) }, compatto = true)
+                    }
+                    // Abbassare la propensione (Marco 09/12): prevenzione a pagamento e carico leggero gratuito
+                    val ridotta = fisio.prev[p.id] ?: 0
+                    Row(Modifier.padding(start = 34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (ridotta > 0) "−$ridotta/${Fisio.PREV_MAX}" else "", color = AC.Ok, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (ridotta < Fisio.PREV_MAX) PcButton("PREVENZIONE ${money(Fisio.costoPrevenzione(prv, ridotta))}", { onPrevenzione(p) }, compatto = true)
+                        val on = p.id in fisio.carico
+                        PcButton(if (on) "CARICO LEGGERO ✓" else "CARICO LEGGERO", { onCarico(p, !on) }, compatto = true, main = on)
                     }
                 }
             }

@@ -1794,6 +1794,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         if (coreo) dao.setStato(Stato("coreo", ""))
+        // Prevenzione infortuni: i punti tolti alla fragilità dei tuoi giocatori contano dal vivo
+        selectedTeam.value?.let { t -> dao.playersOnce(t.id).forEach { pl -> dao.stato(Fisio.chiavePrev(pl.id))?.toIntOrNull()?.let { Fisio.riduzioni[pl.id] = it } } }
         val m = LiveMatch(
             home, if (userHome) res.xi else opp, away, if (userHome) opp else res.xi,
             if (userHome) _formation.value else oppF, if (userHome) oppF else _formation.value,
@@ -3712,7 +3714,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Esiti dei test fisici e giocatori già operati in questa stagione (per la scheda Fisioterapisti). */
-    data class FisioStato(val test: Map<Long, String> = emptyMap(), val operati: Set<Long> = emptySet())
+    data class FisioStato(val test: Map<Long, String> = emptyMap(), val operati: Set<Long> = emptySet(),
+                          val prev: Map<Long, Int> = emptyMap(), val carico: Set<Long> = emptySet())
     private val _fisio = MutableStateFlow(FisioStato())
     val fisio: StateFlow<FisioStato> = _fisio
 
@@ -3722,7 +3725,51 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val rosa = dao.playersOnce(me.id)
             _fisio.value = FisioStato(
                 rosa.mapNotNull { p -> Fisio.testo(dao.stato(Fisio.chiaveTest(p.id)))?.let { p.id to it } }.toMap(),
-                rosa.filter { dao.stato(Fisio.chiaveOperato(it.id)) == _season.value }.map { it.id }.toSet())
+                rosa.filter { dao.stato(Fisio.chiaveOperato(it.id)) == _season.value }.map { it.id }.toSet(),
+                rosa.mapNotNull { p -> dao.stato(Fisio.chiavePrev(p.id))?.toIntOrNull()?.let { p.id to it } }.toMap(),
+                rosa.filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.map { it.id }.toSet())
+            Fisio.riduzioni.clear(); Fisio.riduzioni.putAll(_fisio.value.prev)
+        }
+    }
+
+    /** Frecce di tendenza dell'abilità (Marco 09/12): +1 sta migliorando, −1 peggiorando, 0 stabile (dall'ultimo cambio nello storico). */
+    private val _tendenze = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val tendenze: StateFlow<Map<Long, Int>> = _tendenze
+    fun caricaTendenze() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            _tendenze.value = dao.playersOnce(me.id).associate { p ->
+                val r = dao.storicoDi(p.id).sortedBy { it.giorno }
+                val ultimo = r.lastOrNull()?.overall
+                val prima = r.dropLast(1).lastOrNull { it.overall != ultimo }?.overall
+                p.id to (if (ultimo == null || prima == null) 0 else (ultimo - prima).coerceIn(-1, 1))
+            }
+        }
+    }
+
+    /** Prevenzione a pagamento: abbassa davvero il rischio di infortunio (fino a −${Fisio.PREV_MAX} punti). Più bravo il fisio, più scende. */
+    fun prevenzione(p: Player) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = dao.team(selectedTeam.value?.id ?: return@launch)
+            val gia = dao.stato(Fisio.chiavePrev(p.id))?.toIntOrNull() ?: 0
+            if (gia >= Fisio.PREV_MAX) { _notice.value = "${p.name}: prevenzione già al massimo."; return@launch }
+            val sk = fisioSkill(Staffing.PREVENZIONE)
+            val cost = Fisio.costoPrevenzione(sk, gia)
+            if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
+            val nuovo = (gia + Fisio.puntiPrevenzione(sk)).coerceAtMost(Fisio.PREV_MAX)
+            dao.setStato(Stato(Fisio.chiavePrev(p.id), nuovo.toString()))
+            dao.updateTeam(me.copy(budget = me.budget - cost))
+            registra(me.id, "Prevenzione ${p.name}", -cost, me.budget - cost)
+            _notice.value = "${p.name}: propensione agli infortuni −${nuovo - gia} (${money(cost)})."
+            caricaFisio()
+        }
+    }
+
+    /** Carico leggero: gratis, la propensione scende piano (1 punto a settimana di gioco). */
+    fun caricoLeggero(p: Player, on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            dao.setStato(Stato(Fisio.chiaveCarico(p.id), if (on) "1" else "0"))
+            caricaFisio()
         }
     }
 
@@ -5932,7 +5979,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val s = _season.value
         // Tutoraggio: passano tanti giorni quanti ne separano il giorno salvato dal nuovo
         val prima = dao.stato(CalendarioGiorni.KEY_OGGI + s)?.toLongOrNull()
-        dao.updatePlayers(Tutoraggio.avanza(rosa, if (prima == null) 1 else (nuovoOggi.toEpochDay() - prima).toInt().coerceIn(1, 120)))
+        val giorniPassati = if (prima == null) 1 else (nuovoOggi.toEpochDay() - prima).toInt().coerceIn(1, 120)
+        dao.updatePlayers(Tutoraggio.avanza(rosa, giorniPassati))
+        // Carico leggero: la propensione agli infortuni scende piano
+        rosa.filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.forEach { p ->
+            val gia = dao.stato(Fisio.chiavePrev(p.id))?.toIntOrNull() ?: 0
+            val nuovo = (gia + Fisio.puntiCarico(giorniPassati)).coerceAtMost(Fisio.PREV_MAX)
+            if (nuovo != gia) { dao.setStato(Stato(Fisio.chiavePrev(p.id), nuovo.toString())); Fisio.riduzioni[p.id] = nuovo }
+        }
         dao.setStatoInt(CalendarioGiorni.KEY_PREP, prep)
         dao.setStato(Stato(CalendarioGiorni.KEY_DIARIO + s, CalendarioGiorni.scriviDiario(diario)))
         dao.setStato(Stato(CalendarioGiorni.KEY_OGGI + s, nuovoOggi.toEpochDay().toString()))

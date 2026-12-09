@@ -18,6 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,8 +51,12 @@ fun NazionaleScreen(
     rosa: List<Player>,
     onAggiungi: (Player) -> Unit,
     onTogli: (Player) -> Unit,
-    onRispondi: (Boolean) -> Unit
+    onRispondi: (Boolean) -> Unit,
+    tutti: List<Player> = emptyList(),
+    squadre: Map<Long, String> = emptyMap()
 ) {
+    var schedaNaz by rememberSaveable { mutableStateOf<String?>(null) }
+    schedaNaz?.let { nz -> SchedaNazionale(nz, tutti, squadre, naz0 = nazionale, convocazioni = convocazioni, albo = albo, stagione = stagione) { schedaNaz = null } }
     val conv = convocazioni.filter { it.season == stagione }
     val naz = nazionale.filter { it.season == stagione }
     val tornei = albo.filter { it.season == stagione && (it.competizione == "Mondiali" || it.competizione == "Europei") }
@@ -115,8 +123,8 @@ fun NazionaleScreen(
         if (naz.isEmpty()) item { Text("Nessuna convocazione in questa stagione.", fontSize = 12.sp) }
         items(naz.groupBy { it.nazione }.toList().sortedByDescending { (_, v) -> v.sumOf { it.gol } }) { (nazione, righe) ->
             val giocatori = righe.map { it.playerId }.distinct().size
-            Text("$nazione · $giocatori convocati · ${righe.sumOf { it.presenze }} presenze · ${righe.sumOf { it.gol }} gol",
-                fontSize = 13.sp)
+            Text("$nazione · $giocatori convocati · ${righe.sumOf { it.presenze }} presenze · ${righe.sumOf { it.gol }} gol ›",
+                fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clickable { schedaNaz = nazione }.padding(vertical = 5.dp))
         }
         item { Text("PARTITE E CONVOCAZIONI", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
         if (partite.isEmpty()) item { Text("Nessuna partita internazionale.", fontSize = 12.sp) }
@@ -127,4 +135,47 @@ fun NazionaleScreen(
             }
         }
     }
+}
+
+
+/** Scheda della nazionale (Marco 09/12): convocati attuali con club e ruolo, forza, tornei vinti e partite della stagione. */
+@Composable
+private fun SchedaNazionale(
+    nazione: String, tutti: List<Player>, squadre: Map<Long, String>, naz0: List<NazionaleStat>,
+    convocazioni: List<Convocazione>, albo: List<AlboEntry>, stagione: String, onChiudi: () -> Unit
+) {
+    val u21 = Nazionali.isU21(nazione)
+    val base = Nazionali.senzaU21(nazione)
+    val rosa = tutti.filter { it.nationality == base && (!u21 || it.age <= Nazionali.ETA_U21) }
+    val conv = Nazionali.convoca(rosa)
+    val stat = naz0.filter { it.season == stagione && it.nazione == nazione }.associateBy { it.playerId }
+    val titoli = albo.filter { it.vincitore == nazione && (it.competizione == "Mondiali" || it.competizione == "Europei") }
+    val partite = convocazioni.filter { it.season == stagione && it.nazione == nazione }.map { it.risultato }.distinct()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onChiudi,
+        title = { Text(nazione, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Forza (media dei convocati): ${"%.1f".format(Nazionali.forza(rosa))} · giocatori disponibili: ${rosa.size}", fontSize = 12.sp)
+                Text("Titoli: " + (if (titoli.isEmpty()) "nessuno" else titoli.joinToString(", ") { "${it.competizione} ${it.season}" }), fontSize = 12.sp)
+                Text("CONVOCATI ATTUALI (${conv.size})", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                if (conv.isEmpty()) Text("Nessun convocabile.", fontSize = 12.sp)
+                conv.forEach { p ->
+                    val st = stat[p.id]
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        it.androcalcio.ui.components.RuoloChip(p.role, p.pos)
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text((squadre[p.teamId] ?: "svincolato") + (st?.let { " · ${it.presenze} pres. ${it.gol} gol" } ?: ""), fontSize = 10.sp)
+                        }
+                        Text("${p.overall}", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+                Text("PARTITE DELLA STAGIONE", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                if (partite.isEmpty()) Text("Nessuna partita.", fontSize = 12.sp)
+                partite.forEach { Text(it, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onChiudi) { Text("Chiudi") } }
+    )
 }

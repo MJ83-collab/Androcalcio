@@ -449,7 +449,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     LaunchedEffect(team?.id) { vm.aggiornaExtra() }
                     ObiettiviScreen(ex, cl, vm.posizioneOggi.collectAsStateWithLifecycle().value)
                 }
-                Screen.PREPARATORI -> SchedaPreparatori(vm.staff.collectAsStateWithLifecycle().value, players, giornoGlobale) { screen = Screen.STAFF }
+                Screen.PREPARATORI -> {
+                    LaunchedEffect(Unit) { vm.caricaTendenze() }
+                    SchedaPreparatori(vm.staff.collectAsStateWithLifecycle().value, players, giornoGlobale, { screen = Screen.STAFF },
+                        vm.training.collectAsStateWithLifecycle().value, vm.tendenze.collectAsStateWithLifecycle().value)
+                }
                 Screen.ANALISTA -> {
                     val consigli by vm.assistantAdvice.collectAsStateWithLifecycle()
                     val ex by vm.extra.collectAsStateWithLifecycle()
@@ -460,7 +464,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.FISIO -> {
                     LaunchedEffect(Unit) { vm.caricaFisio() }
                     SchedaFisio(vm.staff.collectAsStateWithLifecycle().value, players, { screen = Screen.STAFF },
-                        vm.fisio.collectAsStateWithLifecycle().value, { vm.testFisio(it) }, { vm.operaGiocatore(it) })
+                        vm.fisio.collectAsStateWithLifecycle().value, { vm.testFisio(it) }, { vm.operaGiocatore(it) },
+                        { vm.prevenzione(it) }, { p, on -> vm.caricoLeggero(p, on) })
                 }
                 Screen.PSICOLOGO -> {
                     LaunchedEffect(Unit) { vm.caricaPsi() }
@@ -527,9 +532,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 }
                 Screen.ALLENAMENTO -> {
                     val allen by vm.training.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { vm.caricaTendenze() }
                     AllenamentoScreen(players, vm.staff.collectAsStateWithLifecycle().value, allen, { vm.setTraining(it) },
                         vm.fondamentali.collectAsStateWithLifecycle().value, { p, s -> vm.setFondamentale(p, s) },
-                        { screen = Screen.ROSA }, { screen = Screen.STAFF })
+                        { screen = Screen.ROSA }, { screen = Screen.STAFF }, vm.tendenze.collectAsStateWithLifecycle().value)
                 }
                 Screen.ARCHIVIO -> {
                     val osservati by vm.scouted.collectAsStateWithLifecycle()
@@ -643,7 +649,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     NazionaleScreen((stagioniNaz + season).distinct().sorted(), nazStagione,
                         { vm.pickNazStagione(it) }, conv, nazStats, alboNaz,
                         mia, offertaN, candidatiN, rosaN,
-                        { vm.aggiungiConvocato(it) }, { vm.togliConvocato(it) }, { vm.rispondiNazionale(it) })
+                        { vm.aggiungiConvocato(it) }, { vm.togliConvocato(it) }, { vm.rispondiNazionale(it) },
+                        vm.allPlayers.collectAsStateWithLifecycle().value,
+                        vm.teams.collectAsStateWithLifecycle().value.associate { it.id to it.name })
                 }
                 Screen.STATISTICHE -> {
                     val goals by vm.goals.collectAsStateWithLifecycle()

@@ -10,11 +10,23 @@ import kotlin.random.Random
 object Fisio {
     fun chiaveTest(id: Long) = "test_fisio_$id"
     fun chiaveOperato(id: Long) = "operato_$id"
+    fun chiavePrev(id: Long) = "prev_$id"            // punti di propensione tolti (0..PREV_MAX)
+    fun chiaveCarico(id: Long) = "carico_leggero_$id" // "1" = carico leggero acceso
 
-    /** Fragilità intrinseca 0..100: fissa per giocatore, cresce dopo i 29 anni. */
+    const val PREV_MAX = 30
+
+    /** Punti tolti alla fragilità dei TUOI giocatori (caricati dal ViewModel; le altre squadre non ne hanno: motore invariato). */
+    val riduzioni = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+
+    fun costoPrevenzione(skill: Int, gia: Int): Long = 20_000L + skill * 500L + gia * 2_000L
+    fun puntiPrevenzione(skill: Int): Int = 3 + skill / 25
+    /** Carico leggero: gratis, ma lento (1 punto a settimana di gioco). */
+    fun puntiCarico(giorni: Int): Int = (giorni / 7).coerceAtLeast(if (giorni > 0) 1 else 0)
+
+    /** Fragilità 0..100: fissa per giocatore, cresce dopo i 29 anni, si abbassa con la prevenzione e il carico leggero. */
     fun fragilita(p: Player): Int {
         val h = ((p.id * 2654435761L) ushr 7).toInt() and 0x7fffffff
-        return (10 + h % 61 + (p.age - 29).coerceAtLeast(0) * 4).coerceIn(0, 100)
+        return (10 + h % 61 + (p.age - 29).coerceAtLeast(0) * 4 - (riduzioni[p.id] ?: 0)).coerceIn(0, 100)
     }
 
     /** Peso per scegliere chi si fa male: un fragile rischia fino a 5 volte un robusto. */
