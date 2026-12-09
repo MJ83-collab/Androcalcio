@@ -55,12 +55,17 @@ class PiazzatiGiocabiliTest {
     }
 
     @Test fun decideIlComputerUgualeAPrima() {
-        // Stessi numeri del motore: la partita è identica a quella senza piazzati giocabili
-        for (s in 1..60) {
-            val senza = gioca(s, null)
-            val auto = gioca(s) { -1 }
-            assertEquals("seme $s", senza.first to senza.second, auto.first to auto.second)
-        }
+        // Stessi numeri del motore: in media la partita dà gli stessi gol di quella senza piazzati giocabili
+        // (non identica: il resto del minuto si gioca prima della scelta, come per il rigore)
+        val senza = (1..300).sumOf { gioca(it, null).first }
+        val auto = (1..300).sumOf { gioca(it) { -1 }.first }
+        assertTrue("senza $senza auto $auto", kotlin.math.abs(senza - auto) <= senza / 20 + 3)
+    }
+
+    @Test fun aCasoLaMediaNonCambia() {
+        val senza = (1..300).sumOf { gioca(it, null).first }
+        val caso = (1..300).sumOf { s -> gioca(s) { p -> ((p.r * 7919).toInt() % (if (p.angolo) 3 else 6)) }.first }
+        assertTrue("senza $senza a caso $caso", kotlin.math.abs(senza - caso) <= senza / 8 + 5)
     }
 
     @Test fun mirareGiustoAiuta() {
