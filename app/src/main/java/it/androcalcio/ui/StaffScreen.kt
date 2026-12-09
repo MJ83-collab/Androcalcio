@@ -86,6 +86,8 @@ fun StaffScreen(
     if (team == null) return
     // 08/12: posto di cui si sta guardando la lista dei candidati, subito sotto il suo riquadro
     var espanso by remember { mutableStateOf<String?>(null) }
+    var legenda by remember { mutableStateOf(false) }
+    if (legenda) LegendaStaffDialog { legenda = false }
     var aperto by remember { mutableStateOf<Staff?>(null) }
     var rinnovo by remember { mutableStateOf<Staff?>(null) }
     focus?.let { f ->
@@ -157,6 +159,9 @@ fun StaffScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { Text("Staff", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            PcAction(onClick = { legenda = true }, modifier = Modifier.fillMaxWidth()) { Text(LegendaStaff.TITOLO_PULSANTE, fontWeight = FontWeight.Bold) }
+        }
         item {
             PcAction(onClick = onCorsiTutti, modifier = Modifier.fillMaxWidth()) {
                 Text("🎓 Corso di formazione a tutto lo staff", fontWeight = FontWeight.Bold)

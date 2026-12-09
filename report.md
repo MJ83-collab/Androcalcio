@@ -399,3 +399,6 @@ Comandi da incollare nella nuova chat:
 - Staff: ASSUMERE su un posto vacante pubblica l'annuncio e mostra subito sotto il riquadro (a tutta larghezza) la lista dei candidati, i più bravi in cima; tocca un candidato per dettagli e "Ingaggia". Pulsanti "ALTRI 10 (25.000)" (nuova decina, costa un annuncio) e "CHIUDI".
 - Candidati: ora 10 per volta (Annunci.PER_VOLTA), skill 28-100, con probabilità 18-58% (secondo il fascino del club) di un fuoriclasse da 5 stelle (skill 95-100). Test: StaffRifinituraTest.
 - La sezione "Annunci e candidati" in fondo resta (risposte mensili).
+
+## Lavoro 56 (09/12, Sonnet; 0.9.87)
+- Staff: pulsante "📖 Legenda: bonus e malus di ogni ruolo" in cima alla schermata; apre LegendaStaffDialog (ui/LegendaStaff.kt) con regole sulle stelle e, per ogni ruolo, cosa influenza, bonus e malus. Testi coerenti con Staffing.effetti; traduzioni in TraduzioniEnLegenda.kt, test LegendaStaffTest. Se cambiano gli effetti in Staffing.effetti, aggiornare anche la legenda.
