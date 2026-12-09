@@ -57,7 +57,7 @@ class IstruzioniTest {
     }
 
     @Test fun decodificaTieneIValoriNeiLimiti() {
-        val d = Istruzioni.decodifica("M:|L:9=7/5")
+        val d = Istruzioni.decodifica("M:|L:9=99/99")
         assertEquals(Istruzioni.DY_MAX to Istruzioni.DX_MAX, d.libera[9L])
     }
 
