@@ -422,3 +422,13 @@ Comandi da incollare nella nuova chat:
 
 ## Lavoro 61 (0.9.93)
 - Mercato: pannello Filtri alto max 150dp (scorrevole) così la lista giocatori resta visibile e scorre.
+
+## Lavoro 70 (09/12, Opus; 0.9.94 / 103; da provare sul telefono)
+Lavagna tattica: giocatori trascinabili per fase (richiesta di Marco 09/12; risposte 1-5 sopra).
+- `engine/PosizioniFase.kt` (+ `PosizioniFaseTest`): posizioni salvate per modulo e per fase (prefs "posizioni_fase", vm.posizioniFase / setPosizioniFase). Un altro modulo ha le sue posizioni.
+- Lavagna (`ui/LavagnaUi.kt`): con una fase scelta si tocca un tuo giocatore (cerchio) e lo si trascina; vale solo per quella fase. Cerchio giallo = spostato. Tasto "↺ Ripristina fase". In "Animata" non si trascina. Sotto: "Effetto in partita: Occasioni · Gol subiti · Possesso".
+- Partita (2D, 3D, replay): `PosizioniFase.applica` dopo Comportamenti in MangaPitch. Fase in partita: palla tua nella tua metà = Costruzione, oltre = Attacco; palla loro nella tua metà = Difesa bassa, oltre = Pressing. Si aggiunge lo spostamento rispetto alla lavagna.
+- Motore (`LiveMatch.effettoPosizioni`): guadagno e rischio, tetto ±6%, nessun numero casuale in più. Uomini avanti in Attacco = più occasioni e più gol subiti; squadra larga = più possesso e occasioni, più buchi; pressing più alto = più possesso, più spazio dietro; linea più alta in Difesa = più rischio; difesa stretta = meno gol subiti; giocatori ammassati (< 4,5 m) = meno occasioni e possesso.
+- Solo la tua squadra: senza spostamenti nulla cambia, quindi la taratura delle altre partite resta uguale (non rifatta).
+- Lavagna: i cerchi non si sovrappongono più (2 sopra 8, 5 sopra 9 nel 3-5-2).
+- Da provare: trascinamento sul telefono (precisione del dito), effetto visibile in partita, numeri dell'effetto.
