@@ -32,8 +32,11 @@ private val China = Color(0xFF111111)
 /** Telecronaca a fumetto: l'ultimo episodio in grassetto e, sotto, l'ultimo commento del telecronista. */
 @Composable
 fun TelecronacaBubble(events: List<MatchEvent>, minuto: Int) {
-    val episodio = events.lastOrNull { it.type !in setOf(EventType.KICKOFF, EventType.TACTIC, EventType.COMMENTO) }
-    val commento = events.lastOrNull { it.type == EventType.COMMENTO }?.takeIf { minuto - it.minute <= 6 }
+    val iEp = events.indexOfLast { it.type !in setOf(EventType.KICKOFF, EventType.TACTIC, EventType.COMMENTO) }
+    val episodio = events.getOrNull(iEp)
+    // 09/12: il commento deve venire dopo l'episodio mostrato, altrimenti parla d'altro (es. frase sul gol sotto un'ammonizione)
+    val iCom = events.indexOfLast { it.type == EventType.COMMENTO }
+    val commento = events.getOrNull(iCom)?.takeIf { iCom > iEp && minuto - it.minute <= 3 }
     Row(Modifier.fillMaxWidth().vignetta(2.dp).background(Color.White).border(2.dp, China).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("🎙️", fontSize = 22.sp)

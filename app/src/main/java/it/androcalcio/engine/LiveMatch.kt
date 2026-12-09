@@ -743,12 +743,32 @@ class LiveMatch(
     private fun telecronaca(primaDi: Int) {
         if (!presentati) { presentati = true; events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, telecronisti.presentazione(), 0.5f, 0.5f) }
         val nuovi = events.subList(primaDi, events.size)
-        val episodio = nuovi.lastOrNull { it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS, EventType.OFFSIDE, EventType.RED) }
-        if (episodio != null && rngI.nextInt(10) < 7) {
-            val nome = (xiH + xiA).firstOrNull { it.id == episodio.playerId && it.id != 0L }?.name?.trim()?.split(" ")?.lastOrNull()
-            Telecronaca.reazione(episodio, nome, telecronisti, rngI).forEach { t ->
-                events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, t, 0.5f, 0.5f) }
+        // 09/12: anche cartellini, VAR, infortuni e cambi hanno la loro frase (prima il riquadro restava con frasi vecchie e scollegate)
+        val episodio = nuovi.lastOrNull { it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS, EventType.OFFSIDE, EventType.RED,
+            EventType.YELLOW, EventType.VAR, EventType.INJURY, EventType.SUB) }
+        if (episodio != null) {
+            val nome = (xiH + xiA + benchH + benchA).firstOrNull { it.id == episodio.playerId && it.id != 0L }?.name?.trim()?.split(" ")?.lastOrNull()
+            val sq = if (episodio.home) home.name else away.name
+            val classiche = if (rngI.nextBoolean()) Telecronaca.reazione(episodio, nome, telecronisti, rngI) else emptyList()
+            val righe = classiche.ifEmpty {
+                listOfNotNull(CronacaViva.reazione(episodio, nome ?: sq, sq, rngI)?.let { "${telecronisti.prima.nome}: $it" })
+            }
+            righe.forEach { t -> events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, t, 0.5f, 0.5f) }
             return
+        }
+        // Gioco in corso: quasi ogni minuto una frase su chi ha la palla e cosa fa (dove non c'è il commento di fondo)
+        if (minute % 5 != 2 && rngI.nextInt(100) < 70) {
+            val casa = rngI.nextInt(100) < possessoCasa
+            val xi = (if (casa) xiH else xiA).filter { it.role != "P" }
+            if (xi.size >= 2) {
+                val g = xi[rngI.nextInt(xi.size)]
+                val c = xi.filter { it.id != g.id }.let { it[rngI.nextInt(it.size)] }
+                fun cognome(p: Player) = p.name.trim().split(" ").last()
+                val t = CronacaViva.azione(if (casa) home.name else away.name, cognome(g), cognome(c), minute,
+                    if (casa) possessoCasa else 100 - possessoCasa, rngI)
+                events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, "${telecronisti.prima.nome}: $t", 0.5f, 0.5f)
+                return
+            }
         }
         val testo = if (episodio != null) null
         else if (minute % 5 == 2 && minute < 90) {

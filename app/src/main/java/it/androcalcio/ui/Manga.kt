@@ -1150,7 +1150,9 @@ class PallonePista {
     fun scrittaSoccorso(): String? = soccorso?.let { so -> it.androcalcio.engine.Soccorsi.scritta(so.caso, so.t) }
 
     private fun nuovo(): kotlinx.coroutines.CompletableDeferred<Unit> {
-        fine?.cancel()
+        // 09/12: il comando interrotto finisce normalmente (prima veniva annullato: l'azione in corso moriva a metà,
+        // restava "in azione" per sempre e i giocatori stavano fermi mentre il tempo scorreva)
+        fine?.complete(Unit)
         return kotlinx.coroutines.CompletableDeferred<Unit>().also { fine = it }
     }
     private fun chiudi() { fine?.complete(Unit); fine = null }
@@ -1396,7 +1398,7 @@ class PallonePista {
 
     /** Il portiere ha la palla (parata o rimessa dal fondo): la palla resta nelle sue mani. */
     fun alPortiere(casa: Boolean, testo: String?) {
-        fine?.cancel(); fine = null
+        fine?.complete(Unit); fine = null
         volo = false; portando = false; ricevente = -1; z = 0f; fermo = null; dx = 0f; dy = 0f
         possessore = if (casa) 0 else 11
         pos.getOrNull(possessore)?.let { x = it.x; y = it.y }
@@ -1616,6 +1618,7 @@ fun rememberPalla(
         if (partenza != null) { sim.posa(partenza); while (!sim.pronta) delay(16) }
         sim.contrasti = false; sim.persa = false
         inAzione = true; azioneOra.value(true); attacco = e.home
+        try {
         val sq = if (e.home) 0..10 else 11..21
         val rnd = java.util.Random(e.minute * 17L + idx)
         scia.clear(); scia.add(Offset(sim.x, sim.y))
@@ -1769,10 +1772,14 @@ fun rememberPalla(
             sim.ferma("CALCIO D'INIZIO", Offset(0.5f, 0.5f), 2f)
             sim.passa(if (e.home) 11..21 else 0..10, Offset(if (e.home) 0.56f else 0.44f, 0.5f), 0.2f * ritmo)
         }
-        inAzione = false; azioneOra.value(false)
+        } finally {
+            // sempre, anche se l'azione viene interrotta da un evento nuovo: il gioco continuo deve ripartire
+            inAzione = false; azioneOra.value(false)
+        }
     }
-    LaunchedEffect(minuto) {
-        if (inAzione || (ultimo != null && ultimo.minute == minuto)) return@LaunchedEffect
+    // Riparte anche appena finisce un'azione (prima aspettava il minuto dopo, e se l'azione moriva non ripartiva più)
+    LaunchedEffect(minuto, inAzione) {
+        if (inAzione) return@LaunchedEffect
         val rnd = java.util.Random(minuto * 131L + possessoCasa)
         var casaPalla = if (sim.possessore in 0..21) sim.possessore < 11 else rnd.nextInt(100) < possessoCasa
         scia.clear()
@@ -1780,7 +1787,7 @@ fun rememberPalla(
         // conduzione breve e passaggio, soprattutto in avanti; contrasti e intercetti possono cambiare il possesso.
         var giri = 0
         while (!inAzione) {
-            while (pausaOra.value) delay(150)
+            while (pausaOra.value || sim.fermo != null) delay(150)   // pausa, o gioco fermo per fischio e soccorsi
             val sq = if (casaPalla) 0..10 else 11..21
             val dir = if (casaPalla) 1f else -1f
             attacco = casaPalla
