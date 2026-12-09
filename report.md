@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.101 / 110; lavoro 77 (5 lavori piccoli Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.102 / 111; lavori 77-78 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -519,4 +519,9 @@ Marco ha confermato scuole calcio e piazzati personalizzati ("ok") e ha delegato
 - Da provare sul telefono: frecce (compaiono dopo il secondo giorno passato), legenda, tasto Applica del vice in partita (anche il cambio), testo del Fisio in inglese.
 - Domande aperte: il 30% di crescita in meno col carico leggero va bene? Le soglie delle frecce (2 punti) vanno bene?
 - Prossimo (Opus, uno alla volta): nessun lavoro in coda; chiedere a Marco com'è andata la prova della 0.9.100/0.9.101.
+
+## Lavoro 78 (09/12 sera, Sonnet; 0.9.102 / 111; da provare sul telefono)
+Richiesta di Marco: nell'Editor, cercando un giocatore, una lista/filtro con quelli con più potenziale. Scelte di Marco: ricerca su tutti i giocatori del gioco; tasto che ordina per potenziale.
+- Editor, sezione "Cerca un giocatore (tutto il gioco)" sopra l'elenco della squadra: casella del nome (almeno 2 lettere) e tasto "Più potenziale" (anche senza nome: i 40 con più potenziale). Ogni riga: ruolo, nome, età · valore → potenziale · club; toccandola si apre la scheda di modifica. Esclusi gli All Star.
+- Logica in `engine/RicercaEditor.kt` (+ `RicercaEditorTest`); traduzioni in EN_VICE.
 

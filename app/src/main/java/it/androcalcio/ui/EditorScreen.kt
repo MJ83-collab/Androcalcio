@@ -43,6 +43,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import it.androcalcio.engine.AllStar
+import it.androcalcio.engine.RicercaEditor
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -199,6 +202,30 @@ fun EditorScreen(
                     ))
                 }) { Text("Salva squadra") }
                 PcAction(onClick = { proprietaAperta = true }) { Text("Proprietà") }
+            }
+        }
+        item { SectionTitle("Cerca un giocatore (tutto il gioco)") }
+        item {
+            val tutti by vm.allPlayers.collectAsStateWithLifecycle()
+            val squadre by vm.teams.collectAsStateWithLifecycle()
+            var cerca by rememberSaveable { mutableStateOf("") }
+            var perPot by rememberSaveable { mutableStateOf(false) }
+            val validi = remember(squadre) { squadre.filter { !AllStar.isAllStar(it) }.map { it.id }.toSet() }
+            val nomi = remember(squadre) { squadre.associate { it.id to it.name } }
+            val trovati = remember(tutti, validi, cerca, perPot) { RicercaEditor.cerca(tutti, validi, cerca, perPot) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(cerca, { cerca = it }, Modifier.fillMaxWidth(), label = { Text("Nome del giocatore") }, singleLine = true)
+                PcChip(perPot, { perPot = !perPot }, { Text("Più potenziale") })
+                if (trovati.isEmpty()) Text("Scrivi almeno due lettere o tocca \"Più potenziale\".", color = AC.TextDim, fontSize = 12.sp)
+                else Text("Ruolo e nome · età · valore → potenziale · club", color = AC.TextDim, fontSize = 11.sp)
+                trovati.forEach { p ->
+                    GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("${p.role}  ${p.name}", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("${p.age} · ${p.overall} → ${p.potential} · ${nomi[p.teamId].orEmpty()}", color = AC.TextDim, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
         }
         item { SectionTitle("Giocatori (tocca per modificare)") }

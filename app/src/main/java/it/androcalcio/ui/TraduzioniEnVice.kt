@@ -133,4 +133,10 @@ internal val EN_VICE: Map<String, String> = mapOf(
         "Tap a player and change the role, or have him learn a new role through training.",
     "Per abbassare la propensione: PREVENZIONE (a pagamento, −{} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −{} a settimana di gioco, ma il giocatore cresce il {}% in meno). Massimo −{}. Il rischio in partita scende davvero." to
         "To lower the proneness: PREVENTION (paid, −{} points, costs more at every step) or LIGHT WORKLOAD (free, −{} per game week, but the player grows {}% less). Maximum −{}. The risk in matches really goes down.",
+    // Editor: ricerca giocatori (09/12)
+    "Cerca un giocatore (tutto il gioco)" to "Search a player (whole game)",
+    "Nome del giocatore" to "Player name",
+    "Più potenziale" to "Highest potential",
+    "Scrivi almeno due lettere o tocca \"Più potenziale\"." to "Type at least two letters or tap \"Highest potential\".",
+    "Ruolo e nome · età · valore → potenziale · club" to "Role and name · age · rating → potential · club",
 )
