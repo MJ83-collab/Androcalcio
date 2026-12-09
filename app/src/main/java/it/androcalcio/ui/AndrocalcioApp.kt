@@ -780,6 +780,27 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 }
                 else -> ComingSoon(screen)
             }
+            // Chiedi al vice (Marco 09/12): tasto sempre disponibile nelle schermate importanti, fuori dalla partita
+            if (li == null && screen in setOf(Screen.TATTICA, Screen.ROSA, Screen.ALLENAMENTO, Screen.PREPARATORI, Screen.MERCATO)) {
+                var viceAperto by remember { mutableStateOf(false) }
+                val adviceVice by vm.assistantAdvice.collectAsStateWithLifecycle()
+                val pianoVice by vm.training.collectAsStateWithLifecycle()
+                TastoVice({ viceAperto = true }, Modifier.align(Alignment.BottomEnd))
+                ChiediVice(
+                    parere = {
+                        when (screen) {
+                            Screen.TATTICA -> it.androcalcio.engine.ParereVice.formazione(players, adviceVice)
+                            Screen.ROSA -> it.androcalcio.engine.ParereVice.rosa(players)
+                            Screen.MERCATO -> it.androcalcio.engine.ParereVice.mercato(players, team?.budget ?: 0L, it.androcalcio.engine.Market.MAX_SQUAD)
+                            else -> it.androcalcio.engine.ParereVice.allenamento(players, pianoVice)
+                        }
+                    },
+                    onApplicaXI = { vm.applyAssistantXI() },
+                    onApplicaTattica = { vm.applyAssistantTattica() },
+                    aperto = viceAperto,
+                    onChiudi = { viceAperto = false }
+                )
+            }
         }
         }
         // Menu laterale a scomparsa: chiuso resta solo una linguetta, così le schermate hanno tutto lo spazio

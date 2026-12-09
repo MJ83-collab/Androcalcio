@@ -31,6 +31,14 @@ object AssistenteLive {
     fun consiglia(m: LiveMatch, mioLatoCasa: Boolean, livello: Livello, visti: Set<String>, ultimoMinuto: Int): Consiglio? {
         if (livello == Livello.MUTO || m.finished) return null
         if (ultimoMinuto >= 0 && m.minute - ultimoMinuto < PAUSA_MINUTI && m.minute > 1) return null
+        return raccogli(m, mioLatoCasa, visti).filter { it.urgenza >= livello.minUrgenza }.maxByOrNull { it.urgenza }
+    }
+
+    /** Il parere su richiesta (Marco 09/12): tutti i consigli validi adesso, dal più urgente, senza pause né filtri di livello. */
+    fun tutti(m: LiveMatch, mioLatoCasa: Boolean): List<Consiglio> =
+        if (m.finished) emptyList() else raccogli(m, mioLatoCasa, emptySet()).sortedByDescending { it.urgenza }
+
+    private fun raccogli(m: LiveMatch, mioLatoCasa: Boolean, visti: Set<String>): List<Consiglio> {
         val mio = if (mioLatoCasa) m.xiH else m.xiA
         val loro = if (mioLatoCasa) m.xiA else m.xiH
         val golMiei = if (mioLatoCasa) m.hg else m.ag
@@ -70,6 +78,6 @@ object AssistenteLive {
         }
         if (m.minute == 45) add("intervallo", "Fine primo tempo: ${golMiei}-${golLoro}. Rivedi tattica e condizione prima di ripartire.", 1)
 
-        return c.filter { it.urgenza >= livello.minUrgenza }.maxByOrNull { it.urgenza }
+        return c
     }
 }

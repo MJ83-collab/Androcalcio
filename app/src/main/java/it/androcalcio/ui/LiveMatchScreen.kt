@@ -383,7 +383,18 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
 
     androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SchermoPartita.intero = false } }
+    var viceLive by remember { mutableStateOf(false) }
+    var viceInPausa by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().fondoApp(Brush.verticalGradient(listOf(AC.Night, AC.NightHi)))) {
+    ChiediVice(
+        parere = {
+            val gm = if (info.userHome) m.hg else m.ag
+            val gl = if (info.userHome) m.ag else m.hg
+            it.androcalcio.engine.ParereVice.partita(it.androcalcio.engine.AssistenteLive.tutti(m, info.userHome), m.minute, gm, gl)
+        },
+        aperto = viceLive,
+        onChiudi = { viceLive = false; if (viceInPausa) { viceInPausa = false; vm.setLivePaused(false) } }
+    )
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -399,6 +410,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     }, onChiudi = { vm.chiudiConsiglio() })
                 }
             }
+            item { PcChip(selected = false, onClick = { if (!info.paused) { viceInPausa = true; vm.setLivePaused(true) }; viceLive = true }, label = { Text("🧠 Chiedi al vice") }) }
             item { Text("Arbitro: ${m.arbitro.nome} · ${m.arbitro.profilo}" + (if (m.varAttivo) " · VAR" else "") +
                 (if (info.atmosfera.isNotEmpty()) " · Stadio ${info.atmosfera}" else ""),
                 color = AC.NavyText, fontSize = 11.sp, fontWeight = FontWeight.Bold) }

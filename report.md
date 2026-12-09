@@ -458,6 +458,9 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 - 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
 - 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
+## Lavoro 73 (09/12, Sonnet; 0.9.97 / 106; FATTO, da provare sul telefono)
+Lavoro 13: "Chiedi al vice". `engine/ParereVice.kt` (formazione, rosa, allenamento, mercato, partita: 1-5 punti con nomi e motivi, solo testo) + `ui/ChiediVice.kt` (tasto 🧠 in basso a destra in Tattica, Rosa, Allenamento, Preparatori, Mercato; dialog con Applica undici/tattica). In partita: chip "🧠 Chiedi al vice" in colonna B, mette in pausa mentre è aperto; usa `AssistenteLive.tutti`. Senza vice in Staff il parere dice di assumerlo. Test `ParereViceTest`. Motore e closeSeason non toccati. Mancano le traduzioni inglesi dei testi nuovi; in partita i punti non hanno Applica (resta la bolla).
+
 ## Richiesta aperta di Marco (09/12 sera): lavoro 13, il vice che dà pareri
 Il vice deve dare consigli più pragmatici e dettagliati e Marco deve poterlo interpellare sempre. Decisioni: argomenti = formazione e tattica, rosa e allenamento, mercato e contratti, in partita; tasto "Chiedi al vice" in ogni schermata importante (Tattica, Rosa, Allenamento, Mercato, partita), il parere riguarda il tema di quella schermata; ogni parere con nomi e motivi, 3-5 punti, con tasto Applica quando si può. Oggi esiste solo AssistantCoach (undici, tattica, avversario) e AssistenteLive (bolle in partita). Modello: Sonnet basta (testi e interfaccia, nessuna modifica al motore di partita). Il tasto "Consiglio allenatore in seconda" in Tattica (lavoro 72) è il punto di partenza.
 
