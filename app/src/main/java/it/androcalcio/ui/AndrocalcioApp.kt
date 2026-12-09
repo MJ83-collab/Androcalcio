@@ -606,7 +606,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val notice by vm.notice.collectAsStateWithLifecycle()
                     val exViv by vm.extra.collectAsStateWithLifecycle()
                     val schedaViv by vm.scheda.collectAsStateWithLifecycle()
-                    LaunchedEffect(team?.id) { vm.aggiornaExtra() }
+                    LaunchedEffect(team?.id) { vm.aggiornaExtra(); vm.caricaScuole() }
                     VivaioScreen(
                         team, teamsReali, players, youths, scouted, reports, notice, season,
                         { vm.generateYouths() }, { vm.promote(it) }, { vm.discard(it) },
@@ -614,7 +614,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         exViv.inPrima, schedaViv, { vm.richiediScheda(it) }, { vm.apparizione(it) }, { vm.chiudiScheda() },
                         scoutedGio, { n, c -> vm.sendScoutGiovani(n, c) }, { vm.followGiovane(it) }, { vm.ingaggiaGiovane(it) },
                         { vm.sendScoutVivaio(it) },
-                        vm.staff.collectAsStateWithLifecycle().value.firstOrNull { s -> s.role == it.androcalcio.engine.Staffing.PSICOLOGO }?.skill
+                        vm.staff.collectAsStateWithLifecycle().value.firstOrNull { s -> s.role == it.androcalcio.engine.Staffing.PSICOLOGO }?.skill,
+                        vm.scuole.collectAsStateWithLifecycle().value, vm.catalogoScuole.collectAsStateWithLifecycle().value,
+                        { vm.affiliaScuola(it) }, { vm.disdiciScuola(it) }, { vm.valutaBambino(it) },
+                        { vm.promuoviBambino(it) }, { vm.mandaViaBambino(it) }
                     )
                 }
                 Screen.EDITOR -> {

@@ -28,6 +28,7 @@ import it.androcalcio.engine.AllStar
 import it.androcalcio.engine.Avanzate
 import it.androcalcio.engine.Finestre
 import it.androcalcio.engine.Giovanili
+import it.androcalcio.engine.ScuoleCalcio
 import it.androcalcio.engine.ScoutingGiovani
 import it.androcalcio.engine.Disciplina
 import it.androcalcio.engine.ArchivioScout
@@ -2995,8 +2996,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Fine stagione: i giovani crescono di un anno; a 18 anni chi non è stato promosso lascia il vivaio. */
     private suspend fun cresciGiovani(me: Team): String {
         concludiApparizioni()
+        val noteScuole = scuoleFineStagione(me)
         val tutti = dao.allYouths()
-        if (tutti.isEmpty()) return ""
+        if (tutti.isEmpty()) return noteScuole.trim()
         val rng = kotlin.random.Random.Default
         val coach = dao.team(me.id).youthCoachSkill
         val bonus = Strutture.bonusVivaio(dao.statoInt(Strutture.VIVAIO)) +
@@ -3013,7 +3015,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val top = progressi.sortedByDescending { it.second }.take(3).joinToString { "${it.first.name} +${it.second}" }
         return "Vivaio: tutti crescono di un anno (migliori: $top)." +
             (if (via.isNotEmpty()) " Lasciano per limiti d'età: ${via.joinToString { it.name }}." else "") +
-            " Chiedi la scheda ai tuoi allenatori dalla sezione Vivaio."
+            " Chiedi la scheda ai tuoi allenatori dalla sezione Vivaio." + noteScuole
     }
 
     fun promote(y: Youth) {
@@ -3503,6 +3505,134 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun discard(y: Youth) { viewModelScope.launch(gestoreErrori) { dao.deleteYouth(y) } }
+
+    // ---- Scuole calcio affiliate (lavoro 74): segnalano bambini da seguire al massimo 5 anni ----
+    private val _scuole = MutableStateFlow<ScuoleCalcio.Stato?>(null)
+    val scuole: StateFlow<ScuoleCalcio.Stato?> = _scuole
+    private val _catalogoScuole = MutableStateFlow<List<ScuoleCalcio.Scuola>>(emptyList())
+    val catalogoScuole: StateFlow<List<ScuoleCalcio.Scuola>> = _catalogoScuole
+
+    private suspend fun leggiScuole(me: Team): ScuoleCalcio.Stato {
+        _catalogoScuole.value = ScuoleCalcio.catalogo(me.id, Scouting.scala(dao.playersOnce(me.id)))
+        return ScuoleCalcio.decode(dao.stato(ScuoleCalcio.CHIAVE), me.id).also { _scuole.value = it }
+    }
+
+    private suspend fun scriviScuole(st: ScuoleCalcio.Stato) {
+        dao.setStato(Stato(ScuoleCalcio.CHIAVE, ScuoleCalcio.encode(st)))
+        _scuole.value = st
+    }
+
+    private suspend fun bonusVivaioAttuale() = Strutture.bonusVivaio(dao.statoInt(Strutture.VIVAIO)) +
+        Migliorie.effetti(Migliorie.decodeFatte(dao.stato("migliorie_fatte"))).vivaio
+
+    fun caricaScuole() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) { leggiScuole(selectedTeam.value ?: return@launch) }
+    }
+
+    /** Affiliazione: paga la quota dell'anno e la scuola segnala subito i suoi bambini. */
+    fun affiliaScuola(idScuola: Int) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = dao.team(selectedTeam.value?.id ?: return@launch)
+            val st = leggiScuole(me)
+            val s = _catalogoScuole.value.firstOrNull { it.id == idScuola } ?: return@launch
+            if (idScuola in st.affiliate) return@launch
+            if (st.affiliate.size >= ScuoleCalcio.MAX_AFFILIATE) {
+                _notice.value = "Massimo ${ScuoleCalcio.MAX_AFFILIATE} scuole affiliate: disdici prima una scuola."; return@launch
+            }
+            if (s.costo > me.budget) { _notice.value = "Budget insufficiente (servono ${money(s.costo)})."; return@launch }
+            val nuovi = ScuoleCalcio.segnala(s, me.nazione.ifEmpty { "Italia" }, st.prossimoId, kotlin.random.Random.Default, bonusVivaioAttuale())
+            scriviScuole(st.copy(affiliate = st.affiliate + idScuola, bambini = st.bambini + nuovi, prossimoId = st.prossimoId + nuovi.size))
+            dao.updateTeam(me.copy(budget = me.budget - s.costo))
+            registra(me.id, "Affiliazione ${s.nome}", -s.costo, me.budget - s.costo)
+            _notice.value = "${s.nome} è affiliata (${money(s.costo)} all'anno). Ha segnalato ${nuovi.size} bambini: valutali nella scheda Scuole."
+        }
+    }
+
+    /** Disdetta: la scuola non segnala più nessuno; i suoi bambini restano seguiti fino alla scadenza. */
+    fun disdiciScuola(idScuola: Int) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val st = leggiScuole(me)
+            scriviScuole(st.copy(affiliate = st.affiliate - idScuola))
+            _notice.value = "Affiliazione disdetta: dalla prossima stagione la scuola non segnala più bambini (la quota pagata non si rimborsa)."
+        }
+    }
+
+    /** L'allenatore delle giovanili valuta il bambino (una volta a stagione): la stima del potenziale si stringe. */
+    fun valutaBambino(id: Long) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = dao.team(selectedTeam.value?.id ?: return@launch)
+            val st = leggiScuole(me)
+            val b0 = st.bambini.firstOrNull { it.id == id } ?: return@launch
+            val s = _season.value
+            val b = if (b0.valutatoIn == s) b0 else b0.copy(valutazioni = b0.valutazioni + 1, valutatoIn = s)
+            if (b != b0) scriviScuole(st.copy(bambini = st.bambini.map { if (it.id == id) b else it }))
+            val y = ScuoleCalcio.comeYouth(b, me.id, s)
+            val stima = Conoscenza.stimaGiovane(y, "All. giovanili", ScuoleCalcio.conoscenza(b, me.youthCoachSkill))
+            val potMedio = stima.forbice?.let { (it.first + it.last) / 2 }
+            val scuola = _catalogoScuole.value.firstOrNull { it.id == b.scuola }?.nome ?: "Scuola calcio"
+            val anniRestanti = ScuoleCalcio.MAX_ANNI - b.anni
+            _scheda.value = Giovanili.Scheda(
+                "${b.nome} · ${b.eta} anni · ${b.ruolo}",
+                listOf(
+                    "Scuola: $scuola",
+                    "Livello: ${Youths.judge(b.livello)} (${b.livello})",
+                    "Potenziale secondo l'allenatore: ${stima.testo} · conoscenza ${stima.conoscenza}%",
+                    "Seguito da ${b.anni} stagion${if (b.anni == 1) "e" else "i"} su ${ScuoleCalcio.MAX_ANNI}" +
+                        if (anniRestanti <= 0) " · ULTIMO ANNO" else "",
+                    if (ScuoleCalcio.puoEntrareNelVivaio(b)) "Ha l'età per entrare nel vivaio."
+                        else "Potrà entrare nel vivaio a ${Giovanili.ETA_MIN} anni.",
+                    if (b0.valutatoIn == s) "Già valutato in questa stagione: la stima non cambia." else "Nuova valutazione fatta."
+                ),
+                ScuoleCalcio.consiglio(b, potMedio)
+            )
+        }
+    }
+
+    fun promuoviBambino(id: Long) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val st = leggiScuole(me)
+            val b = st.bambini.firstOrNull { it.id == id } ?: return@launch
+            if (!ScuoleCalcio.puoEntrareNelVivaio(b)) {
+                _notice.value = "${b.nome} ha ${b.eta} anni: nel vivaio si entra da ${Giovanili.ETA_MIN} anni."; return@launch
+            }
+            if (dao.youthsOnce(me.id).size >= ScoutingGiovani.MAX_MIO_VIVAIO) {
+                _notice.value = "Il tuo vivaio è pieno (massimo ${ScoutingGiovani.MAX_MIO_VIVAIO} ragazzi)."; return@launch
+            }
+            dao.insertYouths(listOf(ScuoleCalcio.inVivaio(b, me.id, _season.value)))
+            scriviScuole(st.copy(bambini = st.bambini.filter { it.id != id }))
+            _notice.value = "${b.nome} entra nel tuo vivaio."
+        }
+    }
+
+    fun mandaViaBambino(id: Long) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val st = leggiScuole(me)
+            val b = st.bambini.firstOrNull { it.id == id } ?: return@launch
+            scriviScuole(st.copy(bambini = st.bambini.filter { it.id != id }))
+            _notice.value = "${b.nome} non è più seguito dal club."
+        }
+    }
+
+    /** Fine stagione delle scuole (chiamata da cresciGiovani, non da closeSeason). */
+    private suspend fun scuoleFineStagione(me: Team): String {
+        val st = leggiScuole(me)
+        if (st.affiliate.isEmpty() && st.bambini.isEmpty()) return ""
+        val fresco = dao.team(me.id)
+        val f = ScuoleCalcio.fineStagione(st, _catalogoScuole.value, fresco.budget,
+            me.nazione.ifEmpty { "Italia" }, kotlin.random.Random.Default, bonusVivaioAttuale())
+        scriviScuole(f.stato)
+        if (f.costo > 0) {
+            dao.updateTeam(fresco.copy(budget = fresco.budget - f.costo))
+            registra(me.id, "Quote scuole calcio affiliate", -f.costo, fresco.budget - f.costo)
+        }
+        return " Scuole calcio: ${f.nuovi} bambini nuovi segnalati" +
+            (if (f.costo > 0) " (quote ${money(f.costo)})" else "") +
+            (if (f.via.isNotEmpty()) "; dopo ${ScuoleCalcio.MAX_ANNI} anni lasciano: ${f.via.joinToString()}" else "") +
+            (if (f.disdette.isNotEmpty()) "; budget insufficiente, disdette: ${f.disdette.joinToString()}" else "") + "."
+    }
 
     fun sendScout(nazione: String, campionato: String) {
         viewModelScope.launch(gestoreErrori) {

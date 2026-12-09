@@ -109,7 +109,14 @@ fun VivaioScreen(
     onFollowGiovane: (Youth) -> Unit = {},
     onIngaggia: (Youth) -> Unit = {},
     onScoutClub: (Long) -> Unit = {},
-    psicologo: Int? = null   // abilità dello psicologo, null se non c'è
+    psicologo: Int? = null,   // abilità dello psicologo, null se non c'è
+    scuole: it.androcalcio.engine.ScuoleCalcio.Stato? = null,
+    catalogoScuole: List<it.androcalcio.engine.ScuoleCalcio.Scuola> = emptyList(),
+    onAffilia: (Int) -> Unit = {},
+    onDisdici: (Int) -> Unit = {},
+    onValutaBambino: (Long) -> Unit = {},
+    onPromuoviBambino: (Long) -> Unit = {},
+    onMandaVia: (Long) -> Unit = {}
 ) {
     if (team == null) return
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -120,7 +127,7 @@ fun VivaioScreen(
     val active = if (league in leagues) league else "${team.nazione}|${team.campionato}"
 
     // Nella scheda Vivai tutta la pagina scorre (prima la lista in fondo restava schiacciata)
-    Column(Modifier.fillMaxSize().then(if (tab == 2) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().then(if (tab == 2 || tab == 3) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Vivaio e scouting", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatChip("Allenatore giovanili", "${team.youthCoachSkill}", Modifier.weight(1f))
@@ -131,11 +138,13 @@ fun VivaioScreen(
             PcChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Giovani") })
             PcChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Scouting") })
             PcChip(selected = tab == 2, onClick = { tab = 2 }, label = { Text("Vivai") })
+            PcChip(selected = tab == 3, onClick = { tab = 3 }, label = { Text("Scuole") })
         }
         Text(when (tab) {
             0 -> "Il potenziale dei tuoi ragazzi lo stima l'allenatore delle giovanili: più è bravo, più la forbice è stretta."
             1 -> "Giocatori degli altri club: potenziale e carattere si scoprono osservandoli. Conoscenza 100% = stima quasi esatta."
-            else -> "Ogni club ha un vivaio diverso (qualità e specialità). Osserva un club o tutto il campionato."
+            2 -> "Ogni club ha un vivaio diverso (qualità e specialità). Osserva un club o tutto il campionato."
+            else -> "Scuole calcio affiliate: segnalano bambini di 7-9 anni. Li segui al massimo 5 stagioni, poi promuovili nel vivaio o lasciali andare."
         }, color = AC.TextDim, fontSize = 11.sp)
 
         if (tab == 0) {
@@ -262,6 +271,8 @@ fun VivaioScreen(
                     }
                 }
             }
+        } else if (tab == 3) {
+            ScuoleTab(team, season, scuole, catalogoScuole, onAffilia, onDisdici, onValutaBambino, onPromuoviBambino, onMandaVia)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(leagues) { l ->
@@ -358,4 +369,82 @@ private fun ParerePsi(nome: String, naz: String, eta: Int, conoscenza: Int, skil
     val righe = it.androcalcio.engine.Psicologo.parere(nome, it.androcalcio.engine.Mente.base(nome, naz, eta),
         it.androcalcio.engine.Personalita.tipo(nome, naz), conoscenza, skill)
     Text("🧠 Psicologo: " + righe.drop(1).joinToString(" ").ifEmpty { righe.first() }, fontSize = 11.sp, color = Color(0xFF80CBC4))
+}
+
+/** Scheda "Scuole": scuole calcio del territorio, affiliazioni e bambini seguiti (massimo 5 stagioni). */
+@Composable
+private fun ScuoleTab(
+    team: Team, season: String,
+    stato: it.androcalcio.engine.ScuoleCalcio.Stato?,
+    catalogo: List<it.androcalcio.engine.ScuoleCalcio.Scuola>,
+    onAffilia: (Int) -> Unit, onDisdici: (Int) -> Unit,
+    onValuta: (Long) -> Unit, onPromuovi: (Long) -> Unit, onMandaVia: (Long) -> Unit
+) {
+    val SC = it.androcalcio.engine.ScuoleCalcio
+    val aff = stato?.affiliate.orEmpty()
+    var daDisdire by rememberSaveable { mutableStateOf(-1) }
+    Text("Scuole del territorio (affiliate ${aff.size}/${SC.MAX_AFFILIATE})", fontWeight = FontWeight.Bold)
+    if (catalogo.isEmpty()) Text("Caricamento…", color = AC.TextDim)
+    catalogo.forEach { s ->
+        val mia = s.id in aff
+        GlassCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.nome, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (mia) AC.Ok else Color.Unspecified)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Stelle(s.qualita * 2, 11.sp, Color(0xFFFFC24B))
+                        Text("  forte in: ${SC.ruoloNome(s.ruolo)} · ${money(s.costo)}/anno", color = AC.TextDim, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+                if (mia) TextButton(onClick = { daDisdire = s.id }) { Text("Disdici", fontSize = 11.sp) }
+                else PcAction(onClick = { onAffilia(s.id) }) { Text("Affilia", fontSize = 11.sp) }
+            }
+        }
+    }
+    val bambini = stato?.bambini.orEmpty().sortedWith(compareByDescending<it.androcalcio.engine.ScuoleCalcio.Bambino> { it.anni }.thenByDescending { it.eta })
+    Text("Bambini seguiti (${bambini.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+    if (bambini.isEmpty()) Text("Nessun bambino: affiliati a una scuola per ricevere le segnalazioni.", color = AC.TextDim)
+    val perId = catalogo.associateBy { it.id }
+    bambini.forEach { b ->
+        val y = SC.comeYouth(b, team.id, season)
+        val st = Conoscenza.stimaGiovane(y, "All. giovanili", SC.conoscenza(b, team.youthCoachSkill))
+        val pot = st.forbice?.let { (it.first + it.last) / 2 }
+        val ultimo = SC.ultimoAnno(b)
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(b.nome, 40.dp)
+                    Box(Modifier.padding(start = 8.dp)) { RoleBadge(b.ruolo) }
+                    Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                        Text(b.nome, style = MaterialTheme.typography.titleSmall)
+                        Text("${b.eta} anni · ${perId[b.scuola]?.nome ?: ""}", style = MaterialTheme.typography.bodySmall, color = AC.TextDim, maxLines = 1)
+                    }
+                    Text("Anno ${b.anni}/${SC.MAX_ANNI}", fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = if (ultimo) AC.Danger else AC.Accent)
+                }
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Liv. ", color = Color(0xFFFFC24B), fontSize = 13.sp)
+                    Stelle(ScoutingGiovani.mezzeStelle(b.livello), 13.sp, Color(0xFFFFC24B))
+                    Text("   Pot. ", color = Color(0xFFFFC24B), fontSize = 13.sp)
+                    if (pot != null) Stelle(ScoutingGiovani.mezzeStelle(pot), 13.sp, Color(0xFFFFC24B))
+                    else Text("?", color = Color(0xFFFFC24B), fontSize = 13.sp)
+                }
+                Text(SC.consiglio(b, pot), color = AC.Accent, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PcAction(onClick = { onValuta(b.id) }) { Text(if (b.valutatoIn == season) "Scheda" else "Valuta", fontSize = 12.sp) }
+                    if (SC.puoEntrareNelVivaio(b)) PcAction(onClick = { onPromuovi(b.id) }) { Text("Nel vivaio", fontSize = 12.sp) }
+                    TextButton(onClick = { onMandaVia(b.id) }) { Text("Manda via", fontSize = 12.sp) }
+                }
+            }
+        }
+    }
+    if (daDisdire >= 0) {
+        AlertDialog(
+            onDismissRequest = { daDisdire = -1 },
+            title = { Text("Disdire l'affiliazione?") },
+            text = { Text("La scuola non segnalerà più bambini. Quelli già seguiti restano fino alla scadenza. La quota pagata non si rimborsa.") },
+            confirmButton = { TextButton(onClick = { onDisdici(daDisdire); daDisdire = -1 }) { Text("Disdici") } },
+            dismissButton = { TextButton(onClick = { daDisdire = -1 }) { Text("Annulla") } }
+        )
+    }
 }

@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.96 / 105; lavoro 72 (7 richieste Sonnet del 09/12 sera); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.98 / 107; lavoro 74 (7 richieste Sonnet del 09/12 sera); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -460,6 +460,17 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 
 ## Lavoro 73 (09/12, Sonnet; 0.9.97 / 106; FATTO, da provare sul telefono)
 Lavoro 13: "Chiedi al vice". `engine/ParereVice.kt` (formazione, rosa, allenamento, mercato, partita: 1-5 punti con nomi e motivi, solo testo) + `ui/ChiediVice.kt` (tasto 🧠 in basso a destra in Tattica, Rosa, Allenamento, Preparatori, Mercato; dialog con Applica undici/tattica). In partita: chip "🧠 Chiedi al vice" in colonna B, mette in pausa mentre è aperto; usa `AssistenteLive.tutti`. Senza vice in Staff il parere dice di assumerlo. Test `ParereViceTest`. Motore e closeSeason non toccati. Mancano le traduzioni inglesi dei testi nuovi; in partita i punti non hanno Applica (resta la bolla).
+
+## Lavoro 74 (09/12 sera, Opus; 0.9.98 / 107; da provare sul telefono)
+Punto 2 delle 11 foto: vivaio con scuole calcio affiliate. Marco ha delegato la sessione ("Sì, in autonomia"). Lettura scelta da Claude (DA CONFERMARE con Marco):
+- Vivaio > nuova scheda **Scuole**. 6 scuole del territorio per club (nomi scherzosi, sempre le stesse), qualità 1-5 stelle, specialità di ruolo, quota annua = qualità × 25.000 × scala categoria (7.500-125.000 €).
+- Massimo 3 scuole affiliate. Affiliando si paga la quota e la scuola segnala subito 2 bambini (3 se 4-5 stelle), di 7-9 anni.
+- Ogni bambino si segue **al massimo 5 stagioni** ("Anno N/5"). Tasti: Valuta (l'allenatore delle giovanili, 1 volta a stagione, +8% di conoscenza; scheda con consiglio), Nel vivaio (da 10 anni, diventa un Youth vero), Manda via.
+- Fine stagione: in `cresciGiovani` (NON in closeSeason, che resta intatta) → `scuoleFineStagione`: i bambini crescono (meno che nel vivaio, di più con scuola buona), chi supera 5 anni va via, quote rinnovate se il budget basta (altrimenti disdetta), nuove segnalazioni.
+- Salvato nello stato "scuole_calcio" (nessun cambio di database). Cambiando squadra si riparte da zero. Solo la squadra di Marco: motore e altre squadre invariati.
+- File: `engine/ScuoleCalcio.kt` (+ `ScuoleCalcioTest`), ViewModel (affiliaScuola, disdiciScuola, valutaBambino, promuoviBambino, mandaViaBambino), `ui/VivaioScreen.kt` (ScuoleTab), `ui/TraduzioniEnScuole.kt` (+ test).
+- Domande per Marco: età 7-9 e 5 anni vanno bene? quote giuste? 3 scuole massimo?
+- Restano da fare (Opus, una alla volta): 8 cantieri e mezzi all'opera, 9 strisce gialle e nere, 11 migliorie visibili in 2D e 3D, 12 più interazione in partita. Piccoli (Sonnet): traduzioni dei lavori 72-73, legenda pallini Tattica FM, frecce forma/morale, Applica nei pareri del vice in partita.
 
 ## Richiesta aperta di Marco (09/12 sera): lavoro 13, il vice che dà pareri
 Il vice deve dare consigli più pragmatici e dettagliati e Marco deve poterlo interpellare sempre. Decisioni: argomenti = formazione e tattica, rosa e allenamento, mercato e contratti, in partita; tasto "Chiedi al vice" in ogni schermata importante (Tattica, Rosa, Allenamento, Mercato, partita), il parere riguarda il tema di quella schermata; ogni parere con nomi e motivi, 3-5 punti, con tasto Applica quando si può. Oggi esiste solo AssistantCoach (undici, tattica, avversario) e AssistenteLive (bolle in partita). Modello: Sonnet basta (testi e interfaccia, nessuna modifica al motore di partita). Il tasto "Consiglio allenatore in seconda" in Tattica (lavoro 72) è il punto di partenza.
