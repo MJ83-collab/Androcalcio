@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -434,7 +435,7 @@ private fun SfondoTitolo(t: Float, kitA: it.androcalcio.engine.Maglie.Kit, kitB:
             drawLine(pelle, Offset(x - u * 1.3f, yy - u * 0.3f), Offset(x - u * 1.6f - sw * 0.5f, yy + u * 0.6f), u * 0.4f)
             drawLine(pelle, Offset(x + u * 1.3f, yy - u * 0.3f), Offset(x + u * 1.6f + sw * 0.5f, yy + u * 0.6f), u * 0.4f)
             // la maglia vera del gioco: stile, colori, colletto e bordino
-            androidx.compose.ui.graphics.drawscope.translate(x - u * 1.6f + inclina * 0.4f, yy - u * 1.0f) { disegnaMagliaKit(kit, u * 3.2f, u * 2.4f) }
+            translate(x - u * 1.6f + inclina * 0.4f, yy - u * 1.0f) { disegnaMagliaKit(kit, u * 3.2f, u * 2.4f) }
             drawCircle(pelle, u * 0.7f, Offset(x + inclina * 0.5f, yy - u * 1.6f))
             drawArc(Color(0xFF3A2A1A), 180f, 180f, true, Offset(x - u * 0.7f + inclina * 0.5f, yy - u * 2.3f), Size(u * 1.4f, u * 1.4f))
         }
