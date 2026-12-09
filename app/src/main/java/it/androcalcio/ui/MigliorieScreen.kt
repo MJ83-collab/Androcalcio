@@ -55,12 +55,14 @@ import it.androcalcio.ui.theme.PcTitle
 
 /** Stadio e centro sportivo: disegno che cresce con i lavori, cantieri in corso e catalogo delle migliorie. */
 @Composable
-fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onCompra: (String) -> Unit = {}, onAvvia: (String) -> Unit) {
+fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEvento: (String) -> Unit = {}, onCompra: (String) -> Unit = {},
+                    testa: (@Composable () -> Unit)? = null, onAvvia: (String) -> Unit) {
     if (team == null) return
     var area by rememberSaveable { mutableStateOf(Migliorie.STADIO) }
     var vista3d by rememberSaveable { mutableStateOf(false) }   // 07/12: visuale 2D o 3D delle migliorie
     val tot = Migliorie.effetti(st.fatte)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (testa != null) item { testa() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PcChip(selected = !vista3d, onClick = { vista3d = false }, label = { Text("Vista 2D") })

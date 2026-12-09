@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -69,14 +71,24 @@ internal fun Modifier.marmo(): Modifier = this.background(Fondo).drawBehind {
 /** Colonna dello staff a sinistra: una tessera per ruolo, con pittogramma e sigla ben riconoscibili. Tocca per aprire lo Staff. */
 @Composable
 private fun ColonnaStaff(go: (Screen) -> Unit) {
+    // 09/12 (Marco): la colonna si apre e si chiude come il menu di destra; la scelta resta finché l'app è aperta
+    var aperta by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    if (!aperta) {
+        Box(Modifier.width(16.dp).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Color(0xFF14215C)).clickable { aperta = true },
+            contentAlignment = Alignment.Center) { Text("›", color = Color(0xFFFFE23D), fontSize = 20.sp, fontWeight = FontWeight.Black) }
+        return
+    }
     val voci = listOf("ALL" to Color(0xFFE08A12), "ASS" to Color(0xFF3AA0E0), "GIO" to Color(0xFF2F8F4E), "PRE" to Color(0xFFC0392B),
-        "FIS" to Color(0xFFEDEDED), "SCO" to Color(0xFF8E5BC8), "GIA" to Color(0xFF5BA83A), "ANA" to Color(0xFFC9A227), "PSI" to Color(0xFF00897B))
+        "FIS" to Color(0xFFEDEDED), "SCO" to Color(0xFF8E5BC8), "GIA" to Color(0xFF5BA83A), "ANA" to Color(0xFFC9A227), "PSI" to Color(0xFF00897B),
+        "MKT" to Color(0xFFEF6C00))
     Column(Modifier.width(38.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF14215C)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text("‹", Modifier.clickable { aperta = false }.padding(horizontal = 8.dp), color = Color(0xFFFFE23D), fontSize = 20.sp, fontWeight = FontWeight.Black)
         voci.forEach { (ruolo, c) ->
             val dest = when (ruolo) {
                 "ALL" -> Screen.TATTICA; "ASS" -> Screen.CALENDARIO; "GIO", "SCO" -> Screen.VIVAIO
-                "PRE" -> Screen.PREPARATORI; "FIS" -> Screen.FISIO; "GIA" -> Screen.GIARDINIERE; "PSI" -> Screen.PSICOLOGO; else -> Screen.ANALISTA
+                "PRE" -> Screen.PREPARATORI; "FIS" -> Screen.FISIO; "GIA" -> Screen.GIARDINIERE; "PSI" -> Screen.PSICOLOGO
+                "MKT" -> Screen.COMMERCIALE; else -> Screen.ANALISTA
             }
             Column(Modifier.clickable { go(dest) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(28.dp)) {
@@ -111,6 +123,14 @@ private fun ColonnaStaff(go: (Screen) -> Unit) {
                         }
                         "GIA" -> { // filo d'erba
                             for (i in 0..3) drawLine(k, Offset(w * (0.3f + i * 0.13f), h * 0.76f), Offset(w * (0.26f + i * 0.16f), h * 0.3f), 2.6f)
+                        }
+                        "MKT" -> { // carrello con moneta
+                            drawLine(k, Offset(w * 0.22f, h * 0.32f), Offset(w * 0.32f, h * 0.32f), 2.4f)
+                            drawLine(k, Offset(w * 0.32f, h * 0.32f), Offset(w * 0.38f, h * 0.6f), 2.4f)
+                            drawLine(k, Offset(w * 0.38f, h * 0.6f), Offset(w * 0.72f, h * 0.6f), 2.4f)
+                            drawLine(k, Offset(w * 0.34f, h * 0.42f), Offset(w * 0.76f, h * 0.42f), 2.4f)
+                            drawCircle(k, w * 0.05f, Offset(w * 0.42f, h * 0.72f)); drawCircle(k, w * 0.05f, Offset(w * 0.66f, h * 0.72f))
+                            drawCircle(Color(0xFFFFD54F), w * 0.08f, Offset(w * 0.62f, h * 0.28f))
                         }
                         "PSI" -> { // testa con fumetto
                             drawCircle(k, w * 0.17f, Offset(w * 0.4f, h * 0.48f), style = Stroke(2.4f))

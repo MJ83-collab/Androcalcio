@@ -450,20 +450,11 @@ private fun DrawScope.motivoMaglia(k: it.androcalcio.engine.Maglie.Kit, tor: Pat
     }
     fun rett(col: Color, u0: Float, u1: Float, v0: Float, v1: Float) = forma(col, u0, v0, u1, v0, u1, v1, u0, v1)
     clipPath(tor) {
-        when (k.stile) {
-            StileMaglia.TINTA, StileMaglia.MANICHE -> {}
-            StileMaglia.STRISCE -> { var u = 0.05f; while (u < 1f) { rett(c2, u, u + 0.09f, 0f, 1f); u += 0.2f } }
-            StileMaglia.STRISCE_LARGHE -> { rett(c2, 0.12f, 0.36f, 0f, 1f); rett(c2, 0.64f, 0.88f, 0f, 1f) }
-            StileMaglia.CERCHI -> { var v = 0.1f; while (v < 1f) { rett(c2, 0f, 1f, v, v + 0.12f); v += 0.25f } }
-            StileMaglia.META -> rett(c2, 0.5f, 1f, 0f, 1f)
-            StileMaglia.BANDA -> forma(c2, 0.05f, 0f, 0.35f, 0f, 0.95f, 1f, 0.65f, 1f)
-            StileMaglia.SPALLE -> rett(c2, 0f, 1f, 0f, 0.22f)
-            StileMaglia.FASCIA -> rett(c2, 0f, 1f, 0.3f, 0.5f)
-            StileMaglia.GESSATO -> { var u = 0.08f; while (u < 1f) { rett(c2, u, u + 0.025f, 0f, 1f); u += 0.12f } }
-            StileMaglia.QUARTI -> { rett(c2, 0.5f, 1f, 0f, 0.5f); rett(c2, 0f, 0.5f, 0.5f, 1f) }
-            StileMaglia.SFUMATO -> drawPath(tor, Brush.verticalGradient(listOf(Color.Transparent, c2.copy(alpha = 0.9f)), a.y, d.y))
-            StileMaglia.CHEVRON -> forma(c2, 0f, 0.25f, 0.5f, 0.48f, 1f, 0.25f, 1f, 0.4f, 0.5f, 0.63f, 0f, 0.4f)
-            StileMaglia.CROCE -> { rett(c2, 0.42f, 0.58f, 0f, 1f); rett(c2, 0f, 1f, 0.28f, 0.42f) }
+        if (k.stile == StileMaglia.SFUMATO) drawPath(tor, Brush.verticalGradient(listOf(Color.Transparent, c2.copy(alpha = 0.9f)), a.y, d.y))
+        it.androcalcio.engine.Maglie.motivo(k.stile).forEach { fo ->
+            val p = Path(); var i = 0
+            while (i < fo.uv.size) { val q = pt(fo.uv[i], fo.uv[i + 1]); if (i == 0) p.moveTo(q.x, q.y) else p.lineTo(q.x, q.y); i += 2 }
+            p.close(); drawPath(p, if (fo.colore == 3) c3 else c2)
         }
         // colletto del terzo colore
         val q1 = pt(0.36f, 0f); val q2 = pt(0.5f, if (k.colletto == CollettoMaglia.V) 0.16f else 0.06f); val q3 = pt(0.64f, 0f)

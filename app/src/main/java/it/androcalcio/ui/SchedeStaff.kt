@@ -207,6 +207,20 @@ fun SchedaGiardiniere(staff: List<Staff>, mig: AndrocalcioViewModel.MigliorieSta
     }
 }
 
+/** Testa della schermata Giardiniere (09/12): chi è e come sta il campo; sotto c'è tutta la parte lavori (Stadio e centro). */
+@Composable
+fun TestaGiardiniere(staff: List<Staff>, onStaff: () -> Unit) {
+    val g = staff.firstOrNull { it.role == Staffing.TUTTOFARE }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        CapoRuolo("Giardiniere e tuttofare", g, onStaff)
+        val v = g?.skill ?: Staffing.VUOTO
+        val stato = when { v >= 75 -> "Ottimo"; v >= 60 -> "Buono"; v >= 45 -> "Discreto"; else -> "Scadente" }
+        SectionTitle("Stato del campo")
+        Text("$stato (curato al livello $v/99)", color = AC.Text)
+        SectionTitle("Lavori, cantieri e macchinari")
+    }
+}
+
 /** Analista video: ultima partita (cosa ha funzionato e cosa no, chi deve migliorare) e, sotto, l'avversario che verrà. */
 @Composable
 fun SchedaAnalista(staff: List<Staff>, analisi: it.androcalcio.engine.AnalistaPartita.Analisi, onStaff: () -> Unit,

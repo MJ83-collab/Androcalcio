@@ -2,6 +2,7 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    "Lavori, cantieri e macchinari" to "Works, construction sites and machinery", "Stato del campo" to "Pitch condition",
     "Candidati: {} ({})" to "Candidates: {} ({})", "Nessuna risposta: premi \"Altri\"." to "No replies: press \"More\".",
     "ALTRI {} ({})" to "MORE {} ({})", "CHIUDI" to "CLOSE",
     "🌍 Sosta per le nazionali prima di questa giornata ({}/{}): i convocati tornano per la partita." to "🌍 International break before this matchday ({}/{}): call-ups return for the match.",

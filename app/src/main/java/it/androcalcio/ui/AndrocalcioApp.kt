@@ -472,7 +472,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.GIARDINIERE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaMigliorie() }
-                    SchedaGiardiniere(vm.staff.collectAsStateWithLifecycle().value, mig) { screen = Screen.STAFF }
+                    // 09/12 (Marco): nel Giardiniere anche tutta la parte lavori: disegno, cantieri, migliorie, macchinari
+                    val stf = vm.staff.collectAsStateWithLifecycle().value
+                    MigliorieScreen(team, mig, { vm.organizzaEvento(it) }, { vm.compraMacchinario(it) },
+                        testa = { TestaGiardiniere(stf) { screen = Screen.STAFF } }) { vm.avviaMiglioria(it) }
                 }
                 Screen.POSTA -> {
                     val msgs by vm.posta.collectAsStateWithLifecycle()

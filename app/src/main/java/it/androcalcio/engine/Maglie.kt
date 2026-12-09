@@ -27,7 +27,62 @@ object Maglie {
         TINTA("Tinta unita", 0), STRISCE("Strisce verticali", 8), STRISCE_LARGHE("Bande larghe", 6),
         CERCHI("Strisce orizzontali", 6), META("Metà e metà", 5), BANDA("Banda diagonale", 9),
         SPALLE("Spalle a contrasto", 4), FASCIA("Fascia sul petto", 5), GESSATO("Gessato", 7),
-        QUARTI("Quarti", 4), SFUMATO("Sfumato", 3), CHEVRON("Chevron", 6), CROCE("Croce", 5), MANICHE("Maniche a contrasto", 3)
+        QUARTI("Quarti", 4), SFUMATO("Sfumato", 3), CHEVRON("Chevron", 6), CROCE("Croce", 5), MANICHE("Maniche a contrasto", 3),
+        // 09/12 (Marco: "almeno 30 trame con varie combinazioni")
+        RIGHINE("Righine verticali", 6), RIGHINE_ORIZZ("Righine orizzontali", 5), CENTRALE("Banda centrale", 6),
+        FIANCHI("Fianchi a contrasto", 4), TRE_BANDE("Tre bande a due colori", 7), TRICOLORE("Tricolore verticale", 8),
+        TRE_FASCE("Tre fasce orizzontali", 7), ANELLO("Anello largo", 5), FASCIA_BASSA("Fascia in vita", 3),
+        DOPPIA_FASCIA("Doppia fascia", 6), BANDA_INVERSA("Banda diagonale inversa", 9), DOPPIA_BANDA("Doppia diagonale", 8),
+        SCACCHI("Scacchi", 9), PETTO("Petto a contrasto", 4), CROCE_X("Croce di Sant'Andrea", 7), V_PETTO("V sul petto", 7),
+        BORDI("Bordi a contrasto", 3), FRECCIA("Freccia in avanti", 6)
+    }
+
+    /** Pezzo di un motivo: [colore] 2 = secondo colore, 3 = terzo; [uv] coppie (u da sinistra a destra, v dall'alto in basso), 0..1. */
+    class Forma(val colore: Int, val uv: FloatArray)
+
+    /** Il disegno di ogni stile come forme in coordinate 0..1, lo stesso per l'anteprima e per i giocatori in campo. TINTA e SFUMATO: vuoto. */
+    fun motivo(st: Stile): List<Forma> {
+        fun r(c: Int, u0: Float, u1: Float, v0: Float, v1: Float) = Forma(c, floatArrayOf(u0, v0, u1, v0, u1, v1, u0, v1))
+        fun f(c: Int, vararg p: Float) = Forma(c, p)
+        fun ripeti(passo: Float, larg: Float, da: Float, vert: Boolean, c: Int = 2): List<Forma> {
+            val out = ArrayList<Forma>(); var t = da
+            while (t < 1f) { out += if (vert) r(c, t, minOf(1f, t + larg), 0f, 1f) else r(c, 0f, 1f, t, minOf(1f, t + larg)); t += passo }
+            return out
+        }
+        return when (st) {
+            Stile.TINTA, Stile.SFUMATO -> emptyList()
+            Stile.STRISCE -> ripeti(0.2f, 0.1f, 0.05f, true)
+            Stile.STRISCE_LARGHE -> listOf(r(2, 0.12f, 0.36f, 0f, 1f), r(2, 0.64f, 0.88f, 0f, 1f))
+            Stile.CERCHI -> ripeti(0.25f, 0.12f, 0.1f, false)
+            Stile.META -> listOf(r(2, 0.5f, 1f, 0f, 1f))
+            Stile.BANDA -> listOf(f(2, 0.05f, 0f, 0.35f, 0f, 0.95f, 1f, 0.65f, 1f))
+            Stile.SPALLE -> listOf(r(2, 0f, 1f, 0f, 0.22f))
+            Stile.FASCIA -> listOf(r(2, 0f, 1f, 0.3f, 0.5f))
+            Stile.GESSATO -> ripeti(0.12f, 0.025f, 0.08f, true)
+            Stile.QUARTI -> listOf(r(2, 0.5f, 1f, 0f, 0.5f), r(2, 0f, 0.5f, 0.5f, 1f))
+            Stile.CHEVRON -> listOf(f(2, 0f, 0.25f, 0.5f, 0.48f, 1f, 0.25f, 1f, 0.4f, 0.5f, 0.63f, 0f, 0.4f))
+            Stile.CROCE -> listOf(r(2, 0.42f, 0.58f, 0f, 1f), r(2, 0f, 1f, 0.28f, 0.42f))
+            Stile.MANICHE -> emptyList()
+            Stile.RIGHINE -> ripeti(0.1f, 0.04f, 0.03f, true)
+            Stile.RIGHINE_ORIZZ -> ripeti(0.12f, 0.045f, 0.05f, false)
+            Stile.CENTRALE -> listOf(r(2, 0.36f, 0.64f, 0f, 1f))
+            Stile.FIANCHI -> listOf(r(2, 0f, 0.17f, 0f, 1f), r(2, 0.83f, 1f, 0f, 1f))
+            Stile.TRE_BANDE -> listOf(r(2, 0.1f, 0.26f, 0f, 1f), r(3, 0.42f, 0.58f, 0f, 1f), r(2, 0.74f, 0.9f, 0f, 1f))
+            Stile.TRICOLORE -> listOf(r(2, 0.333f, 0.667f, 0f, 1f), r(3, 0.667f, 1f, 0f, 1f))
+            Stile.TRE_FASCE -> listOf(r(2, 0f, 1f, 0.333f, 0.667f), r(3, 0f, 1f, 0.667f, 1f))
+            Stile.ANELLO -> listOf(r(2, 0f, 1f, 0.38f, 0.62f))
+            Stile.FASCIA_BASSA -> listOf(r(2, 0f, 1f, 0.78f, 0.92f))
+            Stile.DOPPIA_FASCIA -> listOf(r(2, 0f, 1f, 0.3f, 0.4f), r(3, 0f, 1f, 0.46f, 0.56f))
+            Stile.BANDA_INVERSA -> listOf(f(2, 0.65f, 0f, 0.95f, 0f, 0.35f, 1f, 0.05f, 1f))
+            Stile.DOPPIA_BANDA -> listOf(f(2, -0.1f, 0f, 0.12f, 0f, 0.62f, 1f, 0.4f, 1f), f(3, 0.3f, 0f, 0.52f, 0f, 1.02f, 1f, 0.8f, 1f))
+            Stile.SCACCHI -> (0 until 5).flatMap { i -> (0 until 5).filter { j -> (i + j) % 2 == 0 }.map { j -> r(2, i / 5f, (i + 1) / 5f, j / 5f, (j + 1) / 5f) } }
+            Stile.PETTO -> listOf(r(2, 0f, 1f, 0f, 0.45f))
+            Stile.CROCE_X -> listOf(f(2, 0f, 0f, 0.14f, 0f, 1f, 0.86f, 1f, 1f, 0.86f, 1f, 0f, 0.14f),
+                f(2, 0.86f, 0f, 1f, 0f, 1f, 0.14f, 0.14f, 1f, 0f, 1f, 0f, 0.86f))
+            Stile.V_PETTO -> listOf(f(2, 0f, 0f, 0.15f, 0f, 0.5f, 0.42f, 0.85f, 0f, 1f, 0f, 0.5f, 0.6f))
+            Stile.BORDI -> listOf(r(2, 0f, 0.06f, 0f, 1f), r(2, 0.94f, 1f, 0f, 1f), r(2, 0f, 1f, 0.92f, 1f))
+            Stile.FRECCIA -> listOf(f(2, 0f, 0.55f, 0.5f, 0.3f, 1f, 0.55f, 1f, 0.7f, 0.5f, 0.45f, 0f, 0.7f), r(3, 0.45f, 0.55f, 0.6f, 1f))
+        }
     }
 
     enum class Colletto(val nome: String) { GIRO("Girocollo"), V("Collo a V"), POLO("Colletto polo") }
@@ -36,18 +91,18 @@ object Maglie {
     data class Marchio(val nome: String, val motto: String, val stili: List<Stile>, val colletti: List<Colletto>, val bordino: Boolean)
 
     val MARCHI = listOf(
-        Marchio("Fulmia", "Linee veloci, tagli diagonali", listOf(Stile.BANDA, Stile.CHEVRON, Stile.SFUMATO, Stile.TINTA), listOf(Colletto.V, Colletto.GIRO), true),
-        Marchio("Korvo", "Sobrietà nordica", listOf(Stile.TINTA, Stile.SPALLE, Stile.FASCIA, Stile.CROCE), listOf(Colletto.GIRO), false),
-        Marchio("Ardena", "Tradizione italiana", listOf(Stile.STRISCE, Stile.GESSATO, Stile.TINTA, Stile.MANICHE), listOf(Colletto.POLO, Colletto.V), true),
-        Marchio("Taurex", "Forza e contrasto", listOf(Stile.META, Stile.QUARTI, Stile.STRISCE_LARGHE, Stile.BANDA), listOf(Colletto.V, Colletto.GIRO), false),
-        Marchio("Velka", "Tecnica e leggerezza", listOf(Stile.SFUMATO, Stile.FASCIA, Stile.TINTA, Stile.CHEVRON), listOf(Colletto.GIRO, Colletto.V), true),
-        Marchio("Montano Sport", "Il fascino del vintage", listOf(Stile.CERCHI, Stile.STRISCE, Stile.CROCE, Stile.MANICHE), listOf(Colletto.POLO), true),
-        Marchio("Zefiro", "Colori di mare", listOf(Stile.CERCHI, Stile.SFUMATO, Stile.SPALLE, Stile.TINTA), listOf(Colletto.GIRO, Colletto.POLO), false),
-        Marchio("Gryp", "Grafica di strada", listOf(Stile.QUARTI, Stile.CHEVRON, Stile.META, Stile.GESSATO), listOf(Colletto.V), true)
+        Marchio("Fulmia", "Linee veloci, tagli diagonali", listOf(Stile.BANDA, Stile.CHEVRON, Stile.SFUMATO, Stile.TINTA, Stile.BANDA_INVERSA, Stile.DOPPIA_BANDA, Stile.FRECCIA, Stile.V_PETTO), listOf(Colletto.V, Colletto.GIRO), true),
+        Marchio("Korvo", "Sobrietà nordica", listOf(Stile.TINTA, Stile.SPALLE, Stile.FASCIA, Stile.CROCE, Stile.CROCE_X, Stile.BORDI, Stile.FASCIA_BASSA, Stile.PETTO), listOf(Colletto.GIRO), false),
+        Marchio("Ardena", "Tradizione italiana", listOf(Stile.STRISCE, Stile.GESSATO, Stile.TINTA, Stile.MANICHE, Stile.RIGHINE, Stile.TRICOLORE, Stile.CENTRALE, Stile.TRE_BANDE), listOf(Colletto.POLO, Colletto.V), true),
+        Marchio("Taurex", "Forza e contrasto", listOf(Stile.META, Stile.QUARTI, Stile.STRISCE_LARGHE, Stile.BANDA, Stile.SCACCHI, Stile.CENTRALE, Stile.FIANCHI, Stile.DOPPIA_BANDA), listOf(Colletto.V, Colletto.GIRO), false),
+        Marchio("Velka", "Tecnica e leggerezza", listOf(Stile.SFUMATO, Stile.FASCIA, Stile.TINTA, Stile.CHEVRON, Stile.V_PETTO, Stile.FIANCHI, Stile.DOPPIA_FASCIA, Stile.FRECCIA), listOf(Colletto.GIRO, Colletto.V), true),
+        Marchio("Montano Sport", "Il fascino del vintage", listOf(Stile.CERCHI, Stile.STRISCE, Stile.CROCE, Stile.MANICHE, Stile.RIGHINE_ORIZZ, Stile.ANELLO, Stile.TRE_FASCE, Stile.SCACCHI), listOf(Colletto.POLO), true),
+        Marchio("Zefiro", "Colori di mare", listOf(Stile.CERCHI, Stile.SFUMATO, Stile.SPALLE, Stile.TINTA, Stile.ANELLO, Stile.RIGHINE_ORIZZ, Stile.DOPPIA_FASCIA, Stile.TRE_FASCE), listOf(Colletto.GIRO, Colletto.POLO), false),
+        Marchio("Gryp", "Grafica di strada", listOf(Stile.QUARTI, Stile.CHEVRON, Stile.META, Stile.GESSATO, Stile.CROCE_X, Stile.BANDA_INVERSA, Stile.TRICOLORE, Stile.BORDI), listOf(Colletto.V), true)
     )
 
     /** Senza sponsor tecnico le maglie le fa il club: pochi stili, nessun dettaglio. */
-    val CLUB = Marchio("Produzione del club", "Semplice e onesta", listOf(Stile.TINTA, Stile.STRISCE, Stile.SPALLE), listOf(Colletto.GIRO), false)
+    val CLUB = Marchio("Produzione del club", "Semplice e onesta", listOf(Stile.TINTA, Stile.STRISCE, Stile.SPALLE, Stile.ANELLO, Stile.CENTRALE, Stile.FASCIA_BASSA), listOf(Colletto.GIRO), false)
 
     /** Marchio di uno sponsor tecnico: se il nome non è uno degli 8 (salvataggi vecchi) se ne sceglie uno fisso dal nome. */
     fun marchioDi(nomeSponsor: String?): Marchio {

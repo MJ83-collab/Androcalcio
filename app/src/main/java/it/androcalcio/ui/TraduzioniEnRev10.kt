@@ -59,6 +59,12 @@ internal val EN_REV10: Map<String, String> = mapOf(
     "In sforbiciata! Acrobazia pura!" to "Scissor kick! Pure acrobatics!", "A giro sul palo lontano!" to "Curled into the far corner!",
     "Ci prova in rovesciata!" to "He tries an overhead kick!", "Al volo!" to "On the volley!", "Ci prova da fuori!" to "He tries from distance!",
     // Maglie
+    "Righine verticali" to "Pinstripes", "Righine orizzontali" to "Thin hoops", "Banda centrale" to "Central band",
+    "Fianchi a contrasto" to "Contrast sides", "Tre bande a due colori" to "Three two-colour bands", "Tricolore verticale" to "Vertical tricolour",
+    "Tre fasce orizzontali" to "Three horizontal bands", "Anello largo" to "Wide hoop", "Fascia in vita" to "Waist band",
+    "Doppia fascia" to "Double band", "Banda diagonale inversa" to "Reverse sash", "Doppia diagonale" to "Double sash",
+    "Scacchi" to "Checkers", "Petto a contrasto" to "Contrast chest", "Croce di Sant'Andrea" to "Saltire", "V sul petto" to "Chest V",
+    "Bordi a contrasto" to "Contrast trims", "Freccia in avanti" to "Forward arrow",
     "Tinta unita" to "Plain", "Strisce verticali" to "Vertical stripes", "Bande larghe" to "Wide bands", "Strisce orizzontali" to "Hoops",
     "Banda diagonale" to "Diagonal sash", "Fascia sul petto" to "Chest band", "Gessato" to "Pinstripes", "Sfumato" to "Gradient", "Chevron" to "Chevron",
     "Girocollo" to "Crew neck", "Colletto polo" to "Polo collar", "Linee veloci, tagli diagonali" to "Fast lines, diagonal cuts",

@@ -176,6 +176,15 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k
                 Maglie.Stile.MANICHE -> {
                     drawRect(c2, Offset(0f, 0f), Size(w * 0.23f, h)); drawRect(c2, Offset(w * 0.77f, 0f), Size(w * 0.23f, h))
                 }
+                // 09/12: gli stili nuovi usano il disegno comune (Maglie.motivo) sul busto, tra le maniche
+                else -> Maglie.motivo(k.stile).forEach { fo ->
+                    val p = Path(); var i = 0
+                    while (i < fo.uv.size) {
+                        val x = w * (0.23f + 0.54f * fo.uv[i]); val y = h * fo.uv[i + 1]
+                        if (i == 0) p.moveTo(x, y) else p.lineTo(x, y); i += 2
+                    }
+                    p.close(); drawPath(p, if (fo.colore == 3) c3 else c2)
+                }
             }
             if (k.bordino) {
                 drawLine(c3, Offset(0f, h * 0.22f), Offset(w * 0.14f, h * 0.42f), strokeWidth = w * 0.04f)
