@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.103 / 112; lavori 77-79 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.104 / 113; lavori 77-80 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -529,4 +529,12 @@ Richiesta di Marco: nell'Editor, cercando un giocatore, una lista/filtro con que
 Richiesta di Marco: nell'Editor, un'opzione che mette a 1 gli ingaggi dello staff e dei giocatori della squadra selezionata.
 - Editor, tasto "Ingaggi di giocatori e staff a 1" sotto "Aggiungi giocatore", con conferma (i valori di prima non si recuperano). `vm.ingaggiAUno()`, `engine/IngaggiEditor.kt` (+ `IngaggiEditorTest`). Vale solo per la squadra aperta nell'Editor.
 - Domanda aperta: serve anche un modo per rimettere gli ingaggi ai valori normali (oggi solo a mano dalla scheda del giocatore)?
+
+## Lavoro 80 (09/12 sera, Sonnet; 0.9.104 / 113; da provare sul telefono)
+Richiesta di Marco (con screenshot della Tattica FM, Combinata): portare Jannino dietro le punte da trequartista e Gatti in mezzo sopra la difesa, cioè trascinare i giocatori ovunque nel campo.
+- Causa: il trascinamento era limitato a 2 passi in altezza e 1 in larghezza, e lasciando la carta a meno di 0,16 da un'altra i due si scambiavano.
+- Ora: `Istruzioni.DY_MAX` 8 e `DX_MAX` 6 (passi da 0,08 e 0,12 di campo: ovunque); lo scambio avviene solo lasciando la carta proprio sopra un'altra (±0,08 in larghezza, ±0,05 in altezza); la griglia della scheda del giocatore resta di 5×3 (`DY_GRIGLIA`, `DX_GRIGLIA`). Il giocatore prende il ruolo della zona dove lo lasci (dietro le punte = MP, davanti alla difesa = MED o REG); il modulo si riconosce da solo come prima.
+- L'effetto sulla partita resta entro ±5% (`Istruzioni.MAX_EFFETTO`). Test in `IstruzioniTest`.
+- ANCORA DA FARE della richiesta tattiche di Marco (09/12): nuovi stili tattici, nuovi moduli, tattiche personali salvate (le ha chieste tutte). Motore: meglio Opus per stili e moduli; salvataggio delle tattiche personali va bene con Sonnet.
+- NUOVA richiesta di Marco (09/12 20:34): "Vice allenatore molto più intelligente" (da chiarire).
 

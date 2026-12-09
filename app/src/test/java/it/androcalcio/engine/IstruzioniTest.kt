@@ -105,4 +105,12 @@ class IstruzioniTest {
         // attacco finale: effetto proprio per la marcatura dell'altra, anche lui entro il tetto
         assertEquals(1 - Istruzioni.MAX_EFFETTO, Istruzioni.attacco(e, e), 1e-9)
     }
+
+    @Test fun lePosizioniLibereArrivanoOvunqueNelCampo() {
+        // Marco 09/12: un giocatore si può portare dietro le punte o davanti alla difesa, non solo di 2 passi
+        assertTrue(Istruzioni.DY_MAX * 0.08 >= 0.6 && Istruzioni.DX_MAX * 0.12 >= 0.6)
+        val d = Istruzioni.conLibera(Istruzioni.Dati(), 3, 5, -4)
+        assertEquals(5 to -4, d.libera[3L])
+        assertEquals(d.libera, Istruzioni.decodifica(Istruzioni.codifica(d)).libera)
+    }
 }

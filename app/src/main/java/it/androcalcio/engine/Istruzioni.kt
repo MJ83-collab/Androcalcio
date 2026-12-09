@@ -11,8 +11,11 @@ import it.androcalcio.data.Player
 object Istruzioni {
     const val MAX_EFFETTO = 0.05
     const val MAX_MARCATORI = 2
-    const val DY_MAX = 2     // passi avanti (+) o indietro (-)
-    const val DX_MAX = 1     // passi a destra (+) o sinistra (-)
+    const val DY_MAX = 8     // passi avanti (+) o indietro (-): da 0,08 di campo l'uno, quindi in qualunque punto (Marco 09/12)
+    const val DX_MAX = 6     // passi a destra (+) o sinistra (-): da 0,12 di campo l'uno
+    /** Passi mostrati nella griglia di scelta rapida della scheda del giocatore (il trascinamento sul campo va oltre). */
+    const val DY_GRIGLIA = 2
+    const val DX_GRIGLIA = 1
 
     /** [marca]: id del tuo giocatore → id dell'avversario che segue. [libera]: id → (dy, dx) rispetto alla posizione del modulo. */
     data class Dati(val marca: Map<Long, Long> = emptyMap(), val libera: Map<Long, Pair<Int, Int>> = emptyMap()) {

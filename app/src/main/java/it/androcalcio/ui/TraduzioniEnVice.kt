@@ -146,4 +146,7 @@ internal val EN_VICE: Map<String, String> = mapOf(
         "The wages of all players and staff of {} become 1. The previous values cannot be recovered: to restore them you must edit them by hand.",
     "Metti a 1" to "Set to 1",
     "Ingaggi a 1: {} giocatori e {} dello staff ({})." to "Wages set to 1: {} players and {} staff members ({}).",
+    // Tattica FM: trascinamento libero (09/12)
+    "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, trascinalo sulla carta di un altro per scambiare le posizioni, o lascialo dove vuoi nel campo: prende il ruolo di quella zona." to
+        "The role with the ball and, if different, the one without. Tap a player to change them, drag him onto another player's card to swap positions, or drop him anywhere on the pitch: he takes the role of that zone.",
 )

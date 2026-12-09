@@ -234,7 +234,7 @@ fun TatticaFmScreen(
             item {
                 Text(
                     when (fase) {
-                        FaseVista.COMBINATA -> "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, o trascinalo su un altro per scambiare le posizioni."
+                        FaseVista.COMBINATA -> "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, trascinalo sulla carta di un altro per scambiare le posizioni, o lascialo dove vuoi nel campo: prende il ruolo di quella zona."
                         FaseVista.POSSESSO -> "Ruoli con la palla: posizione e stelle dipendono da quanto il giocatore conosce il ruolo."
                         FaseVista.SENZA -> "Ruoli senza palla: la linea si abbassa con la linea difensiva bassa. Un ruolo più congeniale rende la difesa un po' più solida."
                     },
@@ -514,7 +514,8 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                                     // Lasciato vicino a un altro giocatore: i due si scambiano la posizione
                                     val vicino = punti.filter { it.first.id != p.id }
                                         .minByOrNull { hypot(it.second - dx, it.third - dy) }
-                                    if (vicino != null && hypot(vicino.second - dx, vicino.third - dy) < 0.16f) {
+                                    // Scambio solo se lo lasci proprio sopra la carta di un altro; altrimenti va dove lo lasci, ovunque nel campo
+                                    if (vicino != null && kotlin.math.abs(vicino.second - dx) < 0.08f && kotlin.math.abs(vicino.third - dy) < 0.05f) {
                                         onScambiaPosti(p, vicino.first)
                                     } else if (p.role != "P") {
                                         // Lasciato in una zona libera: resta lì (posizione libera a passi) e prende il ruolo di quella zona
@@ -524,8 +525,8 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                                             // posizione "di base" del pallino senza lo spostamento libero già applicato
                                             val bx0 = base.second - lib.second * 0.12f
                                             val by0 = base.third + lib.first * 0.08f
-                                            val ndy = Math.round((by0 - dy) / 0.08f).coerceIn(-2, 2)
-                                            val ndx = Math.round((dx - bx0) / 0.12f).coerceIn(-1, 1)
+                                            val ndy = Math.round((by0 - dy) / 0.08f).coerceIn(-Istruzioni.DY_MAX, Istruzioni.DY_MAX)
+                                            val ndx = Math.round((dx - bx0) / 0.12f).coerceIn(-Istruzioni.DX_MAX, Istruzioni.DX_MAX)
                                             // ruolo della zona: il più vicino alla posizione lasciata (profondità da yf, larghezza da xf)
                                             val prof = 0.05f + (0.88f - dy.coerceIn(0.14f, 0.88f)) / 0.74f * 0.67f
                                             val larg = dx.coerceIn(0.08f, 0.92f)
@@ -736,10 +737,10 @@ private fun DialogRuolo(
                 Text("POSIZIONE LIBERA (tocca la casella; quella al centro = posizione del modulo)", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 val (cy, cx) = istruzioni.libera[p.id] ?: (0 to 0)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (dy in Istruzioni.DY_MAX downTo -Istruzioni.DY_MAX) {
+                    for (dy in Istruzioni.DY_GRIGLIA downTo -Istruzioni.DY_GRIGLIA) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(when (dy) { Istruzioni.DY_MAX -> "Avanti"; -Istruzioni.DY_MAX -> "Indietro"; else -> "" }, Modifier.width(54.dp).align(Alignment.CenterVertically), color = Fm.Dim, fontSize = 10.sp)
-                            for (dx in -Istruzioni.DX_MAX..Istruzioni.DX_MAX) {
+                            Text(when (dy) { Istruzioni.DY_GRIGLIA -> "Avanti"; -Istruzioni.DY_GRIGLIA -> "Indietro"; else -> "" }, Modifier.width(54.dp).align(Alignment.CenterVertically), color = Fm.Dim, fontSize = 10.sp)
+                            for (dx in -Istruzioni.DX_GRIGLIA..Istruzioni.DX_GRIGLIA) {
                                 val on = dy == cy && dx == cx
                                 Text(
                                     when { dy == 0 && dx == 0 -> "●"; on -> "✔"; else -> "" },
