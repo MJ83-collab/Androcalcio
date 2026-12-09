@@ -458,6 +458,9 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 - 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
 - 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
+## Richiesta aperta di Marco (09/12 sera): lavoro 13, il vice che dà pareri
+Il vice deve dare consigli più pragmatici e dettagliati e Marco deve poterlo interpellare sempre. Decisioni: argomenti = formazione e tattica, rosa e allenamento, mercato e contratti, in partita; tasto "Chiedi al vice" in ogni schermata importante (Tattica, Rosa, Allenamento, Mercato, partita), il parere riguarda il tema di quella schermata; ogni parere con nomi e motivi, 3-5 punti, con tasto Applica quando si può. Oggi esiste solo AssistantCoach (undici, tattica, avversario) e AssistenteLive (bolle in partita). Modello: Sonnet basta (testi e interfaccia, nessuna modifica al motore di partita). Il tasto "Consiglio allenatore in seconda" in Tattica (lavoro 72) è il punto di partenza.
+
 ## Lavoro 71 (09/12, Opus; 0.9.95 / 104; da provare sul telefono)
 Piazzati giocabili con freccia (richiesta di Marco 09/12 pomeriggio). Scelte di Marco: indizio giusto 2 volte su 3; mira giusta ×1,5, sbagliata ×0,75; 8 secondi poi decide il computer; tasto 🎯 Piazzati in partita, acceso di default (prefs "piazzati_giocabili").
 - `engine/PiazzatiGiocabili.kt` (+ `PiazzatiGiocabiliTest`): punto giusto, indizio e fattore dalle cifre del numero già estratto dal motore (nessun numero in più). Punizione: lato (×1,5/×0,75) e colpo a giro/secco (×1,1/×0,9); scelta = lato + 3 se secco. Angolo: 0 primo palo, 1 centro, 2 secondo palo. A caso la media non cambia.
