@@ -21,6 +21,8 @@ class PiazzatiGiocabiliTest {
         }
     }
 
+    private var golPiazzato = 0
+
     /** Partita dal vivo: [scelta] decide la mira (null = piazzati non giocabili). Ritorna gol casa, gol ospiti, fermate. */
     private fun gioca(seed: Int, scelta: ((LiveMatch.PiazzatoInAttesa) -> Int)?): Triple<Int, Int, Int> {
         val m = LiveMatch(home, squad(1, 1, 70), away, squad(101, 2, 70), Formation.F442, Formation.F442,
@@ -37,6 +39,7 @@ class PiazzatiGiocabiliTest {
             }
         }
         val r = m.report()
+        golPiazzato = m.events.count { it.type == EventType.GOAL && it.home && (it.text.contains("Gol su Punizione") || it.text.contains("Gol su Calcio d'angolo")) }
         return Triple(r.homeGoals, r.awayGoals, fermate)
     }
 
@@ -68,14 +71,28 @@ class PiazzatiGiocabiliTest {
         assertTrue("senza $senza a caso $caso", kotlin.math.abs(senza - caso) <= senza / 8 + 5)
     }
 
+    @Test fun mirareGiustoAiutaNeiNumeri() {
+        // Con la stessa probabilità di partenza: mira giusta = più gol, sbagliata = meno
+        var giusto = 0; var sbagliato = 0; var computer = 0
+        for (k in 0 until 100_000) {
+            val r = Random(k).nextDouble(); val p = 0.08
+            val m = PiazzatiGiocabili.migliore(r)
+            if (r < p * PiazzatiGiocabili.fattore(true, m, r)) giusto++
+            if (r < p * PiazzatiGiocabili.fattore(true, (m + 1) % 3, r)) sbagliato++
+            if (r < p * PiazzatiGiocabili.fattore(true, -1, r)) computer++
+        }
+        assertTrue("giusto $giusto computer $computer sbagliato $sbagliato", giusto > computer * 1.35 && sbagliato < computer * 0.85)
+    }
+
     @Test fun mirareGiustoAiuta() {
         var giusto = 0; var sbagliato = 0; var fermate = 0
-        for (s in 1..300) {
-            val g = gioca(s) { p -> if (p.angolo) PiazzatiGiocabili.migliore(p.r) else PiazzatiGiocabili.migliore(p.r) + if (PiazzatiGiocabili.giroMigliore(p.r)) 0 else 3 }
-            giusto += g.first; fermate += g.third
-            sbagliato += gioca(s) { p -> (PiazzatiGiocabili.migliore(p.r) + 1) % 3 + if (!p.angolo && PiazzatiGiocabili.giroMigliore(p.r)) 3 else 0 }.first
+        for (s in 1..400) {
+            gioca(s) { p -> PiazzatiGiocabili.migliore(p.r) + if (p.angolo || PiazzatiGiocabili.giroMigliore(p.r)) 0 else 3 }.also { fermate += it.third }
+            giusto += golPiazzato
+            gioca(s) { p -> (PiazzatiGiocabili.migliore(p.r) + 1) % 3 + if (!p.angolo && PiazzatiGiocabili.giroMigliore(p.r)) 3 else 0 }
+            sbagliato += golPiazzato
         }
-        assertTrue("la partita si ferma sui piazzati", fermate > 100)
-        assertTrue("giusto $giusto sbagliato $sbagliato", giusto > sbagliato)
+        assertTrue("la partita si ferma sui piazzati ($fermate)", fermate > 100)
+        assertTrue("gol su piazzato: giusto $giusto sbagliato $sbagliato", giusto > sbagliato)
     }
 }

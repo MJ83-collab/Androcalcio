@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.94 / 103; lavagna tattica con giocatori trascinabili per fase, lavoro 70; build verde; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.95 / 104; piazzati giocabili con freccia, lavoro 71; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -448,7 +448,16 @@ Lavagna tattica: giocatori trascinabili per fase (richiesta di Marco 09/12; risp
 - Lavagna: i cerchi non si sovrappongono più (2 sopra 8, 5 sopra 9 nel 3-5-2).
 - Da provare: trascinamento sul telefono (precisione del dito), effetto visibile in partita, numeri dell'effetto.
 
-## Richiesta aperta di Marco (09/12 pomeriggio; DA FARE con Opus, build verde a ogni passo)
+## Lavoro 71 (09/12, Opus; 0.9.95 / 104; da provare sul telefono)
+Piazzati giocabili con freccia (richiesta di Marco 09/12 pomeriggio). Scelte di Marco: indizio giusto 2 volte su 3; mira giusta ×1,5, sbagliata ×0,75; 8 secondi poi decide il computer; tasto 🎯 Piazzati in partita, acceso di default (prefs "piazzati_giocabili").
+- `engine/PiazzatiGiocabili.kt` (+ `PiazzatiGiocabiliTest`): punto giusto, indizio e fattore dalle cifre del numero già estratto dal motore (nessun numero in più). Punizione: lato (×1,5/×0,75) e colpo a giro/secco (×1,1/×0,9); scelta = lato + 3 se secco. Angolo: 0 primo palo, 1 centro, 2 secondo palo. A caso la media non cambia.
+- `LiveMatch.setPiece`: estrae subito gli stessi numeri di prima (r e parata/fuori), poi per punizioni DIRETTE e angoli della tua squadra (dal vivo) si ferma in `piazzatoInAttesa`; `risolviPiazzato(scelta)`, -1 = come prima. Punizioni a cross o due tocchi dello schema personale restano automatiche. runToEnd spegne tutto.
+- Scena: l'angolo va sul punto scelto (puntoCross); la punizione va sul lato scelto e a giro o secca (Manga.kt, `PiazzatiGiocabili.daTesto` legge "(mira …)" nella scritta dell'evento).
+- UI: `PiazzatoLiveDialog` e `MiraAngolo` in RigoriUi.kt (indizio 💡, conto alla rovescia, A giro / Tiro secco + frecce; angolo con tre bersagli). Traduzioni: TraduzioniEnPiazzati.kt. La scritta "(mira …)" nella cronaca resta in italiano.
+- Partita non identica a prima con "Decide il computer" (il resto del minuto gira prima della scelta, come per il rigore), ma media uguale (test). Taratura delle altre partite invariata (solo la tua squadra dal vivo). closeSeason non toccata.
+- Da provare: indizi, freccie, 8 secondi, tasto 🎯 (6 tasti nella riga: controllare che stiano).
+
+## Richiesta di Marco (09/12 pomeriggio; FATTA nel lavoro 71)
 Piazzati giocabili con freccia per mirare. Decisioni di Marco:
 - Quali: punizioni dirette E calci d'angolo, solo della tua squadra (quelli avversari restano decisi dal computer).
 - Effetto: anche il risultato (come nel rigore: mirare bene sposta la probabilità di gol), non solo la scena.
