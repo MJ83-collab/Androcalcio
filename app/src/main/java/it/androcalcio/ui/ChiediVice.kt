@@ -23,6 +23,7 @@ fun ChiediVice(
     onApplicaXI: () -> Unit = {},
     onApplicaTattica: () -> Unit = {},
     onApplicaLive: (it.androcalcio.engine.AssistenteLive.Azione) -> Unit = {},
+    onMossa: (it.androcalcio.engine.ViceTattico.Mossa) -> Unit = {},
     aperto: Boolean,
     onChiudi: () -> Unit
 ) {
@@ -41,6 +42,7 @@ fun ChiediVice(
                             ParereVice.Azione.APPLICA_TATTICA -> TextButton(onClick = { onApplicaTattica(); onChiudi() }) { Text("Applica la tattica") }
                             null -> {}
                         }
+                        pt.mossa?.let { m -> TextButton(onClick = { onMossa(m); onChiudi() }) { Text("Applica") } }
                         pt.live?.let { az ->
                             TextButton(onClick = { onApplicaLive(az) }) {
                                 Text(if (az is it.androcalcio.engine.AssistenteLive.Azione.Cambio) "Scegli il cambio" else "Applica")

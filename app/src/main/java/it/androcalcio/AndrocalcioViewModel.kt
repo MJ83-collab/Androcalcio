@@ -2,6 +2,7 @@ package it.androcalcio
 
 import androidx.room.withTransaction
 import it.androcalcio.engine.TendenzaFM
+import it.androcalcio.engine.ViceTattico
 import it.androcalcio.engine.IngaggiEditor
 import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
@@ -4269,6 +4270,30 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 }
             })
             _notice.value = "${entra.name} entra al posto di ${esce.name} come ${TacticalRoles.label(ruolo)}."
+        }
+    }
+
+    /** Applica un consiglio del vice su ruoli e movimenti (Marco 09/12): ruoli, compiti, cambio di titolare, marcatura, posizione libera. */
+    fun applicaMossa(m: ViceTattico.Mossa) {
+        viewModelScope.launch(gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            val rosa = dao.playersOnce(t.id)
+            val tit0 = rosa.filter { it.starter && it.injuredRounds == 0 }.map { it.id }
+            val undici = if (tit0.size == 11) tit0.toSet() else assistantAdvice.value?.xi?.map { it.id }?.toSet() ?: tit0.toSet()
+            val tit = m.entra?.let { (esce, entra) -> undici - esce + entra } ?: undici
+            val cambiati = rosa.mapNotNull { p ->
+                var q = p
+                m.ruoli[p.id]?.let { r -> q = q.copy(ruoloPartita = if (r == q.pos) "" else r, compito = "") }
+                m.compiti[p.id]?.let { c -> q = q.copy(compito = c) }
+                if (m.entra != null) q = q.copy(starter = q.id in tit)
+                if (q != p) q else null
+            }
+            if (cambiati.isNotEmpty()) dao.updatePlayers(cambiati)
+            var ist = _istruzioni.value
+            m.marca?.let { (mio, suo) -> ist = Istruzioni.conMarcatura(ist, mio, suo) }
+            m.libera?.let { (id, dy, dx) -> ist = Istruzioni.conLibera(ist, id, dy, dx) }
+            if (ist != _istruzioni.value) salvaIstruzioni(ist)
+            _notice.value = "Consiglio del vice applicato."
         }
     }
 

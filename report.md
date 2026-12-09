@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.104 / 113; lavori 77-80 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.106 / 115; lavori 77-82 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -537,4 +537,17 @@ Richiesta di Marco (con screenshot della Tattica FM, Combinata): portare Jannino
 - L'effetto sulla partita resta entro ±5% (`Istruzioni.MAX_EFFETTO`). Test in `IstruzioniTest`.
 - ANCORA DA FARE della richiesta tattiche di Marco (09/12): nuovi stili tattici, nuovi moduli, tattiche personali salvate (le ha chieste tutte). Motore: meglio Opus per stili e moduli; salvataggio delle tattiche personali va bene con Sonnet.
 - NUOVA richiesta di Marco (09/12 20:34): "Vice allenatore molto più intelligente" (da chiarire).
+
+## Lavoro 81 (09/12 sera, Opus; 0.9.106 / 115; da provare sul telefono)
+Nazionali: "giornata 1004" (screenshot di Marco). Il turno delle partite delle nazionali è una chiave interna (1000 + giornata × 2 + partita; Under 21 2000 + giornata). Ora `Nazionali.descriviTurno` mostra "sosta prima della giornata 2 · partita 1 di 2". Test `NazionaliTurnoTest` (in TendenzaFMTest.kt).
+
+## Lavoro 82 (09/12 sera, Opus; 0.9.106 / 115; da provare sul telefono)
+Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "Falli tutti" (4 pezzi: ruoli e movimenti, avversario e tattica, in partita, rosa e mercato); il vice resta solo consigliere.
+- `engine/ViceTattico.kt` (+ `ViceTatticoTest`): idoneità a ogni ruolo dagli attributi (pesi per ruolo), rendimento = caratteristiche × affinità (ruolo mai provato = 45%) × condizione.
+  - Scambi di ruolo tra titolari che fanno rendere di più (almeno +6%), con il perché (i due attributi migliori).
+  - Titolare fuori ruolo (affinità < 60): panchinaro che rende di più, oppure "fagli imparare il ruolo".
+  - Compiti adatti alle caratteristiche (es. centrale che imposta = costruttore; regista con fiato = tutto campo).
+  - Contro l'avversario (undici previsto): duelli di velocità sulle fasce (terzino trattenuto o spinta), ali contro terzini lenti (restano alte), punta veloce contro i centrali (centrale che copre), punta letale (marcatura a uomo), il loro creatore di gioco (marcatura), la tua punta più veloce dei loro centrali.
+- Ogni consiglio ha "Applica" (`ViceTattico.Mossa` → `vm.applicaMossa`: ruoli, compiti, cambio di titolare, marcatura, posizione libera). Parere "Formazione e tattica" fino a 8 punti.
+- Prossimi pezzi: 2 avversario e tattica, 3 in partita, 4 rosa e mercato. Poi le tattiche nuove (stili, moduli, tattiche salvate).
 

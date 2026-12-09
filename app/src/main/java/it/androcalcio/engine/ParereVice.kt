@@ -11,12 +11,15 @@ object ParereVice {
     enum class Azione { APPLICA_XI, APPLICA_TATTICA }
 
     /** [live]: azione da fare subito durante la partita (mentalità, ritmo, contropiede, cambio): il dialogo mostra il tasto Applica. */
-    data class Punto(val testo: String, val azione: Azione? = null, val urgenza: Int = 1, val live: AssistenteLive.Azione? = null)
+    data class Punto(val testo: String, val azione: Azione? = null, val urgenza: Int = 1, val live: AssistenteLive.Azione? = null,
+                     val mossa: ViceTattico.Mossa? = null)
     data class Parere(val titolo: String, val punti: List<Punto>)
 
     const val MAX_PUNTI = 5
 
-    private fun scegli(l: List<Punto>) = l.sortedByDescending { it.urgenza }.take(MAX_PUNTI)
+    private fun scegli(l: List<Punto>, max: Int = MAX_PUNTI) = l.sortedByDescending { it.urgenza }.take(max)
+    /** Formazione e tattica hanno più cose da dire (ruoli, compiti, avversario). */
+    const val MAX_PUNTI_TATTICA = 8
     private fun reparto1(r: String) = when (r) { "P" -> "portiere"; "D" -> "difensore"; "C" -> "centrocampista"; else -> "attaccante" }
     private fun reparto(r: String) = when (r) { "P" -> "portieri"; "D" -> "difensori"; "C" -> "centrocampisti"; else -> "attaccanti" }
 
@@ -43,8 +46,13 @@ object ParereVice {
         advice.tatticaNota?.let { punti += Punto("Tattica: $it", if (advice.tattica != null) Azione.APPLICA_TATTICA else null, 2) }
         val consigli = advice.opponentNotes.filter { !it.startsWith("Di solito") && !it.startsWith("Il portiere") && !it.startsWith("Il loro uomo") }
         if (advice.opponent != null) consigli.firstOrNull()?.let { punti += Punto("Contro ${advice.opponent}: $it", urgenza = 2) }
-        advice.opponentNotes.firstOrNull { it.startsWith("Il loro uomo") }?.let { punti += Punto(it + " Mettigli sopra il difensore più veloce.", urgenza = 1) }
-        return Parere("Formazione e tattica", scegli(punti))
+        // Ruoli, compiti e movimenti secondo le caratteristiche dei giocatori e dell'avversario (Marco 09/12)
+        val xi = if (attuali.size == 11) attuali else advice.xi
+        val panchina = rosa.filter { it !in xi && it.injuredRounds == 0 }
+        ViceTattico.tutti(xi, panchina, advice.opponentXI).forEach { c -> punti += Punto(c.testo, urgenza = c.urgenza, mossa = c.mossa) }
+        if (punti.none { it.mossa?.marca != null })
+            advice.opponentNotes.firstOrNull { it.startsWith("Il loro uomo") }?.let { punti += Punto(it + " Mettigli sopra il difensore più veloce.", urgenza = 1) }
+        return Parere("Formazione e tattica", scegli(punti, MAX_PUNTI_TATTICA))
     }
 
     /** Rosa: chi riposare, morale, rientri, reparti scoperti, contratti e anni. */

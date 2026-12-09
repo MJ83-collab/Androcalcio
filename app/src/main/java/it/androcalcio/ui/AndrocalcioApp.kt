@@ -802,6 +802,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     },
                     onApplicaXI = { vm.applyAssistantXI() },
                     onApplicaTattica = { vm.applyAssistantTattica() },
+                    onMossa = { vm.applicaMossa(it) },
                     aperto = viceAperto,
                     onChiudi = { viceAperto = false }
                 )

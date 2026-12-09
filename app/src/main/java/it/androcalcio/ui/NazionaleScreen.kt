@@ -131,7 +131,7 @@ fun NazionaleScreen(
         items(partite) { (competizione, giornata, risultato) ->
             Column(Modifier.fillMaxWidth()) {
                 Text(risultato, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(if (giornata > 0) "$competizione · giornata $giornata" else competizione, fontSize = 11.sp)
+                Text(if (giornata > 0) "$competizione · ${it.androcalcio.engine.Nazionali.descriviTurno(giornata)}" else competizione, fontSize = 11.sp)
             }
         }
     }

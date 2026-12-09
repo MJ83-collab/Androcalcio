@@ -18,6 +18,14 @@ object Nazionali {
     fun chiave(giornata: Int, partita: Int) = 1000 + giornata * 2 + partita
     fun chiaveU21(giornata: Int) = 2000 + giornata
 
+    /** Turno leggibile di una partita delle nazionali (Marco 09/12: "giornata 1004" non aveva senso). */
+    fun descriviTurno(turno: Int): String = when {
+        turno >= 2000 -> "sosta prima della giornata ${turno - 2000}"
+        turno >= 1000 -> "sosta prima della giornata ${(turno - 1000) / 2} · partita ${(turno - 1000) % 2 + 1} di 2"
+        turno > 0 -> "giornata $turno"
+        else -> ""
+    }
+
     /**
      * Rientro dalla sosta di un convocato: stanchezza (di più se ha viaggiato in un altro continente), piccolo rischio
      * di infortunio (4%), morale più alto e a volte un punto di abilità (giocare in nazionale fa crescere).

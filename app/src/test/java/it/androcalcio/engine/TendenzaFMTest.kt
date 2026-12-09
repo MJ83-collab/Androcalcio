@@ -28,3 +28,11 @@ class TendenzaFMTest {
 
     @Test fun scrivi() = assertEquals("90,80,60", TendenzaFM.scrivi(g(90, 80, 60)))
 }
+
+class NazionaliTurnoTest {
+    @org.junit.Test fun turnoLeggibile() {
+        org.junit.Assert.assertEquals("sosta prima della giornata 2 · partita 1 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 0)))
+        org.junit.Assert.assertEquals("sosta prima della giornata 2 · partita 2 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 1)))
+        org.junit.Assert.assertEquals("sosta prima della giornata 7", Nazionali.descriviTurno(Nazionali.chiaveU21(7)))
+    }
+}

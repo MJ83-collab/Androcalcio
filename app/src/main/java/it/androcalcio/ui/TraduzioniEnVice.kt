@@ -149,4 +149,51 @@ internal val EN_VICE: Map<String, String> = mapOf(
     // Tattica FM: trascinamento libero (09/12)
     "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, trascinalo sulla carta di un altro per scambiare le posizioni, o lascialo dove vuoi nel campo: prende il ruolo di quella zona." to
         "The role with the ball and, if different, the one without. Tap a player to change them, drag him onto another player's card to swap positions, or drop him anywhere on the pitch: he takes the role of that zone.",
+    "sosta prima della giornata {}" to "break before matchday {}",
+    "sosta prima della giornata {} · partita {} di {}" to "break before matchday {} · match {} of {}",
+    // Vice intelligente: ruoli e movimenti (pezzo 1)
+    "Consiglio del vice applicato." to "Assistant's advice applied.",
+    "Scambia {} e {}: {} da {} ({}), {} da {} ({}). La squadra rende il {}% in più in quei due posti." to
+        "Swap {} and {}: {} as {} ({}), {} as {} ({}). The team performs {}% better in those two spots.",
+    "{} da {} è fuori ruolo (affinità {}%): metti {}, che in quel ruolo rende di più ({})." to
+        "{} as {} is out of position (affinity {}%): play {}, who performs better in that role ({}).",
+    "{} da {} è fuori ruolo (affinità {}%), ma non hai di meglio. Fagli imparare il ruolo con l'allenamento tattico." to
+        "{} as {} is out of position (affinity {}%), but you have nothing better. Have him learn the role with tactical training.",
+    "Compiti adatti: {}" to "Suitable duties: {}",
+    "Il loro {} (velocità {}) è molto più veloce di {} ({}): tienilo basso da terzino trattenuto, così non lo puntano alle spalle." to
+        "Their {} (pace {}) is much faster than {} ({}): keep him deep as a holding full-back, so they cannot get in behind him.",
+    "{} (velocità {}) è più veloce del loro {} ({}): spingilo in avanti, la fascia è tua." to
+        "{} (pace {}) is faster than their {} ({}): push him forward, the flank is yours.",
+    "{} (velocità {}) brucia il loro {} ({}): fallo restare alto ad attaccare la profondità." to
+        "{} (pace {}) outruns their {} ({}): keep him high to attack the space in behind.",
+    "{} è più veloce di tutti i tuoi centrali (velocità {}, il più rapido dei tuoi {}): {} copra la profondità invece di salire." to
+        "{} is faster than all your centre-backs (pace {}, your quickest {}): {} should cover the space instead of stepping up.",
+    "{} in area è letale (finalizzazione {}): {} (entrate {}) lo segua a uomo." to
+        "{} is lethal in the box (finishing {}): {} (tackling {}) should man-mark him.",
+    "Il gioco passa da {} (passaggio {}): {} gli stia addosso (entrate {}, resistenza {})." to
+        "Their play goes through {} (passing {}): {} should stay on him (tackling {}, stamina {}).",
+    "{} è più veloce dei loro centrali ({} contro {}): fallo giocare sul filo del fuorigioco." to
+        "{} is faster than their centre-backs ({} vs {}): have him play on the shoulder of the last defender.",
+    "entrate {}" to "tackling {}", "aggressività {}" to "aggression {}", "velocità {}" to "pace {}", "qualità {}" to "quality {}",
+    "resistenza {}" to "stamina {}", "passaggio {}" to "passing {}", "dribbling {}" to "dribbling {}", "tiro {}" to "shooting {}",
+    "finalizzazione {}" to "finishing {}", "parate {}" to "saves {}",
+    "imposta bene (passaggio {})" to "builds play well (passing {})",
+    "è veloce ({}) e copre lo spazio alle spalle" to "is quick ({}) and covers the space behind",
+    "è aggressivo ({}) e anticipa" to "is aggressive ({}) and steps in early",
+    "ha gamba e fiato per spingere (velocità {}, resistenza {})" to "has the legs and lungs to push on (pace {}, stamina {})",
+    "non è veloce ma sa passare ({}): meglio dentro" to "is not quick but can pass ({}): better inside",
+    "difende meglio di quanto spinga (entrate {})" to "defends better than he attacks (tackling {})",
+    "aggressivo e resistente ({}, {})" to "aggressive and tireless ({}, {})",
+    "forte nei contrasti ({})" to "strong in the tackle ({})",
+    "ha fiato ({}) per creare anche salendo" to "has the stamina ({}) to create while moving up",
+    "imposta dal basso (passaggio {})" to "builds from deep (passing {})",
+    "corre tanto ({}) e arriva al tiro ({})" to "covers a lot of ground ({}) and gets shots off ({})",
+    "è veloce ({}) negli spazi" to "is quick ({}) into space",
+    "crea più che tirare (passaggio {})" to "creates more than he shoots (passing {})",
+    "tra le linee cerca il tiro ({})" to "looks for the shot between the lines ({})",
+    "taglia dentro e segna (finalizzazione {})" to "cuts inside and scores (finishing {})",
+    "batte l'uomo in velocità ({}) e crossa" to "beats his man for pace ({}) and crosses",
+    "sa giocare per la squadra (passaggio {})" to "plays for the team (passing {})",
+    "è veloce ({}): resta alto per il contropiede" to "is quick ({}): stays high for the counter",
+    "in area è letale (finalizzazione {})" to "is lethal in the box (finishing {})",
 )
