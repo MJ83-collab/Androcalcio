@@ -447,6 +447,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun setPiazzati(p: it.androcalcio.engine.PiazzatiPersonali.Piano?) {
         _piazzati.value = p; prefs.edit().putString("piazzati_personali", p?.codifica()).apply()
     }
+    /** Posizioni per fase trascinate sulla lavagna tattica (Marco 09/12): contano in partita e nel motore. */
+    private val _posizioniFase = MutableStateFlow(it.androcalcio.engine.PosizioniFase.Piano.decodifica(prefs.getString("posizioni_fase", null)))
+    val posizioniFase: StateFlow<it.androcalcio.engine.PosizioniFase.Piano> = _posizioniFase
+    fun setPosizioniFase(p: it.androcalcio.engine.PosizioniFase.Piano) {
+        _posizioniFase.value = p; prefs.edit().putString("posizioni_fase", p.codifica()).apply()
+    }
     fun liveAmpiezza(a: Ampiezza) { val i = _live.value ?: return; i.m.setAmpiezza(i.userHome, a); bump() }
 
     /** Cambio programmato: 0 = spento, altrimenti il minuto (60, 70, 80) in cui scatta un cambio automatico. */
@@ -1811,6 +1817,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             homeSchema = if (userHome) _schemaPiazzati.value else SchemaPiazzati.NORMALE,
             awaySchema = if (userHome) SchemaPiazzati.NORMALE else _schemaPiazzati.value,
             homePiazzati = if (userHome) _piazzati.value else null, awayPiazzati = if (userHome) null else _piazzati.value,
+            homePosizioni = if (userHome) _posizioniFase.value else null, awayPosizioni = if (userHome) null else _posizioniFase.value,
             // intesa di coppia: solo partite ufficiali (league = null è un'amichevole)
             homeIntesa = if (league != null) intesaOggi(home.id, oggiEpoch()) else emptyMap(),
             awayIntesa = if (league != null) intesaOggi(away.id, oggiEpoch()) else emptyMap(),

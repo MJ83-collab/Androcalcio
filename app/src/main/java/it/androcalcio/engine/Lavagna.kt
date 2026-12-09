@@ -30,8 +30,17 @@ object Lavagna {
         }
     }
 
-    /** Le 22 posizioni (0..10 la tua squadra, 11..21 l'avversario) in una fase. */
-    fun posizioni(f: Formation, t: Cervello.Tattica, fase: Fase): List<Pair<Float, Float>> {
+    /**
+     * Le 22 posizioni (0..10 la tua squadra, 11..21 l'avversario) in una fase. Con [piano] i tuoi giocatori stanno
+     * dove li hai trascinati (PosizioniFase, Marco 09/12).
+     */
+    fun posizioni(f: Formation, t: Cervello.Tattica, fase: Fase, piano: PosizioniFase.Piano? = null): List<Pair<Float, Float>> {
+        val base = posizioniBase(f, t, fase)
+        val mie = piano?.di(f, fase).orEmpty()
+        return if (mie.isEmpty()) base else List(22) { i -> mie[i] ?: base[i] }
+    }
+
+    private fun posizioniBase(f: Formation, t: Cervello.Tattica, fase: Fase): List<Pair<Float, Float>> {
         val mia = base(f, true, t, fase); val loro = base(Formation.F442, false, Cervello.Tattica.NORMALE, fase)
         val x = FloatArray(22) { if (it < 11) mia.getOrNull(it)?.first ?: 0.5f else loro.getOrNull(it - 11)?.first ?: 0.5f }
         val y = FloatArray(22) { if (it < 11) mia.getOrNull(it)?.second ?: 0.5f else loro.getOrNull(it - 11)?.second ?: 0.5f }
@@ -39,7 +48,24 @@ object Lavagna {
         Cervello.reparti(f.lines).forEachIndexed { i, v -> rep[i] = v }
         Cervello.reparti(Formation.F442.lines).forEachIndexed { i, v -> rep[11 + i] = v }
         Cervello.applica(x, y, rep, fase.bx, fase.by, fase.spinta, tatCasa = t)
+        distanzia(x, y)
         return List(22) { x[it].coerceIn(0.02f, 0.98f) to y[it].coerceIn(0.03f, 0.97f) }
+    }
+
+    /** Sulla lavagna i cerchi non si coprono (Marco 09/12: 2 sopra 8, 5 sopra 9 nel 3-5-2): compagni a 0,05 di distanza. */
+    private fun distanzia(x: FloatArray, y: FloatArray) {
+        repeat(6) {
+            for (a in 0 until 22) for (b in a + 1 until 22) {
+                if ((a < 11) != (b < 11)) continue
+                val dx = x[b] - x[a]; val dy = (y[b] - y[a]) / 1.5f
+                val d = kotlin.math.hypot(dx, dy)
+                if (d < 0.05f) {
+                    val s = (0.05f - d) / 2f
+                    val ux = if (d < 1e-4f) 0f else dx / d; val uy = if (d < 1e-4f) 1f else dy / d
+                    x[a] -= ux * s; x[b] += ux * s; y[a] -= uy * s * 1.5f; y[b] += uy * s * 1.5f
+                }
+            }
+        }
     }
 
     /**
@@ -51,23 +77,24 @@ object Lavagna {
     const val FERMO = 1.6f
     const val PASSAGGIO = 1.4f
 
-    fun quadro(f: Formation, t: Cervello.Tattica, tempo: Float, fasi: List<Fase> = Fase.values().toList()): Quadro {
+    fun quadro(f: Formation, t: Cervello.Tattica, tempo: Float, fasi: List<Fase> = Fase.values().toList(),
+               piano: PosizioniFase.Piano? = null): Quadro {
         val ciclo = (FERMO + PASSAGGIO) * fasi.size
         val u = ((tempo % ciclo) + ciclo) % ciclo
         val i = (u / (FERMO + PASSAGGIO)).toInt().coerceIn(0, fasi.lastIndex)
         val dentro = u - i * (FERMO + PASSAGGIO)
         val a = fasi[i]; val b = fasi[(i + 1) % fasi.size]
-        val pa = posizioni(f, t, a)
+        val pa = posizioni(f, t, a, piano)
         if (dentro < FERMO) return Quadro(a, pa, a.bx, a.by)
         val k = ((dentro - FERMO) / PASSAGGIO).let { it * it * (3 - 2 * it) }
-        val pb = posizioni(f, t, b)
+        val pb = posizioni(f, t, b, piano)
         return Quadro(if (k < 0.5f) a else b, List(22) { j -> (pa[j].first + (pb[j].first - pa[j].first) * k) to (pa[j].second + (pb[j].second - pa[j].second) * k) },
             a.bx + (b.bx - a.bx) * k, a.by + (b.by - a.by) * k)
     }
 
     /** Movimenti principali (frecce di gesso): da DIFESA ad ATTACCO, solo chi si sposta più di 12 metri. */
-    fun frecce(f: Formation, t: Cervello.Tattica): List<Pair<Pair<Float, Float>, Pair<Float, Float>>> {
-        val da = posizioni(f, t, Fase.DIFESA); val a = posizioni(f, t, Fase.ATTACCO)
+    fun frecce(f: Formation, t: Cervello.Tattica, piano: PosizioniFase.Piano? = null): List<Pair<Pair<Float, Float>, Pair<Float, Float>>> {
+        val da = posizioni(f, t, Fase.DIFESA, piano); val a = posizioni(f, t, Fase.ATTACCO, piano)
         return (1 until 11).mapNotNull { i ->
             val d = kotlin.math.hypot((a[i].first - da[i].first) * Falso3D.LUNGHEZZA, (a[i].second - da[i].second) * Falso3D.LARGHEZZA)
             if (d > 12f) da[i] to a[i] else null

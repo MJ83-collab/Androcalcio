@@ -112,7 +112,9 @@ fun MangaPitch(
     fotogramma: List<Offset>? = null,   // replay registrato: posizioni dei 22 giocatori di questo fotogramma (niente simulazione)
     registra: ((Float, List<Offset>) -> Unit)? = null,   // replay: a ogni fotogramma simulato riceve il tempo di gioco e le posizioni
     tifo: it.androcalcio.ui.components.TifoVista? = null,  // pubblico vivo (pezzo 3, 08/12): gesti di curva e ospiti; null = spalti fermi
-    minuto: Int = 0              // minuto di gioco (pezzo 1): il pressing cala con la stanchezza
+    minuto: Int = 0,             // minuto di gioco (pezzo 1): il pressing cala con la stanchezza
+    spostamentiCasa: it.androcalcio.engine.PosizioniFase.Spostamenti? = null,    // posizioni per fase della lavagna (Marco 09/12)
+    spostamentiOspiti: it.androcalcio.engine.PosizioniFase.Spostamenti? = null
 ) {
     val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
     val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
@@ -208,6 +210,12 @@ fun MangaPitch(
         it.androcalcio.engine.Comportamenti.applica(xs, ys, primaX, primaY, rep, bx, by, sp,
             sim?.azione(minuto, cicloGioco.intValue) ?: it.androcalcio.engine.Comportamenti.Azione(minuto = minuto, ciclo = cicloGioco.intValue),
             resistenzaGioc, tatticaCasa, tatticaOspiti)
+        // Posizioni per fase trascinate sulla lavagna (Marco 09/12): in quella fase il giocatore va dove l'hai messo
+        if (spostamentiCasa != null || spostamentiOspiti != null) {
+            it.androcalcio.engine.PosizioniFase.applica(xs, ys, spostamentiCasa, true, bx, sp)
+            it.androcalcio.engine.PosizioniFase.applica(xs, ys, spostamentiOspiti, false, bx, sp)
+            it.androcalcio.engine.Cervello.scosta(xs, ys)
+        }
         // Tiro: il portiere di chi difende va (e si tuffa) verso il punto di arrivo
         tiro?.let { t ->
             if (t.t >= 0f) { val gk = if (t.casa) 11 else 0; xs[gk] = t.portiereX; ys[gk] = t.portiereY }

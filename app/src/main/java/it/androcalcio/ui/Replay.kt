@@ -127,6 +127,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, curva: @Composable () -> Unit = {}, o
                 neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f,
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
+                spostamentiCasa = spostamentiDi(m, true), spostamentiOspiti = spostamentiDi(m, false),
                 ritmo = if (inPausa) 0f else vel, registra = registra)
             else MangaPitch(m.home, m.away, f.x, f.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), f.attacco, f.scia, f.z, f.inVolo,
                 ora?.first, ora?.second, m.lineH, m.lineA, vetrina,
@@ -175,4 +176,14 @@ fun MappaCalore(nome: String, calore: IntArray?, casa: Boolean, onChiudi: () -> 
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Chiudi") } }
     )
+}
+
+/** Spostamenti delle posizioni per fase della lavagna per una squadra della partita (null = nessuno). */
+@Composable
+fun spostamentiDi(m: LiveMatch, casa: Boolean): it.androcalcio.engine.PosizioniFase.Spostamenti? {
+    val piano = if (casa) m.homePosizioni else m.awayPosizioni
+    val f = if (casa) m.homeF else m.awayF
+    val t = it.androcalcio.engine.Cervello.Tattica.di(if (casa) m.pressH else m.pressA, if (casa) m.lineH else m.lineA,
+        if (casa) m.ampH else m.ampA, it.androcalcio.engine.Mentality.EQUILIBRATA)
+    return androidx.compose.runtime.remember(piano, f, t) { it.androcalcio.engine.PosizioniFase.spostamenti(piano, f, t) }
 }

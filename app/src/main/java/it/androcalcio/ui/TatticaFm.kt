@@ -150,7 +150,9 @@ fun TatticaFmScreen(
     onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
     onAllenaIntesa: () -> Unit = {},
     piazzati: it.androcalcio.engine.PiazzatiPersonali.Piano? = null,
-    onPiazzati: (it.androcalcio.engine.PiazzatiPersonali.Piano?) -> Unit = {}
+    onPiazzati: (it.androcalcio.engine.PiazzatiPersonali.Piano?) -> Unit = {},
+    posizioniFase: it.androcalcio.engine.PosizioniFase.Piano = it.androcalcio.engine.PosizioniFase.Piano(),
+    onPosizioniFase: (it.androcalcio.engine.PosizioniFase.Piano) -> Unit = {}
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
@@ -162,7 +164,7 @@ fun TatticaFmScreen(
     var schemiPiazzati by remember { mutableStateOf(false) }   // miglioria 7: calci piazzati personalizzati
     if (schemiPiazzati) PiazzatiDialog(xi, piazzati, onPiazzati) { schemiPiazzati = false }
     if (lavagna) LavagnaDialog(formation, it.androcalcio.engine.Cervello.Tattica.di(press, line, ampiezza, it.androcalcio.engine.Mentality.EQUILIBRATA),
-        xi.map { it.numero }, onChiudi = { lavagna = false })
+        xi.map { it.numero }, posizioniFase, onPosizioniFase, onChiudi = { lavagna = false })
 
     if (sceltaStile) DialogStili(xi, piano.stile, onChiudi = { sceltaStile = false }, onUsa = { onStile(it); sceltaStile = false })
     giocatoreId?.let { id ->

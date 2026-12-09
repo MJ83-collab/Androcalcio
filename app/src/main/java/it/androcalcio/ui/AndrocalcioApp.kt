@@ -730,7 +730,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     { p, a -> vm.setMarcatura(p, a) }, { p, y, x -> vm.setLibera(p, y, x) },
                                     { p, y, x, z -> vm.spostaInZona(p, y, x, z) },
                                     { vm.allenaIntesa() },
-                                    vm.piazzati.collectAsStateWithLifecycle().value, { vm.setPiazzati(it) }
+                                    vm.piazzati.collectAsStateWithLifecycle().value, { vm.setPiazzati(it) },
+                                    vm.posizioniFase.collectAsStateWithLifecycle().value, { vm.setPosizioniFase(it) }
                                 )
                             } else {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },

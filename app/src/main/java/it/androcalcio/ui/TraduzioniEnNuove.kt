@@ -180,4 +180,9 @@ internal val EN_NUOVE: Map<String, String> = mapOf(
     "SPALLATA" to "SHOULDER CHARGE",
     "DI TESTA" to "HEADER",
     "VINCE DI TESTA" to "WINS THE HEADER",
+    // Lavagna tattica: posizioni per fase (09/12)
+    "↺ Ripristina fase" to "↺ Reset phase",
+    "Scegli una fase e trascina un tuo giocatore col dito: lo sposti solo in quella fase." to "Pick a phase and drag one of your players with your finger: you move him only in that phase.",
+    "Trascina un tuo giocatore col dito: la posizione vale per questa fase, si salva e conta in partita. Cerchio giallo = spostato." to "Drag one of your players with your finger: the position is for this phase, it is saved and counts in the match. Yellow circle = moved.",
+    "Effetto in partita: Occasioni {} · Gol subiti {} · Possesso {}" to "Match effect: Chances {} · Goals conceded {} · Possession {}",
 )

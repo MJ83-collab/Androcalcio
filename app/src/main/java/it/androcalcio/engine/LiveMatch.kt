@@ -53,6 +53,8 @@ class LiveMatch(
     private val homeSchema: SchemaPiazzati = SchemaPiazzati.NORMALE, private val awaySchema: SchemaPiazzati = SchemaPiazzati.NORMALE,
     /** Calci piazzati personalizzati (miglioria 7): solo la tua squadra; null = come prima. */
     private val homePiazzati: PiazzatiPersonali.Piano? = null, private val awayPiazzati: PiazzatiPersonali.Piano? = null,
+    /** Posizioni per fase della lavagna (Marco 09/12): solo la tua squadra; null = come prima. */
+    val homePosizioni: PosizioniFase.Piano? = null, val awayPosizioni: PosizioniFase.Piano? = null,
     /** Piano tattico a due fasi (solo la tua squadra; null = nessun effetto). */
     val homePiano: PianoTattico? = null, val awayPiano: PianoTattico? = null,
     /** Intesa di coppia di oggi (vuota = nessun effetto, es. amichevoli). */
@@ -251,6 +253,20 @@ class LiveMatch(
     private val homeFasce: Fasce = stileAiH?.fasce ?: homeFasce
     private val awayFasce: Fasce = stileAiA?.fasce ?: awayFasce
     fun setAmpiezza(homeSide: Boolean, a: Ampiezza) { if (homeSide) ampH = a else ampA = a }
+
+    // Posizioni per fase della lavagna (Marco 09/12): ricalcolate quando cambiano modulo, pressing, linea o ampiezza
+    private var chiavePosH: Any? = null; private var chiavePosA: Any? = null
+    private var effPosH = PosizioniFase.Effetto.NEUTRO; private var effPosA = PosizioniFase.Effetto.NEUTRO
+    /** Effetto delle posizioni per fase di una squadra (neutro senza spostamenti). */
+    fun effettoPosizioni(casa: Boolean): PosizioniFase.Effetto {
+        val piano = (if (casa) homePosizioni else awayPosizioni) ?: return PosizioniFase.Effetto.NEUTRO
+        val f = if (casa) homeF else awayF
+        val t = Cervello.Tattica.di(if (casa) pressH else pressA, if (casa) lineH else lineA, if (casa) ampH else ampA, Mentality.EQUILIBRATA)
+        val chiave = Triple(f, t, piano)
+        if (casa) { if (chiave != chiavePosH) { chiavePosH = chiave; effPosH = PosizioniFase.effetto(piano, f, t) }; return effPosH }
+        if (chiave != chiavePosA) { chiavePosA = chiave; effPosA = PosizioniFase.effetto(piano, f, t) }
+        return effPosA
+    }
 
     /** Cambio programmato dall'allenatore: usa la logica del cambio automatico. Restituisce true se ha cambiato. */
     fun cambioProgrammato(homeSide: Boolean): Boolean =
@@ -558,8 +574,9 @@ class LiveMatch(
             "${away.shortName} passa a mentalità ${nA.label.lowercase()}", 0.5f, 0.5f)
         mH = nH; mA = nA
         if (rng.nextDouble() < MatchEngine.ATTACK_PER_MINUTE * meteoGol * (mH.tempo + mA.tempo) / 2) {
-            val ph = h.mid * MatchEngine.HOME_BONUS * campo * pressH.poss * lineH.poss * ampH.poss * fxH.poss
-            val pNow = ph / (ph + a.mid * pressA.poss * lineA.poss * ampA.poss * fxA.poss)
+            val posH = effettoPosizioni(true); val posA = effettoPosizioni(false)
+            val ph = h.mid * MatchEngine.HOME_BONUS * campo * pressH.poss * lineH.poss * ampH.poss * fxH.poss * posH.possesso
+            val pNow = ph / (ph + a.mid * pressA.poss * lineA.poss * ampA.poss * fxA.poss * posA.possesso)
             val homeAtt = rng.nextDouble() < pNow
             azione = if (homeAtt) 1 else 2
             val att = if (homeAtt) h else a
@@ -576,6 +593,8 @@ class LiveMatch(
             val contro = if (homeAtt) contropiedeH else contropiedeA
             if (contro && (if (homeAtt) pNow else 1 - pNow) < 0.5) ratio *= 1.12
             ratio *= if (homeAtt) homeFasce.fattore(xiH) else awayFasce.fattore(xiA)
+            // Posizioni per fase: le tue occasioni (attacco) e quelle che concedi (subito); nessun numero in più estratto
+            ratio *= if (homeAtt) posH.attacco * posA.subito else posA.attacco * posH.subito
             // Trappola del fuorigioco: spesso ferma l'azione, ma se salta l'attaccante va in porta da solo
             val trappola = (if (homeAtt) trapA else trapH) && lDef == DefLine.ALTA
             val rT = rng.nextDouble()

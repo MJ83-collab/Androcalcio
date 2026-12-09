@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import it.androcalcio.engine.Cervello
 import it.androcalcio.engine.Formation
 import it.androcalcio.engine.Lavagna
+import it.androcalcio.engine.PosizioniFase
 import it.androcalcio.ui.components.PcChip
 import it.androcalcio.ui.components.Text
 
@@ -51,19 +52,31 @@ private val GessoGiallo = Color(0xFFFFE082)
  * Lavagna tattica animata (miglioria 6, 07/12): il modulo e le istruzioni di squadra mostrati come su una lavagna
  * da allenatore. "Animata" fa scorrere le quattro fasi (difesa, pressing, costruzione, attacco); toccando una fase
  * si ferma lì; "Frecce" mostra i movimenti principali; "Disegna" lascia scrivere col dito, in gesso giallo.
+ * Con una fase ferma si tocca un tuo giocatore e lo si trascina dove si vuole (Marco 09/12): la posizione vale per
+ * quella fase, si salva e cambia la tattica vera (movimenti in partita e motore, vedi PosizioniFase).
  */
 @Composable
-fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List<Int>, onChiudi: () -> Unit) {
+fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List<Int>,
+                  piano: PosizioniFase.Piano = PosizioniFase.Piano(), onPiano: (PosizioniFase.Piano) -> Unit = {},
+                  onChiudi: () -> Unit) {
     var faseFissa by remember { mutableStateOf<Lavagna.Fase?>(null) }
     var frecce by remember { mutableStateOf(true) }
     var disegna by remember { mutableStateOf(false) }
     val tratti = remember { mutableStateListOf<List<Offset>>() }
     var tratto by remember { mutableStateOf<List<Offset>>(emptyList()) }
     val tempo by produceState(0f) { val t0 = System.nanoTime(); while (true) withFrameNanos { value = (it - t0) / 1e9f } }
-    val q = remember(formazione, tattica, faseFissa, if (faseFissa == null) (tempo * 30).toInt() else 0) {
-        faseFissa?.let { f -> Lavagna.Quadro(f, Lavagna.posizioni(formazione, tattica, f), f.bx, f.by) } ?: Lavagna.quadro(formazione, tattica, tempo)
+    // Giocatore che stai trascinando (posto 0..10) e dove si trova adesso
+    var preso by remember { mutableStateOf(-1) }
+    var dovePreso by remember { mutableStateOf(Offset.Zero) }
+    val pianoOra = androidx.compose.runtime.rememberUpdatedState(piano)
+    val q0 = remember(formazione, tattica, faseFissa, piano, if (faseFissa == null) (tempo * 30).toInt() else 0) {
+        faseFissa?.let { f -> Lavagna.Quadro(f, Lavagna.posizioni(formazione, tattica, f, piano), f.bx, f.by) }
+            ?: Lavagna.quadro(formazione, tattica, tempo, piano = piano)
     }
-    val movimenti = remember(formazione, tattica) { Lavagna.frecce(formazione, tattica) }
+    val q = if (preso >= 0) q0.copy(pos = q0.pos.mapIndexed { i, p -> if (i == preso) dovePreso.x to dovePreso.y else p }) else q0
+    val qOra = androidx.compose.runtime.rememberUpdatedState(q)
+    val movimenti = remember(formazione, tattica, piano) { Lavagna.frecce(formazione, tattica, piano) }
+    val effetto = remember(formazione, tattica, piano) { PosizioniFase.effetto(piano, formazione, tattica) }
     val misura = rememberTextMeasurer()
 
     AlertDialog(
@@ -79,12 +92,35 @@ fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List
                     PcChip(frecce, { frecce = !frecce }, { Text("Frecce", fontSize = 11.sp) })
                     PcChip(disegna, { disegna = !disegna }, { Text("✎ Disegna", fontSize = 11.sp) })
                     if (tratti.isNotEmpty()) PcChip(false, { tratti.clear() }, { Text("Cancella", fontSize = 11.sp) })
+                    faseFissa?.takeIf { piano.di(formazione, it).isNotEmpty() }?.let { f ->
+                        PcChip(false, { onPiano(piano.ripristina(formazione, f)) }, { Text("↺ Ripristina fase", fontSize = 11.sp) })
+                    }
                 }
-                Canvas(Modifier.fillMaxWidth().aspectRatio(1.5f).pointerInput(disegna) {
+                Canvas(Modifier.fillMaxWidth().aspectRatio(1.5f).pointerInput(disegna, faseFissa, formazione) {
+                    val m = size.width * 0.04f
+                    fun campo(o: Offset) = Offset((o.x - m) / (size.width - 2 * m), (o.y - m) / (size.height - 2 * m))
+                    val fase = faseFissa
                     if (disegna) detectDragGestures(
                         onDragStart = { o -> tratto = listOf(Offset(o.x / size.width, o.y / size.height)) },
                         onDragEnd = { if (tratto.size > 1) tratti.add(tratto); tratto = emptyList() },
                         onDrag = { c, _ -> tratto = tratto + Offset(c.position.x / size.width, c.position.y / size.height) })
+                    else if (fase != null) detectDragGestures(
+                        onDragStart = { o ->
+                            // si prende il tuo giocatore più vicino al dito (entro un cerchio e mezzo)
+                            val c = campo(o); val pos = qOra.value.pos
+                            val i = (0 until 11).minByOrNull { kotlin.math.hypot(pos[it].first - c.x, (pos[it].second - c.y) / 1.5f) } ?: -1
+                            if (i >= 0 && kotlin.math.hypot(pos[i].first - c.x, (pos[i].second - c.y) / 1.5f) < 0.06f) {
+                                preso = i; dovePreso = Offset(pos[i].first, pos[i].second)
+                            }
+                        },
+                        onDragEnd = {
+                            if (preso >= 0) onPiano(pianoOra.value.sposta(formazione, fase, preso, dovePreso.x, dovePreso.y))
+                            preso = -1
+                        },
+                        onDragCancel = { preso = -1 },
+                        onDrag = { c, _ ->
+                            if (preso >= 0) { val p = campo(c.position); dovePreso = Offset(p.x.coerceIn(0.02f, 0.98f), p.y.coerceIn(0.03f, 0.97f)) }
+                        })
                 }) {
                     val w = size.width; val h = size.height
                     val m = w * 0.04f
@@ -104,7 +140,9 @@ fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List
                     }
                     for (i in 0 until 11) {
                         val c = p(q.pos[i].first, q.pos[i].second)
-                        drawCircle(Ardesia, r, c); drawCircle(Gesso, r, c, style = Stroke(r * 0.25f))
+                        val spostato = faseFissa?.let { f -> piano.di(formazione, f).containsKey(i) } == true
+                        if (i == preso) drawCircle(GessoGiallo.copy(alpha = 0.35f), r * 1.6f, c)
+                        drawCircle(Ardesia, r, c); drawCircle(if (i == preso || spostato) GessoGiallo else Gesso, r, c, style = Stroke(r * 0.25f))
                         val num = numeri.getOrNull(i)?.takeIf { it > 0 } ?: (i + 1)
                         val t = misura.measure("$num", TextStyle(color = Gesso, fontSize = 9.sp, fontWeight = FontWeight.Bold))
                         drawText(t, topLeft = Offset(c.x - t.size.width / 2f, c.y - t.size.height / 2f))
@@ -123,6 +161,9 @@ fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List
                 Text(q.fase.nome, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(q.fase.spiega, fontSize = 12.sp)
                 Text("Cerchi = la tua squadra (attacca verso destra), croci = avversario. Le posizioni seguono modulo, pressing, linea e ampiezza scelti.", fontSize = 11.sp)
+                Text(if (faseFissa == null) "Scegli una fase e trascina un tuo giocatore col dito: lo sposti solo in quella fase."
+                    else "Trascina un tuo giocatore col dito: la posizione vale per questa fase, si salva e conta in partita. Cerchio giallo = spostato.", fontSize = 11.sp)
+                PosizioniFase.riassunto(effetto).takeIf { it.isNotEmpty() }?.let { Text("Effetto in partita: $it", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
         },
         confirmButton = { TextButton(onClick = onChiudi) { Text("Chiudi") } }
