@@ -458,7 +458,7 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 - 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
 - 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
-## Lavoro 74 (09/12, Opus; 0.9.98 / 107; da provare sul telefono)
+## Lavoro 75 (09/12 sera, Opus; 0.9.99 / 108; da provare sul telefono)
 Lavori 8, 9 e 11 di Marco: cantieri visibili e migliorie che cambiano la grafica.
 - `ui/Cantieri.kt`: strisce gialle e nere, ruspa, camion, gru (2D dall'alto), cantiere completo, lotti della fascia esterna (vuoto tratteggiato, cantiere, edificio nel colore del club con icona).
 - MigliorieScreen: StadioDisegno e CentroDisegno animati solo se ci sono cantieri; ogni cantiere va sulla sua zona (tribuna, curve, campo...); sotto c'è una fascia con un lotto per ogni miglioria senza posto nel disegno. Scheda "Cantieri aperti": nastro a strisce con ruspa e camion.
