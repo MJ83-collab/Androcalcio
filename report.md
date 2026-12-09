@@ -458,6 +458,13 @@ Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte ove
 - 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
 - 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
+## Lavoro 74 (09/12, Opus; 0.9.98 / 107; da provare sul telefono)
+Lavori 8, 9 e 11 di Marco: cantieri visibili e migliorie che cambiano la grafica.
+- `ui/Cantieri.kt`: strisce gialle e nere, ruspa, camion, gru (2D dall'alto), cantiere completo, lotti della fascia esterna (vuoto tratteggiato, cantiere, edificio nel colore del club con icona).
+- MigliorieScreen: StadioDisegno e CentroDisegno animati solo se ci sono cantieri; ogni cantiere va sulla sua zona (tribuna, curve, campo...); sotto c'è una fascia con un lotto per ogni miglioria senza posto nel disegno. Scheda "Cantieri aperti": nastro a strisce con ruspa e camion.
+- Pitch3D: `cantieri3D` (terra, transenna a strisce, gru, camion, ruspa) nello stadio e nel centro sportivo; `edifici3D` (casette per le migliorie costruite, parcheggi con auto) dietro la tribuna e in fondo al centro; pannelli solari sul tetto della tribuna.
+- Da controllare sul telefono: che le cose in 3D si vedano (posizioni scelte senza poterle provare).
+
 ## Lavoro 73 (09/12, Sonnet; 0.9.97 / 106; FATTO, da provare sul telefono)
 Lavoro 13: "Chiedi al vice". `engine/ParereVice.kt` (formazione, rosa, allenamento, mercato, partita: 1-5 punti con nomi e motivi, solo testo) + `ui/ChiediVice.kt` (tasto 🧠 in basso a destra in Tattica, Rosa, Allenamento, Preparatori, Mercato; dialog con Applica undici/tattica). In partita: chip "🧠 Chiedi al vice" in colonna B, mette in pausa mentre è aperto; usa `AssistenteLive.tutti`. Senza vice in Staff il parere dice di assumerlo. Test `ParereViceTest`. Motore e closeSeason non toccati. Mancano le traduzioni inglesi dei testi nuovi; in partita i punti non hanno Applica (resta la bolla).
 

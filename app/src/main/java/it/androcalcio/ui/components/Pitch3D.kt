@@ -1,5 +1,6 @@
 package it.androcalcio.ui.components
 
+import it.androcalcio.engine.Migliorie
 import it.androcalcio.ui.cartellone
 import it.androcalcio.ui.scenaEsultanza
 import it.androcalcio.ui.scrittaEsultanza
@@ -227,7 +228,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
         fun metro(x: Float, y: Float) = cam.proietta(x, y).pxMetro   // pixel per metro in quel punto
         val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
-        if (allenamento) drawRect(Color(0xFF2F5A26))
+        if (allenamento) {
+            drawRect(Color(0xFF2F5A26))
+            // Centro sportivo (Marco 09/12): edifici costruiti in fondo, cantieri davanti
+            if (strutture != null) edifici3D(cam, Migliorie.TUTTE
+                .filter { m -> m.area == Migliorie.CENTRO || m.area == Migliorie.GIOVANILI }.map { m -> m.id }, strutture, -Falso3D.LARGHEZZA / 2 - 28f)
+            if (cantieri.isNotEmpty()) cantieri3D(cam, cantieri, ns, -Falso3D.LARGHEZZA / 2 - 14f, 16f)
+        }
         else if (cam.yaw == 0f) {
             tribuna(cam, ns, tifo)
             if (strutture != null) struttureStadio(cam, strutture, cantieri, ns)
@@ -998,13 +1005,98 @@ private fun DrawScope.struttureStadio(cam: it.androcalcio.engine.Prospettiva, f:
                 if (costruita) (if (r % 2 == 0) Color(0xFF2B3550) else Color(0xFF232C44)) else Color(0xFF4A4F57))
         }
     }
-    // Gru gialle sui cantieri aperti
+    // Cantieri aperti (Marco 09/12): terra, transenna a strisce gialle e nere, gru, camion e ruspa al lavoro
+    // Pannelli solari sul tetto della tribuna (Marco 09/12: la miglioria si vede)
+    if ("solare" in f && ("tribuna" in f || "copertura" in f)) for (k in 0 until 8) {
+        val xs = -26f + k * 6.6f
+        quad(q(xs, y0 + 6f, alto + 2.1f), q(xs + 5.6f, y0 + 6f, alto + 2.1f), q(xs + 5.6f, y0 + 14f, alto + 2.9f), q(xs, y0 + 14f, alto + 2.9f), Color(0xFF1E3A8A))
+    }
+    // Edifici esterni costruiti (store, museo, bar, parcheggi...) dietro la tribuna
+    edifici3D(cam, Migliorie.TUTTE.filter { it.area == Migliorie.STADIO && it.id !in DISEGNATE_3D }.map { it.id }, f, y0 + 42f)
+    cantieri3D(cam, cantieri, ns, y0 + 28f, alto + 22f)
+}
+
+
+/** Cantieri in 3D (lavori 8 e 9 di Marco, 09/12): un recinto di terra per ogni cantiere aperto, con transenna
+ *  a strisce gialle e nere, gru che gira, camion che fa la spola e ruspa che scava. [yc] = riga dei cantieri. */
+private fun DrawScope.cantieri3D(cam: it.androcalcio.engine.Prospettiva, cantieri: Set<String>, ns: Long, yc: Float, altoGru: Float) {
+    fun q(x: Float, y: Float, z: Float): Offset { val p = cam.metri(x, y, z); return Offset(p.x, p.y) }
+    val giallo = Color(0xFFFFC107); val nero = Color(0xFF1A1A1A)
+    fun scatola(x0: Float, y0: Float, x1: Float, y1: Float, z0: Float, z1: Float, top: Color, lato: Color) {
+        quad(q(x0, y1, z0), q(x1, y1, z0), q(x1, y1, z1), q(x0, y1, z1), lato)
+        quad(q(x0, y0, z1), q(x1, y0, z1), q(x1, y1, z1), q(x0, y1, z1), top)
+        quad(q(x0, y0, z0), q(x1, y0, z0), q(x1, y0, z1), q(x0, y0, z1), lato)
+    }
     cantieri.forEachIndexed { i, id ->
         val x = -30f + (Math.floorMod(id.hashCode(), 60)).toFloat()
-        val base = q(x, y0 + 28f, 0f); val cima = q(x, y0 + 28f, alto + 22f); val braccio = q(x + 14f, y0 + 28f, alto + 22f)
-        val w = (cam.metri(x, y0 + 28f, 0f).pxMetro * 0.5f).coerceAtLeast(2f)
-        drawLine(Color(0xFFFFC107), base, cima, w); drawLine(Color(0xFFFFC107), cima, braccio, w)
-        drawLine(Color(0xFF424242), braccio, q(x + 14f, y0 + 28f, alto + 10f + 4f * kotlin.math.sin(ns / 1e9f + i)), (w * 0.3f).coerceAtLeast(1f))
+        val t = ns / 1e9f + i * 1.3f
+        // terra del cantiere
+        quad(q(x - 10f, yc - 6f, 0.05f), q(x + 10f, yc - 6f, 0.05f), q(x + 10f, yc + 6f, 0.05f), q(x - 10f, yc + 6f, 0.05f), Color(0xFF8D6E63))
+        // gru: torre, braccio e gancio che sale e scende
+        val px = (cam.metri(x, yc, 0f).pxMetro * 0.5f).coerceAtLeast(2f)
+        val gx = x + 6f; val gy = yc + 4f
+        val a = t * 0.3f
+        val fine = q(gx + 14f * kotlin.math.cos(a), gy + 6f * kotlin.math.sin(a), altoGru)
+        drawLine(giallo, q(gx, gy, 0f), q(gx, gy, altoGru), px)
+        drawLine(giallo, q(gx - 4f * kotlin.math.cos(a), gy - 2f * kotlin.math.sin(a), altoGru), fine, px)
+        drawLine(Color(0xFF424242), fine, q(gx + 14f * kotlin.math.cos(a), gy + 6f * kotlin.math.sin(a), altoGru * (0.45f + 0.25f * kotlin.math.sin(t))), (px * 0.3f).coerceAtLeast(1f))
+        // ruspa: corpo giallo e braccio che scava
+        scatola(x - 6f, yc + 1f, x - 2.5f, yc + 3.5f, 0f, 2.2f, giallo, Color(0xFFF9A825))
+        val alza = 1.5f + 1.2f * kotlin.math.sin(t * 2f)
+        drawLine(Color(0xFFF9A825), q(x - 2.5f, yc + 2.2f, 2f), q(x + 0.5f, yc + 2.2f, alza + 1f), px * 0.8f)
+        drawLine(Color(0xFFF9A825), q(x + 0.5f, yc + 2.2f, alza + 1f), q(x + 1.5f, yc + 2.2f, alza - 0.8f), px * 0.8f)
+        // camion che fa la spola
+        val f = (t * 0.12f) % 2f; val k = if (f < 1f) f else 2f - f
+        val cx = x - 7f + 12f * k
+        scatola(cx, yc - 3.5f, cx + 3.2f, yc - 1.5f, 0.4f, 1.8f, Color(0xFF9E9E9E), Color(0xFF757575))
+        scatola(cx + 3.2f, yc - 3.5f, cx + 4.6f, yc - 1.5f, 0.4f, 2.4f, giallo, Color(0xFFF9A825))
+        // transenna a strisce sul lato verso il campo (disegnata per ultima: sta davanti)
+        val yb = yc - 6f
+        quad(q(x - 10f, yb, 0.2f), q(x + 10f, yb, 0.2f), q(x + 10f, yb, 1.3f), q(x - 10f, yb, 1.3f), giallo)
+        var xa = x - 10f
+        while (xa < x + 9.5f) {
+            quad(q(xa, yb, 0.2f), q(xa + 0.5f, yb, 0.2f), q((xa + 1.0f).coerceAtMost(x + 10f), yb, 1.3f), q((xa + 0.5f).coerceAtMost(x + 10f), yb, 1.3f), nero)
+            xa += 1.4f
+        }
+    }
+}
+
+
+/** Migliorie dello stadio che hanno già un disegno loro in struttureStadio. */
+private val DISEGNATE_3D = setOf("anello", "skybox", "tribuna", "copertura", "maxischermo", "faretti", "led", "curva_n", "curva_s", "solare")
+
+/**
+ * Edifici costruiti in 3D (lavoro 11 di Marco, 09/12): una casetta per ogni miglioria fatta di [ids], in fila sulla riga [yc].
+ * Muri chiari con finestre, tetto colorato; i parcheggi sono un piazzale grigio con le auto.
+ */
+private fun DrawScope.edifici3D(cam: it.androcalcio.engine.Prospettiva, ids: List<String>, fatte: Set<String>, yc: Float) {
+    if (ids.isEmpty()) return
+    fun q(x: Float, y: Float, z: Float): Offset { val p = cam.metri(x, y, z); return Offset(p.x, p.y) }
+    val tetti = listOf(Color(0xFFC62828), Color(0xFF1565C0), Color(0xFF2E7D32), Color(0xFF6A1B9A), Color(0xFFEF6C00), Color(0xFF00838F))
+    val passo = 110f / ids.size
+    ids.forEachIndexed { i, id ->
+        if (id !in fatte) return@forEachIndexed
+        val x0 = -55f + i * passo + passo * 0.1f; val x1 = x0 + passo * 0.8f
+        val y0 = yc; val y1 = yc + 7f
+        if (id == "parcheggi") {
+            quad(q(x0, y0, 0.05f), q(x1, y0, 0.05f), q(x1, y1, 0.05f), q(x0, y1, 0.05f), Color(0xFF616161))
+            for (k in 0 until 4) {
+                val cx = x0 + (x1 - x0) * (0.12f + k * 0.22f)
+                quad(q(cx, y0 + 2f, 1.2f), q(cx + 1.6f, y0 + 2f, 1.2f), q(cx + 1.6f, y0 + 5f, 1.2f), q(cx, y0 + 5f, 1.2f), tetti[(k + i) % tetti.size])
+            }
+            return@forEachIndexed
+        }
+        val alto = 3.5f + Math.floorMod(id.hashCode(), 5)
+        val tetto = tetti[Math.floorMod(id.hashCode(), tetti.size)]
+        quad(q(x0, y1, 0f), q(x1, y1, 0f), q(x1, y1, alto), q(x0, y1, alto), Color(0xFFBDBDBD))
+        quad(q(x0, y0, alto), q(x1, y0, alto), q(x1, y1, alto), q(x0, y1, alto), tetto)
+        quad(q(x0, y0, 0f), q(x1, y0, 0f), q(x1, y0, alto), q(x0, y0, alto), Color(0xFFECEFF1))
+        // finestre
+        var xf = x0 + 0.8f
+        while (xf < x1 - 1.2f) {
+            quad(q(xf, y0, alto * 0.45f), q(xf + 0.8f, y0, alto * 0.45f), q(xf + 0.8f, y0, alto * 0.75f), q(xf, y0, alto * 0.75f), Color(0xFF90CAF9))
+            xf += 1.8f
+        }
     }
 }
 

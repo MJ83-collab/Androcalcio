@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,7 +73,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
         item {
             when (area) {
                 Migliorie.STADIO -> if (vista3d) Stadio3D(st.fatte, st.cantieri.keys, team) else StadioDisegno(st.fatte, st.cantieri.keys, team)
-                Migliorie.CENTRO, Migliorie.GIOVANILI -> if (vista3d) Centro3D(st.fatte, team) else CentroDisegno(st.fatte, st.cantieri.keys, team)
+                Migliorie.CENTRO, Migliorie.GIOVANILI -> if (vista3d) Centro3D(st.fatte, st.cantieri.keys, team) else CentroDisegno(st.fatte, st.cantieri.keys, team)
             }
         }
         item { Riepilogo(team, tot, st.fatte.size) }
@@ -108,15 +109,20 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
     }
 }
 
-/** Stadio visto dall'alto: le tribune compaiono e si colorano man mano che le costruisci; i cantieri lampeggiano in giallo. */
+/**
+ * Stadio visto dall'alto: le tribune compaiono e si colorano man mano che le costruisci.
+ * Cantieri (Marco 09/12): strisce gialle e nere, ruspa, camion e gru al lavoro. Sotto, la fascia esterna
+ * con un lotto per ogni altra miglioria dello stadio (parcheggi, store, museo...): vuoto, cantiere o costruito.
+ */
 @Composable
 private fun StadioDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) {
     val club = Color(team.colorPrimary)
+    val t = if (inCorso.isEmpty()) 0f else tempoScena()
     fun colore(id: String) = when (id) { in fatte -> club; in inCorso -> AC.GoalBanner; else -> Color.White.copy(alpha = 0.10f) }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(AC.NightHi, AC.Night)))
         .border(1.5.dp, AC.Neon.copy(alpha = 0.5f), RoundedCornerShape(10.dp)).padding(10.dp)) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1.9f)) {
-            val w = size.width; val h = size.height
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1.5f)) {
+            val w = size.width; val h = size.height * 0.78f
             val cr = CornerRadius(h * 0.25f)
             // anello superiore, tribune e curve
             drawRoundRect(colore("anello"), Offset(0f, 0f), Size(w, h), cr)
@@ -138,6 +144,21 @@ private fun StadioDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) 
                 drawCircle(if ("led" in fatte) Color(0xFFFFF59D) else Color.White.copy(alpha = 0.15f), h * 0.035f, it)
             }
             drawRect(colore("skybox"), Offset(w * 0.35f, h * 0.22f), Size(w * 0.3f, h * 0.025f))
+            // Cantieri sulle zone del disegno
+            val zone = mapOf(
+                "anello" to Rect(w * 0.1f, 0f, w * 0.4f, h * 0.07f),
+                "tribuna" to Rect(w * 0.2f, h * 0.08f, w * 0.8f, h * 0.22f),
+                "famiglie" to Rect(w * 0.2f, h * 0.78f, w * 0.8f, h * 0.92f),
+                "curva_n" to Rect(w * 0.05f, h * 0.12f, w * 0.18f, h * 0.88f),
+                "curva_s" to Rect(w * 0.82f, h * 0.12f, w * 0.95f, h * 0.88f),
+                "maxischermo" to Rect(w * 0.42f, 0f, w * 0.58f, h * 0.05f),
+                "skybox" to Rect(w * 0.35f, h * 0.22f, w * 0.65f, h * 0.245f),
+                "ibrido" to Rect(w * 0.21f, h * 0.25f, w * 0.79f, h * 0.75f))
+            with(Cantieri) {
+                inCorso.forEachIndexed { i, id -> zone[id]?.let { cantiere(it, t, i) } }
+                val altre = Migliorie.TUTTE.filter { it.area == Migliorie.STADIO && it.id !in zone }
+                fasciaLotti(Rect(0f, size.height * 0.8f, w, size.height), altre, fatte, inCorso, club, t)
+            }
         }
     }
 }
@@ -166,7 +187,18 @@ private fun Riepilogo(team: Team, e: EffettiMiglioria, n: Int) {
 @Composable
 private fun Cantiere(m: Miglioria, rimaste: Int) {
     val fatto = 1f - rimaste.toFloat() / m.giornate
+    val t = tempoScena()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(AC.NightHi).padding(8.dp)) {
+        // Nastro a strisce gialle e nere con i mezzi al lavoro (Marco 09/12)
+        Canvas(Modifier.fillMaxWidth().height(26.dp)) {
+            with(Cantieri) {
+                strisce(Rect(0f, 0f, size.width, size.height * 0.22f), size.height * 0.2f)
+                strisce(Rect(0f, size.height * 0.88f, size.width, size.height), size.height * 0.2f)
+                val y = size.height * 0.55f
+                ruspa(Offset(size.width * fatto.coerceIn(0.08f, 0.92f), y), size.height * 0.5f, t)
+                camion(Offset(size.width * 0.05f, y), Offset(size.width * 0.95f, y), size.height * 0.5f, t)
+            }
+        }
         Text("${m.icona} ${m.nome} · mancano $rimaste giornate", color = AC.GoalBanner, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
         Box(Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.15f))) {
             Box(Modifier.fillMaxWidth(fatto.coerceIn(0.02f, 1f)).height(8.dp).background(AC.GoalBanner))
@@ -271,11 +303,12 @@ private fun effettiTesto(e: EffettiMiglioria): String = buildList {
 @Composable
 private fun CentroDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) {
     val club = Color(team.colorPrimary)
+    val t = if (inCorso.isEmpty()) 0f else tempoScena()
     fun colore(id: String) = when (id) { in fatte -> club; in inCorso -> AC.GoalBanner; else -> Color.White.copy(alpha = 0.10f) }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2F5A34))
         .border(1.5.dp, AC.Neon.copy(alpha = 0.5f), RoundedCornerShape(10.dp)).padding(8.dp)) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1.9f)) {
-            val w = size.width; val h = size.height
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1.6f)) {
+            val w = size.width; val h = size.height * 0.84f
             // vialetto
             drawRect(Color(0xFFC8B98A), Offset(w * 0.36f, 0f), Size(w * 0.05f, h))
             drawRect(Color(0xFFC8B98A), Offset(0f, h * 0.46f), Size(w, h * 0.06f))
@@ -294,7 +327,11 @@ private fun CentroDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) 
             campo(w * 0.43f, h * 0.56f, w * 0.54f, h * 0.38f, "campi" in fatte)
             if ("coperto" in fatte) drawRoundRect(Color.White.copy(alpha = 0.22f), Offset(w * 0.43f, h * 0.56f), Size(w * 0.54f, h * 0.38f), CornerRadius(14f))
             // edificio principale a sinistra: palestra, medico, video/gps, crio, mensa
+            val zone = HashMap<String, Rect>()
+            zone["campi"] = Rect(w * 0.43f, h * 0.56f, w * 0.97f, h * 0.94f)
+            zone["coperto"] = zone["campi"]!!
             fun edificio(id: String, x: Float, y: Float, bw: Float, bh: Float) {
+                zone[id] = Rect(x, y, x + bw, y + bh)
                 drawRoundRect(colore(id), Offset(x, y), Size(bw, bh), CornerRadius(4f))
                 drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(x, y), Size(bw, bh), CornerRadius(4f), style = Stroke(1.5f))
             }
@@ -310,6 +347,13 @@ private fun CentroDisegno(fatte: Set<String>, inCorso: Set<String>, team: Team) 
             if ("convitto" in fatte || "convitto" in inCorso) edificio("convitto", w * 0.36f, h * 0.76f, 0.0f + w * 0.05f, h * 0.18f)
             // alberi
             listOf(0.40f to 0.10f, 0.40f to 0.35f, 0.40f to 0.60f, 0.40f to 0.90f).forEach { (x, y) -> drawCircle(Color(0xFF1B4D24), h * 0.04f, Offset(w * x, h * y)) }
+            zone["convitto"] = Rect(w * 0.36f, h * 0.76f, w * 0.41f, h * 0.94f)
+            // Cantieri (Marco 09/12) e fascia con le migliorie che non hanno un posto nel disegno
+            with(Cantieri) {
+                inCorso.forEachIndexed { i, id -> zone[id]?.let { cantiere(it, t, i) } }
+                val altre = Migliorie.TUTTE.filter { (it.area == Migliorie.CENTRO || it.area == Migliorie.GIOVANILI) && it.id !in zone }
+                fasciaLotti(Rect(0f, size.height * 0.86f, w, size.height), altre, fatte, inCorso, club, t)
+            }
         }
     }
 }
@@ -343,7 +387,7 @@ private fun Stadio3D(fatte: Set<String>, inCorso: Set<String>, team: Team) {
 
 /** Centro di allenamento in 3D (07/12): giocatori che corrono tra i coni, torello e portieri; campo sintetico se costruito. */
 @Composable
-private fun Centro3D(fatte: Set<String>, team: Team) {
+private fun Centro3D(fatte: Set<String>, inCorso: Set<String>, team: Team) {
     val t = tempoScena()
     val c = Color(team.colorPrimary.toInt())
     val coni = List(8) { i -> Offset(0.3f + i * 0.03f, 0.3f) } + List(5) { i -> Offset(0.62f + 0.05f * kotlin.math.cos(i * 1.26f), 0.6f + 0.08f * kotlin.math.sin(i * 1.26f)) }
@@ -368,5 +412,5 @@ private fun Centro3D(fatte: Set<String>, team: Team) {
     val by = 0.6f + 0.08f * (kotlin.math.sin(a) + (kotlin.math.sin(b) - kotlin.math.sin(a)) * f)
     it.androcalcio.ui.components.Campo3D(omini, Offset(0.5f, 0.2f), bx, by, 0f, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
         focus = Offset(0.55f, 0.5f), zoom = 0.6f, allenamento = true, coni = coni,
-        prato = if ("sintetico" in fatte) it.androcalcio.engine.Meteo.Campo.OTTIMO else null)
+        prato = if ("sintetico" in fatte) it.androcalcio.engine.Meteo.Campo.OTTIMO else null, cantieri = inCorso, strutture = fatte)
 }
