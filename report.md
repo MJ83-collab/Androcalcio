@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.95 / 104; piazzati giocabili con freccia, lavoro 71; tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 pomeriggio: versione 0.9.96 / 105; lavoro 72 (7 richieste Sonnet del 09/12 sera); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -447,6 +447,16 @@ Lavagna tattica: giocatori trascinabili per fase (richiesta di Marco 09/12; risp
 - Solo la tua squadra: senza spostamenti nulla cambia, quindi la taratura delle altre partite resta uguale (non rifatta).
 - Lavagna: i cerchi non si sovrappongono più (2 sopra 8, 5 sopra 9 nel 3-5-2).
 - Da provare: trascinamento sul telefono (precisione del dito), effetto visibile in partita, numeri dell'effetto.
+
+## Lavoro 72 (09/12 sera, Sonnet; 0.9.96 / 105; build verde; da provare sul telefono)
+Richieste di Marco dalle 11 foto (09/12). Fatte: 1, 3, 4, 5, 6, 7, 10 (parte overall/frecce). DA FARE (Opus, una alla volta): 2 vivaio con scuole calcio affiliate (valuta, tieni max 5 anni, promuovi o manda via), 8 cantieri e mezzi all'opera, 9 strisce gialle e nere sui cantieri, 11 migliorie visibili in 2D e 3D, 12 più interazione con giocatori e tattica in partita.
+- 1 Fisio: PREVENZIONE (a pagamento, abbassa davvero la fragilità fino a −30; `Fisio.riduzioni`, prefs "prev_ID") e CARICO LEGGERO (gratis, −1 a settimana; in salvaGiorni). Solo i tuoi giocatori: motore delle altre squadre invariato. Test FisioPrevenzioneTest. Non fatto: "cresce meno" col carico leggero.
+- 3 Tattica: un solo tasto "Consiglio allenatore in seconda" (finestra con note, Applica l'undici / Applica la tattica; senza vice: Undici automatico).
+- 4 Piazzati personalizzati: elenco ridotto ai 5 migliori di testa con sigla colorata come in formazione, scritta che NON cambia ruoli né formazione. DA CONFERMARE con Marco se il problema era questo (nel codice non c'era alcun cambio di ruolo).
+- 5 Tattica FM: pallino sulla carta (verde ≥80% o naturale, giallo 50-79%, rosso fuori ruolo/sconosciuto) secondo RuoliExtra.affinita. Manca la legenda.
+- 6 Preparatori: riga "Lavoro: focus (assegnato a lui) · intensità · fondamentale".
+- 10 Allenamento e Preparatori: colonna OVR per prima con ▲/▼ (vm.tendenze dallo storico, solo se l'overall è cambiato). Frecce su forma e morale NON fatte.
+- 7 Nazionali: toccando il nome si apre la scheda (convocati attuali con club, forza, titoli, partite). Traduzioni inglesi dei testi nuovi non fatte.
 
 ## Lavoro 71 (09/12, Opus; 0.9.95 / 104; da provare sul telefono)
 Piazzati giocabili con freccia (richiesta di Marco 09/12 pomeriggio). Scelte di Marco: indizio giusto 2 volte su 3; mira giusta ×1,5, sbagliata ×0,75; 8 secondi poi decide il computer; tasto 🎯 Piazzati in partita, acceso di default (prefs "piazzati_giocabili").
