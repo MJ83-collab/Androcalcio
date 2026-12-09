@@ -140,6 +140,7 @@ fun EditorScreen(
     var proprietaAperta by remember { mutableStateOf(false) }
     val menteCorrente by vm.menteDelta.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
+    var confermaIngaggi by remember { mutableStateOf(false) }
 
     if (societaAperta) { EditorSocieta(vm) { societaAperta = false }; return }
 
@@ -230,6 +231,7 @@ fun EditorScreen(
         }
         item { SectionTitle("Giocatori (tocca per modificare)") }
         item { PcAction(onClick = { vm.addPlayer() }) { Text("Aggiungi giocatore") } }
+        item { PcAction(onClick = { confermaIngaggi = true }) { Text("Ingaggi di giocatori e staff a 1") } }
         items(players, key = { it.id }) { p ->
             GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
                 Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -246,6 +248,16 @@ fun EditorScreen(
 
     if (proprietaAperta) ProprietaEditDialog(team, vm) { proprietaAperta = false }
     editing?.let { pl -> PlayerEditDialog(pl, vm, menteCorrente) { editing = null } }
+
+    if (confermaIngaggi) {
+        AlertDialog(
+            onDismissRequest = { confermaIngaggi = false },
+            title = { Text("Ingaggi a 1?") },
+            text = { Text("Gli ingaggi di tutti i giocatori e dello staff di ${team.name} diventano 1. I valori di prima non si recuperano: per rimetterli devi modificarli a mano.") },
+            confirmButton = { PcAction(onClick = { vm.ingaggiAUno(); confermaIngaggi = false }) { Text("Metti a 1") } },
+            dismissButton = { TextButton(onClick = { confermaIngaggi = false }) { Text("Annulla") } }
+        )
+    }
 
     if (confirmReset) {
         AlertDialog(

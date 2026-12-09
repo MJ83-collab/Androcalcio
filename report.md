@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.102 / 111; lavori 77-78 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.103 / 112; lavori 77-79 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
 Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
@@ -524,4 +524,9 @@ Marco ha confermato scuole calcio e piazzati personalizzati ("ok") e ha delegato
 Richiesta di Marco: nell'Editor, cercando un giocatore, una lista/filtro con quelli con più potenziale. Scelte di Marco: ricerca su tutti i giocatori del gioco; tasto che ordina per potenziale.
 - Editor, sezione "Cerca un giocatore (tutto il gioco)" sopra l'elenco della squadra: casella del nome (almeno 2 lettere) e tasto "Più potenziale" (anche senza nome: i 40 con più potenziale). Ogni riga: ruolo, nome, età · valore → potenziale · club; toccandola si apre la scheda di modifica. Esclusi gli All Star.
 - Logica in `engine/RicercaEditor.kt` (+ `RicercaEditorTest`); traduzioni in EN_VICE.
+
+## Lavoro 79 (09/12 sera, Sonnet; 0.9.103 / 112; da provare sul telefono)
+Richiesta di Marco: nell'Editor, un'opzione che mette a 1 gli ingaggi dello staff e dei giocatori della squadra selezionata.
+- Editor, tasto "Ingaggi di giocatori e staff a 1" sotto "Aggiungi giocatore", con conferma (i valori di prima non si recuperano). `vm.ingaggiAUno()`, `engine/IngaggiEditor.kt` (+ `IngaggiEditorTest`). Vale solo per la squadra aperta nell'Editor.
+- Domanda aperta: serve anche un modo per rimettere gli ingaggi ai valori normali (oggi solo a mano dalla scheda del giocatore)?
 

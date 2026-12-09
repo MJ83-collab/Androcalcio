@@ -2,6 +2,7 @@ package it.androcalcio
 
 import androidx.room.withTransaction
 import it.androcalcio.engine.TendenzaFM
+import it.androcalcio.engine.IngaggiEditor
 import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.StoricoValori
@@ -4301,6 +4302,19 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Compito di ruolo scelto per il giocatore nel ruolo in cui gioca ("" = nessuno). */
     fun setCompito(p: Player, codice: String) { viewModelScope.launch(gestoreErrori) { dao.updatePlayer(p.copy(compito = codice)) } }
     fun deletePlayer(p: Player) { if (bloccatoDaChiusura()) return; viewModelScope.launch(gestoreErrori) { dao.deletePlayer(p) } }
+
+    /** Editor: ingaggi di giocatori e staff della squadra selezionata a 1 (Marco 09/12). Si può rimettere a mano dalla scheda del giocatore. */
+    fun ingaggiAUno() {
+        if (bloccatoDaChiusura()) return
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            val gg = IngaggiEditor.giocatori(dao.playersOnce(t.id))
+            val ss = IngaggiEditor.staff(dao.staffOnce(t.id))
+            if (gg.isNotEmpty()) dao.updatePlayers(gg)
+            if (ss.isNotEmpty()) dao.updateStaffs(ss)
+            _notice.value = "Ingaggi a 1: ${gg.size} giocatori e ${ss.size} dello staff (${t.name})."
+        }
+    }
 
     fun addPlayer() {
         if (bloccatoDaChiusura()) return

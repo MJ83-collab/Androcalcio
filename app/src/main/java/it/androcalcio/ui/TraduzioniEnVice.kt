@@ -139,4 +139,11 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "Più potenziale" to "Highest potential",
     "Scrivi almeno due lettere o tocca \"Più potenziale\"." to "Type at least two letters or tap \"Highest potential\".",
     "Ruolo e nome · età · valore → potenziale · club" to "Role and name · age · rating → potential · club",
+    // Editor: ingaggi a 1
+    "Ingaggi di giocatori e staff a 1" to "Set players' and staff wages to 1",
+    "Ingaggi a 1?" to "Set wages to 1?",
+    "Gli ingaggi di tutti i giocatori e dello staff di {} diventano 1. I valori di prima non si recuperano: per rimetterli devi modificarli a mano." to
+        "The wages of all players and staff of {} become 1. The previous values cannot be recovered: to restore them you must edit them by hand.",
+    "Metti a 1" to "Set to 1",
+    "Ingaggi a 1: {} giocatori e {} dello staff ({})." to "Wages set to 1: {} players and {} staff members ({}).",
 )
