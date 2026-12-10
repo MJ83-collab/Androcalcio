@@ -18,8 +18,9 @@ class ModuloEffettivoTest {
     }
 
     @Test fun lineeStraneSonoPersonalizzata() {
-        val r = f442.toMutableList(); r[1] = "DC"; r[2] = "DC"; r[3] = "DC"; r[4] = "DC"; r[5] = "CA"; r[6] = "CA"
-        assertEquals("Personalizzata 4-2-4", ModuloEffettivo.nome(r, Formation.F442))
+        val r = f442.toMutableList(); r[1] = "DC"; r[2] = "DC"; r[3] = "DC"; r[4] = "DC"
+        r[5] = "MED"; for (i in 6..10) r[i] = "CA"      // 4-1-5: nessun modulo ha queste linee
+        assertEquals("Personalizzata 4-1-5", ModuloEffettivo.nome(r, Formation.F442))
     }
 
     @Test fun undiciIncompletoRestaIlModuloScelto() {
