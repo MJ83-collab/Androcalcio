@@ -28,6 +28,7 @@ import it.androcalcio.engine.Maglie
 import it.androcalcio.engine.Abbonamenti
 import it.androcalcio.engine.StadioPersonale
 import it.androcalcio.engine.Achievement
+import it.androcalcio.engine.BonusObiettivi
 import it.androcalcio.engine.Agenti
 import it.androcalcio.engine.AccordiMercato
 import it.androcalcio.engine.AllStar
@@ -1125,7 +1126,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (no != null) { _notice.value = "${m.nome}: $no."; return@launch }
             dao.updateTeam(t.copy(budget = t.budget - m.costo))
             registra(t.id, "Lavori: ${m.nome}", -m.costo, t.budget - m.costo)
-            val gg = Macchinari.durata(m.giornate, Macchinari.decode(dao.stato(Macchinari.KEY)))
+            val gg = BonusObiettivi.durata(Macchinari.durata(m.giornate, Macchinari.decode(dao.stato(Macchinari.KEY))))
             dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(cantieri + (id to gg))))
             _notice.value = "Lavori avviati: ${m.nome}. Pronti tra $gg giornate."
             caricaMigliorie(); refreshClub()
@@ -1261,6 +1262,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     fun aggiornaExtra() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaExtra() } }
 
+    /** Bonus dei trofei: li ricarica e dà la reputazione dei trofei "fama" non ancora pagati. */
+    private suspend fun ricaricaBonus(teamId: Long) {
+        val ids = Achievement.decode(dao.stato("achievement"))
+        BonusObiettivi.carica(ids, dao.playersOnce(teamId).map { it.id }.toSet())
+        val pagati = Achievement.decode(dao.stato("achievement_fama"))
+        val nuovi = Achievement.TUTTI.filter { it.id in ids && it.id !in pagati && it.bonus == BonusObiettivi.Tipo.FAMA }
+        if (nuovi.isEmpty()) return
+        dao.setStato(Stato("achievement_fama", Achievement.encode(pagati + nuovi.map { it.id })))
+        dao.setStatoInt(StatoKeys.REPUTAZIONE, dao.statoInt(StatoKeys.REPUTAZIONE) + nuovi.size * BonusObiettivi.Tipo.FAMA.passo)
+    }
+
     /** Sblocca i trofei raggiunti dalla carriera e li annuncia. */
     private suspend fun aggiornaTrofei() {
         val t = selectedTeam.value ?: return
@@ -1276,8 +1288,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         )
         val prima = Achievement.decode(dao.stato("achievement"))
         val nuovi = Achievement.nuovi(prima, snap)
-        if (nuovi.isEmpty()) return
+        if (nuovi.isEmpty()) { ricaricaBonus(t.id); return }
         dao.setStato(Stato("achievement", Achievement.encode(prima + nuovi.map { it.id })))
+        ricaricaBonus(t.id)
         avviso("Trofeo sbloccato: " + nuovi.joinToString { "${it.icona} ${it.nome}" } + ".")
     }
 
@@ -2915,7 +2928,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val rng = kotlin.random.Random(System.nanoTime())
         val agg = GestionalePro.giovani(rosa).mapNotNull { g ->
             val piano = GestionalePro.piano(piani[g.id])
-            val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico)
+            val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico) * BonusObiettivi.fattoreCrescita(g.id)
             if (rng.nextDouble() * 100 >= prob) null
             else when (piano) {
                 GestionalePro.Piano.TECNICA -> g.copy(overall = g.overall + 1, qu = (g.qu + 1).coerceAtMost(99), pa = (g.pa + 1).coerceAtMost(99))
@@ -7301,6 +7314,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val t = selectedTeam.value ?: return
         val acceso = dao.playersOnce(t.id).filter { dao.stato(Fisio.chiaveCarico(it.id)) == "1" }.map { it.id }
         Fisio.caricoLeggero.clear(); Fisio.caricoLeggero.addAll(acceso)
+        ricaricaBonus(t.id)
     }
     init { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { selectedTeam.collect { if (it != null) ricaricaCarico() } } }
 

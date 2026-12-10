@@ -180,7 +180,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Riga("${p.name} (${p.role}, ${p.age} anni)", "Abilità ${p.overall}", true)
                                 Riga("Mentore", m?.name ?: "Nessun veterano disponibile")
-                                Riga("Crescita per partita", "${GestionalePro.percento(GestionalePro.probCrescita(p, piano != null, m != null, GestionalePro.carico(pro.carico)))}%")
+                                Riga("Crescita per partita", "${GestionalePro.percento(GestionalePro.probCrescita(p, piano != null, m != null, GestionalePro.carico(pro.carico)) * it.androcalcio.engine.BonusObiettivi.fattoreCrescita(p.id))}%")
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     GestionalePro.Piano.values().forEach { pi ->
                                         PcChip(piano == pi, { vm.proPiano(p.id, if (piano == pi) null else pi) }, { Text(pi.nome, fontSize = 11.sp) })

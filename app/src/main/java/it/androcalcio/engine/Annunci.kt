@@ -48,10 +48,11 @@ object Annunci {
      * Una nuova pubblicazione passa un [rng] casuale: persone nuove ogni volta.
      */
     fun risposte(teamId: Long, a: Annuncio, mese: String, fascino: Int, scala: Double = 1.0,
-                 rng: Random = Random((teamId.toString() + a.chiave + mese).hashCode())): List<Staff> {
+                 rng: Random = Random((teamId.toString() + a.chiave + mese).hashCode()),
+                 extra: Double = BonusObiettivi.extraStaff()): List<Staff> {
         val lista = mutableListOf<Staff>()
         // 08/12 (Marco): una decina di candidati per volta, e tra loro può esserci anche un fuoriclasse da 5 stelle
-        val fuoriclasse = rng.nextDouble() < 0.18 + fascino / 100.0 * 0.4
+        val fuoriclasse = rng.nextDouble() < 0.18 + fascino / 100.0 * 0.4 + extra
         val posFuori = rng.nextInt(PER_VOLTA)
         repeat(PER_VOLTA) { i ->
             val sk = if (fuoriclasse && i == posFuori) rng.nextInt(95, 101)

@@ -236,6 +236,9 @@ fun ObiettiviScreen(ex: ExtraStato, c: ClubState, posizione: Int? = null) {
         }
 
         SectionTitle("Trofei sbloccati ${ex.trofei.size}/${Achievement.TUTTI.size}")
+        val b = { tipo: it.androcalcio.engine.BonusObiettivi.Tipo -> it.androcalcio.engine.BonusObiettivi.totale(ex.trofei, tipo) }
+        Text("Bonus attivi: crescita +${b(it.androcalcio.engine.BonusObiettivi.Tipo.CRESCITA)}% · recupero +${b(it.androcalcio.engine.BonusObiettivi.Tipo.RECUPERO)}% · cantieri -${b(it.androcalcio.engine.BonusObiettivi.Tipo.CANTIERI)}% · staff +${b(it.androcalcio.engine.BonusObiettivi.Tipo.STAFF)}%",
+            color = AC.Accent, fontSize = 12.sp)
         Achievement.TUTTI.forEach { t ->
             val ok = t.id in ex.trofei
             GlassCard(Modifier.fillMaxWidth()) {
@@ -244,6 +247,7 @@ fun ObiettiviScreen(ex: ExtraStato, c: ClubState, posizione: Int? = null) {
                     Column(Modifier.weight(1f)) {
                         Text(t.nome, color = if (ok) AC.Accent else AC.TextDim, fontWeight = FontWeight.Bold)
                         Text(t.descrizione, color = AC.TextDim, fontSize = 11.sp)
+                        Text(t.bonus.testo, color = if (ok) AC.Accent else AC.TextDim, fontSize = 11.sp)
                     }
                 }
             }

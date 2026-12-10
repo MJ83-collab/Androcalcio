@@ -75,15 +75,19 @@ object CalendarioGiorni {
     /** Effetto di un'attività su condizione e morale di un giocatore non infortunato. */
     fun applica(p: it.androcalcio.data.Player, a: Attivita, rng: kotlin.random.Random = kotlin.random.Random.Default): it.androcalcio.data.Player = if (p.injuredRounds > 0) p else when (a) {
         Attivita.ALLENAMENTO -> p.copy(condition = (p.condition - cala(p, 1)).coerceAtLeast(50))
-        Attivita.RIPOSO -> p.copy(condition = (p.condition + 4 + p.re / 25).coerceAtMost(100), morale = (p.morale + 1).coerceAtMost(99))
+        Attivita.RIPOSO -> p.copy(condition = (p.condition + passoRiposo(p)).coerceAtMost(100), morale = (p.morale + 1).coerceAtMost(99))
         Attivita.AMICHEVOLE -> p.copy(condition = (p.condition - cala(p, 4)).coerceAtLeast(50))
         Attivita.RIFINITURA -> rifinisci(p.copy(condition = (p.condition - cala(p, 1)).coerceAtLeast(50)), rng)
         Attivita.RITIRO -> p.copy(condition = (p.condition - cala(p, 2)).coerceAtLeast(50), morale = (p.morale + 2).coerceAtMost(99))
     }
 
+    /** Punti di condizione recuperati in un giorno di riposo (con il bonus dei trofei). */
+    fun passoRiposo(p: it.androcalcio.data.Player): Int =
+        Math.round((4 + p.re / 25) * BonusObiettivi.fattoreRecupero(p.id)).toInt()
+
     /** Giorni di solo riposo per tornare al 100% (stesso recupero di [applica]). */
     fun giorniAlPieno(p: it.androcalcio.data.Player): Int {
-        val passo = 4 + p.re / 25
+        val passo = passoRiposo(p)
         return ((100 - p.condition).coerceAtLeast(0) + passo - 1) / passo
     }
 
