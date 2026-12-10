@@ -1,10 +1,15 @@
-Androcalcio — report (aggiornato 09/12/2026 sera: versione 0.9.106 / 115; lavori 77-82 (Sonnet); tutto da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 10/12/2026: versione 0.9.116 / 125; ultimo lavoro 87; build verde; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-Repo: https://github.com/MJ83-collab/Androcalcio. **Dal 02/12 `main` = `feat/psicologo`** (merge deciso da Marco prima della prova, decisione 123): si lavora su `main`, `feat/psicologo` tenuto uguale. Release **v0.9.0** pubblicata (da `169a69b`).
-Versione **0.9.23 / 32** (la release parte da sola al push su main quando la versione è nuova). Contiene lavori 11-22 (verificare la build della 0.9.23). Database: **versione 27**.
+Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
-## COMANDO PER RIPARTIRE (da incollare nella nuova chat insieme a questo file, modello **Sonnet**; Opus solo per tarare il motore)
-> Riparti da questo report.md. Leggi prima "Lavoro 24", "Lavoro 23", "Lavoro 22" e "Lavoro 21". Controlla che l'ultima build su GitHub Actions di `main` sia verde (se rossa, correggi; "adb: Broken pipe" = guasto GitHub, rilancia). Clona https://github.com/MJ83-collab/Androcalcio, ramo `main` (accesso in scrittura; tieni `feat/psicologo` uguale con `git push origin HEAD:main HEAD:feat/psicologo`). Chiedi a Marco com'è andata la prova della 0.9.21 sul telefono a velocità ×1, prima di tutto la vista 3D stile ISS Deluxe (telecamera, giocatori, tabellone, radar, suoni, telecronaca italiana), poi: contrasti e intercetti, fischi (fuorigioco, fallo, infortunio), VAR, recupero 45+N, colpo leggero e barella, velocità di corsa, movimenti secondo la tattica, coreografie dei tifosi, volti nel 2D. Poi i ritocchi che chiede. Regole: closeSeason non va toccata (nemmeno una riga); verifica sempre la build; chiedi a Marco prima di cambiare; dì quale modello serve; "sono al N di M lavori". Modello: Sonnet; Opus solo per tarare il motore.
+## COMANDO PER RIPARTIRE (modello **Sonnet**; Opus solo per motore, grafica 3D e animazioni)
+> Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 83-87. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco com'è andata la prova della 0.9.116. Chiedi prima di modificare.
+
+## Stato attuale (10/12)
+- Lavori in coda: nessuno.
+- Da provare sul telefono: nuovi moduli e stili, "Le mie tattiche", consigli del vice (anche in partita e sul mercato), rosa e offerte da Squadre, Editor ("Più potenziale", "Ingaggi a 1").
+- Domande aperte: nessuna (crescita -30%, soglia frecce 2 punti e ripristino ingaggi restano come sono).
+- Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
 ## Lavoro 17 ✔ (04/12, Opus; tutto da provare sul telefono)
 • Taratura: HOME_BONUS 1,24→1,18, HOME_FINISH 1,0 (neutro), GOL_TIRO 0,089→0,093, in LiveMatch.live() chi pareggia dopo l'82' e non parte offensivo diventa difensivo. Risultato CI: Serie A gol 2,59, casa 37,6%, pareggi 29,6%, trasferta 32,8%; divisioni 1-3: casa 40,7/42,7/41,3%, pareggi 26,8/24,6/26,5%. TaraturaMotoreTest: casa ora 38-49% (era 41-49).
@@ -378,22 +383,6 @@ Traduzioni, blocco 5 (screenshot di Marco su 0.9.79: Allenamento, Obiettivi, Par
 - Prezzi macchinari ribassati e confermati da Marco (Macchinari.kt, totale 2.800.000).
 - Partita 3D a tutto schermo come l'intro: Manga.kt passa proporzioniIss = false al Campo3D (niente bande nere). Non provato sul telefono: se i giocatori risultano troppo grandi o il campo tagliato, rimettere true (o regolare vistaMetri).
 - Tolta la voce cloud e sfide online.
-
-## Per riprendere in una nuova chat (08/12)
-Vedi il riepilogo completo consegnato a Marco (stesso contenuto): stato 0.9.70, richiesta nuova sul motore realistico (comportamenti, fisica, pubblico, barella, distanza punizioni) da fare con Opus un pezzo alla volta chiedendo a Marco da dove partire.
-
-## Per riprendere in una nuova chat (07/12)
-Stato: main = 0.9.70. Verificare la build con `gh run list --repo MJ83-collab/androcalcio --branch main`. Rosso = correggere; "adb: Broken pipe" o HTTP 500 = `gh run rerun <id> --failed`.
-Regole fisse: closeSeason intatta; prima di spingere `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; risposte in italiano, brevi; dire modello (Sonnet di default) e "sono al N di M lavori".
-
-Da fare, in ordine:
-1. (Marco) Provare 0.9.55: replay, duelli, orologio coi secondi, movimenti, telecamera dei piazzati, tattica che cambia modulo, centro scouting, macchinari. Mandare screenshot.
-2. Fatte (lavoro 52): 2, 6, 7, 11, 14, 18. Lavoro 53 (0.9.67, Sonnet): tradotti ~190 avvisi del ViewModel (ui/TraduzioniEnAvvisi.kt + test). Restano gli avvisi fuori da AndrocalcioViewModel e quelli con pezzi condizionali.
-3. Sonnet: traduzione inglese dei testi del Centro Pro (ui/TraduzioniEn*.kt); rifiniture dopo il test di Marco.
-
-Comandi da incollare nella nuova chat:
-• Sonnet: `/model claude-sonnet-5-5` poi "Leggi report.md (lavori 47-49) e controlla la build della 0.9.55. Chiedi a Marco com'è andata la prova. Poi traduci in inglese il Centro Pro."
-• Opus: `/model claude-opus-5-5` poi "Leggi report.md e fai le migliorie 2, 6, 7, 11, 14, 18 una alla volta, con build verde a ogni passo."
 
 ## Lavoro 55 (08/12 sera, Sonnet; 0.9.86; da provare sul telefono)
 - Staff: ASSUMERE su un posto vacante pubblica l'annuncio e mostra subito sotto il riquadro (a tutta larghezza) la lista dei candidati, i più bravi in cima; tocca un candidato per dettagli e "Ingaggia". Pulsanti "ALTRI 10 (25.000)" (nuova decina, costa un annuncio) e "CHIUDI".
