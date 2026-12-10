@@ -179,30 +179,40 @@ fun SchedaFisio(
                 }
             }
         }
-        SectionTitle("Test di propensione agli infortuni")
+        SectionTitle("Rischio infortuni")
         Text("Costo ${money(Fisio.costoTest(prv))} a giocatore · precisione ±${Fisio.errore(prv)} (dipende dal fisio della prevenzione).",
             color = AC.TextDim, fontSize = 11.sp)
-        Text("Per abbassare la propensione: PREVENZIONE (a pagamento, −${Fisio.puntiPrevenzione(prv)} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −1 a settimana di gioco, ma il giocatore cresce il ${((1 - Fisio.CRESCITA_CARICO) * 100).toInt()}% in meno). Massimo −${Fisio.PREV_MAX}. Il rischio in partita scende davvero.",
+        Text("Per abbassare la propensione: PREVENZIONE (a pagamento, −${Fisio.puntiPrevenzione(prv)} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −1 a settimana di gioco, ma il giocatore cresce il ${((1 - Fisio.CRESCITA_CARICO) * 100).toInt()}% in meno). Massimo −${Fisio.PREV_MAX}. Il rischio in partita scende davvero. 🪶 = carico leggero attivo.",
             color = AC.TextDim, fontSize = 11.sp)
+        Text("Tocca un giocatore per vedere le azioni.", color = AC.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        // Una riga per giocatore (Marco 10/12): le azioni compaiono solo per quello toccato
+        var aperto by remember { mutableStateOf<Long?>(null) }
         PaperPanel(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                rosa.sortedBy { it.name }.forEach { p ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RuoloChip(p.role, p.pos)
-                        Text(" ${p.name}", color = AC.PaperText, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        val t = fisio.test[p.id]
-                        if (t != null) Text(t, color = when {
-                            t.contains("ALTA") -> AC.ColEn; t.contains("MEDIA") -> AC.PaperText; else -> AC.Ok
-                        }, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        else PcButton("TEST", { onTest(p) }, compatto = true)
-                    }
-                    // Abbassare la propensione (Marco 09/12): prevenzione a pagamento e carico leggero gratuito
+            Column {
+                rosa.sortedBy { it.name }.forEachIndexed { idx, p ->
+                    val t = fisio.test[p.id]
                     val ridotta = fisio.prev[p.id] ?: 0
-                    Row(Modifier.padding(start = 34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (ridotta > 0) "−$ridotta/${Fisio.PREV_MAX}" else "", color = AC.Ok, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        if (ridotta < Fisio.PREV_MAX) PcButton("PREVENZIONE ${money(Fisio.costoPrevenzione(prv, ridotta))}", { onPrevenzione(p) }, compatto = true)
-                        val on = p.id in fisio.carico
-                        PcButton(if (on) "CARICO LEGGERO ✓" else "CARICO LEGGERO", { onCarico(p, !on) }, compatto = true, main = on)
+                    val on = p.id in fisio.carico
+                    val espanso = aperto == p.id
+                    Column(Modifier.fillMaxWidth().background(if (idx % 2 == 1) AC.PaperAlt else AC.Paper)) {
+                        Row(Modifier.fillMaxWidth().clickable { aperto = if (espanso) null else p.id }
+                            .heightIn(min = 44.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RuoloChip(p.role, p.pos)
+                            Text(p.name, color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                modifier = Modifier.weight(1f).padding(start = 6.dp))
+                            if (on) Text("🪶 ", fontSize = 12.sp)
+                            if (t != null) Text(t.removePrefix("Propensione "), color = when {
+                                t.contains("ALTA") -> AC.ColEn; t.contains("MEDIA") -> AC.PaperText; else -> AC.Ok
+                            }, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(if (espanso) "  ▲" else "  ▼", color = AC.PaperDim, fontSize = 11.sp)
+                        }
+                        if (espanso) Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (ridotta > 0) Text("Prevenzione fatta: −$ridotta/${Fisio.PREV_MAX}", color = AC.Ok, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            if (t == null) PcButton("TEST ${money(Fisio.costoTest(prv))}", { onTest(p) }, Modifier.fillMaxWidth(), compatto = true)
+                            if (ridotta < Fisio.PREV_MAX) PcButton("PREVENZIONE ${money(Fisio.costoPrevenzione(prv, ridotta))}", { onPrevenzione(p) }, Modifier.fillMaxWidth(), compatto = true)
+                            PcButton(if (on) "CARICO LEGGERO ✓" else "CARICO LEGGERO", { onCarico(p, !on) }, Modifier.fillMaxWidth(), compatto = true, main = on)
+                        }
                     }
                 }
             }

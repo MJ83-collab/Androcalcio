@@ -140,8 +140,8 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "Rosso: fuori ruolo o ruolo sconosciuto (sotto 50): rende meno." to "Red: out of position or unknown role (below 50): he performs worse.",
     "Tocca un giocatore e cambia il ruolo, oppure fagli imparare un ruolo nuovo con l'allenamento." to
         "Tap a player and change the role, or have him learn a new role through training.",
-    "Per abbassare la propensione: PREVENZIONE (a pagamento, −{} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −{} a settimana di gioco, ma il giocatore cresce il {}% in meno). Massimo −{}. Il rischio in partita scende davvero." to
-        "To lower the proneness: PREVENTION (paid, −{} points, costs more at every step) or LIGHT WORKLOAD (free, −{} per game week, but the player grows {}% less). Maximum −{}. The risk in matches really goes down.",
+    "Per abbassare la propensione: PREVENZIONE (a pagamento, −{} punti, costa di più a ogni passaggio) o CARICO LEGGERO (gratis, −{} a settimana di gioco, ma il giocatore cresce il {}% in meno). Massimo −{}. Il rischio in partita scende davvero. 🪶 = carico leggero attivo." to
+        "To lower the proneness: PREVENTION (paid, −{} points, costs more at every step) or LIGHT WORKLOAD (free, −{} per game week, but the player grows {}% less). Maximum −{}. The risk in matches really goes down. 🪶 = light workload on.",
     // Editor: ricerca giocatori (09/12)
     "Cerca un giocatore (tutto il gioco)" to "Search a player (whole game)",
     "Nome del giocatore" to "Player name",
