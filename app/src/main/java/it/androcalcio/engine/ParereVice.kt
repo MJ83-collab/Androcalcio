@@ -50,6 +50,7 @@ object ParereVice {
         val xi = if (attuali.size == 11) attuali else advice.xi
         val panchina = rosa.filter { it !in xi && it.injuredRounds == 0 }
         ViceTattico.tutti(xi, panchina, advice.opponentXI).forEach { c -> punti += Punto(c.testo, urgenza = c.urgenza, mossa = c.mossa) }
+        advice.studioAvversario.forEach { c -> punti += Punto(c.testo, urgenza = c.urgenza + 1, mossa = c.mossa) }
         if (punti.none { it.mossa?.marca != null })
             advice.opponentNotes.firstOrNull { it.startsWith("Il loro uomo") }?.let { punti += Punto(it + " Mettigli sopra il difensore più veloce.", urgenza = 1) }
         return Parere("Formazione e tattica", scegli(punti, MAX_PUNTI_TATTICA))

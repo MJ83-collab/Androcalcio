@@ -15,7 +15,10 @@ object ViceTattico {
         val compiti: Map<Long, String> = emptyMap(),
         val marca: Pair<Long, Long>? = null,
         val libera: Triple<Long, Int, Int>? = null,
-        val entra: Pair<Long, Long>? = null      // (esce, entra): panchinaro al posto di un titolare
+        val entra: Pair<Long, Long>? = null,     // (esce, entra): panchinaro al posto di un titolare
+        val modulo: Formation? = null,           // cambia modulo (con il nuovo undici)
+        val undici: List<Long> = emptyList(),
+        val stile: StileTattico? = null          // applica uno stile tattico
     )
 
     data class Consiglio(val testo: String, val urgenza: Int, val mossa: Mossa?)

@@ -536,7 +536,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             tatticaNota = if (vice == null) null else consiglio?.second,
             opponentXI = oppXI,
             opponentSchema = oppSchema,
-            opponentMedia = if (oppXI.isEmpty()) 0 else oppXI.map { it.overall }.average().toInt()
+            opponentMedia = if (oppXI.isEmpty()) 0 else oppXI.map { it.overall }.average().toInt(),
+            studioAvversario = if (vice == null || opp == null || oppSchema == null) emptyList() else ViceAvversario.tutti(
+                mine, dao.playersOnce(opp.id), oppSchema, f,
+                dao.staffOnce(me.id).firstOrNull { it.role == Staffing.ALLENATORE }?.skill ?: Staffing.NEUTRAL,
+                dao.staffOnce(opp.id).firstOrNull { it.role == Staffing.ALLENATORE }?.skill ?: Staffing.NEUTRAL)
         )
     }
 
@@ -4280,15 +4284,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun applicaMossa(m: ViceTattico.Mossa) {
         viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
+            m.modulo?.let { setFormation(it) }
+            m.stile?.let { applicaStile(it) }
             val rosa = dao.playersOnce(t.id)
             val tit0 = rosa.filter { it.starter && it.injuredRounds == 0 }.map { it.id }
             val undici = if (tit0.size == 11) tit0.toSet() else assistantAdvice.value?.xi?.map { it.id }?.toSet() ?: tit0.toSet()
-            val tit = m.entra?.let { (esce, entra) -> undici - esce + entra } ?: undici
+            val tit = m.entra?.let { (esce, entra) -> undici - esce + entra } ?: (if (m.undici.size == 11) m.undici.toSet() else undici)
             val cambiati = rosa.mapNotNull { p ->
                 var q = p
                 m.ruoli[p.id]?.let { r -> q = q.copy(ruoloPartita = if (r == q.pos) "" else r, compito = "") }
                 m.compiti[p.id]?.let { c -> q = q.copy(compito = c) }
-                if (m.entra != null) q = q.copy(starter = q.id in tit)
+                if (m.entra != null || m.undici.size == 11) q = q.copy(starter = q.id in tit)
                 if (q != p) q else null
             }
             if (cambiati.isNotEmpty()) dao.updatePlayers(cambiati)
