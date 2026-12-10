@@ -1703,6 +1703,10 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
             onCaricaSlot = { vm.loadSlot(it) })
         return
     }
+    // Offerta partita dalla scheda del giocatore (da qualunque schermata)
+    var offertaA by remember { mutableStateOf<Player?>(null) }
+    var offertaDaScheda by remember { mutableStateOf(false) }
+    val miaSquadra = vm.selectedTeam.collectAsStateWithLifecycle().value
     CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, dens.fontScale * testoPct / 100f),
         LocalApriGiocatore provides { schedaAperta = it },
@@ -1712,7 +1716,10 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
             vm.allenamentoInd.collectAsStateWithLifecycle().value,
             { vm.togglePreferito(it) }, { vm.scegliCapitano(it) }, { p, f -> vm.setAllenamentoInd(p, f) },
             vm.viceScelto.collectAsStateWithLifecycle().value, { vm.scegliVice(it) },
-            { p, tid, r -> vm.assegnaTutor(p, tid, r) }, { vm.togliTutor(it) }),
+            { p, tid, r -> vm.assegnaTutor(p, tid, r) }, { vm.togliTutor(it) },
+            puoOffrire = { p -> miaSquadra != null && p.teamId != miaSquadra.id && (p.teamId == it.androcalcio.engine.Market.SVINCOLATO_ID ||
+                squadre.any { t -> t.id == p.teamId && !AllStar.isAllStar(t) }) },
+            onOfferta = { offertaA = it }),
         LocalApriSquadra provides { squadraAperta = it },
         LocalApriSquadraPerNome provides { n -> squadre.firstOrNull { it.name == n }?.let { squadraAperta = it } },
         LocalApriNazione provides { nazioneAperta = it },
@@ -1722,6 +1729,17 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
         AndrocalcioContenuto(vm)
         if (tutorial && avviata) TutorialDialog { vm.chiudiTutorial() }
         schedaAperta?.let { p -> SchedaGiocatore(p, null, onClose = { schedaAperta = null }) }
+        if (miaSquadra != null) offertaA?.let { p ->
+            val rosa by vm.players.collectAsStateWithLifecycle()
+            val clubOk by vm.clubAccepted.collectAsStateWithLifecycle()
+            TrattativaDialog(p, miaSquadra, squadre.associateBy { it.id }, rosa, clubOk, { x, y -> vm.wageAsk(x, y) }, vm.wageRoom(),
+                { x, y -> vm.consiglioVice(x, y) }, { vm.preContratto(it) },
+                { x, price, w, y -> offertaDaScheda = true; vm.offer(x, price, w, y) }) { offertaA = null }
+        }
+        if (offertaDaScheda) {
+            val risposta by vm.offerResult.collectAsStateWithLifecycle()
+            RisultatoOfferta(risposta, { x, price, w, y -> vm.offer(x, price, w, y) }) { vm.clearOffer(); offertaDaScheda = false }
+        }
         squadraAperta?.let { t -> SquadraSchedaDialog(t, { x -> vm.infoSquadra(x) }, { squadraAperta = null }) }
         avatarAperto?.let { n ->
             AvatarEditorDialog(n, it.androcalcio.engine.AvatarGen.specDi(n, avatarMod), avatarMod.containsKey(n),

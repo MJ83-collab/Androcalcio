@@ -3,6 +3,7 @@ package it.androcalcio.ui
 /** Traduzioni dei lavori 72-76 (pareri del vice, urla e parole in partita, scheda nazionale, lavagna). Marco 09/12. */
 internal val EN_VICE: Map<String, String> = mapOf(
     // Titoli e pulsanti
+    "Fai un'offerta" to "Make an offer",
     "Formazione e tattica" to "Lineup and tactics",
     "Mercato e contratti" to "Market and contracts",
     "In partita" to "In the match",

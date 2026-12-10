@@ -35,7 +35,7 @@
 - **Motore**: `rng` decide il risultato, `rngI` decide solo la scena. Gli effetti visivi non devono cambiare i risultati.
 - **Gol**: TipoGol decide il tipo di gol. Scena, replay, telecronaca e scritta GOAL leggono lo stesso valore.
 - **Push**: `git pull --rebase` e poi `git push origin HEAD:main HEAD:feat/psicologo`.
-- **Versione**: alzarla in `app/build.gradle.kts` a ogni rilascio. Attuale: **0.9.116 (code 125)**.
+- **Versione**: alzarla in `app/build.gradle.kts` a ogni rilascio. Attuale: **0.9.117 (code 126)**.
 - **Controllo build**: `gh run list --repo MJ83-collab/Androcalcio --branch main`.
   - Rosso: leggi il log con `gh run view <id> --log-failed`.
   - "adb Broken pipe" o HTTP 500: `gh run rerun <id> --failed`.
@@ -61,7 +61,7 @@
 
 ## 7. Da fare
 - Nessun lavoro in coda.
-- Marco prova la 0.9.116 sul telefono e manda "ok" o screenshot.
+- Marco prova la 0.9.117 sul telefono e manda "ok" o screenshot.
 
 ## 8. Come ripartire
 - Allegare questo file. Claude clona il repo e legge `report.md`.

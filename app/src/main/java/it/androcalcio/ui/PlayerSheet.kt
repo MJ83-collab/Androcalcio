@@ -70,7 +70,8 @@ data class AzioniGiocatore(
     val mioClub: Long, val preferiti: Set<Long>, val capitano: Long, val allenamento: Map<Long, Int>,
     val onPreferito: (Player) -> Unit, val onCapitano: (Player?) -> Unit, val onAllenamento: (Player, Int?) -> Unit,
     val vice: Long = 0L, val onVice: (Player?) -> Unit = {},
-    val onTutor: (Player, Long, String) -> Unit = { _, _, _ -> }, val onTogliTutor: (Player) -> Unit = {}
+    val onTutor: (Player, Long, String) -> Unit = { _, _, _ -> }, val onTogliTutor: (Player) -> Unit = {},
+    val puoOffrire: (Player) -> Boolean = { false }, val onOfferta: (Player) -> Unit = {}
 )
 val LocalAzioni = compositionLocalOf<AzioniGiocatore?> { null }
 
@@ -176,6 +177,7 @@ fun PlayerSheet(
                 ContrattoBlock(p)
                 LocalAzioni.current?.let { az ->
                     Titolo("AZIONI")
+                    if (az.puoOffrire(p)) it.androcalcio.ui.components.PcChip(false, { onClose(); az.onOfferta(p) }, { Text("Fai un'offerta") })
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         it.androcalcio.ui.components.PcChip(p.id in az.preferiti, { az.onPreferito(p) },
                             { Text(if (p.id in az.preferiti) "★ Seguito" else "☆ Segui") })

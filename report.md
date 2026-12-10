@@ -1,9 +1,9 @@
-Androcalcio — report (aggiornato 10/12/2026: versione 0.9.116 / 125; ultimo lavoro 87; build verde; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 10/12/2026: versione 0.9.117 / 126; ultimo lavoro 88; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (modello **Sonnet**; Opus solo per motore, grafica 3D e animazioni)
-> Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 83-87. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco com'è andata la prova della 0.9.116. Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 83-88. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco com'è andata la prova della 0.9.117. Chiedi prima di modificare.
 
 ## Stato attuale (10/12)
 - Lavori in coda: nessuno.
@@ -569,3 +569,6 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
   3. LE MIE TATTICHE: in Tattica, pulsante "Le mie tattiche": salvi con un nome (max 12) modulo, mentalità, pressing, linea, ampiezza, fasce, piazzati, piano/stile, marcature, posizioni libere, titolari e ruolo/compito di ognuno. Carica e Elimina (con conferma). Stesso nome = sostituisce.
 - Il "trascinare ovunque" in Tattica era già stato fatto (0.9.104/105).
 - Risposte di Marco: "1 ok, 2 ok" = si va avanti con le tattiche; le domande aperte (crescita -30%, soglia frecce 2 punti, ripristino ingaggi) restano come sono.
+
+## Lavoro 88 (10/12, Sonnet; 0.9.117 / 126; da provare sul telefono)
+- Scheda del giocatore: sotto AZIONI c'è "Fai un'offerta" (giocatori di altri club e svincolati; non All Star, non i tuoi). Apre la solita trattativa (prima il club, poi il giocatore). Scelta A di Marco. Il motore e closeSeason non sono toccati.
