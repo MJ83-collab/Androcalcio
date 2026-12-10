@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,8 +80,9 @@ fun StadioScreen(
                 Text(st.nome, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 Text("${"%,d".format(st.capienza).replace(',', '.')} posti · biglietto medio ${st.prezzoBase} €",
                     color = AC.TextDim, fontSize = 12.sp)
-                Pianta(st, seggiolini, sel, attivi.map { it.settore }.toSet(), { sel = it }, Modifier.fillMaxWidth().height(170.dp))
+                Pianta(st, seggiolini, sel, Cartelloni.scritteSettori(cart.dati, cart.anno), { sel = it }, Modifier.fillMaxWidth().height(170.dp))
                 Text("Tocca un settore per i cartelloni pubblicitari.", color = AC.TextDim, fontSize = 11.sp)
+                if (cart.sponsor.isNotEmpty()) Text("Sponsor del club a bordo campo: ${cart.sponsor.joinToString()}", color = AC.Text, fontSize = 11.sp)
             }
         }
 
@@ -226,10 +228,10 @@ private fun stagione(y: Int) = "$y/${((y + 1) % 100).toString().padStart(2, '0')
 /**
  * Pianta vista dall'alto: campo al centro, quattro settori con il colore dei seggiolini; più pieni, più accesi.
  * Nord a sinistra, Sud a destra (curve), Est in alto (distinti), Ovest in basso (tribuna).
- * Tocco su un settore = [onSettore]; i settori con un cartellone hanno una striscia gialla verso il campo.
+ * Tocco su un settore = [onSettore]; i settori con un cartellone hanno il nome dello sponsor su fondo giallo, lato campo.
  */
 @Composable
-private fun Pianta(st: StadioStato, seggiolini: Color, sel: String?, conCartellone: Set<String>,
+private fun Pianta(st: StadioStato, seggiolini: Color, sel: String?, scritte: Map<String, String>,
                    onSettore: (String) -> Unit, modifier: Modifier) {
     val pieno = st.stime.associate { it.settore.id to it.riempimento.toFloat() }
     val coperto = "copertura" in st.fatte
@@ -273,14 +275,32 @@ private fun Pianta(st: StadioStato, seggiolini: Color, sel: String?, conCartello
             "O" to (Offset(w * m, h * (1 - m)) to Size(w * (1 - 2 * m), h * m))
         )
         val giallo = Color(0xFFFFD54F)
-        conCartellone.forEach { id ->
+        val alto = 15.dp.toPx()
+        val penna = android.graphics.Paint().apply {
+            isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
+            color = android.graphics.Color.BLACK
+        }
+        scritte.forEach { (id, nome) ->
             val (o, sz) = rett[id] ?: return@forEach
-            when (id) {
-                "N" -> drawRect(giallo, Offset(o.x + sz.width - 5f, o.y), Size(5f, sz.height))
-                "S" -> drawRect(giallo, o, Size(5f, sz.height))
-                "E" -> drawRect(giallo, Offset(o.x, o.y + sz.height - 5f), Size(sz.width, 5f))
-                "O" -> drawRect(giallo, o, Size(sz.width, 5f))
+            val inPiedi = id == "N" || id == "S"
+            val lungo = if (inPiedi) sz.height else sz.width
+            val centro = when (id) {
+                "N" -> Offset(o.x + sz.width - alto / 2, o.y + sz.height / 2)
+                "S" -> Offset(o.x + alto / 2, o.y + sz.height / 2)
+                "E" -> Offset(o.x + sz.width / 2, o.y + sz.height - alto / 2)
+                else -> Offset(o.x + sz.width / 2, o.y + alto / 2)
             }
+            val misura = if (inPiedi) Size(alto, lungo) else Size(lungo, alto)
+            drawRect(giallo, Offset(centro.x - misura.width / 2, centro.y - misura.height / 2), misura)
+            val testo = nome.uppercase()
+            penna.textSize = alto * 0.72f
+            val largo = penna.measureText(testo)
+            if (largo > lungo * 0.94f) penna.textSize *= lungo * 0.94f / largo
+            val tela = drawContext.canvas.nativeCanvas
+            tela.save()
+            if (inPiedi) tela.rotate(if (id == "N") -90f else 90f, centro.x, centro.y)
+            tela.drawText(testo, centro.x, centro.y + penna.textSize * 0.36f, penna)
+            tela.restore()
         }
         sel?.let { rett[it] }?.let { (o, sz) -> drawRect(Color.White, o, sz, style = Stroke(4f)) }
     }

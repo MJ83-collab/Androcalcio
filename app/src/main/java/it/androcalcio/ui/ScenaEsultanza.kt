@@ -42,6 +42,23 @@ internal fun DrawScope.cartellone(posto: Int, x: Float, y: Float, w: Float, h: F
     drawContext.canvas.nativeCanvas.drawText(testo, x + w / 2, y + h / 2 + paint.textSize * 0.36f, paint)
 }
 
+/**
+ * Cartellone in prospettiva: lo stesso disegno di [cartellone] steso sui quattro angoli dati
+ * (basso sinistra, basso destra, alto destra, alto sinistra sullo schermo).
+ */
+internal fun DrawScope.cartellonePiano(posto: Int, bs: Offset, bd: Offset, ad: Offset, `as`: Offset) {
+    val w = 220f; val h = 36f
+    val m = android.graphics.Matrix()
+    val ok = m.setPolyToPoly(floatArrayOf(0f, h, w, h, w, 0f, 0f, 0f), 0,
+        floatArrayOf(bs.x, bs.y, bd.x, bd.y, ad.x, ad.y, `as`.x, `as`.y), 0, 4)
+    if (!ok) return
+    val tela = drawContext.canvas.nativeCanvas
+    tela.save()
+    tela.concat(m)
+    cartellone(posto, 0f, 0f, w, h)
+    tela.restore()
+}
+
 /** Oggetti e personaggi dell'esultanza vicino al marcatore: [piedi] sul prato, [u] altezza di un omino, [t] secondi. */
 internal fun DrawScope.scenaEsultanza(e: Esultanza.Tipo, piedi: Offset, u: Float, t: Float) {
     val x = piedi.x; val y = piedi.y

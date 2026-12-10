@@ -24,6 +24,14 @@ object Cartelloni {
         if (nomi.isEmpty()) "SPAZIO LIBERO"
         else nomi[Math.floorMod(posto + if (lcd) (secondi / SECONDI_ROTAZIONE).toInt() else 0, nomi.size)]
 
+    /** Nomi sui cartelloni di casa tua: contratti dei settori più sponsor del club, senza doppioni. */
+    fun nomiCampo(d: Dati, anno: Int, sponsorClub: List<String>): List<String> =
+        (attivi(d, anno).map { it.societa } + sponsorClub).distinct()
+
+    /** Scritta del cartellone di ogni settore con un contratto (con gli LCD possono essere fino a tre nomi). */
+    fun scritteSettori(d: Dati, anno: Int): Map<String, String> =
+        attivi(d, anno).groupBy { it.settore }.mapValues { (_, v) -> v.joinToString(" · ") { it.societa } }
+
     /** Settore della pianta: [posti] = parte dei posti dello stadio (curve 35% divise in due, distinti 25%, tribuna e VIP 40%). */
     data class Settore(val id: String, val nome: String, val zona: String, val posti: Double)
 

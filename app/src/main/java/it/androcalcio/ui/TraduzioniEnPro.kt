@@ -198,5 +198,6 @@ internal val EN_PRO: Map<String, String> = mapOf(
     "Rodaggio finito" to "Warmed up",
     "50 partite giocate" to "50 matches played",
     "Instancabile" to "Tireless",
-    "500 partite giocate" to "500 matches played"
+    "500 partite giocate" to "500 matches played",
+    "Sponsor del club a bordo campo: {}" to "Club sponsors around the pitch: {}"
 )

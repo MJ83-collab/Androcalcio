@@ -392,6 +392,10 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 Screen.STRUTTURE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaMigliorie() }
+                    // Anche nella vista del tuo stadio i cartelloni hanno i tuoi sponsor (non quelli dell'ultima trasferta)
+                    val cartMiei by vm.cartelloni.collectAsStateWithLifecycle()
+                    CartelliCampo.nomi = it.androcalcio.engine.Cartelloni.nomiCampo(cartMiei.dati, cartMiei.anno, cartMiei.sponsor)
+                    CartelliCampo.lcd = cartMiei.lcd
                     MigliorieScreen(team, mig, { vm.organizzaEvento(it) }, { vm.compraMacchinario(it) }) { vm.avviaMiglioria(it) }
                 }
                 Screen.EUROPA -> {

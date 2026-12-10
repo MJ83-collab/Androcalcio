@@ -233,7 +233,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Cartelloni a bordo campo: in casa i tuoi (cartelloni firmati e sponsor del club); fuori casa non si vedono i tuoi
     val cart by vm.cartelloni.collectAsState()
     CartelliCampo.nomi = if (info.userHome)
-        (it.androcalcio.engine.Cartelloni.attivi(cart.dati, cart.anno).map { v -> v.societa } + cart.sponsor).distinct()
+        it.androcalcio.engine.Cartelloni.nomiCampo(cart.dati, cart.anno, cart.sponsor)
     else listOf("Stadio ${m.home.name}", "Forza ${m.home.shortName}", "Sport TV")
     CartelliCampo.lcd = info.userHome && cart.lcd
     // Curva con coreografie: sopra il campo, nella partita e nel replay

@@ -2,6 +2,7 @@ package it.androcalcio.ui.components
 
 import it.androcalcio.engine.Migliorie
 import it.androcalcio.ui.cartellone
+import it.androcalcio.ui.cartellonePiano
 import it.androcalcio.ui.scenaEsultanza
 import it.androcalcio.ui.scrittaEsultanza
 
@@ -948,9 +949,13 @@ private fun DrawScope.stadio3D(cam: it.androcalcio.engine.Prospettiva, ns: Long,
         while (k < len + 4f) {
             val k2 = minOf(k + 7.5f, len + 4f)
             fun pt(kk: Float, z: Float) = q(l.ax + ux * kk + l.nx * 3.5f, l.ay + uy * kk + l.ny * 3.5f, z)
-            val col = ColoriCartelli[Math.floorMod(i + (l.nx * 2 + l.ny).toInt(), ColoriCartelli.size)]
-            quad(pt(k, 0f), pt(k2, 0f), pt(k2, 1f), pt(k, 1f), col)
-            quad(pt(k + 1.2f, 0.38f), pt(k2 - 1.2f, 0.38f), pt(k2 - 1.2f, 0.62f), pt(k + 1.2f, 0.62f), Color.White.copy(alpha = 0.85f))
+            // Nome dello sponsor sul cartellone, letto sempre da sinistra a destra
+            var a = k; var b = k2
+            if (pt(a, 0f).x > pt(b, 0f).x) { a = k2; b = k }
+            val bs = pt(a, 0f); val bd = pt(b, 0f); val ad = pt(b, 1f); val alto = pt(a, 1f)
+            val inVista = listOf(bs, bd, ad, alto).all { it.x > -size.width && it.x < size.width * 2 && it.y > -size.height && it.y < size.height * 2 }
+            if (inVista && bd.x - bs.x > 12f && bs.y - alto.y > 4f) cartellonePiano(i + (l.nx * 2 + l.ny).toInt(), bs, bd, ad, alto)
+            else quad(pt(k, 0f), pt(k2, 0f), pt(k2, 1f), pt(k, 1f), ColoriCartelli[Math.floorMod(i + (l.nx * 2 + l.ny).toInt(), ColoriCartelli.size)])
             k = k2; i++
         }
     }
