@@ -213,4 +213,8 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "siete più forti e hai più fiato a centrocampo ({} contro {}): pressa alto" to "you are stronger and have more stamina in midfield ({} against {}): press high",
     "forze pari, ma la loro difesa è lenta ({}): ripartenze veloci" to "level on strength, but their defence is slow ({}): quick counter-attacks",
     "forze pari, ma il loro centrocampo passa poco ({}): rubagli palla alta" to "level on strength, but their midfield passes little ({}): win the ball high",
+    "Dentro {} ({})." to "On comes {} ({}).",
+    "Ci stanno schiacciando: {} occasioni loro contro {} nostre negli ultimi 15 minuti. Meglio coprirsi." to "They are pinning us back: {} chances for them against {} for us in the last 15 minutes. Better to cover up.",
+    "Comandiamo noi ({} occasioni contro {}) ma il risultato non si sblocca: alza il ritmo e insisti." to "We are in control ({} chances to {}) but the score will not budge: raise the tempo and keep pushing.",
+    "{} ha già segnato due volte: non lasciarlo solo, raddoppia la marcatura." to "{} has already scored twice: do not leave him alone, double up the marking.",
 )

@@ -552,15 +552,19 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Prossimi pezzi: 2 avversario e tattica, 3 in partita, 4 rosa e mercato. Poi le tattiche nuove (stili, moduli, tattiche salvate).
 
 
-## Lavoro 83 (09/12 sera, Sonnet; 0.9.111 / 120; da provare sul telefono)
+## Lavoro 83 (09/12 sera, Sonnet; 0.9.112 / 121; da provare sul telefono)
 - Squadre: toccando una squadra si apre la sua ROSA (non più solo la scheda). Toccando un giocatore si apre la trattativa d'acquisto (club, poi giocatore), la stessa del Mercato.
 - Pulsante "Scheda club" per le finanze e i dati della squadra. "◀ Squadre" per tornare alla lista.
 - La finestra di trattativa è stata spostata in `TrattativaDialog` (MercatoScreen.kt) e riusata. Il Mercato funziona come prima.
 - Sulla tua squadra si vede la rosa ma non si fanno offerte.
 - 0.9.109: nella rosa di un'altra squadra toccare il NOME apre la trattativa (prima apriva la scheda e non c'era modo di offrire). Nella trattativa c'è il pulsante "Scheda".
 
-## Lavoro 84 (10/12, Sonnet; 0.9.111 / 120; da provare sul telefono)
+## Lavoro 84 (10/12, Sonnet; 0.9.112 / 121; da provare sul telefono)
 - Vice pezzo 2 "avversario e tattica": nuovo engine/ViceAvversario.kt. Nel parere "Formazione e tattica" il vice consiglia il MODULO migliore contro lo schema abituale dell'avversario (se dà almeno +3% di forza) e lo STILE tattico (Controllo possesso, Gegenpress, Contropiede, Catenaccio, Parcheggia autobus...), con il motivo.
 - Il tasto "Applica" cambia modulo + undici, oppure applica lo stile. Solo consigli: decidi tu.
 - Nessun numero casuale. Il motore delle partite non è toccato.
 - 0.9.111: un consiglio del vice già applicato non si ripropone più (controllo `ViceTattico.giaApplicata` su ruoli, compiti, marcature, posizioni libere, cambi, modulo, stile). Prima tornava sempre in lista.
+
+## Lavoro 85 (10/12, Sonnet; 0.9.112 / 121; da provare sul telefono)
+- Vice pezzo 3 "consigli in partita": ora legge l'andamento vero (occasioni degli ultimi 15 minuti). Se ci schiacciano consiglia di coprirsi; se comandiamo ma non segniamo consiglia ritmo veloce; se un loro giocatore ha fatto doppietta consiglia di raddoppiare la marcatura. Nei cambi indica anche chi entra (miglior panchinaro dello stesso ruolo).
+- Solo consigli, con "Applica" dove c'è un'azione. Il motore non è toccato.

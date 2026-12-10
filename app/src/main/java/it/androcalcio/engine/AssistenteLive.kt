@@ -23,6 +23,7 @@ object AssistenteLive {
     data class Consiglio(val id: String, val testo: String, val urgenza: Int, val azione: Azione? = null, val minuto: Int = 0)
 
     const val PAUSA_MINUTI = 4
+    private val OCCASIONI = setOf(EventType.GOAL, EventType.SAVE, EventType.MISS)
 
     /**
      * Il consiglio più urgente per ora, oppure null. [visti] sono gli id già mostrati,
@@ -63,8 +64,10 @@ object AssistenteLive {
         val stanco = mio.filter { it.role != "P" }.minByOrNull { m.energyOf(it) }
         if (stanco != null && cambiLiberi > 0) {
             val e = (m.energyOf(stanco) * 100).toInt()
-            if (e < 70) add("stanco-${stanco.id}", "${stanco.name} è finito (${e}%): cambialo subito.", 3, Azione.Cambio(stanco))
-            else if (e < 82) add("stanco2-${stanco.id}", "${stanco.name} è stanco (${e}%): pensa a un cambio.", 2, Azione.Cambio(stanco))
+            val panca = (if (mioLatoCasa) m.benchH else m.benchA).filter { it.role == stanco.role && it.injuredRounds == 0 }.maxByOrNull { it.overall }
+            val dentro = panca?.let { " Dentro ${it.name} (${it.overall})." }.orEmpty()
+            if (e < 70) add("stanco-${stanco.id}", "${stanco.name} è finito (${e}%): cambialo subito.$dentro", 3, Azione.Cambio(stanco))
+            else if (e < 82) add("stanco2-${stanco.id}", "${stanco.name} è stanco (${e}%): pensa a un cambio.$dentro", 2, Azione.Cambio(stanco))
         }
         if (m.minute > 70 && cambiLiberi == MatchEngine.MAX_SUBS) add("nessun-cambio", "Non hai ancora fatto cambi: la panchina può dare energie fresche.", 2)
         if (possesso < 42 && m.minute in 15..80 && !contro)
@@ -75,6 +78,19 @@ object AssistenteLive {
         val ammoniti = m.events.filter { it.type == EventType.YELLOW && it.home == mioLatoCasa }.map { it.playerId }.toSet()
         mio.firstOrNull { it.id in ammoniti && it.role in setOf("D", "C") }?.let {
             if (cambiLiberi > 0 && m.minute > 30) add("giallo-${it.id}", "${it.name} è ammonito: un altro fallo e rischiamo il rosso.", 2, Azione.Cambio(it))
+        }
+        // Andamento vero della partita: occasioni (gol, parate, tiri sbagliati) negli ultimi 15 minuti
+        val recenti = m.events.filter { it.minute > m.minute - 15 && it.type in OCCASIONI }
+        val occMie = recenti.count { it.home == mioLatoCasa }
+        val occLoro = recenti.size - occMie
+        if (m.minute >= 20 && occLoro >= occMie + 3 && ment != Mentality.DIFENSIVA && golMiei <= golLoro + 1)
+            add("schiacciati-${m.minute / 10}", "Ci stanno schiacciando: $occLoro occasioni loro contro $occMie nostre negli ultimi 15 minuti. Meglio coprirsi.", 2, Azione.Mentalita(Mentality.DIFENSIVA))
+        if (m.minute >= 20 && occMie >= occLoro + 3 && golMiei <= golLoro && ritmo != Ritmo.VELOCE)
+            add("spingiamo-${m.minute / 10}", "Comandiamo noi ($occMie occasioni contro $occLoro) ma il risultato non si sblocca: alza il ritmo e insisti.", 2, Azione.Ritmo(Ritmo.VELOCE))
+        val marcatoriLoro = m.events.filter { it.type == EventType.GOAL && it.home != mioLatoCasa && it.playerId != 0L }
+            .groupBy { it.playerId }.filter { it.value.size >= 2 }.keys
+        loro.firstOrNull { it.id in marcatoriLoro }?.let {
+            add("doppietta-${it.id}", "${it.name} ha già segnato due volte: non lasciarlo solo, raddoppia la marcatura.", 2)
         }
         if (m.minute == 45) add("intervallo", "Fine primo tempo: ${golMiei}-${golLoro}. Rivedi tattica e condizione prima di ripartire.", 1)
 
