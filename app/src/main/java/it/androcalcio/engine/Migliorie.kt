@@ -98,6 +98,23 @@ object Migliorie {
         m("relax", CENTRO, "Sala relax", "🎮", 500, 2, EffettiMiglioria(morale = 4)),
         m("coperto", CENTRO, "Campo coperto invernale", "🏠", 2_200, 8, EffettiMiglioria(crescitaPct = 3, infortuniPct = 3)),
         m("convitto", CENTRO, "Convitto del vivaio", "🎒", 2_000, 8, EffettiMiglioria(vivaio = 2)),
+        m("fan_zone", STADIO, "Fan zone fuori dai cancelli", "🎪", 900, 3, EffettiMiglioria(merchAnno = 140_000, tifosi = 3)),
+        m("palco", STADIO, "Palco per concerti estivi", "🎸", 2_800, 8, EffettiMiglioria(merchAnno = 380_000, tifosi = -1)),
+        m("biglietteria", STADIO, "Biglietteria digitale e tornelli", "🎫", 600, 2, EffettiMiglioria(incassoPct = 2)),
+        m("accessibile", STADIO, "Settore senza barriere", "♿", 500, 3, EffettiMiglioria(tifosi = 4, incassoPct = 1)),
+        m("statua", STADIO, "Statua della bandiera del club", "🗿", 350, 2, EffettiMiglioria(tifosi = 5)),
+        m("acqua", STADIO, "Recupero dell'acqua piovana", "🚰", 450, 3, EffettiMiglioria(manutenzione = -35_000)),
+        m("birrificio", STADIO, "Birrificio del club", "🍺", 1_300, 5, EffettiMiglioria(merchAnno = 210_000, tifosi = 2), "bar"),
+        m("droni", CENTRO, "Droni per gli allenamenti", "🚁", 500, 2, EffettiMiglioria(crescitaPct = 2), "video"),
+        m("virtuale", CENTRO, "Simulatore in realtà virtuale", "🥽", 1_600, 5, EffettiMiglioria(crescitaPct = 3, morale = 2), "video"),
+        m("sabbia", CENTRO, "Campo in sabbia", "🏖️", 400, 2, EffettiMiglioria(crescitaPct = 2)),
+        m("sonno", CENTRO, "Stanze del sonno", "😴", 700, 3, EffettiMiglioria(infortuniPct = 3, morale = 3), "foresteria"),
+        m("yoga", SQUADRA, "Maestro di yoga", "🧘", 300, 1, EffettiMiglioria(infortuniPct = 2, morale = 2)),
+        m("baita", SQUADRA, "Baita per i ritiri in montagna", "🏔️", 1_100, 5, EffettiMiglioria(morale = 6)),
+        m("nido", SQUADRA, "Asilo per i figli dei tesserati", "🧸", 600, 4, EffettiMiglioria(morale = 5, tifosi = 1)),
+        m("viv_futsal", GIOVANILI, "Palazzetto di futsal", "🥅", 900, 5, EffettiMiglioria(vivaio = 2)),
+        m("viv_medico", GIOVANILI, "Medico del vivaio", "🩹", 500, 2, EffettiMiglioria(vivaio = 1, tifosi = 1)),
+        m("viv_torneo", GIOVANILI, "Torneo giovanile internazionale", "🏆", 1_200, 4, EffettiMiglioria(vivaio = 2, merchAnno = 110_000), "viv_campi"),
     )
 
     private val BY_ID = TUTTE.associateBy { it.id }
@@ -112,11 +129,11 @@ object Migliorie {
     fun encodeCantieri(c: Map<String, Int>) = c.entries.joinToString(";") { "${it.key}:${it.value}" }
 
     /** Si può avviare: non già fatta o in corso, requisiti costruiti, cantieri liberi, budget sufficiente. */
-    fun avviabile(m: Miglioria, fatte: Set<String>, cantieri: Map<String, Int>, budget: Long): String? = when {
+    fun avviabile(m: Miglioria, fatte: Set<String>, cantieri: Map<String, Int>, budget: Long, max: Int = MAX_CANTIERI): String? = when {
         m.id in fatte -> "Già costruita"
         m.id in cantieri -> "Lavori in corso"
         m.richiede.any { it !in fatte } -> "Serve prima: " + m.richiede.filter { it !in fatte }.joinToString { trova(it)?.nome ?: it }
-        cantieri.size >= MAX_CANTIERI -> "Massimo $MAX_CANTIERI cantieri insieme"
+        cantieri.size >= max -> "Massimo $max cantieri insieme"
         budget < m.costo -> "Budget insufficiente"
         else -> null
     }

@@ -78,7 +78,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
         }
         item { Riepilogo(team, tot, st.fatte.size) }
         if (st.cantieri.isNotEmpty()) {
-            item { SectionTitle("Cantieri aperti (${st.cantieri.size}/${Migliorie.MAX_CANTIERI})") }
+            item { SectionTitle("Cantieri aperti (${st.cantieri.size}/${Macchinari.maxCantieri(st.macchinari)})") }
             items(st.cantieri.entries.toList()) { (id, gg) ->
                 val m = Migliorie.trova(id) ?: return@items
                 Cantiere(m, gg)
@@ -92,7 +92,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
             }
         }
         items(Migliorie.TUTTE.filter { it.area == area }) { m ->
-            val motivo = Migliorie.avviabile(m, st.fatte, st.cantieri, team.budget)
+            val motivo = Migliorie.avviabile(m, st.fatte, st.cantieri, team.budget, Macchinari.maxCantieri(st.macchinari))
             val ritorno = Migliorie.ritornoAnnuo(m, st.incassoStagione, st.incassoPerPosto)
             SchedaMiglioria(m, motivo, m.id in st.fatte, ritorno) { onAvvia(m.id) }
         }
@@ -104,7 +104,9 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
                 Text("Il giardiniere usa i macchinari che compri. Ora: prato +$prato dopo ogni partita in casa, cantieri più veloci del $rid%.",
                     color = AC.NavyText, fontSize = 12.sp)
             }
-            items(Macchinari.TUTTI) { mc -> SchedaMacchina(mc, mc.id in st.macchinari, team.budget >= mc.costo) { onCompra(mc.id) } }
+            items(Macchinari.TUTTI.filter { !it.squadra }) { mc -> SchedaMacchina(mc, mc.id in st.macchinari, team.budget >= mc.costo) { onCompra(mc.id) } }
+            item { SectionTitle("Squadre di cantiere") }
+            items(Macchinari.TUTTI.filter { it.squadra }) { mc -> SchedaMacchina(mc, mc.id in st.macchinari, team.budget >= mc.costo) { onCompra(mc.id) } }
         }
     }
 }
@@ -255,6 +257,7 @@ private fun SchedaMacchina(mc: Macchinari.Macchina, tua: Boolean, soldi: Boolean
         Text(buildList {
             if (mc.prato > 0) add("prato +${mc.prato} a partita")
             if (mc.cantieriPct > 0) add("cantieri −${mc.cantieriPct}%")
+            if (mc.postiCantiere > 0) add("+${mc.postiCantiere} cantiere insieme")
         }.joinToString(" · "), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (tua) Text("✔ Già tuo", color = AC.Neon, fontSize = 13.sp, fontWeight = FontWeight.Bold)

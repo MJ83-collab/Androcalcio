@@ -1122,11 +1122,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val t = dao.team(me.id)
             val fatte = Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
             val cantieri = Migliorie.decodeCantieri(dao.stato("migliorie_cantieri"))
-            val no = Migliorie.avviabile(m, fatte, cantieri, t.budget)
+            val attrezzi = Macchinari.decode(dao.stato(Macchinari.KEY))
+            val no = Migliorie.avviabile(m, fatte, cantieri, t.budget, Macchinari.maxCantieri(attrezzi))
             if (no != null) { _notice.value = "${m.nome}: $no."; return@launch }
             dao.updateTeam(t.copy(budget = t.budget - m.costo))
             registra(t.id, "Lavori: ${m.nome}", -m.costo, t.budget - m.costo)
-            val gg = BonusObiettivi.durata(Macchinari.durata(m.giornate, Macchinari.decode(dao.stato(Macchinari.KEY))))
+            val gg = BonusObiettivi.durata(Macchinari.durata(m.giornate, attrezzi))
             dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(cantieri + (id to gg))))
             _notice.value = "Lavori avviati: ${m.nome}. Pronti tra $gg giornate."
             caricaMigliorie(); refreshClub()

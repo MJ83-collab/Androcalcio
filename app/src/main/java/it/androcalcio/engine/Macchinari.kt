@@ -9,7 +9,8 @@ object Macchinari {
     const val KEY = "macchinari"
 
     data class Macchina(val id: String, val nome: String, val icona: String, val costo: Long,
-                        val prato: Int = 0, val cantieriPct: Int = 0, val descr: String)
+                        val prato: Int = 0, val cantieriPct: Int = 0, val descr: String,
+                        val squadra: Boolean = false, val postiCantiere: Int = 0)
 
     val TUTTI = listOf(
         Macchina("tosaerba", "Tosaerba elicoidale", "🌱", 100_000, prato = 1, descr = "Taglio preciso e strisce perfette"),
@@ -20,6 +21,15 @@ object Macchinari {
         Macchina("escavatore", "Escavatore e betoniere", "🚜", 300_000, cantieriPct = 15, descr = "Cantieri più veloci del 15%"),
         Macchina("gru", "Gru da cantiere", "🏗️", 450_000, cantieriPct = 15, descr = "Cantieri più veloci di un altro 15%"),
         Macchina("prefabbricati", "Officina dei prefabbricati", "🧱", 650_000, cantieriPct = 10, descr = "Pezzi pronti: cantieri più veloci del 10%"),
+        Macchina("rullo", "Rullo per il prato", "🛞", 80000, prato = 1, descr = "Terreno piatto: il pallone rimbalza bene"),
+        Macchina("seminatrice", "Seminatrice di rinforzo", "🌾", 180000, prato = 1, descr = "Ripara subito le zone spelacchiate"),
+        Macchina("teli", "Teli antipioggia", "☂️", 250000, prato = 1, descr = "Il campo non diventa una palude"),
+        Macchina("ponteggi", "Ponteggi modulari", "🪜", 200000, cantieriPct = 5, descr = "Cantieri più veloci del 5%"),
+        Macchina("laser", "Livella laser e drone", "📐", 280000, cantieriPct = 5, descr = "Misure giuste al primo colpo: 5% in meno"),
+        Macchina("muratori", "Squadra di muratori", "👷", 350000, squadra = true, postiCantiere = 1, descr = "Un cantiere in più insieme"),
+        Macchina("impiantisti", "Squadra di impiantisti", "🔌", 500000, squadra = true, postiCantiere = 1, descr = "Un altro cantiere insieme"),
+        Macchina("turni_notte", "Squadra del turno di notte", "🌙", 600000, squadra = true, cantieriPct = 10, descr = "Si lavora anche di notte: cantieri più veloci del 10%"),
+        Macchina("impresa", "Impresa edile di fiducia", "🦺", 900000, squadra = true, postiCantiere = 1, cantieriPct = 5, descr = "Un cantiere in più e lavori più veloci del 5%"),
     )
     private val BY_ID = TUTTI.associateBy { it.id }
     fun trova(id: String) = BY_ID[id]
@@ -32,6 +42,9 @@ object Macchinari {
 
     /** Riduzione totale dei cantieri in % (al massimo 40%). */
     fun riduzione(possedute: Set<String>): Int = possedute.sumOf { trova(it)?.cantieriPct ?: 0 }.coerceAtMost(40)
+
+    /** Cantieri che si possono tenere aperti insieme, con le squadre assunte. */
+    fun maxCantieri(possedute: Set<String>): Int = Migliorie.MAX_CANTIERI + possedute.sumOf { trova(it)?.postiCantiere ?: 0 }
 
     /** Giornate di un cantiere con i macchinari posseduti (almeno 1). */
     fun durata(giornate: Int, possedute: Set<String>): Int =
