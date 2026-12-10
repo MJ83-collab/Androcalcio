@@ -81,6 +81,12 @@ object CalendarioGiorni {
         Attivita.RITIRO -> p.copy(condition = (p.condition - cala(p, 2)).coerceAtLeast(50), morale = (p.morale + 2).coerceAtMost(99))
     }
 
+    /** Giorni di solo riposo per tornare al 100% (stesso recupero di [applica]). */
+    fun giorniAlPieno(p: it.androcalcio.data.Player): Int {
+        val passo = 4 + p.re / 25
+        return ((100 - p.condition).coerceAtLeast(0) + passo - 1) / passo
+    }
+
     /** Fatica di un'attività: chi ha resistenza alta cala meno, chi è sopra i 30 anni un po' di più. */
     fun cala(p: it.androcalcio.data.Player, base: Int): Int =
         Math.round(base * (1.6 - p.re / 100.0) + (p.age - 30).coerceAtLeast(0) * 0.15).toInt().coerceAtLeast(0)

@@ -1,5 +1,9 @@
 package it.androcalcio.ui
 
+import it.androcalcio.engine.CalendarioGiorni
+import it.androcalcio.engine.PreparatoreCapo
+import it.androcalcio.engine.Staffing
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -129,12 +133,39 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                         }
                     }
                     val c = GestionalePro.carico(pro.carico)
-                    Nota("Carico intenso: i giovani con un piano crescono di più, ma il rischio di infortunio sale.")
-                    SectionTitle("Rischio infortunio (prossima settimana)")
-                    rosa.sortedByDescending { GestionalePro.rischio(it, c) }.take(14).forEach { p ->
+                    Nota(when (c) {
+                        Carico.LEGGERO -> "Carico leggero: meno rischio di infortunio, i giovani crescono meno."
+                        Carico.MEDIO -> "Carico medio: equilibrio tra rischio di infortunio e crescita dei giovani."
+                        Carico.INTENSO -> "Carico intenso: i giovani con un piano crescono di più, ma il rischio di infortunio sale."
+                    })
+                    // Recupero (Marco 10/12): condizione prima → dopo, giorni al 100% e come si recupera
+                    val staff = vm.staff.collectAsStateWithLifecycle().value
+                    val oggi = vm.giorno.collectAsStateWithLifecycle().value
+                    val capo = if (!ex.prepAuto) null else staff.firstOrNull {
+                        it.teamId == team?.id && it.role == Staffing.PREPARATORE && it.specialita == Staffing.GENERALE }
+                    val partita = oggi?.prossima?.takeIf { !oggi.giornoPartita }
+                    SectionTitle("Rischio e recupero")
+                    Nota("La freccia mostra la condizione di oggi e quella di domani. Dopo una partita chi gioca perde condizione, chi resta fuori recupera.")
+                    if (partita == null) Nota("Oggi nessun allenamento: giorno di partita o nessuna partita in calendario.")
+                    rosa.sortedByDescending { GestionalePro.rischio(it, c) }.forEach { p ->
                         val r = GestionalePro.rischio(p, c)
-                        Riga("${p.name} · cond. ${p.condition}%", "$r%", r >= 40)
+                        Riga(p.name, "Rischio $r%", r >= 40)
                         BarraPercento(r / 100f, if (r >= 40) Color(0xFFD32F2F) else if (r >= 25) Color(0xFFE08A12) else Color(0xFF2F8F4E))
+                        if (p.injuredRounds > 0) Nota("🩹 In infermeria: ancora ${p.injuredRounds} turni, lo seguono i fisioterapisti.")
+                        else {
+                            if (oggi == null || partita == null) Nota("Condizione ${p.condition}%")
+                            else {
+                                val att = if (capo != null) PreparatoreCapo.attivitaGiocatore(p, oggi.oggi, partita, capo.skill)
+                                    else CalendarioGiorni.automatica(oggi.oggi, partita)
+                                val dopo = CalendarioGiorni.applica(p, att).condition
+                                Text("${att.icona} Condizione ${p.condition}% → $dopo% · ${att.label}",
+                                    color = if (dopo > p.condition) AC.Ok else AC.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Nota(if (capo != null) PreparatoreCapo.motivo(p, oggi.oggi, partita, capo.skill)
+                                    else "Programma automatico: il preparatore capo non è attivo.")
+                            }
+                            val giorni = CalendarioGiorni.giorniAlPieno(p)
+                            Nota(if (giorni == 0) "Già al massimo." else "Al 100% con solo riposo: $giorni giorni.")
+                        }
                     }
                 }
                 Scheda.GIOVANI -> {
