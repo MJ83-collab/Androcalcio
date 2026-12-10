@@ -858,7 +858,7 @@ private fun DialogMieTattiche(
             Text("Salva modulo, stile, istruzioni, ruoli, posizioni libere e titolari di adesso. Se usi un nome già presente, lo sostituisci.",
                 color = Fm.Dim, fontSize = 12.sp)
             androidx.compose.material3.OutlinedTextField(
-                value = nome, onValueChange = { nome = it.take(it.androcalcio.engine.TattichePersonali.MAX_NOME) },
+                value = nome, onValueChange = { v -> nome = v.take(it.androcalcio.engine.TattichePersonali.MAX_NOME) },
                 label = { Text("Nome della tattica") }, singleLine = true, modifier = Modifier.fillMaxWidth()
             )
             Pulsante("Salva la tattica di adesso", viola = true, modifier = Modifier.fillMaxWidth()) { onSalva(nome); nome = "" }
