@@ -14,6 +14,7 @@ import it.androcalcio.engine.Divisioni
 import it.androcalcio.engine.PianoTattico
 import it.androcalcio.engine.PreparatoreCapo
 import it.androcalcio.engine.StileTattico
+import it.androcalcio.engine.TattichePersonali
 import it.androcalcio.engine.ViceAvversario
 import it.androcalcio.engine.StiliAi
 import it.androcalcio.engine.SquadraB
@@ -433,7 +434,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Le 4 squadre più storiche e forti di ogni nazione (vedi StiliAi.grandi), lette una volta. */
     @Volatile private var grandiSquadre: Set<Long>? = null
     private suspend fun grandi(): Set<Long> = grandiSquadre ?: StiliAi.grandi(dao.allTeams()).also { grandiSquadre = it }
-    /** Piano tattico di una squadra AI: uno degli 11 stili, scelto dallo stile dell'allenatore e dalla rosa. */
+    /** Piano tattico di una squadra AI: uno degli 11 stili classici, scelto dallo stile dell'allenatore e dalla rosa. */
     private fun pianoAi(t: Team, rosa: List<Player>, staffBy: Map<Long, List<it.androcalcio.data.Staff>>, gr: Set<Long>): PianoTattico =
         StiliAi.scegli(t.id, Staffing.stile(staffBy, t.id), rosa, t.id in gr).pianoCompleto()
 
@@ -6472,6 +6473,68 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.updatePlayers(ps.map { it.copy(starter = it.id in xi) })
             _notice.value = if (xi.size < p.titolari.size) "Formazione caricata: ${p.titolari.size - xi.size} titolari non sono più in rosa."
                 else "Formazione ${posto + 1} caricata."
+        }
+    }
+
+    // ---- Le mie tattiche (10/12): salvate con un nome, caricabili quando vuoi ----
+    val tattichePersonali: StateFlow<List<TattichePersonali.Tattica>> = osserva("stato") { TattichePersonali.decode(dao.stato(TattichePersonali.KEY)) }
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun salvaTatticaMia(nome: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            val rosa = dao.playersOnce(t.id)
+            val xi = rosa.filter { it.starter }
+            val tt = TattichePersonali.Tattica(
+                nome, _formation.value.ordinal, _mentality.value.ordinal, _pressing.value.ordinal, _line.value.ordinal,
+                _ampiezza.value.ordinal, _fasce.value.ordinal, _schemaPiazzati.value.ordinal,
+                _piano.value.codifica(), Istruzioni.codifica(_istruzioni.value),
+                xi.map { it.id }, xi.associate { it.id to (it.ruoloPartita to it.compito) }
+            )
+            val l = TattichePersonali.decode(dao.stato(TattichePersonali.KEY))
+            val nuova = TattichePersonali.salva(l, tt)
+            if (nuova == null) {
+                _notice.value = if (TattichePersonali.pulisciNome(nome).isEmpty()) "Scrivi un nome per la tattica."
+                    else "Hai già ${TattichePersonali.MAX} tattiche: eliminane una."
+            } else {
+                dao.setStato(Stato(TattichePersonali.KEY, TattichePersonali.encode(nuova)))
+                _notice.value = "Tattica \"${TattichePersonali.pulisciNome(nome)}\" salvata."
+            }
+        }
+    }
+
+    fun eliminaTatticaMia(nome: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val l = TattichePersonali.decode(dao.stato(TattichePersonali.KEY))
+            dao.setStato(Stato(TattichePersonali.KEY, TattichePersonali.encode(TattichePersonali.elimina(l, nome))))
+        }
+    }
+
+    fun caricaTatticaMia(nome: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val t = TattichePersonali.decode(dao.stato(TattichePersonali.KEY)).firstOrNull { it.nome.equals(nome, ignoreCase = true) } ?: return@launch
+            Formation.values().getOrNull(t.modulo)?.let { setFormation(it) }
+            Mentality.values().getOrNull(t.mentalita)?.let { setMentality(it) }
+            Pressing.values().getOrNull(t.pressing)?.let { setPressing(it) }
+            DefLine.values().getOrNull(t.linea)?.let { setLine(it) }
+            Ampiezza.values().getOrNull(t.ampiezza)?.let { setAmpiezza(it) }
+            Fasce.values().getOrNull(t.fasce)?.let { setFasce(it) }
+            SchemaPiazzati.values().getOrNull(t.schema)?.let { setSchemaPiazzati(it) }
+            setPiano(PianoTattico.decodifica(t.piano))
+            val rosa = dao.playersOnce(me.id)
+            val ids = rosa.map { it.id }.toSet()
+            salvaIstruzioni(Istruzioni.pulisci(Istruzioni.decodifica(t.istruzioni), ids))
+            val xi = t.titolari.filter { it in ids && rosa.first { p -> p.id == it }.injuredRounds == 0 }.toSet()
+            dao.updatePlayers(rosa.map { p ->
+                val r = t.ruoli[p.id]
+                var q = if (xi.size == 11 || xi.isNotEmpty()) p.copy(starter = p.id in xi) else p
+                if (r != null && p.id in xi) q = q.copy(ruoloPartita = r.first, compito = r.second)
+                q
+            })
+            val mancano = t.titolari.size - xi.size
+            _notice.value = if (mancano > 0) "Tattica \"${t.nome}\" caricata: $mancano titolari non disponibili (ceduti o infortunati), completa l'undici."
+                else "Tattica \"${t.nome}\" caricata."
         }
     }
 

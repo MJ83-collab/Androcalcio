@@ -153,13 +153,17 @@ fun TatticaFmScreen(
     piazzati: it.androcalcio.engine.PiazzatiPersonali.Piano? = null,
     onPiazzati: (it.androcalcio.engine.PiazzatiPersonali.Piano?) -> Unit = {},
     posizioniFase: it.androcalcio.engine.PosizioniFase.Piano = it.androcalcio.engine.PosizioniFase.Piano(),
-    onPosizioniFase: (it.androcalcio.engine.PosizioniFase.Piano) -> Unit = {}
+    onPosizioniFase: (it.androcalcio.engine.PosizioniFase.Piano) -> Unit = {},
+    mie: List<it.androcalcio.engine.TattichePersonali.Tattica> = emptyList(),
+    onSalvaMia: (String) -> Unit = {}, onCaricaMia: (String) -> Unit = {}, onEliminaMia: (String) -> Unit = {}
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
     var tab by remember { mutableStateOf(0) }
     var fase by remember { mutableStateOf(FaseVista.COMBINATA) }
     var istrSenza by remember { mutableStateOf(false) }
     var sceltaStile by remember { mutableStateOf(false) }
+    var mieAperte by remember { mutableStateOf(false) }
+    if (mieAperte) DialogMieTattiche(mie, onSalvaMia, onCaricaMia, onEliminaMia) { mieAperte = false }
     var giocatoreId by remember { mutableStateOf<Long?>(null) }
     var lavagna by remember { mutableStateOf(false) }   // miglioria 6: lavagna tattica animata
     var schemiPiazzati by remember { mutableStateOf(false) }   // miglioria 7: calci piazzati personalizzati
@@ -196,6 +200,7 @@ fun TatticaFmScreen(
                     }
                     Pulsante("Cambia stile", viola = true) { sceltaStile = true }
                 }
+                Pulsante("Le mie tattiche (${mie.size}) · salva e carica", modifier = Modifier.fillMaxWidth()) { mieAperte = true }
                 val st = piano.stile
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Etichetta(st?.intensita?.label ?: "Intensità —")
@@ -780,7 +785,7 @@ private fun RigaRuolo(nome: String, dettaglio: String, mezze: Int, scelto: Boole
 
 // ------------------------------------------------------------------ scelta stile
 
-/** I 11 stili: etichette, pregi e rischi dello staff, istruzioni con e senza palla. I tre più adatti alla rosa hanno il pollice. */
+/** Gli stili: etichette, pregi e rischi dello staff, istruzioni con e senza palla. I tre più adatti alla rosa hanno il pollice. */
 @Composable
 private fun DialogStili(xi: List<Player>, attuale: StileTattico?, onChiudi: () -> Unit, onUsa: (StileTattico) -> Unit) {
     var scelto by remember { mutableStateOf(attuale ?: StileTattico.CONTROLLO_POSSESSO) }
@@ -828,6 +833,53 @@ private fun DialogStili(xi: List<Player>, attuale: StileTattico?, onChiudi: () -
                 Pulsante("Annulla", modifier = Modifier.weight(1f), onClick = onChiudi)
                 Pulsante("Usa questo stile", viola = true, modifier = Modifier.weight(1f)) { onUsa(scelto) }
             }
+        }
+    }
+}
+
+
+// ------------------------------------------------------------------ le mie tattiche
+
+/** Tattiche salvate con un nome: salva quella di adesso, carica o elimina le altre. */
+@Composable
+private fun DialogMieTattiche(
+    mie: List<it.androcalcio.engine.TattichePersonali.Tattica>,
+    onSalva: (String) -> Unit, onCarica: (String) -> Unit, onElimina: (String) -> Unit, onChiudi: () -> Unit
+) {
+    var nome by remember { mutableStateOf("") }
+    var daEliminare by remember { mutableStateOf<String?>(null) }
+    Dialog(onDismissRequest = onChiudi) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Fm.Sfondo).border(1.dp, Fm.Bordo, RoundedCornerShape(10.dp))
+                .padding(12.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Le mie tattiche", color = Fm.Testo, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Salva modulo, stile, istruzioni, ruoli, posizioni libere e titolari di adesso. Se usi un nome già presente, lo sostituisci.",
+                color = Fm.Dim, fontSize = 12.sp)
+            androidx.compose.material3.OutlinedTextField(
+                value = nome, onValueChange = { nome = it.take(it.androcalcio.engine.TattichePersonali.MAX_NOME) },
+                label = { Text("Nome della tattica") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Pulsante("Salva la tattica di adesso", viola = true, modifier = Modifier.fillMaxWidth()) { onSalva(nome); nome = "" }
+            if (mie.isEmpty()) Text("Nessuna tattica salvata.", color = Fm.Dim, fontSize = 12.sp)
+            mie.forEach { t ->
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fm.Carta).border(1.dp, Fm.Bordo, RoundedCornerShape(8.dp)).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(t.nome, color = Fm.Testo, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(Formation.values().getOrNull(t.modulo)?.label.orEmpty() + " · " +
+                        (PianoTattico.decodifica(t.piano).stile?.nome ?: "stile libero"), color = Fm.Dim, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pulsante("Carica", viola = true, modifier = Modifier.weight(1f)) { onCarica(t.nome); onChiudi() }
+                        Pulsante(if (daEliminare == t.nome) "Conferma: elimina" else "Elimina", modifier = Modifier.weight(1f)) {
+                            if (daEliminare == t.nome) { onElimina(t.nome); daEliminare = null } else daEliminare = t.nome
+                        }
+                    }
+                }
+            }
+            Pulsante("Chiudi", modifier = Modifier.fillMaxWidth(), onClick = onChiudi)
         }
     }
 }

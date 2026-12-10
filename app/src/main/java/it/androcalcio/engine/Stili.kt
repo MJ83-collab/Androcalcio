@@ -197,7 +197,7 @@ data class PianoTattico(
 }
 
 /**
- * Gli 11 stili del gioco (primo passaggio di "Crea nuova tattica" in FM27). Ogni stile imposta un pacchetto di istruzioni
+ * Gli stili del gioco (i primi 11 come in (primo passaggio di "Crea nuova tattica" in FM27). Ogni stile imposta un pacchetto di istruzioni
  * con la palla e senza, ma non lega le mani: dopo si può cambiare tutto. Pregi e rischi sono quelli dichiarati dallo staff.
  */
 enum class StileTattico(
@@ -290,6 +290,36 @@ enum class StileTattico(
             costruzione = CostruzionePortiere.LUNGA, frequenza = FrequenzaPressing.MENO, contrasti = Contrasti.AGGRESSIVI),
         Pressing.BASSO, DefLine.BASSA, Ampiezza.STRETTA, Ritmo.LENTO, schema = SchemaPiazzati.CROSS
     ),
+    CALCIO_TOTALE(
+        "Calcio totale", "Tutti attaccano e tutti difendono: i ruoli si scambiano e la squadra si muove come un blocco unico.",
+        Intensita.MOLTO_ALTA, Complessita.ALTA,
+        listOf("Squadra corta e difficile da leggere", "Molti uomini in ogni zona"), listOf("Molto faticoso", "Serve gente tecnica e con fiato"),
+        PianoTattico(passaggi = Passaggi.CORTI, creativita = Creativita.CREATIVO, frequenza = FrequenzaPressing.PIU,
+            contropressing = true, costruzione = CostruzionePortiere.CORTA),
+        Pressing.ALTO, DefLine.ALTA, Ampiezza.NORMALE, Ritmo.VELOCE
+    ),
+    GIOCO_STRETTO(
+        "Gioco stretto", "Si gioca nel mezzo, tra le linee, con passaggi brevi e inserimenti dei trequartisti.",
+        Intensita.MEDIA, Complessita.MEDIA,
+        listOf("Centro del campo sempre popolato", "Pochi palloni persi in zone pericolose"), listOf("Poco spazio sulle fasce", "Soffre chi si chiude al centro"),
+        PianoTattico(passaggi = Passaggi.CORTI, creativita = Creativita.CREATIVO, contrasti = Contrasti.NORMALI),
+        Pressing.MEDIO, DefLine.MEDIA, Ampiezza.STRETTA, Ritmo.NORMALE
+    ),
+    EQUILIBRIO(
+        "Equilibrio", "Nessun rischio inutile: squadra ordinata, pressing normale, si gioca in base all'avversario.",
+        Intensita.MEDIA, Complessita.BASSA,
+        listOf("Semplice da applicare", "Pochi squilibri"), listOf("Poca sorpresa", "Poco incisivo contro chi si chiude"),
+        PianoTattico(creativita = Creativita.DISCIPLINATO, contrasti = Contrasti.NORMALI),
+        Pressing.MEDIO, DefLine.MEDIA, Ampiezza.NORMALE, Ritmo.NORMALE
+    ),
+    TUTTI_ALL_ATTACCO(
+        "Tutti all'attacco", "Per rimontare: linea altissima, ritmo furioso e tutti in avanti. Si rischia tutto.",
+        Intensita.MOLTO_ALTA, Complessita.BASSA,
+        listOf("Molte occasioni create", "L'avversario si abbassa"), listOf("Si lasciano enormi spazi dietro", "Squadra molto stanca"),
+        PianoTattico(passaggi = Passaggi.DIRETTI, creativita = Creativita.CREATIVO, frequenza = FrequenzaPressing.PIU,
+            contrasti = Contrasti.AGGRESSIVI, contropressing = true),
+        Pressing.ALTO, DefLine.ALTA, Ampiezza.LARGA, Ritmo.VELOCE, fasce = Fasce.LATERALE
+    ),
     TABULA_RASA(
         "Tabula rasa", "Nessuna etichetta e nessuna istruzione: si parte da zero. Consigliata solo ad allenatori esperti.",
         null, null, emptyList(), emptyList(), PianoTattico(),
@@ -338,6 +368,10 @@ enum class StileTattico(
             PALLA_LUNGA -> m(gioc.filter { it.role == "A" }) { (it.ag + it.re) / 2 }
             CONTROPIEDE_FLUIDO, CONTROPIEDE_DIRETTO -> m(gioc) { (it.ve + it.re) / 2 }
             CATENACCIO, PARCHEGGIA_AUTOBUS -> m(gioc.filter { it.role == "D" }) { (it.en + it.re) / 2 }
+            CALCIO_TOTALE -> m(gioc) { (it.pa + it.re + it.dr + it.ve) / 4 }
+            GIOCO_STRETTO -> m(gioc.filter { it.role == "C" }) { (it.pa + it.dr + it.qu) / 3 }
+            EQUILIBRIO -> m(gioc) { (it.pa + it.en + it.qu) / 3 }
+            TUTTI_ALL_ATTACCO -> m(gioc) { (it.re + it.ve + it.fi) / 3 }
             TABULA_RASA -> 60.0
         }
         return ((media - 45.0) / 30.0 * 100.0).toInt().coerceIn(0, 100)

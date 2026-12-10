@@ -36,7 +36,21 @@ enum class Formation(
     F4231A("4-2-3-1 ali", listOf(4, 2, 3, 1), 0.99, 1.04, 1.00,
         listOf("TS", "DC", "DC", "TD", "MED", "MED", "AS", "MP", "AD", "CA")),
     F343A("3-4-3 ali", listOf(3, 4, 3), 1.09, 1.00, 0.93,
-        listOf("CS", "DC", "CD", "FS", "MED", "MED", "FD", "AS", "CA", "AD"));
+        listOf("CS", "DC", "CD", "FS", "MED", "MED", "FD", "AS", "CA", "AD")),
+
+    // Moduli aggiunti il 10/12 (Marco: "aggiungi tattiche"). Sempre in fondo per non rompere i salvataggi.
+    F4141("4-1-4-1", listOf(4, 1, 4, 1), 0.94, 1.05, 1.03,
+        listOf("TS", "DC", "DC", "TD", "MED", "FS", "INT", "INT", "FD", "CA")),
+    F4312("4-3-1-2", listOf(4, 3, 1, 2), 1.02, 1.05, 0.98,
+        listOf("TS", "DC", "DC", "TD", "INT", "MED", "INT", "MP", "CA", "CA")),
+    F4411("4-4-1-1", listOf(4, 4, 1, 1), 0.99, 1.02, 1.00,
+        listOf("TS", "DC", "DC", "TD", "FS", "INT", "INT", "FD", "MP", "CA")),
+    F3412("3-4-1-2", listOf(3, 4, 1, 2), 1.04, 1.02, 0.95,
+        listOf("CS", "DC", "CD", "FS", "MED", "MED", "FD", "MP", "CA", "CA")),
+    F541("5-4-1", listOf(5, 4, 1), 0.90, 1.02, 1.09,
+        listOf("TS", "CS", "DC", "CD", "TD", "FS", "INT", "INT", "FD", "CA")),
+    F424("4-2-4", listOf(4, 2, 4), 1.12, 0.92, 0.92,
+        listOf("TS", "DC", "DC", "TD", "MED", "MED", "AS", "CA", "CA", "AD"));
 
     init {
         require(posti.isEmpty() || posti.size == lines.sum()) { "Posti di $label: ${posti.size} invece di ${lines.sum()}" }
@@ -111,4 +125,4 @@ fun schemaAbituale(teamId: Long): Formation {
 
 /** Schema di una squadra AI in partita: di solito quello abituale, ogni tanto un altro. */
 fun schemaInPartita(teamId: Long, rng: kotlin.random.Random): Formation =
-    if (rng.nextDouble() < 0.8) schemaAbituale(teamId) else Formation.values().random(rng)
+    if (rng.nextDouble() < 0.8) schemaAbituale(teamId) else Formation.values().take(10).random(rng)   // i moduli nuovi (10/12) restano solo per te: la taratura non cambia

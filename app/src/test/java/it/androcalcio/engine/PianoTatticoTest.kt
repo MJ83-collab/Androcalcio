@@ -26,14 +26,15 @@ class PianoTatticoTest {
     )
 
     @Test
-    fun ciSonoUndiciStili() {
-        assertEquals(11, StileTattico.values().size)
+    fun ciSonoQuindiciStili() {
+        assertEquals(15, StileTattico.values().size)   // 11 di FM27 + 4 aggiunti il 10/12
         // Tabula rasa: nessuna etichetta e nessuna istruzione
         assertNull(StileTattico.TABULA_RASA.intensita)
         assertTrue(StileTattico.TABULA_RASA.istruzioniInPossesso().isEmpty())
         assertTrue(StileTattico.TABULA_RASA.istruzioniSenzaPalla().isEmpty())
-        // L'unico stile a intensità molto alta è il Gegenpress, l'unico a bassa il Parcheggia l'autobus
-        assertEquals(listOf(StileTattico.GEGENPRESS), StileTattico.values().filter { it.intensita == Intensita.MOLTO_ALTA })
+        // Intensità molto alta: Gegenpress, Calcio totale e Tutti all'attacco; l'unico a bassa il Parcheggia l'autobus
+        assertEquals(setOf(StileTattico.GEGENPRESS, StileTattico.CALCIO_TOTALE, StileTattico.TUTTI_ALL_ATTACCO),
+            StileTattico.values().filter { it.intensita == Intensita.MOLTO_ALTA }.toSet())
         assertEquals(listOf(StileTattico.PARCHEGGIA_AUTOBUS), StileTattico.values().filter { it.intensita == Intensita.BASSA })
     }
 
