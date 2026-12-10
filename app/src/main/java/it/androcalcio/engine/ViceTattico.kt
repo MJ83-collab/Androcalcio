@@ -21,6 +21,24 @@ object ViceTattico {
         val stile: StileTattico? = null          // applica uno stile tattico
     )
 
+    /** Quello che è già in campo: serve a non riproporre un consiglio già applicato (niente ripetizioni). */
+    data class Stato(val istruzioni: Istruzioni.Dati = Istruzioni.Dati(), val modulo: Formation? = null,
+                     val pressing: Pressing? = null, val linea: DefLine? = null, val ampiezza: Ampiezza? = null)
+
+    /** Vero se ogni parte della mossa è già com'è nel gioco adesso. */
+    fun giaApplicata(m: Mossa, rosa: List<Player>, st: Stato): Boolean {
+        val per = rosa.associateBy { it.id }
+        if (m.modulo != null && st.modulo != m.modulo) return false
+        if (m.undici.size == 11 && rosa.filter { it.starter }.map { it.id }.toSet() != m.undici.toSet()) return false
+        if (m.stile != null && (st.pressing != m.stile.pressing || st.linea != m.stile.linea || st.ampiezza != m.stile.ampiezza)) return false
+        if (m.ruoli.any { (id, r) -> per[id]?.let { TacticalRoles.assigned(it) } != r }) return false
+        if (m.compiti.any { (id, c) -> per[id]?.compito != c }) return false
+        if (m.marca != null && st.istruzioni.marca[m.marca.first] != m.marca.second) return false
+        if (m.libera != null && st.istruzioni.libera[m.libera.first] != (m.libera.second to m.libera.third)) return false
+        if (m.entra != null && !(per[m.entra.second]?.starter == true && per[m.entra.first]?.starter != true)) return false
+        return true
+    }
+
     data class Consiglio(val testo: String, val urgenza: Int, val mossa: Mossa?)
 
     /** Pesi degli attributi per ruolo (somma 1). */

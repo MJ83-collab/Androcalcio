@@ -14,6 +14,7 @@ import it.androcalcio.engine.Divisioni
 import it.androcalcio.engine.PianoTattico
 import it.androcalcio.engine.PreparatoreCapo
 import it.androcalcio.engine.StileTattico
+import it.androcalcio.engine.ViceAvversario
 import it.androcalcio.engine.StiliAi
 import it.androcalcio.engine.SquadraB
 import it.androcalcio.engine.Difficolta

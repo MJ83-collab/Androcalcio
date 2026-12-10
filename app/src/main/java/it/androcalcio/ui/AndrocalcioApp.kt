@@ -802,11 +802,16 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 var viceAperto by remember { mutableStateOf(false) }
                 val adviceVice by vm.assistantAdvice.collectAsStateWithLifecycle()
                 val pianoVice by vm.training.collectAsStateWithLifecycle()
+                val istrVice by vm.istruzioni.collectAsStateWithLifecycle()
+                val moduloVice by vm.formation.collectAsStateWithLifecycle()
+                val pressVice by vm.pressing.collectAsStateWithLifecycle()
+                val lineaVice by vm.line.collectAsStateWithLifecycle()
+                val ampVice by vm.ampiezza.collectAsStateWithLifecycle()
                 TastoVice({ viceAperto = true }, Modifier.align(Alignment.BottomEnd))
                 ChiediVice(
                     parere = {
                         when (screen) {
-                            Screen.TATTICA -> it.androcalcio.engine.ParereVice.formazione(players, adviceVice)
+                            Screen.TATTICA -> it.androcalcio.engine.ParereVice.formazione(players, adviceVice, it.androcalcio.engine.ViceTattico.Stato(istrVice, moduloVice, pressVice, lineaVice, ampVice))
                             Screen.ROSA -> it.androcalcio.engine.ParereVice.rosa(players)
                             Screen.MERCATO -> it.androcalcio.engine.ParereVice.mercato(players, team?.budget ?: 0L, it.androcalcio.engine.Market.MAX_SQUAD)
                             else -> it.androcalcio.engine.ParereVice.allenamento(players, pianoVice)

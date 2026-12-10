@@ -42,3 +42,29 @@ class ViceTatticoTest {
         assertEquals("regista_tutto_campo", ViceTattico.compitoAdatto(g(1, "C", "REG", re = 80), "REG")?.first)
     }
 }
+
+class ViceGiaApplicataTest {
+    private fun p(id: Long, ruolo: String = "", compito: String = "", starter: Boolean = false) =
+        Player(id = id, teamId = 1, name = "G$id", role = "C", age = 25, overall = 70, morale = 70, salary = 0, nationality = "IT",
+            pos = "INT", ruoloPartita = ruolo, compito = compito, starter = starter)
+
+    @Test fun ruoloGiaCambiatoNonSiRipropone() {
+        val m = ViceTattico.Mossa(ruoli = mapOf(1L to "MP"))
+        assertEquals(false, ViceTattico.giaApplicata(m, listOf(p(1)), ViceTattico.Stato()))
+        assertEquals(true, ViceTattico.giaApplicata(m, listOf(p(1, ruolo = "MP")), ViceTattico.Stato()))
+    }
+
+    @Test fun marcaturaGiaImpostataNonSiRipropone() {
+        val m = ViceTattico.Mossa(marca = 1L to 9L)
+        assertEquals(true, ViceTattico.giaApplicata(m, listOf(p(1)), ViceTattico.Stato(Istruzioni.Dati(marca = mapOf(1L to 9L)))))
+        assertEquals(false, ViceTattico.giaApplicata(m, listOf(p(1)), ViceTattico.Stato()))
+    }
+
+    @Test fun moduloEStileGiaImpostati() {
+        val m = ViceTattico.Mossa(modulo = Formation.F433, stile = StileTattico.CATENACCIO)
+        val s = ViceTattico.Stato(modulo = Formation.F433, pressing = StileTattico.CATENACCIO.pressing,
+            linea = StileTattico.CATENACCIO.linea, ampiezza = StileTattico.CATENACCIO.ampiezza)
+        assertEquals(true, ViceTattico.giaApplicata(m, emptyList(), s))
+        assertEquals(false, ViceTattico.giaApplicata(m, emptyList(), s.copy(modulo = Formation.F442)))
+    }
+}

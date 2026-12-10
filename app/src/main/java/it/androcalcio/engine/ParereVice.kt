@@ -24,7 +24,7 @@ object ParereVice {
     private fun reparto(r: String) = when (r) { "P" -> "portieri"; "D" -> "difensori"; "C" -> "centrocampisti"; else -> "attaccanti" }
 
     /** Formazione e tattica: chi schierare al posto di chi, stanchi, tattica contro il prossimo avversario. */
-    fun formazione(rosa: List<Player>, advice: AssistantCoach.Advice?): Parere {
+    fun formazione(rosa: List<Player>, advice: AssistantCoach.Advice?, stato: ViceTattico.Stato? = null): Parere {
         if (advice?.assistantName == null)
             return Parere("Formazione e tattica", listOf(Punto("Non hai un allenatore in seconda: assumilo dallo Staff per avere i suoi pareri.", urgenza = 3)))
         val punti = mutableListOf<Punto>()
@@ -53,7 +53,9 @@ object ParereVice {
         advice.studioAvversario.forEach { c -> punti += Punto(c.testo, urgenza = c.urgenza + 1, mossa = c.mossa) }
         if (punti.none { it.mossa?.marca != null })
             advice.opponentNotes.firstOrNull { it.startsWith("Il loro uomo") }?.let { punti += Punto(it + " Mettigli sopra il difensore più veloce.", urgenza = 1) }
-        return Parere("Formazione e tattica", scegli(punti, MAX_PUNTI_TATTICA))
+        // Un consiglio già applicato non si ripropone (Marco 10/12: loop di ripetizioni)
+        val daFare = if (stato == null) punti else punti.filter { p -> p.mossa == null || !ViceTattico.giaApplicata(p.mossa, rosa, stato) }
+        return Parere("Formazione e tattica", scegli(daFare, MAX_PUNTI_TATTICA))
     }
 
     /** Rosa: chi riposare, morale, rientri, reparti scoperti, contratti e anni. */
