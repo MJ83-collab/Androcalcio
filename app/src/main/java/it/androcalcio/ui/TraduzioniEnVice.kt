@@ -217,4 +217,8 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "Ci stanno schiacciando: {} occasioni loro contro {} nostre negli ultimi 15 minuti. Meglio coprirsi." to "They are pinning us back: {} chances for them against {} for us in the last 15 minutes. Better to cover up.",
     "Comandiamo noi ({} occasioni contro {}) ma il risultato non si sblocca: alza il ritmo e insisti." to "We are in control ({} chances to {}) but the score will not budge: raise the tempo and keep pushing.",
     "{} ha già segnato due volte: non lasciarlo solo, raddoppia la marcatura." to "{} has already scored twice: do not leave him alone, double up the marking.",
+    "Ti serve un {} di ruolo: ne hai {} su {}. Cercalo con il filtro \"Ruolo preciso\" nel Mercato." to "You need a natural {}: you have {} of {}. Look with the \"Exact position\" filter in the Market.",
+    "{} ({} anni, overall {}) è titolare ma tra poco cala: prepara l'erede, un giovane {} vicino al suo livello." to "{} ({} years old, overall {}) is a starter but will decline soon: prepare a successor, a young {} close to his level.",
+    "Troppi {} ({}, ne bastano {}): vendi {}." to "Too many {} ({}, {} are enough): sell {}.",
+    "Non venderli: {} sono promesse. Falli crescere con i fondamentali." to "Do not sell them: {} are prospects. Develop them with the fundamentals.",
 )

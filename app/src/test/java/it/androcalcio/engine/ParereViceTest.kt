@@ -42,3 +42,20 @@ class ParereViceTest {
         assertTrue(p.punti[1].live == null)
     }
 }
+
+class ParereViceMercatoPrecisoTest {
+    private var n = 0L
+    private fun g(role: String, pos: String, ov: Int = 70, age: Int = 25) =
+        Player(id = ++n, teamId = 1, name = "G$n", role = role, age = age, overall = ov, morale = 70, salary = 0, nationality = "IT", pos = pos, contract = 3)
+
+    @Test fun segnalaIlTerzinoCheManca() {
+        val rosa = List(2) { g("P", "POR") } + List(6) { g("D", "DC") } + List(6) { g("C", "INT") } + List(4) { g("A", "CA") }
+        val p = ParereVice.mercato(rosa, 1_000_000, 30, ).punti
+        assertTrue(p.any { it.testo.contains("terzino") })
+    }
+
+    @Test fun segnalaGliEsuberi() {
+        val rosa = List(2) { g("P", "POR") } + List(10) { g("D", "DC") } + List(6) { g("C", "INT") } + List(4) { g("A", "CA") }
+        assertTrue(ParereVice.mercato(rosa, 0, 40).punti.any { it.testo.startsWith("Troppi difensori") })
+    }
+}

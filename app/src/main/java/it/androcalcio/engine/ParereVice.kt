@@ -140,6 +140,28 @@ object ParereVice {
             ". A questa età il valore scende ogni anno.", urgenza = 1)
         val panca = rosa.filter { it.overall < mediaTit - 12 && it.age >= 26 }.sortedBy { it.overall }.take(2)
         if (panca.isNotEmpty() && rosa.size >= maxRosa - 2) punti += Punto("Rosa quasi piena (${rosa.size}/$maxRosa): fai spazio vendendo " + panca.joinToString { "${it.name} (overall ${it.overall})" } + ".", urgenza = 2)
+        // Rosa e mercato più precisi (Marco 10/12, pezzo 4): ruolo preciso che manca, erede dei vecchi, esuberi, promesse da tenere
+        val naturali = mapOf(
+            "terzino" to (setOf("TS", "TD") to 2), "difensore centrale" to (setOf("DC", "CS", "CD") to 3),
+            "mediano" to (setOf("MED") to 1), "centravanti" to (setOf("CA") to 2))
+        naturali.forEach { (nome, v) ->
+            val c = rosa.count { it.pos in v.first && it.injuredRounds == 0 }
+            if (c < v.second && scoperti.isEmpty())
+                punti += Punto("Ti serve un $nome di ruolo: ne hai $c su ${v.second}. Cercalo con il filtro \"Ruolo preciso\" nel Mercato.", urgenza = 2)
+        }
+        titolari.filter { it.age >= 32 }.sortedByDescending { it.overall }.take(1).forEach { v ->
+            val erede = rosa.any { it.role == v.role && it.age <= 26 && it.id != v.id && it.overall >= v.overall - 6 }
+            if (!erede) punti += Punto("${v.name} (${v.age} anni, overall ${v.overall}) è titolare ma tra poco cala: prepara l'erede, un giovane ${reparto1(v.role)} vicino al suo livello.", urgenza = 2)
+        }
+        val massimi = mapOf("P" to 3, "D" to 8, "C" to 8, "A" to 6)
+        massimi.forEach { (r, n) ->
+            val l = rosa.filter { it.role == r }
+            if (l.size > n) punti += Punto("Troppi ${reparto(r)} (${l.size}, ne bastano $n): vendi " +
+                l.filter { it !in titolari }.sortedBy { it.overall }.take(l.size - n).joinToString { "${it.name} (overall ${it.overall})" }.ifEmpty { "i più deboli" } + ".", urgenza = 2)
+        }
+        val tenere = rosa.filter { it.age <= 22 && it.potential - it.overall >= 12 && it !in titolari }.sortedByDescending { it.potential }.take(2)
+        if (tenere.isNotEmpty()) punti += Punto("Non venderli: " + tenere.joinToString { "${it.name} (${it.age} anni, overall ${it.overall}, potenziale ${it.potential})" } +
+            " sono promesse. Falli crescere con i fondamentali.", urgenza = 1)
         punti += Punto(if (budget > 0) "Budget disponibile: ${budget / 1_000_000.0}M. Non spenderlo tutto: tieni una riserva per gli stipendi." else "Budget finito: puoi comprare solo vendendo prima.", urgenza = 1)
         return Parere("Mercato e contratti", scegli(punti))
     }
