@@ -29,6 +29,7 @@ import it.androcalcio.engine.Abbonamenti
 import it.androcalcio.engine.StadioPersonale
 import it.androcalcio.engine.Achievement
 import it.androcalcio.engine.Agenti
+import it.androcalcio.engine.AccordiMercato
 import it.androcalcio.engine.AllStar
 import it.androcalcio.engine.Avanzate
 import it.androcalcio.engine.Finestre
@@ -1217,6 +1218,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val totali = ms.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38
         val prossima = ms.filter { !it.played }.minOfOrNull { it.round } ?: (totali + 1)
         val g = dao.statoInt(MK.GIORNATA)
+        if (Finestre.stato(prossima, totali).aperta) arriviConcordati(me.id)
         val rosa = dao.playersOnce(t.id)
         val fatte = Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
         if (dao.stato("obiettivo_s") != s) fissaObiettivo(t)
@@ -1242,7 +1244,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             sfideOfferte = Sfide.decodeOfferte(dao.stato("sfide_offerte")), sfideSerie = dao.statoInt("sfide_serie"),
             trofei = Achievement.decode(dao.stato("achievement")), avanzate = Avanzate.decode(dao.stato("avanzate")),
             finestra = Finestre.stato(prossima, totali), ultimoGiorno = Finestre.ultimoGiorno(prossima, totali),
-            prestiti = Prestiti.decode(dao.stato("prestiti")), meteo = meteo, meteoPartita = meteoPartita, budget = t.budget, giornata = prossima,
+            prestiti = Prestiti.decode(dao.stato("prestiti")), meteo = meteo, meteoPartita = meteoPartita, budget = dao.team(me.id).budget, giornata = prossima,
             ultras = dao.stato("ultras")?.toIntOrNull() ?: 60, coreo = dao.stato("coreo") == "1",
             squadraB = SquadraB.decode(dao.stato(SquadraB.KEY)),
             risultatiB = dao.stato(SquadraB.KEY_RIS).orEmpty().split("|").filter { it.isNotBlank() },
@@ -2396,12 +2398,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val buyer = selectedTeam.value ?: return@launch
             val giornata = dao.statoInt(MK.GIORNATA)
             val cool = dao.statoInt(MK.cool(p.id))
-            val daAccordo = p.teamId == Market.SVINCOLATO_ID || preContratto(p) || dao.statoInt(MK.clubOk(p.id)) == 1
             when {
                 dao.stato("ffp_blocco") == _season.value ->
                     _offer.value = OfferResult.Rejected("Mercato in entrata bloccato per il fair play finanziario: hai speso troppo rispetto agli incassi.")
-                !daAccordo && !mercatoAperto() ->
-                    _offer.value = OfferResult.Rejected("${_extra.value.finestra.nome}: i club trattano solo nelle finestre di mercato (inizio stagione e gennaio).")
+                AccordiMercato.decode(dao.stato(AccordiMercato.chiave(p.id)))?.let { AccordiMercato.ancoraValido(it, p.name, p.teamId, buyer.id) } == true ->
+                    _offer.value = OfferResult.Rejected("${p.name} ha già firmato: arriva il primo giorno di mercato aperto.")
                 players.value.size >= Market.MAX_SQUAD ->
                     _offer.value = OfferResult.Rejected("Rosa piena (massimo ${Market.MAX_SQUAD} giocatori).")
                 cool > giornata ->
@@ -2441,7 +2442,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 OfferResult.Rejected("Oltre il budget ingaggi: restano ${money(wageRoom().coerceAtLeast(0))} l'anno.")
             Market.refuses(p, myStrengthNow(), appeal) ->
                 negativa(p, "${p.name} rifiuta: preferisce una squadra più forte e vincente.")
-            wage >= ask -> firma(p, buyer, wage, years)
+            wage >= ask -> chiudiAffare(p, buyer, wage, years)
             wage >= (ask * Allenatori.tolleranzaConReputazione(Market.tolleranza(p), dao.statoInt(StatoKeys.REPUTAZIONE))).toLong() ->
                 OfferResult.WageCounter(p, 0L, ask, years)
             else -> negativa(p, "${p.name} chiede almeno ${money(ask)} l'anno.")
@@ -2465,9 +2466,46 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Pre-contratto: nella finestra di gennaio un giocatore all'ultimo anno si firma senza pagare il club. */
     fun preContratto(p: Player): Boolean = p.teamId != Market.SVINCOLATO_ID && p.contract <= 1 && _extra.value.finestra == Finestre.Stato.INVERNALE
 
-    private suspend fun firma(p: Player, buyer: Team, wage: Long, years: Int): OfferResult {
-        val svincolato = p.teamId == Market.SVINCOLATO_ID || preContratto(p)
-        val fee = if (svincolato) 0L else dao.statoInt(MK.pend(p.id)).toLong()
+    /** A mercato chiuso il giocatore di un altro club firma ma arriva (e si paga) all'apertura. Svincolati: subito. */
+    private suspend fun chiudiAffare(p: Player, buyer: Team, wage: Long, years: Int): OfferResult {
+        if (p.teamId == Market.SVINCOLATO_ID || preContratto(p) || mercatoAperto()) return firma(p, buyer, wage, years)
+        val a = AccordiMercato.Accordo(p.teamId, buyer.id, wage, years, dao.statoInt(MK.pend(p.id)).toLong(), p.name)
+        dao.setStato(Stato(AccordiMercato.chiave(p.id), AccordiMercato.encode(a)))
+        dao.setStatoInt(MK.pend(p.id), 0)
+        dao.setStatoInt(MK.clubOk(p.id), 0)
+        dao.setStatoInt(MK.no(p.id), 0)
+        return OfferResult.Accepted("${p.name} firma: arriva il primo giorno di mercato aperto. Pagherai in quel momento.")
+    }
+
+    private val lucchettoAccordi = kotlinx.coroutines.sync.Mutex()
+
+    /** Mercato aperto: arrivano i giocatori già firmati. Chiamata da caricaExtra (non da closeSeason). */
+    private suspend fun arriviConcordati(miaId: Long) {
+        if (_chiusura.value) return
+        lucchettoAccordi.lock()
+        try {
+            for (s in dao.accordiMercato()) {
+                val a = AccordiMercato.decode(s.valore) ?: continue
+                val pid = s.chiave.removePrefix(AccordiMercato.PREFISSO).toLongOrNull() ?: continue
+                // L'accordo si toglie prima di pagare: non si può pagare due volte
+                dao.setStato(Stato(s.chiave, ""))
+                val p = dao.playerById(pid)
+                val testo = when {
+                    p == null || !AccordiMercato.ancoraValido(a, p.name, p.teamId, miaId) -> "Affare saltato per ${a.nome}: non è più disponibile."
+                    dao.stato("ffp_blocco") == _season.value -> "Affare saltato per ${a.nome}: mercato bloccato dal fair play finanziario."
+                    dao.playersOnce(miaId).size >= Market.MAX_SQUAD -> "Affare saltato per ${a.nome}: la rosa è piena."
+                    firma(p, dao.team(miaId), a.ingaggio, a.anni, a.prezzo) is OfferResult.Accepted -> "Mercato aperto: ${a.nome} è arrivato."
+                    else -> "Affare saltato per ${a.nome}: soldi insufficienti."
+                }
+                avviso(testo)
+                salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, testo, "DIRIGENZA")))
+            }
+        } finally { lucchettoAccordi.unlock() }
+    }
+
+    private suspend fun firma(p: Player, buyer: Team, wage: Long, years: Int, concordato: Long? = null): OfferResult {
+        val svincolato = p.teamId == Market.SVINCOLATO_ID || (concordato == null && preContratto(p))
+        val fee = if (svincolato) 0L else concordato ?: dao.statoInt(MK.pend(p.id)).toLong()
         val comm = Agenti.commissione(p, wage, years)
         // Acquisto a rate: metà subito, metà a fine stagione (nessun interesse)
         val dilazione = if (_rateMercato.value && fee >= 1_000_000L) fee / 2 else 0L
@@ -2694,6 +2732,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A ogni giornata il club risponde alle proposte della giornata prima (positiva o negativa). */
     private suspend fun risolviMercato() {
+        mercatoAperto()   // prima di giocare: se la finestra è aperta, arrivano i giocatori già firmati
         dao.setStatoInt(MK.GIORNATA, dao.statoInt(MK.GIORNATA) + 1, 0, Int.MAX_VALUE)
         processaMissioni(kotlin.random.Random.Default)
         val rng = kotlin.random.Random.Default

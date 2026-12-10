@@ -2,6 +2,14 @@ package it.androcalcio.ui
 
 /** Traduzioni dei lavori 72-76 (pareri del vice, urla e parole in partita, scheda nazionale, lavagna). Marco 09/12. */
 internal val EN_VICE: Map<String, String> = mapOf(
+    // Affari a mercato chiuso
+    "{} ha già firmato: arriva il primo giorno di mercato aperto." to "{} has already signed: he arrives on the first day of the transfer window.",
+    "{} firma: arriva il primo giorno di mercato aperto. Pagherai in quel momento." to "{} signs: he arrives on the first day of the transfer window. You will pay then.",
+    "Affare saltato per {}: non è più disponibile." to "Deal off for {}: he is no longer available.",
+    "Affare saltato per {}: mercato bloccato dal fair play finanziario." to "Deal off for {}: transfers are blocked by financial fair play.",
+    "Affare saltato per {}: la rosa è piena." to "Deal off for {}: your squad is full.",
+    "Affare saltato per {}: soldi insufficienti." to "Deal off for {}: not enough money.",
+    "Mercato aperto: {} è arrivato." to "Transfer window open: {} has arrived.",
     // Titoli e pulsanti
     "Fai un'offerta" to "Make an offer",
     "Formazione e tattica" to "Lineup and tactics",

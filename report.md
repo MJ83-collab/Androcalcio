@@ -1,9 +1,9 @@
-Androcalcio — report (aggiornato 10/12/2026: versione 0.9.117 / 126; ultimo lavoro 88; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 10/12/2026: versione 0.9.118 / 127; ultimo lavoro 89; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
 ## COMANDO PER RIPARTIRE (modello **Sonnet**; Opus solo per motore, grafica 3D e animazioni)
-> Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 83-88. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco com'è andata la prova della 0.9.117. Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 83-89. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco com'è andata la prova della 0.9.118. Chiedi prima di modificare.
 
 ## Stato attuale (10/12)
 - Lavori in coda: nessuno.
@@ -572,3 +572,8 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 
 ## Lavoro 88 (10/12, Sonnet; 0.9.117 / 126; da provare sul telefono)
 - Scheda del giocatore: sotto AZIONI c'è "Fai un'offerta" (giocatori di altri club e svincolati; non All Star, non i tuoi). Apre la solita trattativa (prima il club, poi il giocatore). Scelta A di Marco. Il motore e closeSeason non sono toccati.
+
+## Lavoro 89 (10/12, Sonnet; 0.9.118 / 127; da provare sul telefono)
+- Offerte in ogni momento. A mercato chiuso il giocatore firma e arriva il primo giorno di mercato aperto. Svincolati: subito.
+- Scelta B di Marco: si paga all'arrivo; senza soldi l'affare salta. Salta anche se il giocatore ha cambiato squadra, si è ritirato, la rosa è piena o c'è il blocco fair play.
+- `engine/AccordiMercato.kt` (+test), `arriviConcordati` nel ViewModel (chiamata da caricaExtra). closeSeason non toccata. Prestiti e scambi restano solo a mercato aperto.

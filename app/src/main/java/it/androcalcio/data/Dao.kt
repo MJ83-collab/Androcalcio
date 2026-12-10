@@ -139,6 +139,10 @@ interface AndrocalcioDao {
     @Query("SELECT * FROM stato WHERE chiave LIKE 'pend\\_%' ESCAPE '\\'")
     suspend fun pendingClubOffers(): List<Stato>
 
+    /** Affari chiusi a mercato chiuso, in attesa dell'apertura (chiave "accordo_<id giocatore>"). */
+    @Query("SELECT * FROM stato WHERE chiave LIKE 'accordo\\_%' ESCAPE '\\'")
+    suspend fun accordiMercato(): List<Stato>
+
     @Query("SELECT * FROM players WHERE id = :id")
     suspend fun playerById(id: Long): Player?
 
