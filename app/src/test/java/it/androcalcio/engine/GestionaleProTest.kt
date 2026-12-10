@@ -44,7 +44,13 @@ class GestionaleProTest {
         assertNull(GestionalePro.mentore(giovane, listOf(giovane, altro)))
         assertEquals(listOf(giovane), GestionalePro.giovani(listOf(giovane, veterano)))
         assertTrue(GestionalePro.probCrescita(giovane, true, true) > GestionalePro.probCrescita(giovane, false, false))
-        assertEquals(0, GestionalePro.probCrescita(p(9, overall = 80, potential = 80), true, true))
+        assertEquals(0.0, GestionalePro.probCrescita(p(9, overall = 80, potential = 80), true, true), 0.0)
+        // cresce anche senza mentore e senza piano; il mentore accelera del 25%
+        assertEquals(4.0, GestionalePro.probCrescita(giovane, false, false), 0.0)
+        assertEquals(5.0, GestionalePro.probCrescita(giovane, false, true), 0.0)
+        assertEquals(8.75, GestionalePro.probCrescita(giovane, true, true), 0.0)
+        assertEquals("8,8", GestionalePro.percento(8.75))
+        assertEquals("5", GestionalePro.percento(5.0))
     }
 
     @Test fun discorsoSecondoIlPunteggio() {

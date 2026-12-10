@@ -2907,7 +2907,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         bump()
     } }
 
-    /** Dopo ogni tua partita: i giovani con un piano (o un mentore) possono migliorare di un punto. */
+    /** Dopo ogni tua partita: i giovani possono migliorare di un punto (piano e mentore aiutano). */
     private suspend fun proDopoPartita(me: Team) {
         val piani = decodificaPiani(dao.stato("pro_piani"))
         val rosa = dao.playersOnce(me.id)
@@ -2916,7 +2916,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val agg = GestionalePro.giovani(rosa).mapNotNull { g ->
             val piano = GestionalePro.piano(piani[g.id])
             val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico)
-            if (prob == 0 || rng.nextInt(100) >= prob) null
+            if (rng.nextDouble() * 100 >= prob) null
             else when (piano) {
                 GestionalePro.Piano.TECNICA -> g.copy(overall = g.overall + 1, qu = (g.qu + 1).coerceAtMost(99), pa = (g.pa + 1).coerceAtMost(99))
                 GestionalePro.Piano.FISICO -> g.copy(overall = g.overall + 1, ve = (g.ve + 1).coerceAtMost(99), re = (g.re + 1).coerceAtMost(99))

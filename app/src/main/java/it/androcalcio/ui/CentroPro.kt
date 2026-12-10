@@ -170,7 +170,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                 }
                 Scheda.GIOVANI -> {
                     SectionTitle("Piani dei giovani")
-                    Nota("Con un piano o un mentore, dopo ogni partita il giovane può migliorare di un punto.")
+                    Nota("Dopo ogni partita il giovane può migliorare di un punto. Il piano aiuta, il mentore accelera del 25%.")
                     val g = GestionalePro.giovani(rosa)
                     if (g.isEmpty()) Nota("Nessun giovane con margine di crescita in prima squadra.")
                     g.forEach { p ->
@@ -180,7 +180,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Riga("${p.name} (${p.role}, ${p.age} anni)", "Abilità ${p.overall}", true)
                                 Riga("Mentore", m?.name ?: "Nessun veterano disponibile")
-                                Riga("Crescita per partita", "${GestionalePro.probCrescita(p, piano != null, m != null, GestionalePro.carico(pro.carico))}%")
+                                Riga("Crescita per partita", "${GestionalePro.percento(GestionalePro.probCrescita(p, piano != null, m != null, GestionalePro.carico(pro.carico)))}%")
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     GestionalePro.Piano.values().forEach { pi ->
                                         PcChip(piano == pi, { vm.proPiano(p.id, if (piano == pi) null else pi) }, { Text(pi.nome, fontSize = 11.sp) })

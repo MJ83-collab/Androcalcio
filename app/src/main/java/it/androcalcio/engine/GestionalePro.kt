@@ -78,10 +78,20 @@ object GestionalePro {
         rosa.filter { it.id != giovane.id && it.role == giovane.role && it.age >= 27 && it.overall >= giovane.overall }
             .maxByOrNull { it.overall + it.morale / 10 }
 
-    /** Probabilità (%) per partita di guadagnare un punto di abilità. */
-    fun probCrescita(p: Player, conPiano: Boolean, conMentore: Boolean, c: Carico = Carico.MEDIO): Int {
-        if (p.overall >= p.potential || (!conPiano && !conMentore)) return 0
-        return ((if (conPiano) 4 else 0) + (if (conMentore) 3 else 0) + (if (conPiano) c.crescita else 0)).coerceAtMost(9)
+    /**
+     * Probabilità (%) per partita di guadagnare un punto di abilità.
+     * Senza piano 4, con un piano 6 più il carico. Il mentore accelera del 25%.
+     */
+    fun probCrescita(p: Player, conPiano: Boolean, conMentore: Boolean, c: Carico = Carico.MEDIO): Double {
+        if (p.overall >= p.potential) return 0.0
+        val base = if (conPiano) 6 + c.crescita else 4
+        return base * (if (conMentore) 1.25 else 1.0)
+    }
+
+    /** "5" oppure "8,8": una cifra decimale solo se serve. */
+    fun percento(v: Double): String {
+        val d = Math.round(v * 10)
+        return if (d % 10 == 0L) "${d / 10}" else "${d / 10},${d % 10}"
     }
 
     // ---- 10. Avversario: punti deboli e consiglio del vice ----

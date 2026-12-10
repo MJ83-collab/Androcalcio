@@ -46,7 +46,7 @@ internal val EN_PRO: Map<String, String> = mapOf(
     "{} · cond. {}%" to "{} · fitness {}%",
     // Giovani
     "Piani dei giovani" to "Youngsters' plans",
-    "Con un piano o un mentore, dopo ogni partita il giovane può migliorare di un punto." to "With a plan or a mentor, the youngster can improve by one point after each match.",
+    "Dopo ogni partita il giovane può migliorare di un punto. Il piano aiuta, il mentore accelera del 25%." to "After each match the youngster can improve by one point. A plan helps, a mentor speeds it up by 25%.",
     "Nessun giovane con margine di crescita in prima squadra." to "No youngsters with room to grow in the first team.",
     "{} ({}, {} anni)" to "{} ({}, {} years old)",
     "Abilità {}" to "Ability {}",
