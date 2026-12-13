@@ -219,6 +219,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         contentAlignment = Alignment.Center) {
     val interno = if (!riempi || !proporzioniIss) Modifier.fillMaxSize()
         else if (maxWidth / maxHeight > RAPPORTO) Modifier.fillMaxHeight().aspectRatio(RAPPORTO) else Modifier.fillMaxWidth().aspectRatio(RAPPORTO)
+    val quotaRadar = if (largo) 1f / (maxWidth / maxHeight / RAPPORTO).coerceAtLeast(1f) else 1f   // radar: parte della larghezza
     Box(interno) {
     val pixel = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
     val scia = remember { ArrayDeque<Triple<Float, Float, Float>>() }   // ultime posizioni della palla (scia dei tiri)
@@ -430,7 +431,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         drawImage(img, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
             filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
     }
-    if (hud != null) Scritte3D(hud, if (largo) (1f / (maxWidth / maxHeight / RAPPORTO).coerceAtLeast(1f)) else 1f, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
+    if (hud != null) Scritte3D(hud, quotaRadar, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
     // Scritta GOAL come nel video di ISS Deluxe (07/12): fascia azzurra trasparente, lettere che cambiano colore,
     // sotto il nome del marcatore e i suoi gol nella partita; poi il risultato grande
