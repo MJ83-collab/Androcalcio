@@ -586,3 +586,13 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Offerte in ogni momento. A mercato chiuso il giocatore firma e arriva il primo giorno di mercato aperto. Svincolati: subito.
 - Scelta B di Marco: si paga all'arrivo; senza soldi l'affare salta. Salta anche se il giocatore ha cambiato squadra, si è ritirato, la rosa è piena o c'è il blocco fair play.
 - `engine/AccordiMercato.kt` (+test), `arriviConcordati` nel ViewModel (chiamata da caricaExtra). closeSeason non toccata. Prestiti e scambi restano solo a mercato aperto.
+
+## Lavoro 98 (14/12, Opus; 0.9.127 / 136; da provare sul telefono)
+- Grafica 3D come le foto di ISS Deluxe di Marco.
+- Scritte, bandiere e radar a metà grandezza (Pitch3D: `META` 0,5 e `QUOTA_RADAR` 0,15). Intro: Hud3D scala 1 (= metà, come in partita).
+- Tutto schermo in 3D = telefono in orizzontale (SENSOR_LANDSCAPE), barre di sistema nascoste, campo su tutto lo schermo, comandi piccoli in alto (pausa, 🎥, 2D, ⤡). "⤡" o Indietro tornano alla vista normale.
+- Scelta A: `Prospettiva.schermo(w, h, largo)`: su schermo largo i giocatori restano grandi come nel riquadro ISS e si vede più campo ai lati (Campo3D `largo`, passato da Manga quando c'è il riquadro). Test `schermoLargoStessaGrandezza`.
+- Prato: solo strisce diagonali, più marcate (niente scacchi); grana di 1 pixel ogni 0,55 m.
+- Giocatori: sagoma scura intorno a tutto il corpo (passata `sagoma` in AtletaHD), colori di maglia, calzoncini e guanti più vivi (`vivo()`), ombre più leggere.
+- Intro: titolo ANDROCALCIO nuovo e originale (`TitoloPixel`): lettere a quadretti in rilievo, giallo→rosso, bordo blu, la "O" di ANDRO è un pallone, riflesso che scorre.
+- Motore, risultati e closeSeason non toccati.

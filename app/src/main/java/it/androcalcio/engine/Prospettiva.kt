@@ -29,13 +29,15 @@ class Prospettiva(
     var tx = 0f; private set          // punto guardato
     var ty = 0f; private set
     private var larghezzaPx = 1f; private var altezzaPx = 1f
+    /** Larghezza del riquadro "come ISS" usata per la grandezza dei giocatori (lavoro 98). */
+    private var basePx = 1f
 
     data class Schermo(val x: Float, val y: Float, val pxMetro: Float, val davanti: Boolean)
 
     private fun bersaglio(bx: Float, by: Float): Pair<Float, Float> {
         val mx = (bx - 0.5f) * Falso3D.LUNGHEZZA
         val my = (by - 0.5f) * Falso3D.LARGHEZZA
-        val lim = Falso3D.LUNGHEZZA / 2 - vista() * 0.30f
+        val lim = (Falso3D.LUNGHEZZA / 2 - vista() * 0.30f * larghezzaPx / basePx).coerceAtLeast(0f)
         val limY = Falso3D.LARGHEZZA / 2 - vista() * 0.18f
         return mx.coerceIn(-lim, lim) to my.coerceIn(-limY, limY)
     }
@@ -53,7 +55,14 @@ class Prospettiva(
     /** 1 = inquadratura normale, fino a ZOOM_PERICOLO vicino all'area. */
     var zoom = 1f; private set
     private fun vista() = vistaMetri / zoom
-    fun schermo(w: Float, h: Float) { larghezzaPx = w; altezzaPx = h }
+    /**
+     * [largo] (lavoro 98, scelta A di Marco): su uno schermo più largo di ISS (256×224) i giocatori restano grandi
+     * come in ISS e si vede più campo ai lati. Senza [largo] la vista riempie la larghezza, come prima.
+     */
+    fun schermo(w: Float, h: Float, largo: Boolean = false) {
+        larghezzaPx = w; altezzaPx = h
+        basePx = if (largo) minOf(w, h * RAPPORTO_ISS) else w
+    }
 
     /** Proietta (x, y) del campo 0..1 e la quota in metri. */
     fun proietta(x: Float, y: Float, quota: Float = 0f): Schermo =
@@ -83,8 +92,8 @@ class Prospettiva(
         val prof = dy * ay + dz * az
         val alto = dy * uy + dz * uz
         val p = if (prof < 0.5f) 0.5f else prof
-        val focale = larghezzaPx * fl / vista()   // il riquadro ha sempre le proporzioni di ISS (256×224)
+        val focale = basePx * fl / vista()   // grandezza dei giocatori: riquadro ISS (256×224), anche su schermo largo
         return Schermo(larghezzaPx / 2 + focale * dx / p, altezzaPx * 0.52f - focale * alto / p, focale / p, prof > 0.5f)
     }
-    companion object { const val ZOOM_PERICOLO = 1.15f }
+    companion object { const val ZOOM_PERICOLO = 1.15f; const val RAPPORTO_ISS = 256f / 224f }
 }

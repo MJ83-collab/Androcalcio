@@ -287,13 +287,27 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
 
     val luce = Offset(-0.6f, -0.8f)               // luce dall'alto a sinistra dello schermo
     fun chiaro(c: Color, k: Float = 0.28f) = Color(c.red + (1 - c.red) * k, c.green + (1 - c.green) * k, c.blue + (1 - c.blue) * k, c.alpha)
-    fun ombraC(c: Color, k: Float = 0.62f) = Color(c.red * k, c.green * k, c.blue * k, c.alpha)
+    fun ombraC(c: Color, k: Float = 0.70f) = Color(c.red * k, c.green * k, c.blue * k, c.alpha)
+    // Lavoro 98 (foto ISS di Marco): contorno scuro intorno a tutta la sagoma, disegnato prima del corpo
+    val nero = Color(0xFF0E0F12)
+    val kSagoma = maxOf(0.035f * m, 1.5f)
+    var sagoma = false
 
     /** Cilindro sfumato da a a b con raggi ra e rb (metri). */
     fun cilindro(a: Offset, b: Offset, ra: Float, rb: Float, col: Color) {
         val dx = b.x - a.x; val dy = b.y - a.y
         val l = hypot(dx, dy)
         val rA = ra * m * 1.25f; val rB = rb * m * 1.25f   // braccia e gambe più piene, come gli sprite ISS
+        if (sagoma) {   // solo il contorno esterno, più spesso
+            if (l < 0.5f) { drawCircle(nero, max(rA, rB) + kSagoma, a); return }
+            val qx = -dy / l * 1f; val qy = dx / l
+            val bordo = Path().apply {
+                moveTo(a.x + qx * (rA + kSagoma), a.y + qy * (rA + kSagoma)); lineTo(b.x + qx * (rB + kSagoma), b.y + qy * (rB + kSagoma))
+                lineTo(b.x - qx * (rB + kSagoma), b.y - qy * (rB + kSagoma)); lineTo(a.x - qx * (rA + kSagoma), a.y - qy * (rA + kSagoma)); close()
+            }
+            drawPath(bordo, nero); drawCircle(nero, rA + kSagoma, a); drawCircle(nero, rB + kSagoma, b)
+            return
+        }
         if (l < 0.5f) { drawCircle(col, max(rA, rB), a); return }
         var nx = -dy / l; var ny = dx / l
         if (nx * luce.x + ny * luce.y < 0f) { nx = -nx; ny = -ny }   // n punta verso la luce
@@ -317,9 +331,9 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         else { drawPath(corpo, col); drawCircle(col, rA, a); drawCircle(col, rB, b) }
     }
 
-    val pelle = o.pelle; val maglia = o.maglia; val pant = o.calzoncini
-    val manica = o.kit?.let { k -> if (k.stile == StileMaglia.MANICHE || k.stile == StileMaglia.SPALLE) Color(k.c2) else maglia } ?: maglia
-    val mani = if (portiere) o.guanti else pelle
+    val pelle = o.pelle; val maglia = vivo(o.maglia); val pant = vivo(o.calzoncini)
+    val manica = o.kit?.let { k -> if (k.stile == StileMaglia.MANICHE || k.stile == StileMaglia.SPALLE) vivo(Color(k.c2)) else maglia } ?: maglia
+    val mani = if (portiere) vivo(o.guanti) else pelle
     val parti = ArrayList<Pair<Float, () -> Unit>>(16)
     fun lerp(a: P, b: P, k: Float) = P(a.u + (b.u - a.u) * k, a.v + (b.v - a.v) * k, a.z + (b.z - a.z) * k)
     for (g in listOf(gS, gD)) {
@@ -339,6 +353,12 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val a = sc(spS); val b = sc(spD); val c = sc(vitaD); val d = sc(vitaS)
         val hS = sc(busto(0f, 0.16f, 0.88f)); val hD = sc(busto(0f, -0.16f, 0.88f))
         val sh = Path().apply { moveTo(d.x, d.y); lineTo(c.x, c.y); lineTo(hD.x, hD.y); lineTo(hS.x, hS.y); close() }
+        val mezzoAlto0 = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f - 0.05f * m)
+        val tor0 = Path().apply { moveTo(a.x, a.y); quadraticBezierTo(mezzoAlto0.x, mezzoAlto0.y, b.x, b.y); lineTo(c.x, c.y); lineTo(d.x, d.y); close() }
+        if (sagoma) {
+            val bordo = androidx.compose.ui.graphics.drawscope.Stroke(kSagoma * 2f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            drawPath(sh, nero); drawPath(sh, nero, style = bordo); drawPath(tor0, nero); drawPath(tor0, nero, style = bordo)
+        } else {
         drawPath(sh, if (hd) Brush.verticalGradient(listOf(pant, ombraC(pant, 0.75f)), d.y, hS.y) else Brush.linearGradient(listOf(pant, pant)))
         val mezzoAlto = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f - 0.05f * m)
         val tor = Path().apply {
@@ -365,6 +385,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
                     drawRect(o.numero, Offset(x0 + (n * 6 + c) * px, y0 + r * px), Size(px, px))
             }
         }
+        }
     }
     for ((lato, br) in listOf(1f to bS, -1f to bD)) {
         val (sp, gom, mano) = br
@@ -374,7 +395,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         }
         parti += pr(lerp(gom, mano, 0.5f)) to {
             cilindro(sc(gom), sc(mano), 0.05f, 0.04f, if (portiere) maglia else pelle)
-            drawCircle(mani, (if (portiere) 0.065f else 0.045f) * m, sc(mano))
+            drawCircle(if (sagoma) nero else mani, (if (portiere) 0.065f else 0.045f) * m + (if (sagoma) kSagoma else 0f), sc(mano))
         }
     }
     // Testa: viso verso dove guarda, capelli dietro e sopra
@@ -384,6 +405,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val faccia = -(fx * cam.avantiX + fy * cam.avantiY)          // > 0: guarda la telecamera
         cilindro(sc(collo), c, 0.05f, 0.05f, ombraC(pelle, 0.85f))
         val r = 0.14f * m   // testa un po' grande, come in ISS
+        if (sagoma) drawCircle(nero, r * 1.12f + kSagoma, Offset(c.x, c.y - 0.02f * m)) else {
         val capelliC = Offset(c.x - avanti.x * 0.35f, c.y - avanti.y * 0.35f - 0.025f * m)
         val visoC = Offset(c.x + avanti.x * 0.25f, c.y + avanti.y * 0.25f + 0.01f * m)
         val visoBr = if (hd) Brush.radialGradient(listOf(chiaro(pelle, 0.25f), pelle, ombraC(pelle, 0.75f)), Offset(visoC.x - r * 0.4f, visoC.y - r * 0.4f), r * 1.6f) else null
@@ -419,6 +441,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             val sposta = Offset(0f, alza * 0f)
             drawCircle(Color(0xFF1A1A1A), 0.016f * m, dl + sposta); drawCircle(Color(0xFF1A1A1A), 0.016f * m, dr + sposta)
         }
+        }
     }
 
     // Lontano prima, vicino dopo; le esultanze (salti, capriole) muovono tutto il corpo
@@ -428,7 +451,20 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         translate(0f, -pz.dy * 1.83f * m)
         if (pz.rot != 0f) rotate(pz.rot, piedi)
         if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, piedi)
-    }) { parti.forEach { it.second() } }
+    }) {
+        // Prima la sagoma scura di tutto il corpo (contorno esterno), poi il corpo a colori
+        if (hd) { sagoma = true; parti.forEach { it.second() }; sagoma = false }
+        parti.forEach { it.second() }
+    }
+}
+
+/** Lavoro 98: colori più vivi come gli sprite di ISS (più saturi e un po' più luminosi; bianco, nero e grigi restano). */
+private fun vivo(c: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb((c.alpha * 255).toInt(), (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), hsv)
+    if (hsv[1] < 0.12f) return c
+    hsv[1] = (hsv[1] * 1.25f).coerceAtMost(1f); hsv[2] = (hsv[2] * 1.08f + 0.03f).coerceAtMost(1f)
+    return Color(android.graphics.Color.HSVToColor((c.alpha * 255).toInt(), hsv))
 }
 
 

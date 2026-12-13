@@ -108,13 +108,17 @@ private const val VISTA_METRI = 40f   // era 52: omini più grandi (lavoro 13)
 private const val RAPPORTO = 256f / 224f   // schermo SNES di ISS Deluxe (foto di Marco 07/12)
 /** Altezza massima della palla in metri (quota 1). */
 private const val QUOTA_MAX = 6f
+/** Lavoro 98: scritte e bandiere a metà grandezza; radar largo 15% del riquadro ISS (era 30%). */
+private const val META = 0.5f
+private const val QUOTA_RADAR = 0.15f
 
 // Prato stile ISS Deluxe: verde chiaro e brillante, strisce larghe, grana fine
-private val ErbaA = Color(0xFF5BC63C)
-private val ErbaB = Color(0xFF49B02F)
+// Lavoro 98: strisce più marcate (foto ISS Deluxe di Marco), senza scacchi
+private val ErbaA = Color(0xFF62C83E)
+private val ErbaB = Color(0xFF3F9C2B)
 private val Fuori = Color(0xFF4C9139)
-private val GranaChiara = Color(0xFF9BE07A).copy(alpha = 0.60f)
-private val GranaScura = Color(0xFF2F7F22).copy(alpha = 0.60f)
+private val GranaChiara = Color(0xFF9BE07A).copy(alpha = 0.45f)
+private val GranaScura = Color(0xFF2A6E1E).copy(alpha = 0.50f)
 private val Linea = Color.White.copy(alpha = 0.92f)
 private val AnelloPalla = Color(0xFFFF9A1E)
 private val AnelloDifesa = Color(0xFF3C6BFF)
@@ -163,7 +167,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Soccorsi (08/12): barella (x, y, sollevata) portata dai medici; null = nessuna. */
             barella: Triple<Float, Float, Boolean>? = null,
             /** Pubblico vivo (pezzo 3, 08/12): gesti della curva e degli ospiti; null = tribuna come prima. */
-            tifo: TifoVista? = null) {
+            tifo: TifoVista? = null,
+            /** Lavoro 98 (scelta A): schermo largo in orizzontale = più campo ai lati, giocatori grandi come in ISS. */
+            largo: Boolean = false) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -220,12 +226,16 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     Canvas(Modifier.fillMaxSize().clipToBounds()) {   // il campo non esce più dal riquadro
         // Pixel art come ISS Deluxe (07/12, foto di Marco): la scena si disegna a circa 256×224 e si ingrandisce a pixel netti
         // stessa quantità di pixel (circa 512×448) anche quando il riquadro non ha le proporzioni di ISS
-        val kPix = kotlin.math.sqrt(size.width * size.height / (512f * 448f)).coerceAtLeast(1f)   // pixel art HD: doppio dello SNES (Marco 07/12)
+        // riquadro "come ISS" dentro lo schermo: sullo schermo largo i pixel restano grandi come in ISS (lavoro 98)
+        val bwPx = if (largo) minOf(size.width, size.height * RAPPORTO) else size.width
+        val bhPx = if (largo) minOf(size.height, size.width / RAPPORTO) else size.height
+        val kPix = kotlin.math.sqrt(bwPx * bhPx / (512f * 448f)).coerceAtLeast(1f)   // pixel art HD: doppio dello SNES (Marco 07/12)
         val lw = (size.width / kPix).toInt().coerceAtLeast(16); val lh = (size.height / kPix).toInt().coerceAtLeast(16)
         val img = pixel[0]?.takeIf { it.width == lw && it.height == lh } ?: androidx.compose.ui.graphics.ImageBitmap(lw, lh).also { pixel[0] = it }
         pennelloPixel.draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), Size(lw.toFloat(), lh.toFloat())) {
         val ns = fotogramma.longValue   // ridisegna a ogni passo della telecamera
-        cam.schermo(size.width, size.height)
+        cam.schermo(size.width, size.height, largo)
+        val largoK = if (largo) (size.width / minOf(size.width, size.height * RAPPORTO)).coerceAtLeast(1f) else 1f
         fun s(x: Float, y: Float, q: Float = 0f): Offset { val v = cam.proietta(x, y, q); return Offset(v.x, v.y) }
         fun metro(x: Float, y: Float) = cam.proietta(x, y).pxMetro   // pixel per metro in quel punto
         val scala = metro(0.5f + cam.tx / Falso3D.LUNGHEZZA, 0.5f + cam.ty / Falso3D.LARGHEZZA)
@@ -241,8 +251,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (strutture != null) struttureStadio(cam, strutture, cantieri, ns)
             drawRect(Fuori, Offset(0f, s(0.5f, 1.04f).y), Size(size.width, size.height))
         } else drawRect(Fuori)   // telecamera in diagonale (07/12): intorno al campo solo prato più scuro
-        strisce(::s, cam.yaw == 0f)
-        grana(cam, scala)
+        strisce(::s, false)   // lavoro 98: solo strisce diagonali, come ISS
+        grana(cam, scala, largoK)
         pratoRovinato3D(::s, prato, usura, pozze, neve)
         linee(::s, scala)
         if (cam.yaw != 0f) stadio3D(cam, ns, tifo)
@@ -415,12 +425,12 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             scrittaEsultanza(tipo.scritta, t, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         cielo3D(meteo, ns, scala)
-        if (hud != null) radar(omini, bx, by)
+        if (hud != null) radar(omini, bx, by, size.width / largoK)
         }
         drawImage(img, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
             filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
     }
-    if (hud != null) Scritte3D(hud, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
+    if (hud != null) Scritte3D(hud, if (largo) (1f / (maxWidth / maxHeight / RAPPORTO).coerceAtLeast(1f)) else 1f, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
     // Scritta GOAL come nel video di ISS Deluxe (07/12): fascia azzurra trasparente, lettere che cambiano colore,
     // sotto il nome del marcatore e i suoi gol nella partita; poi il risultato grande
@@ -484,8 +494,10 @@ private fun sigla(r: String) = when (r) { "P" -> "POR"; "D" -> "DIF"; "C" -> "CE
  * in basso due fasce azzurre con il giocatore più vicino alla palla di ogni squadra (il radar sta in mezzo, nel Canvas).
  */
 @Composable
-private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: Omino3D?) {
-    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+private fun BoxScope.Scritte3D(hud0: Hud3D, quotaRadar: Float, vicinoCasa: Omino3D?, vicinoOspiti: Omino3D?) {
+    // Lavoro 98 (foto ISS di Marco): scritte, bandiere e radar a metà grandezza
+    val hud = hud0.copy(scala = hud0.scala * META)
+    Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -511,15 +523,16 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
                 }
                 TestoIss(if (secondo) "2" else "1", 11f * hud.scala)
             }
-            Text(hud.meteo, fontSize = 13.sp)
+            Text(hud.meteo, fontSize = (13 * hud.scala).sp)
             TestoIss(hud.minuto, 20f * hud.scala)
         }
     }
     // In basso: fasce azzurre con nome, ruolo e numero dei due giocatori più vicini alla palla
-    Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-        Fascia(vicinoCasa, hud, Modifier.weight(1f), Alignment.End)
-        Box(Modifier.weight(1.05f))   // posto del radar
-        Fascia(vicinoOspiti, hud, Modifier.weight(1f), Alignment.Start)
+    val qr = (QUOTA_RADAR * quotaRadar * 1.08f).coerceIn(0.05f, 0.5f)   // posto del radar, un po' più largo del radar
+    Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 3.dp), verticalAlignment = Alignment.Bottom) {
+        Fascia(vicinoCasa, hud, Modifier.weight((1f - qr) / 2f), Alignment.End)
+        Box(Modifier.weight(qr))
+        Fascia(vicinoOspiti, hud, Modifier.weight((1f - qr) / 2f), Alignment.Start)
     }
     // Scritta grande al centro per 2,5 secondi (non all'apertura, solo per gli eventi nuovi)
     val primo = remember { hud.scritta?.first }
@@ -533,7 +546,7 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             r.forEach { riga ->
                 val col = when (riga) { "GOL!", "AMMONITO" -> Color(0xFFFFE23D); "ESPULSO" -> Color(0xFFFF3B3B); else -> Color.White }
-                TestoIss(riga, if (riga == "GOL!") 48f else 30f, col)
+                TestoIss(riga, (if (riga == "GOL!") 48f else 30f) * META, col)
             }
         }
     }
@@ -541,19 +554,20 @@ private fun BoxScope.Scritte3D(hud: Hud3D, vicinoCasa: Omino3D?, vicinoOspiti: O
 
 @Composable
 private fun Fascia(o: Omino3D?, hud: Hud3D, mod: Modifier, lato: Alignment.Horizontal) {
-    Box(mod.padding(horizontal = 4.dp)) {
+    val k = hud.scala   // già a metà (lavoro 98)
+    Box(mod.padding(horizontal = 3.dp)) {
         if (o == null || o.nome.isEmpty()) return@Box
-        Column(Modifier.fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        Column(Modifier.fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.55f)).padding(horizontal = 5.dp, vertical = 1.dp),
             horizontalAlignment = lato) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                TestoIss(o.nome.substringAfterLast(' ').replaceFirstChar { it.uppercase() }, 18f)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                TestoIss(o.nome.substringAfterLast(' ').replaceFirstChar { it.uppercase() }, 18f * k)
                 when (hud.cartellini[o.id]) {
-                    1 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFFFE23D)))
-                    2 -> Box(Modifier.size(8.dp, 11.dp).background(Color(0xFFE53935)))
+                    1 -> Box(Modifier.size((8 * k).dp, (11 * k).dp).background(Color(0xFFFFE23D)))
+                    2 -> Box(Modifier.size((8 * k).dp, (11 * k).dp).background(Color(0xFFE53935)))
                     else -> {}
                 }
             }
-            TestoIss("${sigla(o.ruolo)}  ${o.num}", 11f)
+            TestoIss("${sigla(o.ruolo)}  ${o.num}", 11f * k)
         }
     }
 }
@@ -599,21 +613,21 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long, 
 }
 
 /** Radar stile ISS in basso al centro: riquadro azzurro trasparente, linee a puntini, quadratini blu e rossi. */
-private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float) {
-    val rw = size.width * 0.30f
+private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float, larghezzaIss: Float) {
+    val rw = larghezzaIss * QUOTA_RADAR   // lavoro 98: metà di prima (era 0,30)
     val rh = rw * Falso3D.LARGHEZZA / Falso3D.LUNGHEZZA
-    val o = Offset((size.width - rw) / 2, size.height - rh - size.height * 0.015f)
+    val o = Offset((size.width - rw) / 2, size.height - rh - size.height * 0.012f)
     drawRect(Color(0xFF8DB4D8).copy(alpha = 0.55f), o, Size(rw, rh))
     val tratto = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
-    val lin = Stroke(width = 2f, pathEffect = tratto)
+    val lin = Stroke(width = 1f, pathEffect = tratto)
     val bianco = Color.White.copy(alpha = 0.9f)
     drawRect(bianco, o, Size(rw, rh), style = lin)
-    drawLine(bianco, Offset(o.x + rw / 2, o.y), Offset(o.x + rw / 2, o.y + rh), 2f, pathEffect = tratto)
+    drawLine(bianco, Offset(o.x + rw / 2, o.y), Offset(o.x + rw / 2, o.y + rh), 1f, pathEffect = tratto)
     drawCircle(bianco, rh * 9.15f / Falso3D.LARGHEZZA, Offset(o.x + rw / 2, o.y + rh / 2), style = lin)
     val aw = rw * 16.5f / Falso3D.LUNGHEZZA; val ah = rh * 40.3f / Falso3D.LARGHEZZA
     drawRect(bianco, Offset(o.x, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
     drawRect(bianco, Offset(o.x + rw - aw, o.y + (rh - ah) / 2), Size(aw, ah), style = lin)
-    val q = rw * 0.026f
+    val q = (rw * 0.034f).coerceAtLeast(1.2f)
     for (g in omini) drawCircle(if (g.casa) Color(0xFF1F3BFF) else Color(0xFFE52B2B), q * 0.6f, Offset(o.x + g.x * rw, o.y + g.y * rh))
     drawCircle(Color.Black, q * 0.8f, Offset(o.x + bx * rw, o.y + by * rh))
     drawCircle(Color.White, q * 0.55f, Offset(o.x + bx * rw, o.y + by * rh))
@@ -642,16 +656,18 @@ private fun DrawScope.strisce(s: Proietta, scacchi: Boolean = true) {
 }
 
 /** Grana dell'erba: puntini chiari e scuri fissi sul terreno (si muovono col campo), solo intorno alla telecamera. */
-private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float) {
-    val chiari = ArrayList<Offset>(400); val scuri = ArrayList<Offset>(400)
-    val passo = 1.0f
+private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float, largoK: Float = 1f) {
+    // Lavoro 98: grana più fine e fitta (puntini di 1 pixel ogni mezzo metro), come il prato di ISS
+    val chiari = ArrayList<Offset>(4000); val scuri = ArrayList<Offset>(4000)
+    val passo = 0.55f
+    val mezzoX = 34f * largoK
     val L = Falso3D.LUNGHEZZA / 2; val W = Falso3D.LARGHEZZA / 2
-    var x = ((cam.tx - 34f) / passo).toInt() * passo
-    while (x < cam.tx + 34f) {
-        var y = ((cam.ty - 34f) / passo).toInt() * passo
-        while (y < cam.ty + 34f) {
+    var x = ((cam.tx - mezzoX) / passo).toInt() * passo
+    while (x < cam.tx + mezzoX) {
+        var y = ((cam.ty - 30f) / passo).toInt() * passo
+        while (y < cam.ty + 30f) {
             if (x in -L..L && y in -W..W) {
-                val k = ((x * 7.13f).toInt() * 73856093) xor ((y * 5.71f).toInt() * 19349663)
+                val k = ((x * 13.1f).toInt() * 73856093) xor ((y * 10.3f).toInt() * 19349663)
                 val r = Math.floorMod(k, 7)
                 val sx = Math.floorMod(k shr 4, 100) / 100f * passo; val sy = Math.floorMod(k shr 9, 100) / 100f * passo
                 if (r < 3) {
@@ -663,7 +679,7 @@ private fun DrawScope.grana(cam: it.androcalcio.engine.Prospettiva, scala: Float
         }
         x += passo
     }
-    val w = (scala * 0.14f).coerceAtLeast(2f)
+    val w = (scala * 0.06f).coerceAtLeast(1f)
     drawPoints(chiari, androidx.compose.ui.graphics.PointMode.Points, GranaChiara, w, StrokeCap.Square)
     drawPoints(scuri, androidx.compose.ui.graphics.PointMode.Points, GranaScura, w, StrokeCap.Square)
 }

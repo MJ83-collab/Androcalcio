@@ -458,7 +458,7 @@ fun MangaPitch(
             schiuma = sim?.schiuma(), alfaSchiuma = it.androcalcio.engine.Barriera.alfaSchiuma(sim?.schiumaDopo ?: 0f),
             scrittaArbitro = sim?.scrittaArbitro() ?: sim?.scrittaSoccorso(),
             barella = sim?.soccorso?.let { so -> so.punto?.let { pu -> it.androcalcio.engine.Soccorsi.barella(pu.x, pu.y, so.caso, so.t) } },
-            tifo = tifo)
+            tifo = tifo, largo = riquadro != null)   // tutto schermo: più campo ai lati, giocatori come ISS (lavoro 98)
         return
     }
     // Vento: orologio che fa ridisegnare il campo (altrimenti le bandierine restano ferme quando nulla si muove)

@@ -383,6 +383,25 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
 
     androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SchermoPartita.intero = false } }
+    // Lavoro 98: tutto schermo in 3D = telefono in orizzontale, campo su tutto lo schermo, barre di sistema nascoste
+    val pienoOrizz = SchermoPartita.intero && Vista3D.attiva
+    val ctxSchermo = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(pienoOrizz) {
+        val att = ctxSchermo.attivita()
+        if (pienoOrizz && att != null) {
+            att.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            androidx.core.view.WindowCompat.getInsetsController(att.window, att.window.decorView).apply {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            if (pienoOrizz && att != null) {
+                att.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                androidx.core.view.WindowCompat.getInsetsController(att.window, att.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
     var viceLive by remember { mutableStateOf(false) }
     var urliAperto by remember { mutableStateOf(false) }
     var parlaAperto by remember { mutableStateOf(false) }
@@ -541,7 +560,19 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             }
             item { PcAction(onClick = { vm.liveSkip() }, modifier = Modifier.fillMaxWidth()) { Text("Termina partita") } }
         }
-        if (SchermoPartita.intero) {
+        if (pienoOrizz) {
+            // Tutto schermo 3D in orizzontale (lavoro 98): solo campo, comandi piccoli in alto al centro
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                campo(Modifier.fillMaxSize())
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(Modifier.align(Alignment.TopCenter).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PcChip(selected = info.paused, onClick = { vm.setLivePaused(!info.paused) }, label = { Text(if (info.paused) "▶" else "❚❚", fontSize = 11.sp) })
+                    PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥", fontSize = 11.sp) })
+                    PcChip(selected = false, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("2D", fontSize = 11.sp) })
+                    PcChip(selected = true, onClick = { SchermoPartita.intero = false }, label = { Text("⤡", fontSize = 11.sp) })
+                }
+            }
+        } else if (SchermoPartita.intero) {
             // Tutto schermo: solo campo, scelta della vista, telecronaca, pannello aperto e comandi in basso
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!Vista3D.attiva) Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, orologio + if (info.paused) " · pausa" else "")
@@ -570,8 +601,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             colA(); colB(); colC(); colD()
         }
-        // Fascia comandi fissa in basso
-        Column(Modifier.fillMaxWidth().background(AC.Night).padding(horizontal = 8.dp, vertical = 6.dp),
+        // Fascia comandi fissa in basso (nascosta nel tutto schermo orizzontale)
+        if (!pienoOrizz) Column(Modifier.fillMaxWidth().background(AC.Night).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(0, 1, 2, 4, 20).forEach { x ->
@@ -857,4 +888,11 @@ private fun SubDialog(
 private fun ScrittaTifo(testo: String, modifier: Modifier = Modifier) {
     Text(testo, color = Color(0xFFFFE066), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
         modifier = modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 2.dp))
+}
+
+/** Activity che ospita la schermata (serve per girare lo schermo e nascondere le barre). */
+private fun android.content.Context.attivita(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
+    return null
 }

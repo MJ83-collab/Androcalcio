@@ -53,4 +53,14 @@ class ProspettivaTest {
         repeat(300) { c.segui(0.5f, 0.5f) }
         assertTrue(c.zoom < 1.02f)
     }
+
+    /** Lavoro 98, scelta A: schermo largo = giocatori grandi come nel riquadro ISS della stessa altezza, più campo ai lati. */
+    @Test fun schermoLargoStessaGrandezza() {
+        val h = 448f; val iss = h * Prospettiva.RAPPORTO_ISS
+        val a = Prospettiva().also { it.schermo(iss, h); it.salta(0.5f, 0.5f) }
+        val b = Prospettiva().also { it.schermo(iss * 2f, h, largo = true); it.salta(0.5f, 0.5f) }
+        assertEquals(a.proietta(0.5f, 0.5f).pxMetro, b.proietta(0.5f, 0.5f).pxMetro, 0.01f)
+        val vecchio = Prospettiva().also { it.schermo(iss * 2f, h); it.salta(0.5f, 0.5f) }
+        assertTrue(vecchio.proietta(0.5f, 0.5f).pxMetro > b.proietta(0.5f, 0.5f).pxMetro)
+    }
 }

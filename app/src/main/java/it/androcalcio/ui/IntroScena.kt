@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -230,7 +231,7 @@ private fun Titolo(t: Float) {
             listOf(Color(0xFF1FA84F), Color.White, Color(0xFFD62828)).forEachIndexed { i, col ->
                 Box(Modifier.fillMaxWidth(k).height(5.dp).offset(x = (i * 10).dp).background(col))
             }
-            Titolone("ANDROCALCIO", 46, Modifier.padding(vertical = 8.dp).scale(3f - 2f * k).alpha(k))
+            TitoloPixel(t, Modifier.fillMaxWidth(0.94f).padding(vertical = 8.dp).scale(3f - 2f * k).alpha(k))
             listOf(Color(0xFFD62828), Color.White, Color(0xFF1FA84F)).forEachIndexed { i, col ->
                 Box(Modifier.fillMaxWidth(k).height(5.dp).offset(x = (-i * 10).dp).background(col))
             }
@@ -450,6 +451,57 @@ private fun SfondoTitolo(t: Float, kitA: it.androcalcio.engine.Maglie.Kit, kitB:
     }
 }
 
+/**
+ * Titolo originale ANDROCALCIO (lavoro 98): lettere a quadretti come le scritte del campo, in rilievo,
+ * da giallo a rosso con bordo blu scuro, inclinate in avanti; la "O" di ANDRO è un pallone. Un riflesso le attraversa.
+ * Nessuna grafica di altri giochi: tutto disegnato qui.
+ */
+@Composable
+private fun TitoloPixel(t: Float, modifier: Modifier = Modifier) {
+    val testo = "ANDROCALCIO"
+    val colonne = testo.length * 6 - 1
+    val pallone = listOf(".###.", "#####", "#x#x#", "##x##", "#x#x#", "#####", ".###.")
+    val inclina = 0.45f            // spostamento a destra per riga (in quadretti), dal basso verso l'alto
+    val rilievo = 2                // profondità in quadretti
+    val largTot = colonne + 7 * inclina + rilievo + 2f
+    val altTot = 7f + rilievo + 2f
+    androidx.compose.foundation.Canvas(modifier.then(Modifier.aspectRatio(largTot / altTot))) {
+        val px = size.width / largTot
+        val riflesso = ((t * 0.45f) % 1.6f) * colonne - colonne * 0.2f     // colonna del riflesso che scorre
+        fun pos(n: Int, c: Int, r: Int) = Offset((1f + n * 6 + c + (6 - r) * inclina) * px, (1f + r) * px)
+        val gradiente = listOf(Color(0xFFFFF59D), Color(0xFFFFE04A), Color(0xFFFFB300), Color(0xFFFF8F00),
+            Color(0xFFFF6A00), Color(0xFFE53A12), Color(0xFFC81E12))
+        fun ogniQuadretto(fa: (n: Int, c: Int, r: Int, ch: Char) -> Unit) {
+            testo.forEachIndexed { n, lettera ->
+                val g = if (n == 4) pallone else it.androcalcio.ui.components.PixelFont.glifo(lettera)
+                for (r in 0 until 7) for (c in 0 until 5) { val ch = g[r][c]; if (ch != '.') fa(n, c, r, ch) }
+            }
+        }
+        // 1) rilievo scuro verso il basso a destra
+        for (d in rilievo downTo 1) ogniQuadretto { n, c, r, _ ->
+            val p = pos(n, c, r); drawRect(if (d == rilievo) Color(0xFF0A1440) else Color(0xFF7A1208), Offset(p.x + d * px * 0.5f, p.y + d * px * 0.7f), Size(px + 0.6f, px + 0.6f))
+        }
+        // 2) bordo blu scuro intorno
+        ogniQuadretto { n, c, r, _ ->
+            val p = pos(n, c, r); drawRect(Color(0xFF0A1440), Offset(p.x - px * 0.35f, p.y - px * 0.35f), Size(px * 1.7f, px * 1.7f))
+        }
+        // 3) quadretti colorati con luce in alto
+        ogniQuadretto { n, c, r, ch ->
+            val p = pos(n, c, r)
+            val col = when {
+                n == 4 && ch == 'x' -> Color(0xFF111111)
+                n == 4 -> Color.White
+                else -> gradiente[r]
+            }
+            drawRect(col, p, Size(px + 0.6f, px + 0.6f))
+            if (n != 4) drawRect(Color.White.copy(alpha = 0.35f), p, Size(px + 0.6f, px * 0.25f))
+            val colonna = n * 6 + c
+            val luce = (1f - kotlin.math.abs(colonna + (6 - r) * 0.5f - riflesso) / 2.5f).coerceIn(0f, 1f)
+            if (luce > 0f) drawRect(Color.White.copy(alpha = 0.7f * luce), p, Size(px + 0.6f, px + 0.6f))
+        }
+    }
+}
+
 /** Scritta grande con bordo spesso: otto copie scure spostate sotto quella colorata. */
 @Composable
 internal fun Titolone(testo: String, dimensione: Int, modifier: Modifier = Modifier) {
@@ -492,7 +544,7 @@ private fun ScenaAzione3D(t: Float, squadre: Pair<it.androcalcio.data.Team, it.a
     val versoBandierina = remember { if (Math.random() < 0.5) 0.1f else 0.9f }
     val festa0 = t - Rig.FLASH
     val hud = remember(festa0 >= 0f) {
-        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, minuto, "", stemmi = true, scala = 0.6f)
+        it.androcalcio.ui.components.Hud3D(squadraA, squadraB, if (festa0 >= 0f) 1 else 0, 0, minuto, "", stemmi = true, scala = 1f)   // a metà nel campo (lavoro 98), come in partita
     }
     // 09/12: le stesse divise del gioco del titolo (casa per chi segna, la più diversa per gli avversari)
     val rosso = Color(divise.first.c1); val giallo = Color(0xFFFFD21F)
