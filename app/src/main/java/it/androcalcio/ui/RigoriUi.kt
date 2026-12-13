@@ -35,6 +35,7 @@ fun RigoriDialog(s: SerieRigori, nomeCasa: String, nomeOspiti: String, tick: Int
                 }
                 if (!finita) {
                     Text(if (s.tocca) "Tocca a te: dove tiri?" else "Tira l'avversario: dove ti tuffi?", fontSize = 14.sp)
+                    s.aiuto()?.let { AiutoAnalista(it) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Sinistra", "Centro", "Destra").forEachIndexed { i, n ->
                             Button(onClick = { onScegli(i) }) { Text(n, fontSize = 12.sp) }
@@ -60,6 +61,7 @@ fun RigoreLiveDialog(r: it.androcalcio.engine.LiveMatch.RigoreInAttesa, squadra:
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (r.tuTiri) "Tira ${r.tiratore.name}. Dove tiri?" else "Tira ${r.tiratore.name}. Dove si tuffa il tuo portiere?", fontSize = 14.sp)
+                r.aiuto?.let { AiutoAnalista(it) }
                 FrecceMira(r.tuTiri, onScegli)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Sinistra", "Centro", "Destra").forEachIndexed { i, n ->
@@ -227,4 +229,13 @@ private fun MiraAngolo(onScegli: (Int) -> Unit) {
         }
     }
     Text("Tocca un bersaglio: il cross va lì.", fontSize = 12.sp)
+}
+
+/** Aiuto dell'analista video sui rigori (lavoro 96): l'emoji a parte, così il testo si traduce. */
+@Composable
+private fun AiutoAnalista(testo: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("💡", fontSize = 13.sp)
+        Text(testo, fontSize = 13.sp, color = androidx.compose.ui.graphics.Color(0xFFFFD21F))
+    }
 }

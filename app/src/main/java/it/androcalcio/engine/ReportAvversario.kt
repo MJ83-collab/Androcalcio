@@ -27,6 +27,7 @@ object ReportAvversario {
             "C" -> "pressing alto per rubare palla a centrocampo"
             else -> "linea alta e trappola del fuorigioco, l'attacco è poco incisivo"
         }
+        out += AbitudiniRigori.righeReport(xi, skill)   // lavoro 96: lati di rigorista e portiere
         return out
     }
 }

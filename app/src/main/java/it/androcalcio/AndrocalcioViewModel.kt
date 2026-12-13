@@ -3,6 +3,7 @@ package it.androcalcio
 import androidx.room.withTransaction
 import it.androcalcio.engine.TendenzaFM
 import it.androcalcio.engine.ViceTattico
+import it.androcalcio.engine.AbitudiniRigori
 import it.androcalcio.engine.IngaggiEditor
 import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
@@ -544,7 +545,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             studioAvversario = if (vice == null || opp == null || oppSchema == null) emptyList() else ViceAvversario.tutti(
                 mine, dao.playersOnce(opp.id), oppSchema, f,
                 dao.staffOnce(me.id).firstOrNull { it.role == Staffing.ALLENATORE }?.skill ?: Staffing.NEUTRAL,
-                dao.staffOnce(opp.id).firstOrNull { it.role == Staffing.ALLENATORE }?.skill ?: Staffing.NEUTRAL)
+                dao.staffOnce(opp.id).firstOrNull { it.role == Staffing.ALLENATORE }?.skill ?: Staffing.NEUTRAL) +
+                listOfNotNull(AbitudiniRigori.consiglioVice(oppXI.ifEmpty { dao.playersOnce(opp.id) },
+                    dao.staffOnce(me.id).firstOrNull { it.role == Staffing.ANALISTA }?.skill ?: -1)
+                    ?.let { ViceTattico.Consiglio(it, 1, null) })   // lavoro 96: rigori dall'analista
         )
     }
 
@@ -1855,6 +1859,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             meteo = cond
         )
         m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
+        m.analistaMio = staffBy[if (userHome) home.id else away.id]?.firstOrNull { it.role == Staffing.ANALISTA }?.skill ?: -1   // lavoro 96
         m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
         m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
         m.piazzatiGiocabili = prefs.getBoolean("piazzati_giocabili", true)   // piazzati giocabili (Marco 09/12): acceso di default
@@ -2070,7 +2075,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 if (prov != null && prov.homePens >= 0) {
                     pendingCup = prov.copy(homePens = -1, awayPens = -1)
                     serie = it.androcalcio.engine.SerieRigori(i.userHome,
-                        rigoristiCasa = i.m.rigoristi(true), rigoristiOspiti = i.m.rigoristi(false))
+                        rigoristiCasa = i.m.rigoristi(true), rigoristiOspiti = i.m.rigoristi(false), analista = i.m.analistaMio)
                     _notice.value = "Parità anche dopo i supplementari (${prov.homeGoals}-${prov.awayGoals}): si va ai rigori."
                 } else {
                     if (prov != null && prov != partita) dao.updateMatch(prov)
@@ -2094,7 +2099,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (pari() && gs.regola == Spareggi.Regola.SUPPL_RIGORI) {
                 gs.parziale = ga to gb
                 serie = it.androcalcio.engine.SerieRigori(i.userHome,
-                        rigoristiCasa = i.m.rigoristi(true), rigoristiOspiti = i.m.rigoristi(false))
+                        rigoristiCasa = i.m.rigoristi(true), rigoristiOspiti = i.m.rigoristi(false), analista = i.m.analistaMio)
                 avviso("Ancora parità: si va ai rigori.")
             } else {
                 gs.esito = EsitoGara(ga, gb)

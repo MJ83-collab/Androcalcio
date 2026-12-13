@@ -451,9 +451,13 @@ class LiveMatch(
      */
     class RigoreInAttesa(
         val casaTira: Boolean, val tiratore: Player, val tuTiri: Boolean,
-        internal val pGoal: Double, internal val x: Float, internal val y: Float, internal val zona: String
+        internal val pGoal: Double, internal val x: Float, internal val y: Float, internal val zona: String,
+        /** Aiuto dell'analista video (lavoro 96): dove calcia il loro rigorista o dove si tuffa il loro portiere. */
+        val aiuto: String? = null
     )
     var rigoriMiei: Boolean? = null
+    /** Bravura dell'analista video della tua squadra (-1 = nessuno): abitudini sui rigori (AbitudiniRigori). */
+    var analistaMio: Int = -1
 
     /**
      * Azioni giocabili (lavori 9 e 10, 07/12): con [azioniGiocabili] attivo, ogni occasione da gol della partita dal vivo
@@ -593,8 +597,19 @@ class LiveMatch(
         val r = rigoreInAttesa ?: return
         rigoreInAttesa = null
         fun latoCpu() = rngI.nextDouble().let { if (it < 0.42) 0 else if (it < 0.58) 1 else 2 }
-        val tiro = if (lato >= 0 && r.tuTiri) lato else latoCpu()
-        val tuffo = if (lato >= 0 && !r.tuTiri) lato else latoCpu()
+        // Lavoro 96: il computer segue le abitudini (60 su 100); se decide il computer per te, i tuoi seguono l'analista
+        val gk = AbitudiniRigori.portiere(if (r.casaTira) xiA else xiH)
+        val tiro = when {
+            !r.tuTiri -> AbitudiniRigori.scelta(AbitudiniRigori.latoTiro(r.tiratore), rngI.nextDouble())
+            lato >= 0 -> lato
+            else -> AbitudiniRigori.sceltaMia(gk?.let { AbitudiniRigori.tuffoLetto(it, analistaMio) }?.let(AbitudiniRigori::contrario),
+                { rngI.nextDouble() }) { latoCpu() }
+        }
+        val tuffo = when {
+            r.tuTiri -> gk?.let { AbitudiniRigori.scelta(AbitudiniRigori.latoTuffo(it), rngI.nextDouble()) } ?: latoCpu()
+            lato >= 0 -> lato
+            else -> AbitudiniRigori.sceltaMia(AbitudiniRigori.tiroLetto(r.tiratore, analistaMio), { rngI.nextDouble() }) { latoCpu() }
+        }
         val team = if (r.casaTira) home else away
         // Fuori: un terzo degli errori del rigorista; stesso lato: parato 6 volte su 10 (al centro 8 su 10)
         val fuori = rngI.nextDouble() < (1 - r.pGoal) * 0.35
@@ -914,7 +929,10 @@ class LiveMatch(
                 (piano?.let { PiazzatiPersonali.fattore(it, angolo, taker, rif) } ?: 1.0)
         }
         if (penalty && immersivo && rigoriMiei != null) {
-            rigoreInAttesa = RigoreInAttesa(homeAtt, taker, homeAtt == rigoriMiei, pGoal, x, y, zona)
+            val tuTiri = homeAtt == rigoriMiei
+            val aiuto = if (tuTiri) AbitudiniRigori.aiutoTuffo(AbitudiniRigori.portiere(if (homeAtt) xiA else xiH), analistaMio)
+                else AbitudiniRigori.aiutoTiro(taker, analistaMio)
+            rigoreInAttesa = RigoreInAttesa(homeAtt, taker, tuTiri, pGoal, x, y, zona, aiuto)
             return
         }
         // Stessi numeri di sempre, estratti subito: con la scelta in sospeso la sequenza del motore non cambia

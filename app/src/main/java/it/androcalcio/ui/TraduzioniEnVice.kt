@@ -265,4 +265,11 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "Tattica \"{}\" salvata." to "Tactic \"{}\" saved.",
     "Tattica \"{}\" caricata." to "Tactic \"{}\" loaded.",
     "Tattica \"{}\" caricata: {} titolari non disponibili (ceduti o infortunati), completa l'undici." to "Tactic \"{}\" loaded: {} starters unavailable (sold or injured), complete the eleven.",
+    // Lavoro 96: abitudini sui rigori (Analista video)
+    "Analista: {} calcia spesso {} (attendibile al {}%)." to "Analyst: {} usually shoots {} ({}% reliable).",
+    "Analista: il loro portiere {} si tuffa spesso {} (attendibile al {}%)." to "Analyst: their goalkeeper {} usually dives {} ({}% reliable).",
+    "Rigori: {} di solito calcia {} (attendibile al {}%)" to "Penalties: {} usually shoots {} ({}% reliable)",
+    "Rigori: il portiere {} di solito si tuffa {} (attendibile al {}%)" to "Penalties: goalkeeper {} usually dives {} ({}% reliable)",
+    "Rigori (dall'analista): {} calcia spesso {}, il loro portiere {} si tuffa spesso {}. Se decide il computer, i nostri ne tengono conto." to "Penalties (from the analyst): {} usually shoots {}, their goalkeeper {} usually dives {}. If the computer decides, our players take it into account.",
+    "Rigori (dall'analista): {} calcia spesso {}. Se decide il computer, i nostri ne tengono conto." to "Penalties (from the analyst): {} usually shoots {}. If the computer decides, our players take it into account.",
 )

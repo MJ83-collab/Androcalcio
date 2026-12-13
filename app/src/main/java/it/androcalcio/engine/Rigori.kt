@@ -12,7 +12,9 @@ class SerieRigori(
     private val rng: Random = Random.Default,
     /** Rigoristi in ordine di tiro (vedi LiveMatch.rigoristi); vuoto = nessun nome e nessun effetto del Cinico. */
     private val rigoristiCasa: List<Player> = emptyList(),
-    private val rigoristiOspiti: List<Player> = emptyList()
+    private val rigoristiOspiti: List<Player> = emptyList(),
+    /** Bravura del tuo analista video (-1 = nessuno): aiuto sul lato e scelte del computer secondo le abitudini (lavoro 96). */
+    private val analista: Int = -1
 ) {
     data class Tiro(val casa: Boolean, val mio: Boolean, val gol: Boolean, val lato: Int, val tuffo: Int, val chi: String = "")
 
@@ -34,6 +36,13 @@ class SerieRigori(
 
     private fun latoCasuale(): Int { val r = rng.nextDouble(); return if (r < 0.4) 0 else if (r < 0.6) 1 else 2 }
 
+    /** Aiuto dell'analista per il prossimo tiro: dove si tuffa il loro portiere o dove calcia il loro rigorista. */
+    fun aiuto(): String? {
+        if (finita) return null
+        return if (tocca) AbitudiniRigori.aiutoTuffo(AbitudiniRigori.portiere(if (casaTira) rigoristiOspiti else rigoristiCasa), analista)
+        else prossimoTiratore()?.let { AbitudiniRigori.aiutoTiro(it, analista) }
+    }
+
     /** Chi tira il prossimo rigore (a giro sulla lista), null se la lista è vuota. */
     fun prossimoTiratore(): Player? {
         val lista = if (casaTira) rigoristiCasa else rigoristiOspiti
@@ -46,7 +55,13 @@ class SerieRigori(
         if (finita) return
         val mio = tocca
         val tiratore = prossimoTiratore()
-        val altro = latoCasuale()
+        // Il computer segue le abitudini del rigorista o del portiere (AbitudiniRigori, 60 su 100)
+        val gkAltro = AbitudiniRigori.portiere(if (casaTira) rigoristiOspiti else rigoristiCasa)
+        val altro = when {
+            mio && gkAltro != null -> AbitudiniRigori.scelta(AbitudiniRigori.latoTuffo(gkAltro), rng.nextDouble())
+            !mio && tiratore != null -> AbitudiniRigori.scelta(AbitudiniRigori.latoTiro(tiratore), rng.nextDouble())
+            else -> latoCasuale()
+        }
         val tiro = if (mio) lato else altro
         val tuffo = if (mio) altro else lato
         val base = if (tiro == tuffo) P_GOL_INDOVINATO else P_GOL_SPIAZZATO
