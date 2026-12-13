@@ -272,4 +272,12 @@ internal val EN_VICE: Map<String, String> = mapOf(
     "Rigori: il portiere {} di solito si tuffa {} (attendibile al {}%)" to "Penalties: goalkeeper {} usually dives {} ({}% reliable)",
     "Rigori (dall'analista): {} calcia spesso {}, il loro portiere {} si tuffa spesso {}. Se decide il computer, i nostri ne tengono conto." to "Penalties (from the analyst): {} usually shoots {}, their goalkeeper {} usually dives {}. If the computer decides, our players take it into account.",
     "Rigori (dall'analista): {} calcia spesso {}. Se decide il computer, i nostri ne tengono conto." to "Penalties (from the analyst): {} usually shoots {}. If the computer decides, our players take it into account.",
+    // Lavoro 97: controllo di fine stagione
+    "Controllo fine stagione {} ({})." to "End of season check {} ({}).",
+    "Nella classifica di fine stagione eri {}, ma nella schermata Classifica eri 1º." to "In the end of season table you were {}, but on the Table screen you were 1st.",
+    "L'Albo d'oro indica {} come campione." to "The Roll of Honour shows {} as champion.",
+    "Sei rimasto in {}." to "You stayed in {}.",
+    "Dati salvati: {} punti in {} partite, {} partite registrate." to "Saved data: {} points in {} matches, {} matches recorded.",
+    "Dati salvati: squadra non trovata in classifica, {} partite registrate." to "Saved data: team not found in the table, {} matches recorded.",
+    "Manda uno screenshot di questo avviso a Claude." to "Send a screenshot of this notice to Claude.",
 )

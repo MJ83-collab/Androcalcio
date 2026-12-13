@@ -583,7 +583,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val ment by vm.mentality.collectAsStateWithLifecycle()
                     val sceltaAmich by vm.sceltaAmichevoli.collectAsStateWithLifecycle()
                     CalendarioScreen(team, teams, matches, { vm.playNextRound() }, season,
-                        { vm.closeSeason() }, ment, { vm.setMentality(it) }, { vm.playNextRoundLive() },
+                        { vm.chiudiStagione() }, ment, { vm.setMentality(it) }, { vm.playNextRoundLive() },
                         cupMatches = cupMatches,
                         friendlyMatches = friendlyMatches,
                         onRequestFriendly = { vm.requestFriendly(it) },

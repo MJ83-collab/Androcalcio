@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import it.androcalcio.engine.TendenzaFM
 import it.androcalcio.engine.ViceTattico
 import it.androcalcio.engine.AbitudiniRigori
+import it.androcalcio.engine.ArchivioClassifiche
 import it.androcalcio.engine.IngaggiEditor
 import it.androcalcio.engine.Macchinari
 import it.androcalcio.engine.Infortuni
@@ -5126,6 +5127,55 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Fine stagione (lavoro 97): prima fotografa le classifiche finali, poi chiama closeSeason (che non si tocca).
+     * La foto usa lo stesso calcolo di closeSeason (stesse squadre, stesse partite).
+     */
+    fun chiudiStagione() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            runCatching { fotografaClassifiche() }
+            closeSeason()
+            // finita la chiusura (anche dopo i playoff giocati dal vivo) si controlla subito
+            _chiusura.first { it }; _chiusura.first { !it }
+            runCatching { controllaFineStagione() }
+        }
+    }
+
+    private suspend fun fotografaClassifiche() {
+        val me = selectedTeam.value ?: return
+        val s = _season.value
+        val leghe = dao.allTeams().filter { !AllStar.isAllStar(it) }.groupBy { it.nazione to it.campionato }
+        val mia = me.nazione to me.campionato
+        val foto = LinkedHashMap<String, List<ArchivioClassifiche.Riga>>()
+        var partiteMie = 0; var posVista = 0
+        for ((k, ts) in leghe) {
+            val partite = dao.matchesOnce("${k.first}|${k.second}", s)
+            val cl = standings(ts, partite).map { ArchivioClassifiche.Riga(it.team.id, it.team.name, it.pts, it.played) }
+            foto["${k.first}|${k.second}"] = if (k == mia) cl else cl.take(3)
+            if (k == mia) {
+                partiteMie = partite.count { it.played && (it.homeTeamId == me.id || it.awayTeamId == me.id) }
+                posVista = standings(ts, partite.filter { !Cup.isCup(it.round) }).indexOfFirst { it.team.id == me.id } + 1
+            }
+        }
+        dao.setStato(Stato(ArchivioClassifiche.PREFISSO + s,
+            ArchivioClassifiche.encode(ArchivioClassifiche.Foto(me.id, me.nazione, me.campionato, partiteMie, posVista, foto))))
+    }
+
+    /** Alla stagione dopo: confronta la foto con l'Albo d'oro e con il campionato attuale (una volta sola). */
+    private suspend fun controllaFineStagione() {
+        val anno = prefs.getInt("season_year", 2026)
+        val prec = seasonName(anno - 1)
+        if (dao.stato(ArchivioClassifiche.CONTROLLATA) == prec) return
+        val f = ArchivioClassifiche.decode(dao.stato(ArchivioClassifiche.PREFISSO + prec)) ?: return
+        dao.setStato(Stato(ArchivioClassifiche.CONTROLLATA, prec))
+        val ora = dao.allTeams().firstOrNull { it.id == f.mioId } ?: return
+        val vincitore = dao.albo().first().firstOrNull { it.season == prec && it.nazione == f.nazione && it.competizione == "Campionato ${f.campionato}" }?.vincitore
+        val chiavi = dao.allTeams().filter { it.nazione == f.nazione && !AllStar.isAllStar(it) }.groupBy { it.nazione to it.campionato }
+        val catena = Divisioni.catena(chiavi.keys) { k -> chiavi.getValue(k).minOf { it.id } }
+        val massima = catena.firstOrNull()?.second == f.campionato
+        ArchivioClassifiche.controlla(f, prec, vincitore, ora.campionato, massima)?.let { avviso(it) }
+    }
+
     fun closeSeason() {
         if (!_chiusura.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -5909,6 +5959,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val tid = prefs.getLong("team_id", -1L)
             if (tid > 0 && dao.stato("sponsor_offerte") == null && dao.stato("sponsor") == null) refreshSponsorOffers(tid)
             refreshClub()
+            runCatching { controllaFineStagione() }   // lavoro 97
         }
     }
 
