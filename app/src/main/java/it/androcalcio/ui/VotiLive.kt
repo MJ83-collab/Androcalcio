@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import it.androcalcio.data.Player
 import it.androcalcio.data.Team
 import it.androcalcio.ui.components.Text
+import it.androcalcio.ui.theme.AC
 
 /** Voti e condizione durante la partita, su due colonne come in Football Manager: a sinistra la tua squadra. */
 @Composable
