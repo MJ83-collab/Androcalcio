@@ -79,6 +79,12 @@ object Disciplina {
         return Registro(g.filterValues { it > 0 }, sq)
     }
 
+    /**
+     * Lavoro 112: turno del rientro. [turni] = chiavi (vedi [Turni.chiave]) delle tue partite ancora da giocare;
+     * chi ha [n] giornate salta le prime [n]. null se il calendario noto non basta (si rientra più avanti).
+     */
+    fun turnoRientro(turni: List<Int>, n: Int): Int? = turni.sorted().getOrNull(n.coerceAtLeast(0))
+
     fun diffidati(r: Registro): List<Long> = r.gialli.filter { it.value >= DIFFIDA }.keys.toList()
 
     fun encode(m: Map<Long, Int>): String = m.entries.joinToString(";") { "${it.key}:${it.value}" }

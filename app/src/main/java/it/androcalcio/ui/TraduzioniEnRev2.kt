@@ -84,6 +84,7 @@ internal val EN_REV2: Map<String, String> = mapOf(
     "{} segue {} con {}." to "{} follows {} with {}.",
     "Esportazione CSV non riuscita." to "CSV export failed.",
     "Espulso {}: {} giornate di squalifica." to "{} sent off: {} matches suspended.",
+    "Rientra {}." to "Back on {}.", "{} giornata · rientra {}" to "{} match · back {}", "{} giornate · rientra {}" to "{} matches · back {}",
     "{} squalificato per somma di ammonizioni." to "{} suspended for accumulated bookings.",
     "{} è diffidato." to "{} is one booking from suspension.",
     "Un giocatore" to "A player",

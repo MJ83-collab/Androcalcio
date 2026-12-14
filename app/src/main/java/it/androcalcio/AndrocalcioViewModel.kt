@@ -6386,7 +6386,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val netto: Long = 0L, val rimanenti: Int = 0, val debitoRate: Long = 0L,
         val voci: List<String> = emptyList(), val seguiti: List<Player> = emptyList(),
         val andamento: List<Int> = emptyList(), val squadreLega: Int = 0,
-        val minuti: Map<Long, Int> = emptyMap(), val minutiPartite: Int = 0
+        val minuti: Map<Long, Int> = emptyMap(), val minutiPartite: Int = 0,
+        val rientri: Map<Long, String> = emptyMap()   // lavoro 112: squalificato → data del rientro
     )
     private val _societa = MutableStateFlow(SocietaStato())
     val societa: StateFlow<SocietaStato> = _societa
@@ -6404,8 +6405,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val netto = dao.movimentiStagioneOnce(t.id, _season.value)
             .filter { Bilancio.categoria(it.label) !in setOf("Mercato", "Mutui") }.sumOf { it.importo }
         val idSeguiti = decodeIds(dao.stato("preferiti")).toSet()
+        val squal = Disciplina.decode(dao.stato("squal"))
+        val rientri = dateRientro(t, squal)
         _societa.value = SocietaStato(
-            gialli = Disciplina.decode(dao.stato("gialli")), squal = Disciplina.decode(dao.stato("squal")),
+            rientri = rientri,
+            gialli = Disciplina.decode(dao.stato("gialli")), squal = squal,
             arbitro = Disciplina.arbitro(dao.statoInt("c_partite") + 1, _season.value.hashCode().toLong()),
             richieste = Personalita.decode(dao.stato("richieste")),
             ffp = if (ops.isEmpty()) null else FairPlay.valuta(ops.map { -it.second }, t.budget),
@@ -7059,6 +7063,18 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Lavoro 112: data della prima partita che ogni squalificato potrà giocare (se già in calendario). */
+    private suspend fun dateRientro(t: Team, squal: Map<Long, Int>): Map<Long, String> {
+        if (squal.isEmpty()) return emptyMap()
+        val s = _season.value
+        val turni = (dao.matchesOnce(key(t), s) + dao.matchesOnce(Cup.key(t.nazione), s) + europaMia(t, s))
+            .filter { !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }.map { Turni.chiave(it) }
+        val anno = DateGiornate.anno(s)
+        return squal.mapNotNull { (id, n) ->
+            Disciplina.turnoRientro(turni, n)?.let { id to DateGiornate.breve(Turni.data(anno, it)) }
+        }.toMap()
+    }
+
     /** Dopo ogni tua partita: scontri diretti e cartellini (diffide, squalifiche, rossi). */
     private suspend fun societaDopoPartita(me: Team, opp: Team, gf: Int, gs: Int, r: MatchReport, live: Boolean) {
         dao.setStato(Stato("scontri", Storia.encodeScontri(Storia.aggiornaScontro(Storia.decodeScontri(dao.stato("scontri")), opp.name, gf, gs))))
@@ -7083,9 +7099,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato("squal", Disciplina.encode(dopo.squal)))
         val nome = (dao.playersOnce(me.id).associateBy { it.id })
         val note = ArrayList<String>()
-        esito.rossi.forEach { id -> nome[id]?.let { note += "Espulso ${it.name}: ${dopo.squal[id] ?: 1} giornate di squalifica." } }
+        val rientri = dateRientro(dao.team(me.id), dopo.squal)
+        fun rientro(id: Long) = rientri[id]?.let { " Rientra $it." } ?: ""
+        esito.rossi.forEach { id -> nome[id]?.let { note += "Espulso ${it.name}: ${dopo.squal[id] ?: 1} giornate di squalifica." + rientro(id) } }
         esito.gialli.filter { dopo.squal[it] != null && (prima.squal[it] ?: 0) < (dopo.squal[it] ?: 0) && it !in esito.rossi }
-            .forEach { id -> nome[id]?.let { note += "${it.name} squalificato per somma di ammonizioni." } }
+            .forEach { id -> nome[id]?.let { note += "${it.name} squalificato per somma di ammonizioni." + rientro(id) } }
         Disciplina.diffidati(dopo).filter { (prima.gialli[it] ?: 0) < Disciplina.DIFFIDA }
             .forEach { id -> nome[id]?.let { note += "${it.name} è diffidato." } }
         if (note.isNotEmpty()) avviso(note.joinToString(" "))

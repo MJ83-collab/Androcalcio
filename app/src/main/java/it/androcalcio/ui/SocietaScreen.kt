@@ -120,7 +120,8 @@ private fun TabDisciplina(rosa: List<Player>, s: SocietaStato) {
     SectionTitle("Squalificati")
     val sq = s.squal.filter { byId.containsKey(it.key) }
     if (sq.isEmpty()) Text("Nessuno.", color = AC.TextDim)
-    sq.forEach { (id, n) -> byId[id]?.let { RigaGiocatore(it, "$n ${if (n == 1) "giornata" else "giornate"}") } }
+    sq.forEach { (id, n) -> byId[id]?.let { RigaGiocatore(it, "$n ${if (n == 1) "giornata" else "giornate"}" +
+        (s.rientri[id]?.let { d -> " · rientra $d" } ?: "")) } }
     SectionTitle("Diffidati e ammoniti")
     val gi = s.gialli.filter { byId.containsKey(it.key) }.entries.sortedByDescending { it.value }
     if (gi.isEmpty()) Text("Nessun ammonito.", color = AC.TextDim)

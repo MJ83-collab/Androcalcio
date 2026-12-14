@@ -35,6 +35,9 @@ object DateGiornate {
     /** La domenica della sosta prima della giornata [giornata] (null se non c'è sosta prima). */
     fun dataSosta(anno: Int, giornata: Int): LocalDate? = if (giornata in SOSTE) data(anno, giornata).minusWeeks(1) else null
 
+    /** Es. "dom 30 ago". */
+    fun breve(d: LocalDate): String = "${GIORNI[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESI[d.monthValue - 1]}"
+
     /** Es. "dom 30 ago 2026". */
     fun testo(anno: Int, giornata: Int): String {
         val d = data(anno, giornata)
