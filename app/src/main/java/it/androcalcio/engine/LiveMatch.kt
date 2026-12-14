@@ -648,8 +648,8 @@ class LiveMatch(
         }
         // Secondo tempo: si cambia campo e il vento si gira (solo se c'è vento: senza, nulla cambia)
         if (nuovoMinuto && minute == 46 && !vento(46).calmo) refresh()
-        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica * (urloAttivo(true)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
-        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica * (urloAttivo(false)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
+        xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica * IdeeStaff.fattoreFatica(home.id, p.age) * (urloAttivo(true)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
+        xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica * IdeeStaff.fattoreFatica(away.id, p.age) * (urloAttivo(false)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
         // Intervallo: un po' di recupero
         if (minute == 46) (xiH + xiA).forEach { p -> energy[p.id] = (energyOf(p) + 0.04 + p.re / 2500.0).coerceAtMost(1.0) }
         if (minute % 5 == 0) refresh()
@@ -692,6 +692,7 @@ class LiveMatch(
             // Urla dalla panchina (lavoro 12): occasioni create da chi attacca e concesse da chi difende
             urloAttivo(homeAtt)?.let { ratio *= it.attacco }
             urloAttivo(!homeAtt)?.let { ratio *= it.subito }
+            ratio *= IdeeStaff.fattoreAzione(team.id, (if (homeAtt) away else home).id, !homeAtt, minute)   // idee dello staff
             // Trappola del fuorigioco: spesso ferma l'azione, ma se salta l'attaccante va in porta da solo
             val trappola = (if (homeAtt) trapA else trapH) && lDef == DefLine.ALTA
             val rT = rng.nextDouble()
@@ -731,7 +732,8 @@ class LiveMatch(
         if (rng.nextDouble() < (if (immersivo) Taratura.GIALLI_MINUTO * (0.7 + 0.3 * arbitro.severita) else Taratura.GIALLI_MINUTO)) {
             val side = rng.nextBoolean()
             val ps = (if (side) xiH else xiA).filter { it.role != "P" }
-            if (ps.isNotEmpty()) {
+            val evita = IdeeStaff.cartellinoEvitato((if (side) home else away).id)
+            if (ps.isNotEmpty() && (evita <= 0.0 || rng.nextDouble() >= evita)) {
                 val primo = MatchEngine.aggressive(ps, rng)
                 // Chi è già ammonito sta più attento: spesso il fallo lo fa un compagno (lavoro 14, meno rossi)
                 val p = if ((gialli[primo.id] ?: 0) >= 1 && (rng.nextDouble() < Taratura.AMMONITO_PRUDENTE || primo.id in calmi))
@@ -927,7 +929,7 @@ class LiveMatch(
             // punizioni e angoli: stessa probabilità, così la taratura non cambia (lo schema scelto la sposta)
             else -> (0.04 + 0.08 * taker.ti / 99.0) * (if (angolo) schema.angoli else schema.punizioni) *
                 (piano?.let { PiazzatiPersonali.fattore(it, angolo, taker, rif) } ?: 1.0)
-        }
+        } * IdeeStaff.fattorePiazzato(team.id, (if (homeAtt) away else home).id, penalty, angolo)   // idee dello staff
         if (penalty && immersivo && rigoriMiei != null) {
             val tuTiri = homeAtt == rigoriMiei
             val aiuto = if (tuTiri) AbitudiniRigori.aiutoTuffo(AbitudiniRigori.portiere(if (homeAtt) xiA else xiH), analistaMio)

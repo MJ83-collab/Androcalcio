@@ -9,14 +9,34 @@ import kotlin.random.Random
 /** Lavoro 108: le 100 idee di giardiniere, fisioterapisti e marketing. */
 class IdeeStaffTest {
     @Test fun centoIdeeConIdUnici() {
-        assertEquals(100, IdeeStaff.TUTTE.size)
-        assertEquals(100, IdeeStaff.TUTTE.map { it.id }.toSet().size)
+        assertEquals(260, IdeeStaff.TUTTE.size)
+        assertEquals(260, IdeeStaff.TUTTE.map { it.id }.toSet().size)
         assertEquals(34, IdeeStaff.di(IdeeStaff.Ruolo.GIARDINIERE).size)
         assertEquals(33, IdeeStaff.di(IdeeStaff.Ruolo.FISIO).size)
         assertEquals(33, IdeeStaff.di(IdeeStaff.Ruolo.MARKETING).size)
         IdeeStaff.TUTTE.filter { it.tipo == IdeeStaff.Tipo.SCELTA || it.tipo == IdeeStaff.Tipo.EVENTO }
             .forEach { assertTrue(it.id, it.opzioni.size >= 2) }
         IdeeStaff.TUTTE.filter { it.tipo == IdeeStaff.Tipo.SCELTA }.forEach { assertTrue(it.id, it.opzioni[0].eff.vuoto && it.opzioni[0].costoMese == 0L) }
+    }
+
+    @Test fun ventiIdeePerOgniRuoloNuovo() {
+        IdeeStaff.Ruolo.values().drop(3).forEach { assertEquals(it.nome, 20, IdeeStaff.di(it).size) }
+    }
+
+    @Test fun effettiNuoviSoloPerLaTuaSquadra() {
+        IdeeStaff.squadra = 7; IdeeStaff.attuale = IdeeStaff.Mod(atk = 5, def = 4, pun = 20, par = 10)
+        assertEquals(1.05, IdeeStaff.fattoreAzione(7, 8, false, 10), 1e-9)
+        assertEquals(0.96, IdeeStaff.fattoreAzione(8, 7, true, 10), 1e-9)
+        assertEquals(1.0, IdeeStaff.fattoreAzione(8, 9, true, 10), 1e-9)
+        assertEquals(1.2, IdeeStaff.fattorePiazzato(7, 8, false, false), 1e-9)
+        assertEquals(0.9, IdeeStaff.fattorePiazzato(8, 7, true, false), 1e-9)
+        IdeeStaff.squadra = -1; IdeeStaff.attuale = IdeeStaff.Mod()
+    }
+
+    @Test fun missioniEMappa() {
+        val m = IdeeStaff.mod(IdeeStaff.Stato(servizi = setOf("OS2")), "2026", { 40 })
+        assertEquals(mapOf("africa" to 8), m.aree)
+        assertTrue(IdeeStaff.righeMappa("T01,T01,P22", false).first().contains("100%"))
     }
 
     @Test fun serviziEScelteSommano() {

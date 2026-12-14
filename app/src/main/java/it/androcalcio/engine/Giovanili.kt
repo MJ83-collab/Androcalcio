@@ -27,7 +27,7 @@ object Giovanili {
         // Ogni club ha il suo vivaio: specialità (ruoli e quota di stranieri) e qualità diverse
         val spec = VivaioClub.specialita(team)
         val ruoli = spec.ruoli + listOf("P", "D", "C", "A")
-        val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team)
+        val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team) + IdeeStaff.bonusVivaio(team.id)
         return List(n) { i ->
             val eta = rng.nextInt(etaMin, etaMax + 1)
             val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 17)).coerceIn(45, 92)

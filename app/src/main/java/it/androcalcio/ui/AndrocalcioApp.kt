@@ -734,7 +734,13 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         onRinnovoAuto = { vm.impostaRinnovoAutoStaff(it) },
                         delegati = vm.delegati.collectAsStateWithLifecycle().value,
                         onDelega = { r, on -> vm.impostaDelega(r, on) },
-                        onArchivio = { screen = Screen.ARCHIVIO }
+                        onArchivio = { screen = Screen.ARCHIVIO },
+                        idee = {
+                            val ini by vm.iniziative.collectAsStateWithLifecycle()
+                            val rosaIdee by vm.players.collectAsStateWithLifecycle()
+                            androidx.compose.runtime.LaunchedEffect(team?.id, staffList.size) { vm.caricaIniziative() }
+                            IdeeDelloStaff(ini, rosaIdee, azioniIniziative(vm))
+                        }
                     )
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.aggiornaCandidatiStaff() }
                 }

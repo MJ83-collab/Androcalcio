@@ -1431,6 +1431,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato("avanzate", Avanzate.encode(Avanzate.aggiungi(Avanzate.decode(dao.stato("avanzate")), mioHome, r))))
         inc("c_partite"); inc("c_gol", gf)
         proDopoPartita(me)
+        iniziativeDopoPartita(me, mioHome, gf, gs, r)
         val derby = Rivalita.isDerby(me.name, opp.name)
         if (gf > gs) { inc("c_vittorie"); if (derby) inc("c_derby") }
         // Tifoserie: rivalità che cresce con gli incontri, coreografia automatica della curva di casa
@@ -1888,7 +1889,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             meteo = cond
         )
         m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
-        m.analistaMio = staffBy[if (userHome) home.id else away.id]?.firstOrNull { it.role == Staffing.ANALISTA }?.skill ?: -1   // lavoro 96
+        m.analistaMio = staffBy[if (userHome) home.id else away.id]?.firstOrNull { it.role == Staffing.ANALISTA }?.skill?.let { (it + IdeeStaff.attuale.analisi).coerceAtMost(99) } ?: -1   // lavoro 96
         m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
         m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
         m.piazzatiGiocabili = prefs.getBoolean("piazzati_giocabili", true)   // piazzati giocabili (Marco 09/12): acceso di default
@@ -2982,7 +2983,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val rng = kotlin.random.Random(System.nanoTime())
         val agg = GestionalePro.giovani(rosa).mapNotNull { g ->
             val piano = GestionalePro.piano(piani[g.id])
-            val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico) * BonusObiettivi.fattoreCrescita(g.id)
+            val prob = GestionalePro.probCrescita(g, piano != null, GestionalePro.mentore(g, rosa) != null, carico) * BonusObiettivi.fattoreCrescita(g.id) * IdeeStaff.fattoreCrescita(me.id)
             if (rng.nextDouble() * 100 >= prob) null
             else when (piano) {
                 GestionalePro.Piano.TECNICA -> g.copy(overall = g.overall + 1, qu = (g.qu + 1).coerceAtMost(99), pa = (g.pa + 1).coerceAtMost(99))
@@ -3294,7 +3295,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.deleteMissions(listOf(m))
             val sc = staff[m.staffId] ?: continue
             if (ArchivioScout.eMirata(m.area)) { rientroMirata(m, sc, rng); continue }
-            val trovati = Missioni.trova(m.area, sc.skill, rng)
+            val trovati = Missioni.trova(m.area, (sc.skill + IdeeStaff.bonusArea(m.area)).coerceAtMost(99), rng)
             if (trovati.isNotEmpty()) dao.insertPlayers(trovati)
             if (trovati.isNotEmpty()) dao.setStato(Stato(StaffMomenti.KEY_SCOUT, StaffMomenti.codificaScout(sc.name, m.area, trovati.size)))
             _notice.value = if (trovati.isEmpty()) "${sc.name} rientra da ${m.area} senza giocatori interessanti."
@@ -3993,7 +3994,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val scala: Double = 1.0, val pop: Int = IdeeStaff.POP_BASE, val prato: Int = 80, val tifosi: Int = 60, val mese: Int = 1,
         val report: String = "", val mod: IdeeStaff.Mod = IdeeStaff.Mod(), val costiMese: Long = 0, val budget: Long = 0,
         val citta: String = "", val altre: List<String> = emptyList(), val teamId: Long = 0,
-        val storico: Map<Long, Pair<Int, Int>> = emptyMap(), val zoneInfortuni: Map<String, Int> = emptyMap()
+        val storico: Map<Long, Pair<Int, Int>> = emptyMap(), val zoneInfortuni: Map<String, Int> = emptyMap(), val schede: Map<String, List<String>> = emptyMap()
     ) {
         fun presente(r: IdeeStaff.Ruolo) = (skill[r] ?: -1) >= 0
     }
@@ -4012,7 +4013,15 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val gia = staff.firstOrNull { it.role == Staffing.TUTTOFARE }?.skill ?: -1
         val fis = staff.filter { it.role == Staffing.FISIOTERAPISTA }.map { it.skill }.takeIf { it.isNotEmpty() }?.average()?.toInt() ?: -1
         val mk = dao.statoInt("marketing").let { if (it <= 0) -1 else (30 + it * 18 + (st.skillBonus[IdeeStaff.Ruolo.MARKETING] ?: 0)).coerceAtMost(99) }
-        return mapOf(IdeeStaff.Ruolo.GIARDINIERE to gia, IdeeStaff.Ruolo.FISIO to fis, IdeeStaff.Ruolo.MARKETING to mk)
+        fun uno(ruolo: String) = staff.filter { it.role == ruolo }.maxOfOrNull { it.skill } ?: -1
+        fun media(ruolo: String) = staff.filter { it.role == ruolo }.map { it.skill }.takeIf { it.isNotEmpty() }?.average()?.toInt() ?: -1
+        return mapOf(IdeeStaff.Ruolo.GIARDINIERE to gia, IdeeStaff.Ruolo.FISIO to fis, IdeeStaff.Ruolo.MARKETING to mk,
+            // il mister sei tu: le idee dell'allenatore valgono anche senza nessuno in quel posto (bravura 60)
+            IdeeStaff.Ruolo.ALLENATORE to (uno(Staffing.ALLENATORE).takeIf { it >= 0 } ?: 60),
+            IdeeStaff.Ruolo.VICE to uno(Staffing.ASSISTENTE), IdeeStaff.Ruolo.GIOVANILI to uno(Staffing.GIOVANILI),
+            IdeeStaff.Ruolo.PREPARATORE to media(Staffing.PREPARATORE), IdeeStaff.Ruolo.ANALISTA to uno(Staffing.ANALISTA),
+            IdeeStaff.Ruolo.PSICOLOGO to uno(Staffing.PSICOLOGO), IdeeStaff.Ruolo.FONDAMENTALI to media(Staffing.TECNICO),
+            IdeeStaff.Ruolo.OSSERVATORI to uno(Staffing.SCOUT))
     }
 
     /** Carica gli effetti continui per il motore (infortuni, recupero, atmosfera). */
@@ -4021,7 +4030,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val st = statoIniziative()
         val sk = skillIniziative(t.id, st)
         IdeeStaff.squadra = t.id
-        IdeeStaff.attuale = IdeeStaff.mod(st, _season.value, { r -> (sk[r] ?: -1).coerceAtLeast(0) })
+        // senza il collaboratore le sue idee si fermano
+        val presenti = st.copy(servizi = st.servizi.filterTo(mutableSetOf()) { id -> IdeeStaff.trova(id)?.let { (sk[it.ruolo] ?: -1) >= 0 } == true })
+        IdeeStaff.attuale = IdeeStaff.mod(presenti, _season.value, { r -> (sk[r] ?: -1).coerceAtLeast(0) })
+        IdeeStaff.vinteDiFila = dao.statoInt("ini_serie")
     }
 
     fun caricaIniziative() {
@@ -4040,7 +4052,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 dao.stato(IdeeStaff.KEY_REPORT).orEmpty(), IdeeStaff.attuale,
                 IdeeStaff.euro(IdeeStaff.costiMensili(st, stag), IdeeStaff.scala(t.stadiumCapacity)), t.budget,
                 t.name, dao.teamsOfLeague(t.nazione, t.campionato).filter { it.id != t.id }.map { it.name }, t.id,
-                storia.groupBy { it.playerId }.mapValues { (_, l) -> l.size to l.sumOf { it.turni } }, zone)
+                storia.groupBy { it.playerId }.mapValues { (_, l) -> l.size to l.sumOf { it.turni } }, zone, schedeIniziative(t, rosa))
         }
     }
 
@@ -4067,6 +4079,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (ruoloStaff != null) dao.updateStaffs(dao.staffOnce(teamId).filter { it.role == ruoloStaff }.map { it.copy(skill = (it.skill + e.skill).coerceAtMost(99)) })
             righe += "bravura +${e.skill}"
         }
+        applicaEffSquadra(teamId, e, righe)
         if (e.guarisci > 0) dao.playersOnce(teamId).filter { it.injuredRounds > 1 }.maxByOrNull { it.injuredRounds }?.let { p ->
             // lavoro 111: guarisci è in settimane, lo stop in giorni
             val n = (p.injuredRounds - e.guarisci * Infortuni.SETTIMANA).coerceAtLeast(1); dao.updatePlayers(listOf(p.copy(injuredRounds = n)))
@@ -4078,6 +4091,130 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 righe += "${p.name} si è fermato: ${q.injuredRounds} giorni"
             }
         return righe
+    }
+
+    /** Idee nuove: morale, forma, intesa e crescita dei parametri (prima squadra e vivaio). */
+    private suspend fun applicaEffSquadra(teamId: Long, e: IdeeStaff.Eff, righe: MutableList<String>) {
+        if (e.morale == 0 && e.forma == 0 && e.intesa == 0 && e.attr.isEmpty()) return
+        val rng = kotlin.random.Random.Default
+        val rosa = dao.playersOnce(teamId)
+        val xi = Lineup.resolve(rosa, _formation.value).xi
+        val titolari = xi.map { it.id }.toSet()
+        fun esce(k: String) = e.attr[k]?.let { rng.nextInt(100) < it } == true
+        var cresciuti = 0
+        val nuovi = rosa.map { p ->
+            var q = p.copy(morale = (p.morale + e.morale).coerceIn(0, 100), fo = if (e.forma == 0) p.fo else (p.fo + e.forma).coerceIn(40, 99))
+            if (esce("morale")) q = q.copy(morale = (q.morale + 3).coerceAtMost(100))
+            if (p.id !in titolari) {
+                if (esce("panca")) q = q.copy(morale = (q.morale + 3).coerceAtMost(100))
+                if (esce("riserve")) q = q.copy(fo = (q.fo + 3).coerceAtMost(99))
+            }
+            if (p.injuredRounds == 0) {
+                val prima = q
+                fun su(v: Int) = (v + 1).coerceAtMost(99)
+                if (p.role == "P") { if (esce("gm")) q = q.copy(gm = su(q.gm)) }
+                else {
+                    if (esce("pa")) q = q.copy(pa = su(q.pa))
+                    if (esce("dr")) q = q.copy(dr = su(q.dr))
+                    if (esce("fi")) q = q.copy(fi = su(q.fi))
+                    if (esce("en")) q = q.copy(en = su(q.en))
+                    if (esce("ti")) q = q.copy(ti = su(q.ti))
+                    if (esce("ri")) q = q.copy(ri = su(q.ri))
+                }
+                if (esce("ve")) q = q.copy(ve = su(q.ve))
+                if (esce("re")) q = q.copy(re = su(q.re))
+                if (esce("qu")) q = q.copy(qu = su(q.qu))
+                if (q != prima) cresciuti++
+            }
+            q
+        }
+        if (nuovi != rosa) dao.updatePlayers(nuovi)
+        if (e.morale != 0) righe += "morale ${if (e.morale > 0) "+" else ""}${e.morale}"
+        if (e.forma != 0) righe += "forma +${e.forma}"
+        if (cresciuti > 0) righe += "$cresciuti giocatori migliorati"
+        if (e.attr.keys.any { it.startsWith("giov") }) {
+            val su = dao.youthsOnce(teamId).filter { y ->
+                y.overall < y.potential && (esce("giov") || (y.role == "P" && esce("giovP")) || (y.role == "A" && esce("giovA")))
+            }.map { it.copy(overall = it.overall + 1) }
+            if (su.isNotEmpty()) { dao.updateYouths(su); righe += "${su.size} ragazzi del vivaio migliorati" }
+        }
+        if (e.intesa > 0) {
+            val oggi = oggiEpoch()
+            val k = Intesa.chiave(teamId)
+            var m = Intesa.decode(dao.stato(k))
+            repeat(e.intesa.coerceAtMost(4)) { m = Intesa.allenamento(m, xi.map { it.id to it.role }, oggi) }
+            dao.setStato(Stato(k, Intesa.encode(Intesa.pulisci(m, rosa.map { it.id }.toSet(), oggi))))
+            _intesaMia.value = intesaOggi(teamId, oggi)
+            righe += "intesa in crescita"
+        }
+    }
+
+    /** Dopo ogni tua partita: serie di vittorie, ripartenza dopo un brutto ko, mappa dei tiri. */
+    private suspend fun iniziativeDopoPartita(me: Team, mioHome: Boolean, gf: Int, gs: Int, r: MatchReport) {
+        aggiornaModIniziative()
+        dao.setStatoInt("ini_serie", if (gf > gs) dao.statoInt("ini_serie") + 1 else 0)
+        IdeeStaff.vinteDiFila = dao.statoInt("ini_serie")
+        val ko = IdeeStaff.attuale.ko
+        if (ko > 0 && gs - gf >= 3) dao.updatePlayers(dao.playersOnce(me.id).map { it.copy(morale = (it.morale + ko).coerceAtMost(100)) })
+        dao.setStato(Stato(IdeeStaff.KEY_MAPPA, IdeeStaff.aggiungiMappa(dao.stato(IdeeStaff.KEY_MAPPA), mioHome, r.events)))
+    }
+
+    /** Le schede informative delle idee nuove, con i dati veri della carriera. */
+    private suspend fun schedeIniziative(t: Team, rosa: List<Player>): Map<String, List<String>> {
+        val s = _season.value
+        val partite = (dao.matchesOnce(key(t), s) + dao.matchesOnce(Cup.key(t.nazione), s) + europaMia(t, s))
+            .filter { it.homeTeamId == t.id || it.awayTeamId == t.id }
+        val prossima = partite.filter { !it.played }.minByOrNull { Turni.chiave(it) }
+        val avvId = prossima?.let { if (it.homeTeamId == t.id) it.awayTeamId else it.homeTeamId }
+        val tutte = dao.allTeams().associateBy { it.id }
+        val avv = avvId?.let { tutte[it] }
+        val loro = if (avvId != null) dao.playersOnce(avvId) else emptyList()
+        val undici = if (loro.isEmpty()) emptyList() else Medical.available(loro).sortedByDescending { it.overall }.let { l ->
+            l.filter { it.role == "P" }.take(1) + l.filter { it.role != "P" }.take(10) }
+        val gialli = Disciplina.decode(dao.stato("gialli"))
+        val altri = dao.allPlayersRaw().filter { it.teamId != t.id }
+        val media = rosa.map { it.overall }.average().takeIf { !it.isNaN() }?.toInt() ?: 60
+        fun nome(p: Player) = "${p.name} (${p.role}, ${p.overall})"
+        fun alla(p: Player) = if (p.teamId in tutte) "${nome(p)} · ${tutte.getValue(p.teamId).name}" else "${nome(p)} · svincolato"
+        val ultime = partite.filter { it.played }.sortedByDescending { Turni.chiave(it) }.take(8).map {
+            "${tutte[it.homeTeamId]?.name} ${it.homeGoals} - ${it.awayGoals} ${tutte[it.awayTeamId]?.name}" }
+        val mappa = dao.stato(IdeeStaff.KEY_MAPPA)
+        val senzaAvv = listOf("Nessun avversario in calendario.")
+        val reparti = listOf("P" to 1, "D" to 4, "C" to 4, "A" to 2).map { (r, n) ->
+            r to (rosa.filter { it.role == r }.map { it.overall }.sortedDescending().take(n).average().takeIf { !it.isNaN() }?.toInt() ?: 0) }.sortedBy { it.second }
+        val campione = rosa.maxByOrNull { it.overall }
+        return mapOf(
+            "AL19" to ultime.ifEmpty { listOf("Nessuna partita giocata.") },
+            "VI1" to listOf("Clima: ${dao.statoInt(StatoKeys.CLIMA)}/100") + rosa.sortedBy { it.morale }.take(5).map { "${it.name}: morale ${it.morale}" },
+            "VI2" to rosa.sortedByDescending { it.condition }.map { "${IdeeStaff.semaforo(100 - it.condition + 20)} ${it.name}: condizione ${it.condition}, forma ${it.fo}" },
+            "VI13" to rosa.filter { (gialli[it.id] ?: 0) >= Disciplina.DIFFIDA }.map { "${it.name}: ${gialli[it.id]} ammonizioni" }.ifEmpty { listOf("Nessun diffidato.") },
+            "VI14" to rosa.filter { it.contract <= 1 }.map { "${nome(it)}: ultimo anno" }.ifEmpty { listOf("Nessun contratto in scadenza.") },
+            "VI17" to Lineup.resolve(rosa, _formation.value).xi.filter { it.role != "P" }.sortedBy { it.condition }.take(3)
+                .map { "Esce per primo: ${it.name} (condizione ${it.condition})" },
+            "GI20" to dao.youthsOnce(t.id).sortedByDescending { it.overall }.map { "${it.name}, ${it.age} anni: ${it.overall} · margine ${(it.potential - it.overall).coerceAtLeast(0)}" }
+                .ifEmpty { listOf("Vivaio vuoto.") },
+            "PR14" to rosa.sortedBy { it.condition }.map { "${it.name}: VE ${it.ve} · RE ${it.re} · condizione ${it.condition}" },
+            "AN5" to if (undici.isEmpty()) senzaAvv else listOf("${avv?.name}: i difensori più deboli") +
+                undici.filter { it.role == "D" }.sortedBy { it.overall }.take(2).map { nome(it) },
+            "AN11" to IdeeStaff.righeMappa(mappa, false),
+            "AN12" to IdeeStaff.righeMappa(mappa, true),
+            "AN15" to (avvId?.let { id -> partite.filter { it.played && (it.homeTeamId == id || it.awayTeamId == id) }.map {
+                "${tutte[it.homeTeamId]?.name} ${it.homeGoals} - ${it.awayGoals} ${tutte[it.awayTeamId]?.name}" } }
+                .orEmpty().ifEmpty { listOf("Nessun precedente in questa stagione.") }),
+            "AN17" to if (undici.isEmpty()) senzaAvv else listOf("${avv?.name}:") + undici.map { nome(it) },
+            "AN18" to if (undici.isEmpty()) senzaAvv else listOf("Panchina di ${avv?.name}:") +
+                (Medical.available(loro) - undici.toSet()).sortedByDescending { it.overall }.take(7).map { nome(it) },
+            "OS6" to altri.filter { it.teamId == Market.SVINCOLATO_ID }.sortedByDescending { it.overall }.take(8).map { nome(it) }
+                .ifEmpty { listOf("Nessuno svincolato.") },
+            "OS7" to altri.filter { it.teamId in tutte && it.contract <= 1 && it.overall in (media - 3)..(media + 6) }
+                .sortedByDescending { it.overall }.take(8).map { alla(it) }.ifEmpty { listOf("Nessun nome interessante.") },
+            "OS15" to (campione?.let { c -> altri.filter { it.role == c.role && it.overall >= c.overall - 8 }
+                .sortedBy { Market.value(it) }.take(5).map { "Al posto di ${c.name}: ${alla(it)} · ${money(Market.value(it))}" } }
+                .orEmpty().ifEmpty { listOf("Nessun sosia trovato.") }),
+            "OS19" to reparti.map { (r, v) -> "Reparto $r: media titolari $v" + if (r == reparti.first().first) " · da rinforzare" else "" },
+            "PS18" to listOf("Clima: ${dao.statoInt(StatoKeys.CLIMA)}/100",
+                "Scontenti (morale sotto 45): ${rosa.count { it.morale < 45 }}", "Sereni (morale 70 o più): ${rosa.count { it.morale >= 70 }}")
+        )
     }
 
     private fun azioneIniziativa(blocco: suspend (Team, IdeeStaff.Stato, Double) -> String?) {
@@ -6767,6 +6904,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val g = calcolaGiorno() ?: return false
         val t = selectedTeam.value ?: return false
         val partita = g.prossima ?: return false
+        aggiornaModIniziative()
         if (g.giornoPartita) return false
         val rosa = dao.playersOnce(t.id)
         val capo = capoAttivo()

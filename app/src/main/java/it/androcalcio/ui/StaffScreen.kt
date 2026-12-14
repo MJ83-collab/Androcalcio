@@ -81,7 +81,8 @@ fun StaffScreen(
     scala: Double = 1.0,
     onCorso: (Staff) -> Unit = {},
     onArchivio: () -> Unit = {},
-    onAltri: (String, String) -> Unit = { _, _ -> }
+    onAltri: (String, String) -> Unit = { _, _ -> },
+    idee: @androidx.compose.runtime.Composable () -> Unit = {}
 ) {
     if (team == null) return
     // 08/12: posto di cui si sta guardando la lista dei candidati, subito sotto il suo riquadro
@@ -261,6 +262,8 @@ fun StaffScreen(
                 }
             }
         }
+
+        item { idee() }
 
         item { SectionTitle("Annunci e candidati") }
         item {

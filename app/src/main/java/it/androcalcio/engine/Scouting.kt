@@ -23,7 +23,7 @@ object Scouting {
 
     /** Stima del livello: più larga con scout scarso, si stringe a ogni osservazione. */
     fun range(p: Player, skill: Int, observations: Int): IntRange {
-        val half = (14 - skill / 10 - observations * 2).coerceAtLeast(2)
+        val half = (14 - (skill + IdeeStaff.attuale.scout) / 10 - observations * 2).coerceAtLeast(2)
         val shift = Random(p.id * 31 + observations).nextInt(-half / 2, half / 2 + 1)
         val c = p.overall + shift
         return (c - half).coerceAtLeast(1)..(c + half).coerceAtMost(99)
@@ -73,7 +73,7 @@ object Youths {
 
     /** Potenziale percepito: l'errore cala con l'abilità dell'allenatore delle giovanili. */
     fun perceived(y: Youth, coachSkill: Int): Int {
-        val amp = (100 - coachSkill) / 5
+        val amp = (100 - (coachSkill + IdeeStaff.attuale.scout).coerceAtMost(100)) / 5
         val noise = Random(y.id * 17 + 3).nextInt(-amp, amp + 1)
         return (y.potential + noise).coerceIn(30, 99)
     }

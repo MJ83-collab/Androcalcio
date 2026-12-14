@@ -185,6 +185,7 @@ private fun SchedaInfo(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, 
             "M30" -> IdeeStaff.mappaTifosi(u.citta, u.altre, u.pop, u.teamId).forEach { (c, p) -> Barra("$c: $p%", p) }
             "G34", "M33" -> Text(u.report.lines().firstOrNull { it.startsWith(if (i.id == "G34") "Diario" else "Report") } ?: "Arriva a fine mese.",
                 color = AC.PaperText, fontSize = t)
+            else -> u.schede[i.id].orEmpty().forEach { Text(it, color = AC.PaperText, fontSize = t) }
         }
     }
 }
@@ -226,6 +227,27 @@ private fun Sagoma(zone: Map<String, Int>) {
     }
 }
 
+private val NOMI_ATTR = mapOf("gm" to "crescita gioco di mani", "pa" to "crescita passaggio", "dr" to "crescita dribbling",
+    "fi" to "crescita rifinitura", "en" to "crescita entrate", "ti" to "crescita tiro", "ri" to "crescita rigori", "ve" to "crescita velocità",
+    "re" to "crescita resistenza", "qu" to "crescita qualità", "morale" to "morale su per chi è giù", "riserve" to "forma riserve",
+    "panca" to "morale panchina", "giov" to "crescita vivaio", "giovP" to "crescita portieri giovani", "giovA" to "crescita attaccanti giovani",
+    "sudam" to "Sud America", "brasile" to "Brasile", "africa" to "Africa", "europa" to "Europa", "prom" to "Promesse")
+
+/** Idee degli otto ruoli nuovi: si sceglie il collaboratore e si apre la sua sezione. */
+@Composable
+fun IdeeDelloStaff(u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>, az: AzioniIniziative) {
+    var scelto by remember { mutableStateOf(Ruolo.ALLENATORE) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle("Idee dello staff")
+        Ruolo.values().drop(3).chunked(2).forEach { riga ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                riga.forEach { r -> PcChip(scelto == r, { scelto = r }, { Text(r.nome, fontSize = 11.sp, maxLines = 1) }, Modifier.weight(1f)) }
+            }
+        }
+        SezioneIniziative(scelto, u, rosa, az)
+    }
+}
+
 /** Riassunto leggibile di un effetto. */
 fun descrEff(e: IdeeStaff.Eff, scala: Double): String = buildList {
     fun p(v: Int, n: String) { if (v != 0) add("$n ${if (v > 0) "+" else ""}$v") }
@@ -234,6 +256,13 @@ fun descrEff(e: IdeeStaff.Eff, scala: Double): String = buildList {
     if (e.skill != 0) add("bravura +${e.skill}")
     if (e.guarisci != 0) add("−${e.guarisci * Infortuni.SETTIMANA} giorni al più infortunato")
     if (e.infortuna != 0) add("${e.infortuna}% che qualcuno si fermi")
+    p(e.morale, "morale"); p(e.forma, "forma"); if (e.intesa > 0) add("intesa fra i titolari")
+    e.attr.filterValues { it > 0 }.forEach { (k, v) -> add("${NOMI_ATTR[k] ?: k} " + if (k in IdeeStaff.AREE) "+$v bravura" else "$v%") }
+    p(e.atk, "occasioni %"); p(e.def, "occasioni concesse in meno %"); p(e.pun, "gol su punizione %"); p(e.ang, "gol su angolo %")
+    p(e.difp, "loro piazzati meno pericolosi %"); p(e.rig, "rigori %"); p(e.par, "rigori avversari in meno %"); p(e.cart, "cartellini in meno %")
+    p(e.fatica, "fatica in meno %"); p(e.cresc, "crescita %"); p(e.vivaio, "potenziale vivaio"); p(e.scout, "precisione osservatori")
+    p(e.affari, "sconto mercato %"); p(e.analisi, "bravura analista"); p(e.ko, "morale dopo un brutto ko"); p(e.trasf, "occasioni in trasferta %")
+    p(e.ripresa, "occasioni nella ripresa %"); p(e.serie, "occasioni dopo tre vittorie %"); p(e.anziani, "fatica over 32 in meno %")
     p(e.inc, "incasso %"); p(e.ric, "ricavi %"); p(e.rischio, "infortuni in meno %"); p(e.rec, "guarigione più rapida %"); p(e.casa, "atmosfera in casa")
 }.joinToString(", ").ifBlank { "nessun effetto" }
 

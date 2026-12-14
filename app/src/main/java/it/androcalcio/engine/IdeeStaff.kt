@@ -16,7 +16,9 @@ import kotlin.random.Random
  */
 object IdeeStaff {
     enum class Ruolo(val nome: String, val vai: String) {
-        GIARDINIERE("Giardiniere", "GIARDINIERE"), FISIO("Fisioterapisti", "FISIO"), MARKETING("Marketing", "COMMERCIALE")
+        GIARDINIERE("Giardiniere", "GIARDINIERE"), FISIO("Fisioterapisti", "FISIO"), MARKETING("Marketing", "COMMERCIALE"),
+        ALLENATORE("Allenatore", "STAFF"), VICE("Vice allenatore", "STAFF"), GIOVANILI("Giovanili", "STAFF"), PREPARATORE("Preparatori", "STAFF"),
+        ANALISTA("Analista video", "STAFF"), PSICOLOGO("Psicologo", "STAFF"), FONDAMENTALI("Fondamentali", "STAFF"), OSSERVATORI("Osservatori", "STAFF")
     }
     enum class Tipo(val nome: String) {
         SERVIZIO("Servizi (costo mensile)"), STRUTTURA("Strutture (una volta per sempre)"), AZIONE("Azioni (una a stagione)"),
@@ -32,11 +34,27 @@ object IdeeStaff {
     data class Eff(
         val tifosi: Int = 0, val fiducia: Int = 0, val clima: Int = 0, val prato: Int = 0, val pop: Int = 0, val soldi: Long = 0,
         val skill: Int = 0, val guarisci: Int = 0, val infortuna: Int = 0,
-        val inc: Int = 0, val ric: Int = 0, val rischio: Int = 0, val rec: Int = 0, val casa: Int = 0
+        val inc: Int = 0, val ric: Int = 0, val rischio: Int = 0, val rec: Int = 0, val casa: Int = 0,
+        // idee nuove: subito o a fine mese (morale e forma a tutti, sedute di intesa, % di crescita per parametro o gruppo)
+        val morale: Int = 0, val forma: Int = 0, val intesa: Int = 0, val attr: Map<String, Int> = emptyMap(),
+        // idee nuove, continui: % occasioni fatte e concesse, % gol su punizione, angolo e rigore, % in meno sui loro piazzati e rigori,
+        // % cartellini e fatica in meno, % crescita, potenziale del vivaio, bravura scout, % sconto sul mercato, bravura analista,
+        // morale dopo una sconfitta pesante, % occasioni in trasferta, nella ripresa, dopo tre vittorie, % fatica in meno per gli over 32
+        val atk: Int = 0, val def: Int = 0, val pun: Int = 0, val ang: Int = 0, val difp: Int = 0, val rig: Int = 0, val par: Int = 0,
+        val cart: Int = 0, val fatica: Int = 0, val cresc: Int = 0, val vivaio: Int = 0, val scout: Int = 0, val affari: Int = 0,
+        val analisi: Int = 0, val ko: Int = 0, val trasf: Int = 0, val ripresa: Int = 0, val serie: Int = 0, val anziani: Int = 0
     ) {
         operator fun plus(o: Eff) = Eff(tifosi + o.tifosi, fiducia + o.fiducia, clima + o.clima, prato + o.prato, pop + o.pop, soldi + o.soldi,
-            skill + o.skill, guarisci + o.guarisci, infortuna + o.infortuna, inc + o.inc, ric + o.ric, rischio + o.rischio, rec + o.rec, casa + o.casa)
-        val continuo get() = Eff(inc = inc, ric = ric, rischio = rischio, rec = rec, casa = casa)
+            skill + o.skill, guarisci + o.guarisci, infortuna + o.infortuna, inc + o.inc, ric + o.ric, rischio + o.rischio, rec + o.rec, casa + o.casa,
+            morale + o.morale, forma + o.forma, intesa + o.intesa,
+            (attr.keys + o.attr.keys).associateWith { (attr[it] ?: 0) + (o.attr[it] ?: 0) },
+            atk + o.atk, def + o.def, pun + o.pun, ang + o.ang, difp + o.difp, rig + o.rig, par + o.par, cart + o.cart, fatica + o.fatica,
+            cresc + o.cresc, vivaio + o.vivaio, scout + o.scout, affari + o.affari, analisi + o.analisi, ko + o.ko, trasf + o.trasf,
+            ripresa + o.ripresa, serie + o.serie, anziani + o.anziani)
+        /** Solo la parte continua (quella che resta attiva). */
+        val continuo get() = Eff(inc = inc, ric = ric, rischio = rischio, rec = rec, casa = casa, atk = atk, def = def, pun = pun, ang = ang,
+            difp = difp, rig = rig, par = par, cart = cart, fatica = fatica, cresc = cresc, vivaio = vivaio, scout = scout, affari = affari,
+            analisi = analisi, ko = ko, trasf = trasf, ripresa = ripresa, serie = serie, anziani = anziani)
         val vuoto get() = this == Eff()
     }
     /** La prima opzione di ogni SCELTA è quella neutra (nessun effetto): è la scelta di partenza. */
@@ -59,7 +77,7 @@ object IdeeStaff {
         Idea(id, r, Tipo.EVENTO, nome, descr, opzioni = o.toList(), marchio = marchio, serveInfortunato = inf)
     private fun info(id: String, r: Ruolo, nome: String, descr: String) = Idea(id, r, Tipo.INFO, nome, descr)
 
-    val TUTTE: List<Idea> = listOf(
+    private val PRIME: List<Idea> = listOf(
         // ---------------- Giardiniere (34) ----------------
         sc("G1", G, "Taglio del prato", "Il disegno dell'erba piace ai tifosi e finisce nelle foto.",
             Opzione("Normale"), Opzione("A strisce", 2_000, Eff(tifosi = 1)), Opzione("A scacchi", 3_000, Eff(tifosi = 1, pop = 1)),
@@ -195,6 +213,9 @@ object IdeeStaff {
         info("M33", M, "Report mensile", "Cosa ha funzionato e cosa no, ogni mese.")
     )
 
+    /** Le 100 di giardiniere, fisio e marketing più le 160 degli altri otto ruoli. */
+    val TUTTE: List<Idea> by lazy { PRIME + IdeeStaffNuove.LISTA }
+
     fun trova(id: String): Idea? = TUTTE.firstOrNull { it.id == id }
     fun di(r: Ruolo): List<Idea> = TUTTE.filter { it.ruolo == r }
 
@@ -211,6 +232,32 @@ object IdeeStaff {
     const val KEY_REPORT = "ini_report"
     const val KEY_SKILL = "ini_skill"         // ruolo=bonus di bravura dai corsi
     const val KEY_POP = "popolarita"
+    const val KEY_MAPPA = "ini_mappa"        // ultimi tuoi tiri e azioni fermate: "T12" o "P01" (colonna distanza, riga fascia)
+
+    /** Zona di un evento vista da chi attacca: distanza 0 area, 1 limite, 2 lontano; fascia 0 sinistra, 1 centro, 2 destra. */
+    private fun zonaDi(e: MatchEvent): String {
+        val d = if (e.home) 1f - e.x else e.x
+        val y = if (e.home) e.y else 1f - e.y
+        return "${if (d < 0.14f) 0 else if (d < 0.25f) 1 else 2}${if (y < 0.37f) 0 else if (y <= 0.63f) 1 else 2}"
+    }
+    /** Aggiunge alla mappa i tuoi tiri (T) e le azioni fermate (P); restano le ultime 120. */
+    fun aggiungiMappa(salvata: String?, mioHome: Boolean, eventi: List<MatchEvent>): String {
+        val nuovi = eventi.filter { it.home == mioHome }.flatMap { e -> when (e.type) {
+            EventType.GOAL -> listOf("T" + zonaDi(e))
+            EventType.SAVE, EventType.MISS -> listOf("T" + zonaDi(e), "P" + zonaDi(e))
+            EventType.OFFSIDE -> listOf("P" + zonaDi(e))
+            else -> emptyList()
+        } }
+        return (salvata.orEmpty().split(",").filter { it.isNotBlank() } + nuovi).takeLast(120).joinToString(",")
+    }
+    fun righeMappa(salvata: String?, persi: Boolean): List<String> {
+        val v = salvata.orEmpty().split(",").filter { it.length == 3 && it[0] == if (persi) 'P' else 'T' }
+        if (v.isEmpty()) return listOf("Ancora nessun dato: gioca una partita.")
+        val dist = listOf("In area", "Al limite", "Da lontano")
+        val fasce = listOf("a sinistra", "al centro", "a destra")
+        return v.groupingBy { it.drop(1) }.eachCount().entries.sortedByDescending { it.value }.map { (z, n) ->
+            "${dist[z[0] - '0']} ${fasce[z[1] - '0']}: $n (${n * 100 / v.size}%)" }
+    }
     const val POP_BASE = 40
 
     data class Stato(
@@ -246,7 +293,11 @@ object IdeeStaff {
         val f = fattore(skill)
         fun p(v: Int) = if (v > 0) Math.round(v * f).toInt().coerceAtLeast(1) else v
         return e.copy(tifosi = p(e.tifosi), fiducia = p(e.fiducia), clima = p(e.clima), prato = p(e.prato), pop = p(e.pop),
-            inc = p(e.inc), ric = p(e.ric), rischio = p(e.rischio), rec = p(e.rec), casa = p(e.casa))
+            inc = p(e.inc), ric = p(e.ric), rischio = p(e.rischio), rec = p(e.rec), casa = p(e.casa),
+            morale = p(e.morale), forma = p(e.forma), attr = e.attr.mapValues { p(it.value) },
+            atk = p(e.atk), def = p(e.def), pun = p(e.pun), ang = p(e.ang), difp = p(e.difp), rig = p(e.rig), par = p(e.par),
+            cart = p(e.cart), fatica = p(e.fatica), cresc = p(e.cresc), vivaio = p(e.vivaio), scout = p(e.scout), affari = p(e.affari),
+            analisi = p(e.analisi), ko = p(e.ko), trasf = p(e.trasf), ripresa = p(e.ripresa), serie = p(e.serie), anziani = p(e.anziani))
     }
 
     /** Idee attive con il loro effetto (servizi accesi, strutture, opzioni scelte, azioni di questa stagione). */
@@ -268,17 +319,32 @@ object IdeeStaff {
     }
 
     /** Effetti continui sommati, con la bravura di ogni ruolo e i tetti. */
-    data class Mod(val inc: Int = 0, val ric: Int = 0, val rischio: Int = 0, val rec: Int = 0, val casa: Int = 0)
+    data class Mod(
+        val inc: Int = 0, val ric: Int = 0, val rischio: Int = 0, val rec: Int = 0, val casa: Int = 0,
+        val atk: Int = 0, val def: Int = 0, val pun: Int = 0, val ang: Int = 0, val difp: Int = 0, val rig: Int = 0, val par: Int = 0,
+        val cart: Int = 0, val fatica: Int = 0, val cresc: Int = 0, val vivaio: Int = 0, val scout: Int = 0, val affari: Int = 0,
+        val analisi: Int = 0, val ko: Int = 0, val trasf: Int = 0, val ripresa: Int = 0, val serie: Int = 0, val anziani: Int = 0,
+        /** bonus delle missioni per area (chiavi sudam, brasile, africa, europa, prom) */
+        val aree: Map<String, Int> = emptyMap()
+    )
     fun mod(s: Stato, stagione: String, skill: (Ruolo) -> Int): Mod {
-        val t = attive(s, stagione).fold(Eff()) { a, (i, e) -> a + conBravura(e.continuo, skill(i.ruolo)) }
-        return Mod(t.inc.coerceIn(-10, 20), t.ric.coerceIn(-10, 20), t.rischio.coerceIn(-15, 30), t.rec.coerceIn(-10, 35), t.casa.coerceIn(-5, 10))
+        val att = attive(s, stagione)
+        val t = att.fold(Eff()) { a, (i, e) -> a + conBravura(e.continuo, skill(i.ruolo)) }
+        val aree = att.fold(Eff()) { a, (i, e) -> a + Eff(attr = conBravura(Eff(attr = e.attr.filterKeys { it in AREE }), skill(i.ruolo)).attr) }.attr
+        return Mod(t.inc.coerceIn(-10, 20), t.ric.coerceIn(-10, 20), t.rischio.coerceIn(-15, 30), t.rec.coerceIn(-10, 35), t.casa.coerceIn(-5, 10),
+            t.atk.coerceIn(-6, 8), t.def.coerceIn(-6, 8), t.pun.coerceIn(0, 30), t.ang.coerceIn(0, 30), t.difp.coerceIn(0, 30),
+            t.rig.coerceIn(0, 10), t.par.coerceIn(0, 25), t.cart.coerceIn(0, 30), t.fatica.coerceIn(-12, 12), t.cresc.coerceIn(0, 40),
+            t.vivaio.coerceIn(0, 8), t.scout.coerceIn(0, 25), t.affari.coerceIn(0, 15), t.analisi.coerceIn(0, 25), t.ko.coerceIn(0, 10),
+            t.trasf.coerceIn(0, 5), t.ripresa.coerceIn(0, 5), t.serie.coerceIn(0, 5), t.anziani.coerceIn(0, 20), aree)
     }
+    val AREE = setOf("sudam", "brasile", "africa", "europa", "prom")
 
     /** Effetti mensili sommati (tifosi, fiducia, clima, prato, popolarità, soldi). */
     fun mensili(s: Stato, stagione: String, skill: (Ruolo) -> Int): Eff =
         attive(s, stagione).filter { it.first.tipo != Tipo.AZIONE }.fold(Eff()) { a, (i, e) ->
             val b = conBravura(e, skill(i.ruolo))
-            a + Eff(b.tifosi, b.fiducia, b.clima, b.prato, b.pop, b.soldi)
+            a + Eff(b.tifosi, b.fiducia, b.clima, b.prato, b.pop, b.soldi,
+                morale = b.morale, forma = b.forma, intesa = b.intesa, attr = b.attr.filterKeys { it !in AREE })
         }
 
     fun costiMensili(s: Stato, stagione: String): Long = attive(s, stagione).sumOf { costoMese(it.first, s) }
@@ -291,6 +357,40 @@ object IdeeStaff {
     fun fattoreInfortuni(teamId: Long): Double = if (teamId == squadra) 1.0 - attuale.rischio / 100.0 else 1.0
     /** Lavoro 111: probabilità (%) al giorno di guarire un giorno in più (vedi [Infortuni.scala]); solo la tua squadra. */
     fun extraGuarigione(teamId: Long): Int = if (teamId == squadra) attuale.rec.coerceAtLeast(0) else 0
+
+    /** Partite di fila vinte (per "Dopo tre vittorie"). */
+    @Volatile var vinteDiFila: Int = 0
+    private fun mio(teamId: Long) = teamId == squadra
+
+    /** Moltiplicatore delle occasioni: [attacca] = chi crea l'azione, [difende] = chi la subisce. */
+    fun fattoreAzione(attacca: Long, difende: Long, inTrasferta: Boolean, minuto: Int): Double = when {
+        mio(attacca) -> 1.0 + (attuale.atk + (if (inTrasferta) attuale.trasf else 0) + (if (minuto > 45) attuale.ripresa else 0) +
+            (if (vinteDiFila >= 3) attuale.serie else 0)) / 100.0
+        mio(difende) -> 1.0 - attuale.def / 100.0
+        else -> 1.0
+    }
+    /** Moltiplicatore della probabilità di gol su punizione, angolo o rigore. */
+    fun fattorePiazzato(tira: Long, subisce: Long, rigore: Boolean, angolo: Boolean): Double = when {
+        mio(tira) -> 1.0 + (if (rigore) attuale.rig else if (angolo) attuale.ang else attuale.pun) / 100.0
+        mio(subisce) -> 1.0 - (if (rigore) attuale.par else attuale.difp) / 100.0
+        else -> 1.0
+    }
+    /** Probabilità che un tuo giallo venga evitato. */
+    fun cartellinoEvitato(teamId: Long): Double = if (mio(teamId)) attuale.cart / 100.0 else 0.0
+    fun fattoreFatica(teamId: Long, eta: Int): Double =
+        if (mio(teamId)) 1.0 - (attuale.fatica + if (eta >= 32) attuale.anziani else 0) / 100.0 else 1.0
+    fun fattoreCrescita(teamId: Long): Double = if (mio(teamId)) 1.0 + attuale.cresc / 100.0 else 1.0
+    fun bonusVivaio(teamId: Long): Int = if (mio(teamId)) attuale.vivaio else 0
+    /** Sconto sulla richiesta del club (compri solo tu). */
+    fun fattoreAffari(): Double = 1.0 - attuale.affari / 100.0
+    /** Bonus di bravura della missione in quest'area. */
+    fun bonusArea(nome: String): Int = attuale.aree.entries.filter { (k, _) -> when (k) {
+        "sudam" -> nome == "Sud America" || nome == "Promesse: Argentina"
+        "brasile" -> nome == "Promesse: Brasile"
+        "africa" -> nome == "Africa" || nome == "Promesse: Nigeria"
+        "europa" -> nome.startsWith("Europa") || nome == "Promesse: Francia" || nome == "Promesse: Polonia"
+        else -> nome.startsWith("Promesse")
+    } }.sumOf { it.value }
 
     // ---------------- Eventi ----------------
     /** Ogni mese, per ogni ruolo con il collaboratore, 40% di probabilità di un evento (non uno già visto di recente). */

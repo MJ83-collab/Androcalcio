@@ -82,7 +82,7 @@ object Market {
 
     /** Prezzo che il club chiede alla tua squadra: la richiesta fissa, scontata dalla reputazione dell'allenatore.
      *  Lo usano sia la trattativa sia la risposta del club alla giornata dopo (devono coincidere). */
-    fun richiestaClub(p: Player, reputazione: Int): Long = (demand(p) * Allenatori.scontoClub(reputazione)).toLong()
+    fun richiestaClub(p: Player, reputazione: Int): Long = (demand(p) * Allenatori.scontoClub(reputazione) * IdeeStaff.fattoreAffari()).toLong()
 
     /** Ingaggio annuo realistico alla FM: ~8% del valore di mercato di quel livello (80 ≈ 2 M, 85 ≈ 5 M, 90 ≈ 12 M). */
     fun wageAt(level: Int, age: Int = 27): Long {

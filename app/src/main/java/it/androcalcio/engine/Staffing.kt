@@ -292,7 +292,7 @@ object Medical {
         val healed0 = ps.map {
             // la forma oscilla di partita in partita; il preparatore della forma la stabilizza
             val fo = (it.fo + rng.nextInt(-4, 5) + (cura.forma - Staffing.NEUTRAL) / 25).coerceIn(40, 99)
-            val cond = if (it.id in playedIds) (it.condition - conditionDrop(it)).coerceAtLeast(35)
+            val cond = if (it.id in playedIds) (it.condition - Math.round(conditionDrop(it) * IdeeStaff.fattoreFatica(it.teamId, it.age)).toInt()).coerceAtLeast(35)
                 else (it.condition + conditionGain(cura.generale)).coerceAtMost(100)
             val base = it.copy(fo = fo, condition = cond)
             when {
