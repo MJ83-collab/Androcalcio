@@ -20,6 +20,23 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Domande aperte: nessuna (crescita -30%, soglia frecce 2 punti e ripristino ingaggi restano come sono).
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
+## COMANDO PER RIPARTIRE (14/12, vale questo; modello Sonnet, Opus per replay ed esultanze)
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12". Chiedi prima di modificare.
+
+### Coda del 14/12 (in ordine)
+1. ✔ 2D a tutto schermo (lavoro 102).
+2. Voti e condizione in partita, due colonne come FM.
+3. Lite: spiegata, effetti scritti su ogni scelta, solo nei giorni di allenamento.
+4. Tattica come FM: scambi tra compagni, sostituzione dalla panchina, senza cambiare ruolo e compito da soli.
+5. Resoconto dopo partita: pro, contro, crescita.
+6. Replay a tutto schermo con telecamera (Opus).
+7. Esultanze: più lunghe, pulite, con "Salta" (Opus).
+8. Idee giardiniere, fisio, marketing: tutte approvate (100), con loghi inventati. Elenco in `idee_staff.md`.
+9. Stampa più varia, aggressiva e ironica.
+10. Telecronaca scritta sincronizzata con l'azione.
+11. Tempo scandito per giorni di calendario veri, non per giornate (da chiarire con Marco).
+- Da chiedere: quali altre schermate FM delle foto del 14/12 vuole (pre-partita, statistiche giocatori e squadra, referto fisio, personalità, istruzioni attacco/difesa).
+
 ## Lavoro 102 (14/12, Sonnet; 0.9.131 / 140; da provare)
 - 2D a tutto schermo: telefono in orizzontale, solo campo, risultato nell'angolo, comandi in alto (pausa, 3D, ⤡).
 - In coda, ok di Marco (ordine): voti e condizione in partita; lite spiegata con effetti, solo nei giorni di allenamento; tattica come FM (scambi, panchina); resoconto dopo partita (Sonnet); replay a tutto schermo; esultanze (Opus). Idee giardiniere/fisio/marketing: da approvare.
