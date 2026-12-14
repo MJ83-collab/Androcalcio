@@ -652,10 +652,18 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Discorso all'intervallo: la partita si ferma e scegli cosa dire alla squadra
     var discorsoFatto by remember { mutableStateOf(false) }
     val intervalloVisto = events.any { it.type == EventType.HALFTIME } && mostrati >= tutti.size && !m.finished && m.minute <= 60
-    androidx.compose.runtime.LaunchedEffect(intervalloVisto) { if (intervalloVisto && !discorsoFatto) vm.setLivePaused(true) }
-    if (intervalloVisto && !discorsoFatto && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null && m.parataInAttesa == null && m.piazzatoInAttesa == null) {
+    // Lavoro 101: prima escono tutti nel tunnel (7 s), poi spogliatoi (discorso), poi rientrano e si schierano
+    var spogliatoi by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(intervalloVisto) {
+        if (intervalloVisto && !discorsoFatto) {
+            vm.setLivePaused(true)
+            if (info.speed < 20) { palla.sim?.intervallo(); kotlinx.coroutines.delay(7000) }
+            spogliatoi = true
+        }
+    }
+    if (intervalloVisto && !discorsoFatto && spogliatoi && replay == null && m.rigoreInAttesa == null && m.azioneInAttesa == null && m.parataInAttesa == null && m.piazzatoInAttesa == null) {
         it.androcalcio.ui.DiscorsoIntervalloDialog(if (info.userHome) m.hg else m.ag, if (info.userHome) m.ag else m.hg) {
-            vm.proDiscorso(it); discorsoFatto = true; vm.setLivePaused(false)
+            vm.proDiscorso(it); discorsoFatto = true; palla.sim?.secondoTempo(); vm.setLivePaused(false)
         }
     }
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }

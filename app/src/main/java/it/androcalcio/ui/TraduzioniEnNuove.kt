@@ -92,6 +92,7 @@ internal val EN_NUOVE: Map<String, String> = mapOf(
     "PRESA DEL PORTIERE" to "GOALKEEPER CATCH",
     "RIMESSA DAL FONDO" to "GOAL KICK",
     "CALCIO D'INIZIO" to "KICK-OFF",
+    "INTERVALLO" to "HALF-TIME",
     "FUORIGIOCO" to "OFFSIDE",
     "FALLO · GIALLO" to "FOUL · YELLOW",
     "FALLO · ROSSO" to "FOUL · RED",

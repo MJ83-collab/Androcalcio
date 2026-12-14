@@ -323,7 +323,7 @@ fun MangaPitch(
                 var vmax = (if (esu != null) 0.13f else 0.095f) * passoGioc[i]
                 if (tiratore) { vmax = 0.4f; vx *= 3f; vy *= 3f }
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
-                if (sim?.fermo != null && !sim.inBarriera(i)) vmax = if (sim.fermo == it.androcalcio.engine.CalcioInizio.TESTO) RIENTRO else 0.04f   // gioco fermo: si cammina (dopo il gol si corre al proprio posto)
+                if (sim?.fermo != null && !sim.inBarriera(i)) vmax = when (sim.fermo) { it.androcalcio.engine.CalcioInizio.TESTO -> RIENTRO; INTERVALLO -> 0.065f; else -> 0.04f }   // gioco fermo: si cammina (dopo il gol si corre al proprio posto)
                 if (colpito) vmax = if (sim!!.aTerraT < 3f) 0f else 0.05f   // a terra 3 secondi, poi zoppica
                 // Duelli: il difensore scatta sul portatore, chi ha la palla rallenta; il saltato e chi inciampa restano indietro
                 sim?.duello?.let { du -> if (!du.risolto) {
@@ -1055,6 +1055,10 @@ fun MomentoChiave(scena: it.androcalcio.engine.Scene.Scena, testo: String, squad
  */
 /** Lavoro 100: corsetta di rientro al calcio d'inizio (circa 8 m/s a ×1, come 0,095 = 10 m/s). */
 private const val RIENTRO = 0.075f
+/** Lavoro 101: gioco fermo per l'intervallo; i giocatori camminano verso il tunnel. */
+const val INTERVALLO = "INTERVALLO"
+/** Imbocco del tunnel: oltre la linea laterale vicina alla telecamera. */
+private const val TUNNEL_Y = -0.06f
 
 class PallonePista {
     var x by androidx.compose.runtime.mutableFloatStateOf(0.5f)
@@ -1158,6 +1162,21 @@ class PallonePista {
     fun tempoRientro(casa: Boolean, vel: Float): Float {
         val s = schieramento(casa) ?: return 0f
         return pos.indices.maxOfOrNull { i -> s.getOrNull(i)?.let { distanza(pos[i], it) } ?: 0f }?.div(vel) ?: 0f
+    }
+
+    /** Lavoro 101: inizio intervallo. Palla al centro, gioco fermo finché non comincia il secondo tempo. */
+    fun intervallo() {
+        nuovo()
+        volo = false; portando = false; ricevente = -1; possessore = -1; z = 0f; dx = 0f; dy = 0f
+        x = 0.5f; y = 0.5f
+        fermo = INTERVALLO; fermoT = 0f; fermoDurata = Float.MAX_VALUE
+    }
+    /** Lavoro 101: secondo tempo. Escono dal tunnel, si schierano e batte la squadra ospite. */
+    fun secondoTempo() {
+        nuovo()
+        x = 0.5f; y = 0.5f; batteCasa = false
+        fermo = it.androcalcio.engine.CalcioInizio.TESTO; fermoT = 0f
+        fermoDurata = (tempoRientro(false, RIENTRO) * 1.15f + 1f).coerceIn(3f, 12f)
     }
 
     /** Fischio: la palla si ferma nel punto [dove] (null = dov'è) per [durata] secondi. */
@@ -1316,6 +1335,8 @@ class PallonePista {
     }
 
     private fun forzatoBase(i: Int): Offset? = when {
+        // Lavoro 101: intervallo, tutti in fila verso il tunnel (sotto la tribuna, sul lato vicino alla telecamera)
+        fermo == INTERVALLO -> Offset(0.5f + (if (i < 11) -0.012f else 0.012f), TUNNEL_Y - (i % 11) * 0.014f)
         // Lavoro 100: calcio d'inizio dopo il gol, ognuno al suo posto nella sua metà
         fermo == it.androcalcio.engine.CalcioInizio.TESTO && schieramento(batteCasa) != null -> schieramento(batteCasa)!!.getOrNull(i)
         // Punizione: il portiere si piazza sulla linea, verso il palo dalla parte del pallone (il rigore lo lascia al centro)

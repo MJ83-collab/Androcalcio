@@ -607,3 +607,10 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Chi ha subito batte: i suoi due più avanzati vanno sul pallone; gli avversari restano fuori dal cerchio di centrocampo.
 - Nel fermo "CALCIO D'INIZIO" si corre (RIENTRO 0,075 ≈ 8 m/s), non si cammina. Il fermo dura il tempo del rientro (2-9 s), poi si batte.
 - PallonePista: schieramentoCasa/Ospiti, batteCasa, tempoRientro(). Risultati del motore non toccati.
+
+## Lavoro 101 (14/12, Opus; 0.9.130 / 139; da provare)
+- Intervallo: fischio, i giocatori camminano in fila verso il tunnel (oltre la linea laterale vicina alla telecamera, TUNNEL_Y -0,06) per 7 s.
+- Poi spogliatoi: il discorso all'intervallo (dialogo già esistente).
+- Dopo il discorso: escono dal tunnel e corrono ai posti del calcio d'inizio (CalcioInizio), batte la squadra ospite; poi si gioca.
+- PallonePista: intervallo(), secondoTempo(), fermo "INTERVALLO" (tradotto HALF-TIME). LiveMatchScreen: stato `spogliatoi`.
+- Con velocità ×20 (veloce) niente camminata: solo il discorso, come prima.
