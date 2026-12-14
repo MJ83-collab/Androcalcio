@@ -121,7 +121,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         Array(22) { i -> (if (i < 11) h else a).firstOrNull { it.first == (i % 11) + 1 }?.second?.name.orEmpty() }
     }
     val nomiId = remember(m.xiH.toList(), m.xiA.toList()) { (m.xiH.toList() + m.xiA.toList()).associate { it.id to it.name } }
-    LaunchedEffect(info.speed >= 4) {
+    androidx.compose.runtime.LaunchedEffect(info.speed >= 4) {
         if (info.speed >= 4) { cronacaLive.clear(); return@LaunchedEffect }
         val rng = kotlin.random.Random.Default
         var tenuta = -1; var detto = -1; var tiroVisto: Any? = null; var ultima = 0L
