@@ -85,6 +85,8 @@ fun ProssimaPartitaCard(me: Team, avversario: Team, m: MatchResult, onGioca: () 
     if (AC.pc7) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onGioca), horizontalAlignment = Alignment.CenterHorizontally) {
             Turni.banner(m).let { (titolo, numero) -> BannerPartita(home, away, titolo, numero) }
+            if (!it.androcalcio.engine.Cup.isCup(m.round) && m.homeTeamId == me.id && it.androcalcio.engine.DirittiTv.etichetta().isNotEmpty())
+                Text(it.androcalcio.engine.DirittiTv.etichetta(), color = AC.TextDim, fontSize = 11.sp)
             Text("Tocca per andare alla partita", color = AC.TextDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
         return
@@ -98,6 +100,9 @@ fun ProssimaPartitaCard(me: Team, avversario: Team, m: MatchResult, onGioca: () 
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("PROSSIMA PARTITA · ${Turni.etichetta(m).uppercase()}", color = AC.Neon, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+        // diritti TV: l'orario vale per le tue partite di campionato in casa
+        if (!it.androcalcio.engine.Cup.isCup(m.round) && m.homeTeamId == me.id && it.androcalcio.engine.DirittiTv.etichetta().isNotEmpty())
+            Text(it.androcalcio.engine.DirittiTv.etichetta(), color = AC.Text, fontSize = 11.sp)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Crest(home, 44.dp)

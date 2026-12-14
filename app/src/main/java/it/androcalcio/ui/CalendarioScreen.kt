@@ -248,6 +248,8 @@ fun CalendarioScreen(
         } else if (tab == 0) {
             Text("${DateGiornate.testo(DateGiornate.anno(season), shown)} · $shown/$lastRound · ${team.campionato}", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            if (matches.any { it.round == shown && it.homeTeamId == team.id } && it.androcalcio.engine.DirittiTv.etichetta().isNotEmpty())
+                Text(it.androcalcio.engine.DirittiTv.etichetta() + " (la tua partita in casa)", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
             // Sosta per le nazionali (miglioria 18): avviso e amichevole del club con chi resta
             if (shown in it.androcalcio.engine.Nazionali.DATE) {
                 val sosta = it.androcalcio.engine.DateGiornate.dataSosta(DateGiornate.anno(season), shown)

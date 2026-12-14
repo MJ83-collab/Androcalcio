@@ -7,7 +7,10 @@ Androcalcio — report (aggiornato 14/12/2026: versione 0.9.144 / 153; ultimo la
 - Lavoro A scritto (0.9.145): 160 idee per 8 ruoli, sezione "Idee dello staff" nella schermata Staff. Build verde su `feat/psicologo`. Per portarlo su `main` serve l'ok di Marco. Da provare sul telefono.
 - Costi ed effetti in `costi_idee_nuove.md`, da confermare.
 - Scelte di Claude da confermare: l'allenatore sei tu (idee AL attive anche senza collaboratore, bravura 60); VI5 vale a fine mese; OS17 alza la qualità (non cambia ruolo).
-- Coda: B (loghi sponsor); NUOVO (14/12 23:07): diritti TV e piattaforme streaming con contratti (oggi i diritti TV sono solo dentro il premio di fine stagione, `engine/Economia.kt`): fare prima le domande; poi i 6 lavori e il lavoro 0.
+- 116 su `main` (14/12, ok di Marco).
+- Lavoro 117 (0.9.146), su `feat/psicologo`, NON su `main` (serve ok): diritti TV e streaming (`engine/DirittiTv.kt`, Marketing). Scelte di Marco: tratti tu, una stagione, soldi+tifosi+popolarità+orari. Da confermare: TV 80% e streaming 20% della quota; "chiedi di più" 65% +10%, altrimenti ritirata; orario solo sulle tue gare di campionato in casa.
+- Noto: le chiavi `ini_*` delle idee staff non sono nell'esportazione salvataggi (da correggere).
+- Coda: B (loghi sponsor); poi i 6 lavori e il lavoro 0.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 

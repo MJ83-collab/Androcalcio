@@ -26,6 +26,7 @@ import it.androcalcio.engine.Posta
 import it.androcalcio.engine.AnalistaPartita
 import it.androcalcio.engine.Iniziative
 import it.androcalcio.engine.IdeeStaff
+import it.androcalcio.engine.DirittiTv
 import it.androcalcio.engine.Migliorie
 import it.androcalcio.engine.Maglie
 import it.androcalcio.engine.Abbonamenti
@@ -1849,13 +1850,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     val curva = StadioPersonale.settori(fatteS).first { it.id == "curva" }
                     val rc = Abbonamenti.riempimento(0.5, dao.statoInt(StatoKeys.TIFOSI),
                         Abbonamenti.decode(dao.stato("prezzi")).getValue("curva"), curva.elasticita)
-                    (StadioPersonale.atmosfera(a0, fatteS, rc) + IdeeStaff.attuale.casa).coerceIn(0, 100)   // lavoro 108: irrigazione, erba, coro
+                    (StadioPersonale.atmosfera(a0, fatteS, rc) + IdeeStaff.attuale.casa + DirittiTv.orario.atmosfera).coerceIn(0, 100)   // lavoro 108: irrigazione, erba, coro
                 }
             }
         if (coreo) dao.setStato(Stato("coreo", ""))
         // Prevenzione infortuni: i punti tolti alla fragilità dei tuoi giocatori contano dal vivo
         selectedTeam.value?.let { t -> dao.playersOnce(t.id).forEach { pl -> dao.stato(Fisio.chiavePrev(pl.id))?.toIntOrNull()?.let { Fisio.riduzioni[pl.id] = it } } }
         aggiornaModIniziative()
+        aggiornaTv()
         ricaricaCarico()
         val m = LiveMatch(
             home, if (userHome) res.xi else opp, away, if (userHome) opp else res.xi,
@@ -3988,6 +3990,123 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
 
+    // ======================= Diritti TV e streaming =======================
+    data class TvUi(val offerte: List<DirittiTv.Offerta> = emptyList(), val contratti: List<DirittiTv.Contratto> = emptyList(), val mesi: Int = 10)
+    private val _tv = MutableStateFlow(TvUi())
+    val tv: StateFlow<TvUi> = _tv
+
+    /** Quota TV intera che la tua squadra prenderebbe a fine stagione; [frac] 1 = prima, 0 = ultima. */
+    private suspend fun quotaTvMia(t: Team, frac: Double): Long {
+        val chiavi = dao.allTeams().filter { it.nazione == t.nazione && !AllStar.isAllStar(it) }.groupBy { it.nazione to it.campionato }
+        val catena = Divisioni.catena(chiavi.keys) { k -> chiavi.getValue(k).minOf { it.id } }
+        val tier = Divisioni.livello(t.nazione to t.campionato, catena)
+        return (Economia.diritti(tier, t.nazione) * Economia.quotaTv(frac)).toLong()
+    }
+
+    private suspend fun meseGioco(): Int = (calcolaGiorno()?.oggi ?: java.time.LocalDate.now()).monthValue
+
+    /** Contratti della stagione in corso, orario per il calendario; se serve chiude la stagione vecchia e porta offerte nuove. */
+    private suspend fun aggiornaTv() {
+        val t0 = selectedTeam.value ?: return
+        val t = dao.team(t0.id)
+        val s = _season.value
+        chiudiTv(t)
+        val contratti = DirittiTv.decodeContratti(dao.stato(DirittiTv.KEY_CONTRATTI)).filter { it.stagione == s }
+        DirittiTv.orario = contratti.firstOrNull { it.tipo == DirittiTv.Tipo.TV }?.orario ?: DirittiTv.Orario.NESSUNO
+        val mesi = DirittiTv.mesiRimasti(meseGioco())
+        var offerte = DirittiTv.decodeOfferte(dao.stato(DirittiTv.KEY_OFFERTE), s)
+        if (offerte == null) {
+            val lega = dao.teamsOfLeague(t.nazione, t.campionato)
+            val forze = lega.map { x -> dao.playersOnce(x.id).map { it.overall }.sortedDescending().take(11).average().let { if (it.isNaN()) 55.0 else it } to x.id }
+            val frac = Economia.forzaRelativa(forze.firstOrNull { it.second == t.id }?.first ?: 55.0, forze.map { it.first })
+            offerte = DirittiTv.offerte(quotaTvMia(t, frac), mesi, kotlin.random.Random.Default)
+            dao.setStato(Stato(DirittiTv.KEY_OFFERTE, DirittiTv.encodeOfferte(s, offerte)))
+            salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.STAFF, "Sono arrivate le offerte di TV e streaming: scegli tu.", "COMMERCIALE")))
+        }
+        _tv.value = TvUi(offerte, contratti, mesi)
+    }
+
+    fun caricaTv() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { aggiornaTv() } }
+
+    private suspend fun pagaTv(teamId: Long, importo: Long, label: String) {
+        if (importo == 0L) return
+        val t = dao.team(teamId)
+        dao.updateTeam(t.copy(budget = t.budget + importo))
+        registra(teamId, label, importo, t.budget + importo)
+    }
+
+    /** Ogni mese di campionato: la rata di ogni contratto. */
+    private suspend fun tvMensile(mesePrec: String) {
+        val t = selectedTeam.value ?: return
+        val mese = mesePrec.substringAfter("-").toIntOrNull() ?: return
+        if (mese in 6..7) return
+        val s = _season.value
+        val nuovi = DirittiTv.decodeContratti(dao.stato(DirittiTv.KEY_CONTRATTI)).map { c ->
+            val rata = if (c.stagione == s) minOf(c.rata, c.residuo) else 0L
+            if (rata > 0) pagaTv(t.id, rata, "${c.tipo.nome}: ${c.nome}")
+            c.copy(pagato = c.pagato + rata)
+        }
+        dao.setStato(Stato(DirittiTv.KEY_CONTRATTI, DirittiTv.encodeContratti(nuovi)))
+    }
+
+    /** Stagione finita: saldo dei contratti e via la quota TV che closeSeason ha già accreditato. */
+    private suspend fun chiudiTv(t: Team) {
+        val contratti = DirittiTv.decodeContratti(dao.stato(DirittiTv.KEY_CONTRATTI))
+        val vecchi = contratti.filter { it.stagione != _season.value }
+        if (vecchi.isEmpty()) return
+        val salvata = dao.stato(DirittiTv.KEY_CHIUSURA).orEmpty().split("|")
+        if (salvata.size < 2 || vecchi.none { it.stagione == salvata[0] }) return
+        dao.setStato(Stato(DirittiTv.KEY_CONTRATTI, DirittiTv.encodeContratti(contratti - vecchi.toSet())))
+        vecchi.forEach { pagaTv(t.id, it.residuo, "${it.tipo.nome}: saldo ${it.nome}") }
+        pagaTv(t.id, -DirittiTv.daTogliere(salvata[1].toLongOrNull() ?: 0L, vecchi), "Diritti TV già venduti con i tuoi contratti")
+    }
+
+    /** Prima di closeSeason: ricorda quale quota TV ti verrà accreditata (dalla classifica finale). */
+    private suspend fun preparaChiusuraTv() {
+        val t = selectedTeam.value ?: return
+        val s = _season.value
+        val cl = standings(dao.teamsOfLeague(t.nazione, t.campionato),
+            dao.matchesOnce(key(t), s).filter { !Cup.isCup(it.round) })
+        val pos = cl.indexOfFirst { it.team.id == t.id }
+        if (pos < 0) return
+        val frac = (cl.size - 1 - pos).toDouble() / (cl.size - 1).coerceAtLeast(1)
+        dao.setStato(Stato(DirittiTv.KEY_CHIUSURA, "$s|${quotaTvMia(dao.team(t.id), frac)}"))
+    }
+
+    fun firmaTv(nome: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            val s = _season.value
+            val offerte = DirittiTv.decodeOfferte(dao.stato(DirittiTv.KEY_OFFERTE), s) ?: return@launch
+            val o = offerte.firstOrNull { it.nome == nome } ?: return@launch
+            val contratti = DirittiTv.decodeContratti(dao.stato(DirittiTv.KEY_CONTRATTI))
+            if (contratti.any { it.stagione == s && it.tipo == o.tipo }) return@launch
+            val mesi = DirittiTv.mesiRimasti(meseGioco())
+            // l'offerta era calcolata sui mesi di allora: se sono passati, si riduce in proporzione
+            val mesiOfferta = _tv.value.mesi.coerceAtLeast(mesi)
+            val totale = o.totale * mesi / mesiOfferta
+            dao.setStato(Stato(DirittiTv.KEY_CONTRATTI, DirittiTv.encodeContratti(contratti + DirittiTv.Contratto(s, o.tipo, o.nome, totale, o.orario, mesi))))
+            dao.setStato(Stato(DirittiTv.KEY_OFFERTE, DirittiTv.encodeOfferte(s, offerte.filter { it.tipo != o.tipo })))
+            dao.setStatoInt(StatoKeys.TIFOSI, (dao.statoInt(StatoKeys.TIFOSI) + o.tifosi).coerceIn(0, 100))
+            val pop = dao.stato(IdeeStaff.KEY_POP)?.toIntOrNull() ?: IdeeStaff.POP_BASE
+            dao.setStato(Stato(IdeeStaff.KEY_POP, (pop + o.pop).coerceIn(0, 100).toString()))
+            _notice.value = "Firmato con ${o.nome}: ${money(totale)} a ${t.name}, pagati mese per mese."
+            aggiornaTv()
+        }
+    }
+
+    fun trattaTv(nome: String) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val s = _season.value
+            val offerte = DirittiTv.decodeOfferte(dao.stato(DirittiTv.KEY_OFFERTE), s) ?: return@launch
+            val o = offerte.firstOrNull { it.nome == nome && !it.trattata } ?: return@launch
+            val n = DirittiTv.tratta(o, kotlin.random.Random.Default)
+            dao.setStato(Stato(DirittiTv.KEY_OFFERTE, DirittiTv.encodeOfferte(s, offerte.mapNotNull { if (it.nome == nome) n else it })))
+            _notice.value = if (n == null) "${o.nome} ritira l'offerta." else "${o.nome} alza l'offerta a ${money(n.totale)}."
+            aggiornaTv()
+        }
+    }
+
     // ======================= Lavoro 108: le 100 idee di giardiniere, fisioterapisti e marketing =======================
     data class IniziativeUi(
         val stato: IdeeStaff.Stato = IdeeStaff.Stato(), val stagione: String = "", val skill: Map<IdeeStaff.Ruolo, Int> = emptyMap(),
@@ -5545,10 +5664,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun chiudiStagione() {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             runCatching { fotografaClassifiche() }
+            runCatching { preparaChiusuraTv() }
             closeSeason()
             // finita la chiusura (anche dopo i playoff giocati dal vivo) si controlla subito
             _chiusura.first { it }; _chiusura.first { !it }
             runCatching { controllaFineStagione() }
+            runCatching { aggiornaTv() }
         }
     }
 
@@ -6371,6 +6492,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (tid > 0 && dao.stato("sponsor_offerte") == null && dao.stato("sponsor") == null) refreshSponsorOffers(tid)
             refreshClub()
             runCatching { controllaFineStagione() }   // lavoro 97
+            runCatching { aggiornaTv() }
         }
     }
 
@@ -6816,6 +6938,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (ultimo != null && ultimo != mese) psicologoMensile(ultimo)
         if (ultimo != null && ultimo != mese) iniziativeMensili(ultimo)   // lavoro 108: le 100 idee dello staff
+        if (ultimo != null && ultimo != mese) tvMensile(ultimo)
         if (ultimo != null && ultimo != mese) {
             // Amichevoli su invito: due club della tua nazione ti propongono una partita
             val rngI = kotlin.random.Random.Default

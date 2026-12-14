@@ -454,6 +454,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     LaunchedEffect(team?.id) { vm.caricaIniziative() }
                     val ini by vm.iniziative.collectAsStateWithLifecycle()
                     CommercialeScreen(ex, cl, { vm.setMarketing(it); vm.caricaIniziative() }, { vm.cercaSponsor() }, { vm.acceptSponsor(it) }, { s, p -> vm.setPrezzo(s, p) }) {
+                        val tvUi by vm.tv.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(team?.id) { vm.caricaTv() }
+                        DirittiTvSezione(tvUi, { vm.firmaTv(it) }, { vm.trattaTv(it) })
                         SezioneIniziative(it.androcalcio.engine.IdeeStaff.Ruolo.MARKETING, ini, players, azioniIniziative(vm))
                     }
                 }
