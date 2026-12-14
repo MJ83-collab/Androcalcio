@@ -149,7 +149,8 @@ fun SchedaFisio(
     staff: List<Staff>, rosa: List<Player>, onStaff: () -> Unit,
     fisio: AndrocalcioViewModel.FisioStato = AndrocalcioViewModel.FisioStato(),
     onTest: (Player) -> Unit = {}, onOpera: (Player) -> Unit = {},
-    onPrevenzione: (Player) -> Unit = {}, onCarico: (Player, Boolean) -> Unit = { _, _ -> }
+    onPrevenzione: (Player) -> Unit = {}, onCarico: (Player, Boolean) -> Unit = { _, _ -> },
+    extra: @Composable () -> Unit = {}   // lavoro 108: idee e iniziative
 ) {
     fun sk(spec: String) = staff.firstOrNull { it.role == Staffing.FISIOTERAPISTA && it.specialita == spec }?.skill ?: Staffing.NEUTRAL
     val rec = sk(Staffing.RECUPERO); val prv = sk(Staffing.PREVENZIONE)
@@ -220,6 +221,7 @@ fun SchedaFisio(
         val rischio = rosa.filter { it.injuredRounds == 0 && it.condition < 60 }
         SectionTitle("A rischio per stanchezza (${rischio.size})")
         rischio.forEach { Text("${it.name}: forma ${it.condition}", color = AC.Text, fontSize = 13.sp) }
+        extra()
     }
 }
 
@@ -244,7 +246,7 @@ fun SchedaGiardiniere(staff: List<Staff>, mig: AndrocalcioViewModel.MigliorieSta
 
 /** Testa della schermata Giardiniere (09/12): chi è e come sta il campo; sotto c'è tutta la parte lavori (Stadio e centro). */
 @Composable
-fun TestaGiardiniere(staff: List<Staff>, onStaff: () -> Unit) {
+fun TestaGiardiniere(staff: List<Staff>, extra: @Composable () -> Unit = {}, onStaff: () -> Unit) {
     val g = staff.firstOrNull { it.role == Staffing.TUTTOFARE }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CapoRuolo("Giardiniere e tuttofare", g, onStaff)
@@ -252,6 +254,7 @@ fun TestaGiardiniere(staff: List<Staff>, onStaff: () -> Unit) {
         val stato = when { v >= 75 -> "Ottimo"; v >= 60 -> "Buono"; v >= 45 -> "Discreto"; else -> "Scadente" }
         SectionTitle("Stato del campo")
         Text("$stato (curato al livello $v/99)", color = AC.Text)
+        extra()   // lavoro 108: idee e iniziative del giardiniere
         SectionTitle("Lavori, cantieri e macchinari")
     }
 }

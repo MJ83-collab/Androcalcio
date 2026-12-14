@@ -131,7 +131,8 @@ private fun segnato(v: Int) = if (v > 0) "+$v" else "$v"
 @Composable
 fun CommercialeScreen(
     ex: ExtraStato, c: ClubState,
-    onMarketing: (Int) -> Unit, onCerca: () -> Unit, onFirma: (SponsorDeal) -> Unit, onPrezzo: (String, Int) -> Unit
+    onMarketing: (Int) -> Unit, onCerca: () -> Unit, onFirma: (SponsorDeal) -> Unit, onPrezzo: (String, Int) -> Unit,
+    extra: @Composable () -> Unit = {}   // lavoro 108: idee e iniziative del marketing
 ) {
     Pagina {
         SectionTitle("Addetto marketing")
@@ -175,6 +176,7 @@ fun CommercialeScreen(
         }
 
         Text("I prezzi dei settori ora si trovano nella schermata Stadio (Home → Finanze → Stadio).", color = AC.TextDim, fontSize = 11.sp)
+        extra()
     }
 }
 

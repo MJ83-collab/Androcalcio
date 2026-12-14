@@ -451,7 +451,11 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val ex by vm.extra.collectAsStateWithLifecycle()
                     val cl by vm.club.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id) { vm.aggiornaExtra() }
-                    CommercialeScreen(ex, cl, { vm.setMarketing(it) }, { vm.cercaSponsor() }, { vm.acceptSponsor(it) }, { s, p -> vm.setPrezzo(s, p) })
+                    LaunchedEffect(team?.id) { vm.caricaIniziative() }
+                    val ini by vm.iniziative.collectAsStateWithLifecycle()
+                    CommercialeScreen(ex, cl, { vm.setMarketing(it); vm.caricaIniziative() }, { vm.cercaSponsor() }, { vm.acceptSponsor(it) }, { s, p -> vm.setPrezzo(s, p) }) {
+                        SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.MARKETING, ini, players, azioniIniziative(vm))
+                    }
                 }
                 Screen.PRO -> CentroProScreen(vm) { screen = it }
                 Screen.OBIETTIVI -> {
@@ -474,10 +478,13 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         { screen = Screen.STAFF }) { AvversarioScreen(consigli, ex.analista) }
                 }
                 Screen.FISIO -> {
-                    LaunchedEffect(Unit) { vm.caricaFisio() }
+                    LaunchedEffect(Unit) { vm.caricaFisio(); vm.caricaIniziative() }
+                    val ini by vm.iniziative.collectAsStateWithLifecycle()
                     SchedaFisio(vm.staff.collectAsStateWithLifecycle().value, players, { screen = Screen.STAFF },
                         vm.fisio.collectAsStateWithLifecycle().value, { vm.testFisio(it) }, { vm.operaGiocatore(it) },
-                        { vm.prevenzione(it) }, { p, on -> vm.caricoLeggero(p, on) })
+                        { vm.prevenzione(it) }, { p, on -> vm.caricoLeggero(p, on) }) {
+                        SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.FISIO, ini, players, azioniIniziative(vm))
+                    }
                 }
                 Screen.PSICOLOGO -> {
                     LaunchedEffect(Unit) { vm.caricaPsi() }
@@ -488,11 +495,12 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 }
                 Screen.GIARDINIERE -> {
                     val mig by vm.migliorie.collectAsStateWithLifecycle()
-                    LaunchedEffect(team?.id) { vm.aggiornaMigliorie() }
+                    LaunchedEffect(team?.id) { vm.aggiornaMigliorie(); vm.caricaIniziative() }
+                    val ini by vm.iniziative.collectAsStateWithLifecycle()
                     // 09/12 (Marco): nel Giardiniere anche tutta la parte lavori: disegno, cantieri, migliorie, macchinari
                     val stf = vm.staff.collectAsStateWithLifecycle().value
                     MigliorieScreen(team, mig, { vm.organizzaEvento(it) }, { vm.compraMacchinario(it) },
-                        testa = { TestaGiardiniere(stf) { screen = Screen.STAFF } }) { vm.avviaMiglioria(it) }
+                        testa = { TestaGiardiniere(stf, { SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.GIARDINIERE, ini, players, azioniIniziative(vm)) }) { screen = Screen.STAFF } }) { vm.avviaMiglioria(it) }
                 }
                 Screen.POSTA -> {
                     val msgs by vm.posta.collectAsStateWithLifecycle()

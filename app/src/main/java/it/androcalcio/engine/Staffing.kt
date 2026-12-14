@@ -297,7 +297,7 @@ object Medical {
                 // da leggermente infortunato ha giocato: può ricadere (stesso infortunio, 1-3 giornate)
                 it.id in playedIds && Infortuni.leggero(it) && rng.nextDouble() < Infortuni.PROB_RICADUTA ->
                     Infortuni.ricaduta(base, rng)
-                it.injuredRounds > 1 -> base.copy(injuredRounds = it.injuredRounds - 1)
+                it.injuredRounds > 1 -> base.copy(injuredRounds = it.injuredRounds - 1 - Iniziative.turnoExtra(it.teamId, it.injuredRounds, rng))   // lavoro 108: strutture del fisio
                 it.injuredRounds == 1 -> base.copy(injuredRounds = 0, infortunio = "")
                 else -> base
             }
@@ -315,7 +315,8 @@ object Medical {
         if (ok.isEmpty()) return healed
         // il peso fuori forma alza il rischio (ginocchio e caviglia se pesante, costole se magro)
         val rischioPeso = ok.map { Infortuni.fattoreRischio(healed[it]) }.average()
-        if (rng.nextDouble() >= Staffing.injuryChance(cura.prevenzione) * (plan?.injuryFactor() ?: 1.0) * rischioPeso) return healed
+        if (rng.nextDouble() >= Staffing.injuryChance(cura.prevenzione) * (plan?.injuryFactor() ?: 1.0) * rischioPeso *
+            Iniziative.fattoreInfortuni(healed[ok.first()].teamId)) return healed   // lavoro 108: idee del fisio e del giardiniere
         val i = Fisio.sceltaPesata(ok, rng) { Fisio.peso(healed[it]) * Infortuni.fattoreRischio(healed[it]) }
         val nuovo = Infortuni.inPartita(healed[i], rng)
         // un buon fisioterapista del recupero accorcia lo stop (minimo 1 giornata)

@@ -1833,12 +1833,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     val curva = StadioPersonale.settori(fatteS).first { it.id == "curva" }
                     val rc = Abbonamenti.riempimento(0.5, dao.statoInt(StatoKeys.TIFOSI),
                         Abbonamenti.decode(dao.stato("prezzi")).getValue("curva"), curva.elasticita)
-                    StadioPersonale.atmosfera(a0, fatteS, rc)
+                    (StadioPersonale.atmosfera(a0, fatteS, rc) + Iniziative.attuale.casa).coerceIn(0, 100)   // lavoro 108: irrigazione, erba, coro
                 }
             }
         if (coreo) dao.setStato(Stato("coreo", ""))
         // Prevenzione infortuni: i punti tolti alla fragilità dei tuoi giocatori contano dal vivo
         selectedTeam.value?.let { t -> dao.playersOnce(t.id).forEach { pl -> dao.stato(Fisio.chiavePrev(pl.id))?.toIntOrNull()?.let { Fisio.riduzioni[pl.id] = it } } }
+        aggiornaModIniziative()
         ricaricaCarico()
         val m = LiveMatch(
             home, if (userHome) res.xi else opp, away, if (userHome) opp else res.xi,
@@ -3938,6 +3939,210 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.setStato(Stato(Mente.KEY, Mente.encode(mente)))
         scriviReportPsi(mesePrec)
         dao.setStatoInt("psi_interventi", 0)
+    }
+
+
+    // ======================= Lavoro 108: le 100 idee di giardiniere, fisioterapisti e marketing =======================
+    data class IniziativeUi(
+        val stato: Iniziative.Stato = Iniziative.Stato(), val stagione: String = "", val skill: Map<Iniziative.Ruolo, Int> = emptyMap(),
+        val scala: Double = 1.0, val pop: Int = Iniziative.POP_BASE, val prato: Int = 80, val tifosi: Int = 60, val mese: Int = 1,
+        val report: String = "", val mod: Iniziative.Mod = Iniziative.Mod(), val costiMese: Long = 0, val budget: Long = 0,
+        val citta: String = "", val altre: List<String> = emptyList(), val teamId: Long = 0,
+        val storico: Map<Long, Pair<Int, Int>> = emptyMap(), val zoneInfortuni: Map<String, Int> = emptyMap()
+    ) {
+        fun presente(r: Iniziative.Ruolo) = (skill[r] ?: -1) >= 0
+    }
+    private val _iniziative = MutableStateFlow(IniziativeUi())
+    val iniziative: StateFlow<IniziativeUi> = _iniziative
+
+    private suspend fun statoIniziative() = Iniziative.Stato(
+        Iniziative.decodeSet(dao.stato(Iniziative.KEY_SERVIZI)), Iniziative.decodeSet(dao.stato(Iniziative.KEY_STRUTTURE)),
+        Iniziative.decodeMap(dao.stato(Iniziative.KEY_SCELTE)).mapValues { it.value.toIntOrNull() ?: 0 },
+        Iniziative.decodeMap(dao.stato(Iniziative.KEY_AZIONI)), Iniziative.decodeEventi(dao.stato(Iniziative.KEY_EVENTI)),
+        Iniziative.decodeMap(dao.stato(Iniziative.KEY_SKILL)).mapNotNull { (k, v) -> Iniziative.Ruolo.values().firstOrNull { it.name == k }?.let { r -> r to (v.toIntOrNull() ?: 0) } }.toMap())
+
+    /** Bravura per ruolo (-1 = nessun collaboratore). Marketing: dal livello dell'addetto (0 = nessuno). */
+    private suspend fun skillIniziative(teamId: Long, st: Iniziative.Stato): Map<Iniziative.Ruolo, Int> {
+        val staff = dao.staffOnce(teamId)
+        val gia = staff.firstOrNull { it.role == Staffing.TUTTOFARE }?.skill ?: -1
+        val fis = staff.filter { it.role == Staffing.FISIOTERAPISTA }.map { it.skill }.takeIf { it.isNotEmpty() }?.average()?.toInt() ?: -1
+        val mk = dao.statoInt("marketing").let { if (it <= 0) -1 else (30 + it * 18 + (st.skillBonus[Iniziative.Ruolo.MARKETING] ?: 0)).coerceAtMost(99) }
+        return mapOf(Iniziative.Ruolo.GIARDINIERE to gia, Iniziative.Ruolo.FISIO to fis, Iniziative.Ruolo.MARKETING to mk)
+    }
+
+    /** Carica gli effetti continui per il motore (infortuni, recupero, atmosfera). */
+    private suspend fun aggiornaModIniziative() {
+        val t = selectedTeam.value ?: return
+        val st = statoIniziative()
+        val sk = skillIniziative(t.id, st)
+        Iniziative.squadra = t.id
+        Iniziative.attuale = Iniziative.mod(st, _season.value, { r -> (sk[r] ?: -1).coerceAtLeast(0) })
+    }
+
+    fun caricaIniziative() {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t0 = selectedTeam.value ?: return@launch
+            val t = dao.team(t0.id)
+            val st = statoIniziative()
+            val sk = skillIniziative(t.id, st)
+            val stag = _season.value
+            aggiornaModIniziative()
+            val rosa = dao.playersOnce(t.id)
+            val storia = StoricoInfortuni.decode(dao.stato(StoricoInfortuni.KEY)).filter { v -> rosa.any { it.id == v.playerId } }
+            val zone = rosa.filter { it.injuredRounds > 0 }.mapNotNull { Infortuni.info(it)?.tipo?.zona?.name }.groupingBy { it }.eachCount()
+            _iniziative.value = IniziativeUi(st, stag, sk, Iniziative.scala(t.stadiumCapacity), dao.stato(Iniziative.KEY_POP)?.toIntOrNull() ?: Iniziative.POP_BASE,
+                dao.statoInt(Prato.KEY), dao.statoInt(StatoKeys.TIFOSI), (calcolaGiorno()?.oggi ?: java.time.LocalDate.now()).monthValue,
+                dao.stato(Iniziative.KEY_REPORT).orEmpty(), Iniziative.attuale,
+                Iniziative.euro(Iniziative.costiMensili(st, stag), Iniziative.scala(t.stadiumCapacity)), t.budget,
+                t.name, dao.teamsOfLeague(t.nazione, t.campionato).filter { it.id != t.id }.map { it.name }, t.id,
+                storia.groupBy { it.playerId }.mapValues { (_, l) -> l.size to l.sumOf { it.turni } }, zone)
+        }
+    }
+
+    private suspend fun salvaStatoIniziative(st: Iniziative.Stato) {
+        dao.setStato(Stato(Iniziative.KEY_SERVIZI, Iniziative.encodeSet(st.servizi)))
+        dao.setStato(Stato(Iniziative.KEY_STRUTTURE, Iniziative.encodeSet(st.strutture)))
+        dao.setStato(Stato(Iniziative.KEY_SCELTE, Iniziative.encodeMap(st.scelte.mapValues { it.value.toString() })))
+        dao.setStato(Stato(Iniziative.KEY_AZIONI, Iniziative.encodeMap(st.azioni)))
+        dao.setStato(Stato(Iniziative.KEY_EVENTI, Iniziative.encodeEventi(st.eventi)))
+        dao.setStato(Stato(Iniziative.KEY_SKILL, Iniziative.encodeMap(st.skillBonus.entries.associate { it.key.name to it.value.toString() })))
+    }
+
+    /** Applica un effetto una tantum: punti, soldi (già in euro), bravura, guarigioni, infortuni. Restituisce le righe di riepilogo. */
+    private suspend fun applicaEffIniziativa(teamId: Long, ruolo: Iniziative.Ruolo, e: Iniziative.Eff, euro: Long, etichetta: String): List<String> {
+        val righe = mutableListOf<String>()
+        suspend fun punti(k: String, v: Int, nome: String) { if (v != 0) { dao.setStatoInt(k, dao.statoInt(k) + v); righe += "$nome ${if (v > 0) "+" else ""}$v" } }
+        punti(StatoKeys.TIFOSI, e.tifosi, "tifosi"); punti(StatoKeys.FIDUCIA, e.fiducia, "fiducia"); punti(StatoKeys.CLIMA, e.clima, "clima")
+        punti(Prato.KEY, e.prato, "prato")
+        if (e.pop != 0) { val p = (dao.stato(Iniziative.KEY_POP)?.toIntOrNull() ?: Iniziative.POP_BASE) + e.pop
+            dao.setStato(Stato(Iniziative.KEY_POP, p.coerceIn(0, 100).toString())); righe += "popolarità ${if (e.pop > 0) "+" else ""}${e.pop}" }
+        if (euro != 0L) { val t = dao.team(teamId); dao.updateTeam(t.copy(budget = t.budget + euro)); registra(teamId, etichetta, euro, t.budget + euro); righe += money(euro) }
+        if (e.skill != 0) {
+            val ruoloStaff = when (ruolo) { Iniziative.Ruolo.GIARDINIERE -> Staffing.TUTTOFARE; Iniziative.Ruolo.FISIO -> Staffing.FISIOTERAPISTA; else -> null }
+            if (ruoloStaff != null) dao.updateStaffs(dao.staffOnce(teamId).filter { it.role == ruoloStaff }.map { it.copy(skill = (it.skill + e.skill).coerceAtMost(99)) })
+            righe += "bravura +${e.skill}"
+        }
+        if (e.guarisci > 0) dao.playersOnce(teamId).filter { it.injuredRounds > 1 }.maxByOrNull { it.injuredRounds }?.let { p ->
+            val n = (p.injuredRounds - e.guarisci).coerceAtLeast(1); dao.updatePlayers(listOf(p.copy(injuredRounds = n)))
+            righe += "${p.name}: ${p.injuredRounds - n} turni di stop in meno"
+        }
+        if (e.infortuna > 0 && kotlin.random.Random.Default.nextInt(100) < e.infortuna)
+            dao.playersOnce(teamId).filter { it.injuredRounds == 0 && it.role != "P" }.randomOrNull()?.let { p ->
+                val q = Infortuni.inPartita(p, kotlin.random.Random.Default); dao.updatePlayers(listOf(q))
+                righe += "${p.name} si è fermato: ${q.injuredRounds} turni"
+            }
+        return righe
+    }
+
+    private fun azioneIniziativa(blocco: suspend (Team, Iniziative.Stato, Double) -> String?) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val t0 = selectedTeam.value ?: return@launch
+            val t = dao.team(t0.id)
+            blocco(t, statoIniziative(), Iniziative.scala(t.stadiumCapacity))?.let { _notice.value = it }
+            caricaIniziative()
+        }
+    }
+
+    fun setServizio(id: String, on: Boolean) = azioneIniziativa { _, st, _ ->
+        val i = Iniziative.trova(id) ?: return@azioneIniziativa null
+        salvaStatoIniziative(st.copy(servizi = if (on) st.servizi + id else st.servizi - id))
+        if (on) "${i.nome}: attivo." else "${i.nome}: sospeso."
+    }
+
+    fun setSceltaIniziativa(id: String, idx: Int) = azioneIniziativa { _, st, _ ->
+        val i = Iniziative.trova(id) ?: return@azioneIniziativa null
+        salvaStatoIniziative(st.copy(scelte = st.scelte + (id to idx)))
+        "${i.nome}: ${i.opzioni.getOrNull(idx)?.nome}."
+    }
+
+    fun compraStruttura(id: String) = azioneIniziativa { t, st, sc ->
+        val i = Iniziative.trova(id) ?: return@azioneIniziativa null
+        if (id in st.strutture) return@azioneIniziativa null
+        val costo = Iniziative.euro(i.costo, sc)
+        if (t.budget < costo) return@azioneIniziativa "Servono ${money(costo)}: in cassa non bastano."
+        salvaStatoIniziative(st.copy(strutture = st.strutture + id))
+        applicaEffIniziativa(t.id, i.ruolo, Iniziative.Eff(), -costo, i.nome)
+        "${i.nome}: fatto (${money(costo)})."
+    }
+
+    fun faiAzioneIniziativa(id: String) = azioneIniziativa { t, st, sc ->
+        val i = Iniziative.trova(id) ?: return@azioneIniziativa null
+        val stag = _season.value
+        if (st.azioneFatta(id, stag)) return@azioneIniziativa "${i.nome}: già fatto in questa stagione."
+        val costo = Iniziative.euro(i.costo, sc)
+        if (costo > 0 && t.budget < costo) return@azioneIniziativa "Servono ${money(costo)}: in cassa non bastano."
+        val skill = skillIniziative(t.id, st)[i.ruolo]?.coerceAtLeast(0) ?: 40
+        val e = Iniziative.conBravura(i.eff, skill)
+        salvaStatoIniziative(st.copy(azioni = st.azioni + (id to stag)))
+        val righe = applicaEffIniziativa(t.id, i.ruolo, e, Iniziative.euro(e.soldi, sc) - costo, i.nome)
+        "${i.nome}: " + righe.joinToString(", ").ifBlank { "fatto" } + "."
+    }
+
+    fun rispondiEvento(r: Iniziative.Ruolo, idx: Int) = azioneIniziativa { t, st, sc ->
+        val (id, marchio) = st.eventi[r] ?: return@azioneIniziativa null
+        val i = Iniziative.trova(id) ?: return@azioneIniziativa null
+        val o = i.opzioni.getOrNull(idx) ?: return@azioneIniziativa null
+        salvaStatoIniziative(st.copy(eventi = st.eventi - r))
+        val righe = applicaEffIniziativa(t.id, r, o.eff, Iniziative.euro(o.eff.soldi, sc), i.nome + (marchio?.let { " ($it)" } ?: ""))
+        "${i.nome}: ${o.nome}. " + righe.joinToString(", ")
+    }
+
+    /** Ogni mese: costi e ricavi delle idee attive, effetti mensili, premi e penali, eventi nuovi, report. */
+    private suspend fun iniziativeMensili(mesePrec: String) {
+        val t0 = selectedTeam.value ?: return
+        val t = dao.team(t0.id)
+        var st = statoIniziative()
+        val sk = skillIniziative(t.id, st)
+        val sc = Iniziative.scala(t.stadiumCapacity)
+        val stag = _season.value
+        val rng = kotlin.random.Random.Default
+        val righe = mutableListOf("Report di $mesePrec")
+        // eventi rimasti senza risposta: decide il collaboratore (la scelta più prudente)
+        st.eventi.forEach { (r, ev) ->
+            val i = Iniziative.trova(ev.first) ?: return@forEach
+            val o = i.opzioni[Iniziative.rispostaDiDefault(i)]
+            righe += "${r.nome}: «${i.nome}» senza risposta, si è scelto «${o.nome}». " +
+                applicaEffIniziativa(t.id, r, o.eff, Iniziative.euro(o.eff.soldi, sc), i.nome).joinToString(", ")
+        }
+        st = st.copy(eventi = emptyMap())
+        // servizi, strutture e scelte: costi, ricavi, effetti del mese
+        val skillOk: (Iniziative.Ruolo) -> Int = { r -> (sk[r] ?: -1).coerceAtLeast(0) }
+        val mens = Iniziative.mensili(st, stag, skillOk)
+        val mod = Iniziative.mod(st, stag, skillOk)
+        val costi = Iniziative.euro(Iniziative.costiMensili(st, stag), sc)
+        val squadre = dao.teamsOfLeague(t.nazione, t.campionato).size.coerceAtLeast(2)
+        val incassoAnno = Economia.incassoStadio(t.stadiumCapacity, t.ticketPrice, 0.5, squadre)
+        val pop = dao.stato(Iniziative.KEY_POP)?.toIntOrNull() ?: Iniziative.POP_BASE
+        val ricPct = mod.ric + Iniziative.ricaviDaPopolarita(pop)
+        val extra = (incassoAnno * mod.inc + incassoAnno * 8 / 10 * ricPct) / 100 / 12
+        val netto = Iniziative.euro(mens.soldi, sc) + extra - costi
+        if (costi > 0 || extra != 0L || mens.soldi != 0L)
+            righe += "Conti: costi ${money(costi)}, entrate ${money(Iniziative.euro(mens.soldi, sc) + extra)} (incasso ${mod.inc}%, ricavi $ricPct%)."
+        val eff = applicaEffIniziativa(t.id, Iniziative.Ruolo.MARKETING, mens.copy(soldi = 0), netto, "Iniziative dello staff ($mesePrec)")
+        if (eff.isNotEmpty()) righe += "Effetti del mese: " + eff.joinToString(", ")
+        // premi e penali
+        val rosa = dao.playersOnce(t.id)
+        val meseN = mesePrec.substringAfter("-").toIntOrNull() ?: 1
+        Iniziative.regole(meseN, dao.statoInt(Prato.KEY), rosa.count { it.injuredRounds > 0 }, dao.statoInt(StatoKeys.TIFOSI), pop,
+            (sk[Iniziative.Ruolo.GIARDINIERE] ?: -1) >= 0, (sk[Iniziative.Ruolo.FISIO] ?: -1) >= 0, (sk[Iniziative.Ruolo.MARKETING] ?: -1) >= 0).forEach { rg ->
+            righe += rg.testo + ": " + applicaEffIniziativa(t.id, Iniziative.Ruolo.MARKETING, rg.eff, Iniziative.euro(rg.eff.soldi, sc), rg.testo).joinToString(", ")
+        }
+        if ((sk[Iniziative.Ruolo.GIARDINIERE] ?: -1) >= 0) righe += Iniziative.diario(dao.statoInt(Prato.KEY), rng)
+        // eventi nuovi
+        val visti = Iniziative.decodeSet(dao.stato("ini_visti"))
+        val nuovi = mutableMapOf<Iniziative.Ruolo, Pair<String, String?>>()
+        Iniziative.Ruolo.values().filter { (sk[it] ?: -1) >= 0 }.forEach { r ->
+            Iniziative.estraiEvento(r, visti, rosa.any { it.injuredRounds > 1 }, rng)?.let { nuovi[r] = it }
+        }
+        st = st.copy(eventi = nuovi)
+        salvaStatoIniziative(st)
+        dao.setStato(Stato("ini_visti", Iniziative.encodeSet((visti + nuovi.values.map { it.first }).toList().takeLast(12).toSet())))
+        if (nuovi.isNotEmpty()) salvaPosta(nuovi.map { (r, ev) ->
+            val i = Iniziative.trova(ev.first)
+            Posta.Messaggio(oggiEpoch(), Posta.Cat.STAFF, "${r.nome}: ${i?.nome}${ev.second?.let { " ($it)" } ?: ""}. Serve una tua decisione.", r.vai)
+        })
+        dao.setStato(Stato(Iniziative.KEY_REPORT, righe.joinToString("\n")))
+        aggiornaModIniziative()
     }
 
     /** Esiti dei test fisici e giocatori già operati in questa stagione (per la scheda Fisioterapisti). */
@@ -6410,6 +6615,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (ultimo != null && ultimo != mese) psicologoMensile(ultimo)
+        if (ultimo != null && ultimo != mese) iniziativeMensili(ultimo)   // lavoro 108: le 100 idee dello staff
         if (ultimo != null && ultimo != mese) {
             // Amichevoli su invito: due club della tua nazione ti propongono una partita
             val rngI = kotlin.random.Random.Default
