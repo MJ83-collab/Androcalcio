@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 13/12/2026: versione 0.9.126 / 135; ultimo lavoro 97; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 14/12/2026: versione 0.9.136 / 145; ultimo lavoro 107; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
@@ -21,7 +21,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
 ## COMANDO PER RIPARTIRE (14/12, vale questo; modello Sonnet, Opus per replay ed esultanze)
-> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12". Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e il lavoro 107. Controlla che l'ultima build di `main` sia verde. Prossimi: punti 8-11 (Sonnet). Chiedi prima di modificare.
 
 ### Coda del 14/12 (in ordine)
 1. ✔ 2D a tutto schermo (lavoro 102).
@@ -29,13 +29,18 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 3. ✔ Lite: spiegata, effetti scritti su ogni scelta, solo nei giorni di allenamento.
 4. ✔ Tattica come FM: scambi tra compagni, sostituzione dalla panchina, senza cambiare ruolo e compito da soli.
 5. ✔ Resoconto dopo partita: pro, contro, crescita.
-6. Replay a tutto schermo con telecamera (Opus).
-7. Esultanze: più lunghe, pulite, con "Salta" (Opus).
+6. ✔ Replay a tutto schermo con telecamera (lavoro 107).
+7. ✔ Esultanze: più lunghe, pulite, con "Salta" (lavoro 107).
 8. Idee giardiniere, fisio, marketing: tutte approvate (100), con loghi inventati. Elenco in `idee_staff.md`.
 9. Stampa più varia, aggressiva e ironica.
 10. Telecronaca scritta sincronizzata con l'azione.
 11. Tempo scandito per giorni di calendario veri, non per giornate (da chiarire con Marco).
 - Da chiedere: quali altre schermate FM delle foto del 14/12 vuole (pre-partita, statistiche giocatori e squadra, referto fisio, personalità, istruzioni attacco/difesa).
+
+## Lavoro 107 (14/12, Opus; 0.9.136 / 145; build e release verdi, da provare sul telefono)
+- Replay (`ui/Replay.kt`, `engine/RegiaReplay.kt` +test): a tutto schermo in orizzontale, senza bande nere. Regia automatica: larga (TV) sull'azione, dietro chi tira quando parte il tiro, poi seconda visione da sola al rallentatore ×½, vicina, da 2,5 s prima del tiro ("MOVIOLA"). Pulsante 🎥: Auto → ISS → TV → Alta → Dietro → Vicina (solo per quel replay). Pulsante 2D/3D solo per il replay. Comandi in basso che si nascondono dopo 3,5 s (tocca il campo per rivederli); "Salta replay" sempre in alto a destra. Scelte di Marco: cambio automatico + pulsante manuale.
+- Esultanza (`engine/Esultanza.kt` +test, `ui/Manga.kt`, `Pitch3D.kt`, `LiveMatchScreen.kt`): 8 s (scelta di Marco) in tre fasi. Corsa (0-2,5 s): corre il marcatore a braccia alzate, i 6 compagni più vicini partono uno dopo l'altro. Arrivo (2,5-5 s): gesto del marcatore e oggetti. Finale (5-8 s): gesto di gruppo e scritta. Gli altri compagni applaudono sul posto, gli avversari si fermano a testa bassa. Telecamera 3D sul marcatore: larga nella corsa, più vicina nel finale. Pulsante "Salta ⏭" in basso a destra: salta solo l'esultanza, il replay parte lo stesso (scelta di Marco). Corsa un po' più lenta (da 13 a circa 11,5 m/s).
+- Valori scelti da Claude, da confermare: 6 compagni nel gruppo, partenze ogni 0,3 s, tempi delle fasi, zoom 1,6→2,3.
 
 ## Lavori 103-106 (14/12, Sonnet; 0.9.135 / 144; build e release verdi, da provare sul telefono)
 - 103: pulsante "Voti e condizione" in partita, due colonne (ui/VotiLive.kt). Il voto cambia solo con gol, assist, cartellini e rigori.
