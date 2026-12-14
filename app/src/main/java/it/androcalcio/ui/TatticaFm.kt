@@ -76,6 +76,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
 import kotlin.math.hypot
@@ -235,7 +237,12 @@ fun TatticaFmScreen(
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item { CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onFormation) }
+            item {
+                val panchina = players.filter { q -> Infortuni.convocabile(q) && xi.none { it.id == q.id } }
+                    .sortedWith(compareBy<Player>({ listOf("P", "D", "C", "A").indexOf(it.role) }, { -it.overall }))
+                CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onFormation,
+                    panchina) { entra, esce -> onScambia(xi.map { it.id }, esce, entra) }
+            }
             item {
                 Text(
                     when (fase) {
@@ -426,7 +433,8 @@ private fun ValutazioneStaff(st: StileTattico) {
 private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico, line: DefLine, fase: FaseVista,
                     intesa: Map<Pair<Long, Long>, Int>, istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
                     onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
-                    onModuloAuto: (Formation) -> Unit = {}) {
+                    onModuloAuto: (Formation) -> Unit = {},
+                    panchina: List<Player> = emptyList(), onEntra: (Player, Player) -> Unit = { _, _ -> }) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
     val calo = when (line) { DefLine.BASSA -> 0.09f; DefLine.MEDIA -> 0.05f; DefLine.ALTA -> 0.02f }
@@ -454,7 +462,14 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
     var trascinato by remember { mutableStateOf<Long?>(null) }
     var spostamento by remember { mutableStateOf(Offset.Zero) }
     var misura by remember { mutableStateOf(IntSize.Zero) }
+    // Panchina: chi è scelto col tocco, chi è trascinato e dove si trova il campo sullo schermo
+    var scelto by remember { mutableStateOf<Long?>(null) }
+    var dallaPanca by remember { mutableStateOf<Long?>(null) }
+    var trascinoPanca by remember { mutableStateOf(Offset.Zero) }
+    val origineCampo = remember { arrayOf(Offset.Zero) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.78f).onSizeChanged { misura = it }
+        .onGloballyPositioned { origineCampo[0] = it.positionInRoot() }
         .clip(RoundedCornerShape(8.dp)).border(1.dp, Fm.Bordo, RoundedCornerShape(8.dp))) {
         val w = maxWidth; val h = maxHeight
         Canvas(Modifier.matchParentSize()) {
@@ -556,9 +571,53 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                     )
             ) {
                 ChipGiocatore(p, etichetta, mostrato, if (p.role == "P") coloreLinea("POR") else coloreLinea(mostrato), conIstr,
-                    affinita = if (p.role == "P") 100 else (if (conPalla == p.pos) 100 else it.androcalcio.engine.RuoliExtra.affinita(p, conPalla) ?: 0)) { onGiocatore(p) }
+                    affinita = if (p.role == "P") 100 else (if (conPalla == p.pos) 100 else it.androcalcio.engine.RuoliExtra.affinita(p, conPalla) ?: 0)) {
+                    val entra = panchina.firstOrNull { it.id == scelto }
+                    if (entra != null) { scelto = null; onEntra(entra, p) } else onGiocatore(p)
+                }
             }
         }
+    }
+    if (panchina.isNotEmpty()) {
+        Text("PANCHINA · trascina sul campo, oppure tocca e poi tocca chi esce", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        panchina.chunked(5).forEach { fila ->
+            Row(Modifier.fillMaxWidth().zIndex(if (fila.any { it.id == dallaPanca }) 1f else 0f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                fila.forEach { q ->
+                    val origine = remember(q.id) { arrayOf(Offset.Zero, Offset.Zero) }   // posizione e metà misura
+                    val inTrascino = dallaPanca == q.id
+                    Box(Modifier.weight(1f).zIndex(if (inTrascino) 1f else 0f)
+                        .onGloballyPositioned { origine[0] = it.positionInRoot(); origine[1] = Offset(it.size.width / 2f, it.size.height / 2f) }
+                        .graphicsLayer {
+                            translationX = if (inTrascino) trascinoPanca.x else 0f
+                            translationY = if (inTrascino) trascinoPanca.y else 0f
+                        }
+                        .border(2.dp, if (scelto == q.id) Fm.Verde else Color.Transparent, RoundedCornerShape(4.dp))
+                        .pointerInput(q.id, punti, misura) {
+                            detectDragGestures(
+                                onDragStart = { dallaPanca = q.id; trascinoPanca = Offset.Zero },
+                                onDrag = { change, quanto -> change.consume(); trascinoPanca += quanto },
+                                onDragEnd = {
+                                    val rilascio = origine[0] + origine[1] + trascinoPanca - origineCampo[0]
+                                    val dx = rilascio.x / misura.width.coerceAtLeast(1)
+                                    val dy = rilascio.y / misura.height.coerceAtLeast(1)
+                                    punti.minByOrNull { hypot(it.second - dx, it.third - dy) }
+                                        ?.takeIf { kotlin.math.abs(it.second - dx) < 0.11f && kotlin.math.abs(it.third - dy) < 0.08f }
+                                        ?.let { onEntra(q, it.first) }
+                                    dallaPanca = null; scelto = null; trascinoPanca = Offset.Zero
+                                },
+                                onDragCancel = { dallaPanca = null; trascinoPanca = Offset.Zero }
+                            )
+                        }
+                    ) {
+                        ChipGiocatore(q, q.pos.ifEmpty { q.role }, q.pos, coloreLinea(if (q.role == "P") "POR" else q.pos), false) {
+                            scelto = if (scelto == q.id) null else q.id
+                        }
+                    }
+                }
+                repeat(5 - fila.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+    }
     }
 }
 

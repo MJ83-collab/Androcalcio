@@ -145,6 +145,12 @@ data class PianoTattico(
         return if (v.isEmpty()) 1.0 else v.average().coerceIn(0.90, 1.10)
     }
 
+    /** Ruolo senza palla e istruzioni seguono il posto: [a] e [b] se li scambiano. */
+    fun scambiaPosti(a: Long, b: Long): PianoTattico {
+        fun <V> Map<Long, V>.sc() = entries.associate { (k, v) -> (if (k == a) b else if (k == b) a else k) to v }
+        return copy(ruoliNonPoss = ruoliNonPoss.sc(), istrGioc = istrGioc.sc())
+    }
+
     fun conRuoloSenzaPalla(id: Long, ruolo: String?): PianoTattico =
         copy(ruoliNonPoss = if (ruolo == null) ruoliNonPoss - id else ruoliNonPoss + (id to ruolo))
 

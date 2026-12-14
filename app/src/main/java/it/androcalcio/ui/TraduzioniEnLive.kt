@@ -2,6 +2,8 @@ package it.androcalcio.ui
 
 /** Traduzioni del motore (testi della partita, notizie). */
 internal val EN_LIVE: Map<String, String> = mapOf(
+    "Il portiere si cambia solo con un altro portiere." to "A goalkeeper can only be swapped with another goalkeeper.",
+    "PANCHINA · trascina sul campo, oppure tocca e poi tocca chi esce" to "BENCH · drag onto the pitch, or tap and then tap who goes off",
     "⭐ Voti e condizione" to "⭐ Ratings and fitness",
     "VOTI E CONDIZIONE" to "RATINGS AND FITNESS",
     "voto · condizione" to "rating · fitness",

@@ -18,7 +18,9 @@ object Istruzioni {
     const val DX_GRIGLIA = 1
 
     /** [marca]: id del tuo giocatore → id dell'avversario che segue. [libera]: id → (dy, dx) rispetto alla posizione del modulo. */
-    data class Dati(val marca: Map<Long, Long> = emptyMap(), val libera: Map<Long, Pair<Int, Int>> = emptyMap()) {
+    /** [posti]: id → posto del modulo (0..10) scelto da te con scambi e sostituzioni. */
+    data class Dati(val marca: Map<Long, Long> = emptyMap(), val libera: Map<Long, Pair<Int, Int>> = emptyMap(),
+                    val posti: Map<Long, Int> = emptyMap()) {
         val vuoto get() = marca.isEmpty() && libera.isEmpty()
         fun haIstruzioni(id: Long) = id in marca || id in libera
     }
@@ -77,17 +79,35 @@ object Istruzioni {
 
     /** Toglie le istruzioni di chi non è più in rosa. */
     fun pulisci(d: Dati, rosa: Set<Long>): Dati =
-        d.copy(marca = d.marca.filterKeys { it in rosa }, libera = d.libera.filterKeys { it in rosa })
+        d.copy(marca = d.marca.filterKeys { it in rosa }, libera = d.libera.filterKeys { it in rosa }, posti = d.posti.filterKeys { it in rosa })
+
+    private fun <V> Map<Long, V>.scambiate(a: Long, b: Long): Map<Long, V> =
+        entries.associate { (k, v) -> (if (k == a) b else if (k == b) a else k) to v }
+
+    /**
+     * Fissa i posti nell'ordine [undici] e scambia [a] con [b]: marcatura, posizione libera e posto seguono il posto in campo,
+     * non il giocatore. Vale sia per uno scambio tra titolari sia per un cambio dalla panchina ([b] fuori dagli undici).
+     */
+    fun scambia(d: Dati, undici: List<Long>, a: Long, b: Long): Dati {
+        val posti = undici.withIndex().associate { it.value to it.index }
+        return Dati(d.marca.scambiate(a, b), d.libera.scambiate(a, b), posti.scambiate(a, b))
+    }
 
     fun codifica(d: Dati): String =
         "M:" + d.marca.entries.joinToString(",") { "${it.key}>${it.value}" } +
-            "|L:" + d.libera.entries.joinToString(",") { "${it.key}=${it.value.first}/${it.value.second}" }
+            "|L:" + d.libera.entries.joinToString(",") { "${it.key}=${it.value.first}/${it.value.second}" } +
+            "|P:" + d.posti.entries.joinToString(",") { "${it.key}=${it.value}" }
 
     fun decodifica(t: String?): Dati {
         if (t.isNullOrBlank()) return Dati()
         var marca = emptyMap<Long, Long>(); var libera = emptyMap<Long, Pair<Int, Int>>()
+        var posti = emptyMap<Long, Int>()
         t.split('|').forEach { parte ->
             when {
+                parte.startsWith("P:") -> posti = parte.drop(2).split(',').mapNotNull { v ->
+                    val c = v.split('='); val id = c.getOrNull(0)?.toLongOrNull(); val i = c.getOrNull(1)?.toIntOrNull()
+                    if (id != null && i != null) id to i else null
+                }.toMap()
                 parte.startsWith("M:") -> marca = parte.drop(2).split(',').mapNotNull { v ->
                     val c = v.split('>'); val a = c.getOrNull(0)?.toLongOrNull(); val b = c.getOrNull(1)?.toLongOrNull()
                     if (a != null && b != null) a to b else null
@@ -99,6 +119,6 @@ object Istruzioni {
                 }.toMap()
             }
         }
-        return Dati(marca, libera)
+        return Dati(marca, libera, posti)
     }
 }

@@ -334,7 +334,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _formation = MutableStateFlow(
         Formation.values()[prefs.getInt("modulo", Formation.F442.ordinal).coerceIn(0, Formation.values().size - 1)])
     val formation: StateFlow<Formation> = _formation
+    /** Torna alla disposizione decisa dai ruoli (cambio di modulo o undici proposto dallo staff). */
+    private fun liberaPosti() {
+        if (_istruzioni.value.posti.isNotEmpty()) salvaIstruzioni(_istruzioni.value.copy(posti = emptyMap()))
+        else Lineup.postiFissi = emptyMap()
+    }
+
     fun setFormation(f: Formation) {
+        if (f != _formation.value) liberaPosti()
         _formation.value = f
         prefs.edit().putInt("modulo", f.ordinal).apply()
     }
@@ -373,6 +380,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val ps = dao.playersOnce(me.id)
+            liberaPosti()
             dao.updatePlayers(ps.map { it.copy(starter = it.id in xi) })
             _notice.value = "Applicato l'undici consigliato dall'allenatore in seconda."
         }
@@ -383,6 +391,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val ps = dao.playersOnce(me.id)
+            liberaPosti()
             val xi = Lineup.coachPick(ps, _formation.value).associateBy { it.id }
             // I titolari prendono anche il ruolo in campo scelto dall'allenatore (fasce e ali compresi)
             dao.updatePlayers(ps.map { p -> xi[p.id]?.let { p.copy(starter = true, ruoloPartita = it.ruoloPartita, compito = it.compito) } ?: p.copy(starter = false) })
@@ -1220,6 +1229,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun caricaExtra() {
         val me = selectedTeam.value ?: return
         val t = dao.team(me.id)
+        Istruzioni.decodifica(dao.stato(Istruzioni.chiave(t.id))).let { Lineup.postiFissi = it.posti; _istruzioni.value = it }
         val s = _season.value
         val ms = dao.matchesOnce(key(t), s)
         val totali = ms.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38
@@ -1345,6 +1355,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val t = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(t.id)
             val d = Istruzioni.pulisci(Istruzioni.decodifica(dao.stato(Istruzioni.chiave(t.id))), rosa.map { it.id }.toSet())
+            Lineup.postiFissi = d.posti
             _istruzioni.value = d
             val prossima = dao.matchesOnce(key(t), _season.value)
                 .filter { !Cup.isCup(it.round) && !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }
@@ -1357,6 +1368,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
     private suspend fun istruzioniDi(teamId: Long): Istruzioni.Dati = Istruzioni.decodifica(dao.stato(Istruzioni.chiave(teamId)))
     private fun salvaIstruzioni(d: Istruzioni.Dati) {
+        Lineup.postiFissi = d.posti
         _istruzioni.value = d
         val t = selectedTeam.value ?: return
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) { dao.setStato(Stato(Istruzioni.chiave(t.id), Istruzioni.codifica(d))) }
@@ -4327,13 +4339,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      * (titolari = undici mostrato, meno chi esce, più chi entra).
      */
     fun scambiaTitolare(undici: List<Long>, esce: Player, entra: Player) {
+        if ((esce.role == "P") != (entra.role == "P")) { _notice.value = "Il portiere si cambia solo con un altro portiere."; return }
         viewModelScope.launch(gestoreErrori) {
             val ruolo = TacticalRoles.assigned(esce)
             val tit = (undici.toSet() - esce.id) + entra.id
             val rosa = dao.playersOnce(esce.teamId)
+            salvaIstruzioni(Istruzioni.scambia(_istruzioni.value, undici, esce.id, entra.id))
+            setPiano(_piano.value.scambiaPosti(esce.id, entra.id))
             dao.updatePlayers(rosa.map { p ->
                 when (p.id) {
-                    entra.id -> p.copy(starter = true, ruoloPartita = if (p.pos == ruolo) "" else ruolo, compito = "")
+                    // Chi entra prende il ruolo e il compito del posto
+                    entra.id -> p.copy(starter = true, ruoloPartita = if (p.pos == ruolo) "" else ruolo, compito = esce.compito)
                     else -> p.copy(starter = p.id in tit)
                 }
             })
@@ -4347,6 +4363,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val t = selectedTeam.value ?: return@launch
             m.modulo?.let { setFormation(it) }
             m.stile?.let { applicaStile(it) }
+            if (m.entra != null || m.undici.size == 11) liberaPosti()
             val rosa = dao.playersOnce(t.id)
             val tit0 = rosa.filter { it.starter && it.injuredRounds == 0 }.map { it.id }
             val undici = if (tit0.size == 11) tit0.toSet() else assistantAdvice.value?.xi?.map { it.id }?.toSet() ?: tit0.toSet()
@@ -4370,14 +4387,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Scambia il ruolo in campo di due giocatori trascinati uno sull'altro. */
     fun scambiaPosti(a: Player, b: Player) {
         if (a.id == b.id) return
+        if ((a.role == "P") != (b.role == "P")) { _notice.value = "Il portiere si cambia solo con un altro portiere."; return }
         viewModelScope.launch(gestoreErrori) {
-            val rosa = dao.playersOnce(a.teamId).associateBy { it.id }
+            val tutti = dao.playersOnce(a.teamId)
+            val rosa = tutti.associateBy { it.id }
             val fa = rosa[a.id] ?: return@launch
             val fb = rosa[b.id] ?: return@launch
+            val undici = Lineup.perPosti(Lineup.resolve(tutti, _formation.value).xi, _formation.value).map { it.id }
             val ra = TacticalRoles.assigned(fa); val rb = TacticalRoles.assigned(fb)
+            salvaIstruzioni(Istruzioni.scambia(_istruzioni.value, undici, fa.id, fb.id))
+            setPiano(_piano.value.scambiaPosti(fa.id, fb.id))
+            // Ruolo e compito restano al posto in campo
             dao.updatePlayers(listOf(
-                fa.copy(ruoloPartita = if (rb == fa.pos) "" else rb, compito = ""),
-                fb.copy(ruoloPartita = if (ra == fb.pos) "" else ra, compito = "")
+                fa.copy(ruoloPartita = if (rb == fa.pos) "" else rb, compito = fb.compito),
+                fb.copy(ruoloPartita = if (ra == fb.pos) "" else ra, compito = fa.compito)
             ))
             _notice.value = "${fa.name} e ${fb.name} si scambiano la posizione."
         }

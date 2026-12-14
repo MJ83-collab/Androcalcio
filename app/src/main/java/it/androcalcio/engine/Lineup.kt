@@ -95,6 +95,23 @@ object Lineup {
      * in ogni reparto chi ha il ruolo in campo uguale al posto lo prende, gli altri riempiono i posti rimasti per valore.
      */
     fun perPosti(xi: List<Player>, f: Formation): List<Player> {
+        // Prima chi ha un posto scelto da te (scambi e cambi in Tattica), poi gli altri nei posti rimasti
+        val codici = f.postiCompleti()
+        val scelti = arrayOfNulls<Player>(codici.size)
+        xi.forEach { p -> postiFissi[p.id]?.let { i -> if (i in scelti.indices && scelti[i] == null) scelti[i] = p } }
+        if (scelti.all { it == null }) return perRuoli(xi, f)
+        val presi = insiemePerRiferimento().also { set -> scelti.forEach { if (it != null) set += it } }
+        val resto = perRuoli(xi.filter { it !in presi }, f).toMutableList()
+        val reparti = f.repartiPosti()
+        for (i in scelti.indices) if (scelti[i] == null) resto.firstOrNull { it.role == reparti[i] }?.let { scelti[i] = it; resto.remove(it) }
+        for (i in scelti.indices) if (scelti[i] == null && resto.isNotEmpty()) scelti[i] = resto.removeAt(0)
+        return scelti.filterNotNull() + resto
+    }
+
+    /** Posto del modulo (0..10) fissato da te per giocatore; vuoto = decidono i ruoli. */
+    @Volatile var postiFissi: Map<Long, Int> = emptyMap()
+
+    private fun perRuoli(xi: List<Player>, f: Formation): List<Player> {
         val codici = f.postiCompleti()
         val reparti = f.repartiPosti()
         val presi = insiemePerRiferimento()
@@ -139,6 +156,6 @@ object Lineup {
             }
         }
         if (xi.size < 11) xi += bench.sortedByDescending { it.overall }.take(11 - xi.size)
-        return Result(xi, notes)
+        return Result(if (xi.any { it.id in postiFissi }) perPosti(xi, f) else xi, notes)
     }
 }
