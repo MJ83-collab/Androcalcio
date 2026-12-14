@@ -57,6 +57,9 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
         ) {
             item { EsitoPanel(rep, info.userHome, m.tiriCasa, m.tiriOspiti, m.possessoCasa, vm, pronta) }
             item { Scoreboard(m.home, m.away, m.hg, m.ag, "Finale") }
+            item { Titolo("Resoconto") }
+            item { ResocontoPanel(rep, info.userHome, m.tiriCasa, m.tiriOspiti, m.possessoCasa,
+                if (info.userHome) m.extraH else m.extraA, info.esito, pronta) }
             item { StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA) }
             item { Titolo("Analisi e statistiche") }
             item { AnalisiPartita(rep, info.userHome) }
@@ -78,6 +81,40 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
                 Text("Torna al calendario")
             }
         }
+    }
+}
+
+/** Pro, contro e crescita della tua squadra, come il resoconto di Football Manager. */
+@Composable
+private fun ResocontoPanel(rep: MatchReport, userHome: Boolean, tiriCasa: Int, tiriOspiti: Int, possessoCasa: Int,
+                           extra: it.androcalcio.engine.StatExtra, esito: Map<Long, AndrocalcioViewModel.EsitoGiocatore>, pronta: Boolean) {
+    val ids = if (userHome) rep.homePlayed else rep.awayPlayed
+    val miei = rep.playedPlayers.filter { it.id in ids }
+    val voti = miei.map { it.name to (rep.playerRatings[it.id] ?: 6.0) }
+    val r = it.androcalcio.engine.Resoconto.di(it.androcalcio.engine.Resoconto.Numeri(
+        gf = if (userHome) rep.homeGoals else rep.awayGoals, gs = if (userHome) rep.awayGoals else rep.homeGoals,
+        tiri = if (userHome) tiriCasa else tiriOspiti, tiriSubiti = if (userHome) tiriOspiti else tiriCasa,
+        possesso = if (userHome) possessoCasa else 100 - possessoCasa,
+        precisione = extra.precisione, duelli = extra.duelli, duelliVinti = extra.duelliVinti,
+        migliore = voti.maxByOrNull { it.second }, peggiore = voti.minByOrNull { it.second },
+        cartellini = rep.events.count { e -> e.type == EventType.YELLOW && e.playerId in ids },
+        espulsi = rep.espulsi.count { it in ids }, infortunati = rep.infortunati.count { it in ids }))
+    PaperPanel(Modifier.fillMaxWidth()) {
+        var i = 0
+        @Composable fun riga(testo: String, colore: Color) {
+            PaperRow(i++) { Text(testo, Modifier.weight(1f), color = colore, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
+        riga("PRO", Verde)
+        if (r.pro.isEmpty()) riga("Niente da segnalare.", AC.PaperText)
+        r.pro.forEach { riga("✔ $it", AC.PaperText) }
+        riga("CONTRO", Rosso)
+        if (r.contro.isEmpty()) riga("Niente da segnalare.", AC.PaperText)
+        r.contro.forEach { riga("✘ $it", AC.PaperText) }
+        riga("CRESCITA", AC.ColBlue)
+        val cresciuti = miei.mapNotNull { p -> esito[p.id]?.miglioramenti?.takeIf { it.isNotEmpty() }?.let { p.name to it } }
+        if (!pronta) riga("Salvataggio in corso...", AC.PaperText)
+        else if (cresciuti.isEmpty()) riga("Nessun miglioramento in questa partita.", AC.PaperText)
+        else cresciuti.forEach { (nome, m) -> riga("$nome: ${m.joinToString(" · ")}", AC.PaperText) }
     }
 }
 
