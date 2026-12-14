@@ -2,6 +2,23 @@ Androcalcio — report (aggiornato 14/12/2026: versione 0.9.144 / 153; ultimo la
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
+## COMANDO PER RIPARTIRE (14/12 sera, VALE QUESTO; sostituisce i precedenti; modello Sonnet)
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12 sera". Controlla che l'ultima build di `main` sia verde. Inizia dal lavoro A. Chiedi prima di modificare.
+
+### Coda del 14/12 sera (in ordine)
+- A. 160 idee staff, 20 per 8 ruoli: elenco approvato in `idee_staff_nuove.md`. Costi ed effetti li sceglie Claude (scala delle prime 100), da confermare. Sonnet.
+- B. Logo inventato e generato per ogni sponsor (stesso sponsor = stesso logo; base `LogoInventato`): contratti, cartelloni 2D/3D, pianta Stadio, maglie. Sonnet; Opus solo se i cartelloni 3D vengono male.
+- Poi i 6 lavori (ordine proposto, NON ancora confermato):
+  1. Classifiche, risultati e sorteggi di altri campionati e coppe. Sonnet.
+  2. Cerca squadra o giocatore. Sonnet.
+  3. Staff iniziale sì/no a scelta. Sonnet.
+  4. Scuole calcio e affiliazioni più numerose. Sonnet.
+  5. Mercato tipo PC Calcio 7: vendite aperte a tutte le squadre del mondo, squadre interessate che trattano prima con Marco e poi col giocatore, visite mediche, offerte con giocatori più soldi. Opus.
+  6. Prima della partita: formazioni stile PC Calcio 6, poi in campo con overall e condizione, saltabili. Opus.
+- Da chiedere prima dei 6 lavori: ordine 1-6; staff "già assunto" o "lo scelgo io"; scuole 20 disponibili, max 10, limite con la reputazione; giocatori + soldi in acquisto e in vendita; visite non superate = affare saltato; offerte solo a mercato aperto, anche per non in vendita, rifiutabili.
+- Difetti visti nelle foto (lavoro 0, da confermare): titoli tagliati "Coppe europ…" e "Coppe sudamerican"; "Fisioterapisti" va a capo male; "Chiedi al vice" copre un giocatore; nei sorteggi andata e ritorno senza etichette.
+- Nota: i lavori 98-101 sono già fatti (la riga "DA FARE" in "Stato attuale" è vecchia).
+
 ## COMANDO PER RIPARTIRE (modello **Sonnet**; Opus solo per motore, grafica 3D e animazioni)
 > Riparti da report.md del repo Androcalcio: leggi "Stato attuale" e i lavori 96-97. Controlla che l'ultima build di `main` sia verde. Prossimi: lavori 98-101 (grafica ISS, Opus). Chiedi prima di modificare.
 
