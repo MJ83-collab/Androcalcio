@@ -38,6 +38,12 @@ object DateGiornate {
     /** Es. "dom 30 ago". */
     fun breve(d: LocalDate): String = "${GIORNI[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESI[d.monthValue - 1]}"
 
+    /** Lavoro 115: data breve della giornata, es. "dom 30 ago" (al posto di "giornata N"). */
+    fun giorno(anno: Int, giornata: Int): String = breve(data(anno, giornata))
+
+    /** Es. "30 ago" (riquadri stretti). */
+    fun corta(anno: Int, giornata: Int): String = giorno(anno, giornata).substringAfter(' ')
+
     /** Es. "dom 30 ago 2026". */
     fun testo(anno: Int, giornata: Int): String {
         val d = data(anno, giornata)

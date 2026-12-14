@@ -31,8 +31,8 @@ class TendenzaFMTest {
 
 class NazionaliTurnoTest {
     @org.junit.Test fun turnoLeggibile() {
-        org.junit.Assert.assertEquals("sosta prima della giornata 2 · partita 1 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 0)))
-        org.junit.Assert.assertEquals("sosta prima della giornata 2 · partita 2 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 1)))
-        org.junit.Assert.assertEquals("sosta prima della giornata 7", Nazionali.descriviTurno(Nazionali.chiaveU21(7)))
+        org.junit.Assert.assertEquals("sosta di dom 23 ago · partita 1 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 0), 2026))
+        org.junit.Assert.assertEquals("sosta di dom 23 ago · partita 2 di 2", Nazionali.descriviTurno(Nazionali.chiave(2, 1), 2026))
+        org.junit.Assert.assertEquals("sosta di " + DateGiornate.breve(DateGiornate.data(2026, 7).minusWeeks(1)), Nazionali.descriviTurno(Nazionali.chiaveU21(7), 2026))
     }
 }

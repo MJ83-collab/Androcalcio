@@ -2890,7 +2890,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val nuova = GestionalePro.Promessa((l.maxOfOrNull { it.id } ?: 0) + 1, testo, posMax, giornataOggi + giornate)
         dao.setStato(Stato("pro_promesse", GestionalePro.encodePromesse((l + nuova).takeLast(10))))
         caricaPro()
-        _notice.value = "Promessa fatta alla stampa: \"$testo\" entro la giornata ${nuova.scadenza}."
+        _notice.value = "Promessa fatta alla stampa: \"$testo\" entro ${DateGiornate.giorno(DateGiornate.anno(_season.value), nuova.scadenza)}."
     } }
 
     /** Controlla le promesse scadute: mantenerle dà fiducia e tifosi, tradirle li toglie. */
@@ -7064,7 +7064,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val club = dao.allTeams().filter { it.nazione == me.nazione && it.id != me.id && !AllStar.isAllStar(it) }.ifEmpty { return }.random(rng)
         val cifra = (Market.value(mio) * (0.9 + rng.nextDouble() * 0.5)).toLong()
         val g = dao.statoInt(MK.GIORNATA)
-        val testo = "Giornata $g: il ${club.name} segue ${mio.name}. Si parla di ${money(cifra)}."
+        val testo = "${DateGiornate.breve(java.time.LocalDate.ofEpochDay(oggiEpoch()))}: il ${club.name} segue ${mio.name}. Si parla di ${money(cifra)}."
         val l = listOf(testo) + dao.stato("voci").orEmpty().split("|").filter { it.isNotBlank() }
         dao.setStato(Stato("voci", l.take(6).joinToString("|")))
     }

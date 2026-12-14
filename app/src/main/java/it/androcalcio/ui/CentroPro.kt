@@ -66,6 +66,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
     val stats by vm.playerStats.collectAsStateWithLifecycle()
     val pro by vm.pro.collectAsStateWithLifecycle()
     val ex by vm.extra.collectAsStateWithLifecycle()
+    val stagione by vm.season.collectAsStateWithLifecycle()
     val club by vm.club.collectAsStateWithLifecycle()
     val advice by vm.assistantAdvice.collectAsStateWithLifecycle()
     val pos by vm.posizioneOggi.collectAsStateWithLifecycle()
@@ -237,7 +238,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                     SectionTitle("Le tue promesse")
                     if (pro.promesse.isEmpty()) Nota("Nessuna promessa fatta.")
                     pro.promesse.reversed().forEach { p ->
-                        Riga(p.testo, when (p.stato) { 1 -> "Mantenuta"; 2 -> "Tradita"; else -> "Entro la giornata ${p.scadenza}" }, p.aperta)
+                        Riga(p.testo, when (p.stato) { 1 -> "Mantenuta"; 2 -> "Tradita"; else -> "Entro ${it.androcalcio.engine.DateGiornate.giorno(it.androcalcio.engine.DateGiornate.anno(stagione), p.scadenza)}" }, p.aperta)
                     }
                 }
                 Scheda.SOCIAL -> {

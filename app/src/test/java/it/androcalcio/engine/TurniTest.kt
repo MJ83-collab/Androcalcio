@@ -91,10 +91,10 @@ class TurniTest {
 
     @Test
     fun etichetteLeggibili() {
-        assertEquals("giornata 5", Turni.etichetta(m(5, "Serie A")))
+        m(5, "Serie A").let { assertEquals("campionato di " + DateGiornate.giorno(DateGiornate.anno(it.season), 5), Turni.etichetta(it)) }
         assertTrue(Turni.etichetta(m(CoppeEuropee.round(CoppeEuropee.STAGE_GIRONI + 1), camp)).contains("Coppa dei Campioni"))
         assertEquals("Europa" to "Girone 2", Turni.banner(m(CoppeEuropee.round(201), camp)))
-        assertEquals("Giornata" to "5", Turni.banner(m(5, "Serie A")))
+        m(5, "Serie A").let { assertEquals("Campionato" to DateGiornate.corta(DateGiornate.anno(it.season), 5), Turni.banner(it)) }
     }
 
     @Test

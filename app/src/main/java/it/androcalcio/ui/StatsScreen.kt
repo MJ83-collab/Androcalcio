@@ -94,7 +94,7 @@ fun StatsScreen(
                 PcChip(selected = r == upTo, onClick = { pick = r }, label = { Text("$r") })
             }
         }
-        Text("Fino alla giornata $upTo", style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+        Text("Fino a ${it.androcalcio.engine.DateGiornate.giorno(it.androcalcio.engine.DateGiornate.anno(season), upTo)}", style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
 
         if (tab == 0) {
             val rows = goals.filter { it.round <= upTo }.groupBy { it.playerId }

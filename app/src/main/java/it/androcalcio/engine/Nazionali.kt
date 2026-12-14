@@ -19,11 +19,15 @@ object Nazionali {
     fun chiaveU21(giornata: Int) = 2000 + giornata
 
     /** Turno leggibile di una partita delle nazionali (Marco 09/12: "giornata 1004" non aveva senso). */
-    fun descriviTurno(turno: Int): String = when {
-        turno >= 2000 -> "sosta prima della giornata ${turno - 2000}"
-        turno >= 1000 -> "sosta prima della giornata ${(turno - 1000) / 2} · partita ${(turno - 1000) % 2 + 1} di 2"
-        turno > 0 -> "giornata $turno"
-        else -> ""
+    fun descriviTurno(turno: Int, anno: Int): String {
+        // la sosta è la domenica della settimana prima della giornata
+        fun sosta(g: Int) = "sosta di " + DateGiornate.breve(DateGiornate.data(anno, g).minusWeeks(1))
+        return when {
+            turno >= 2000 -> sosta(turno - 2000)
+            turno >= 1000 -> "${sosta((turno - 1000) / 2)} · partita ${(turno - 1000) % 2 + 1} di 2"
+            turno > 0 -> DateGiornate.giorno(anno, turno)
+            else -> ""
+        }
     }
 
     /**

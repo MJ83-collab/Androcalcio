@@ -2,6 +2,11 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    // lavoro 115: date al posto di "giornata N"
+    "campionato di {}" to "league match of {}", "Campionato · {}" to "League · {}", "sosta di {}" to "break of {}",
+    "sosta di {} · partita {} di {}" to "break of {} · match {} of {}", "Entro {}" to "By {}",
+    "Promessa fatta alla stampa: \"{}\" entro {}." to "Promise made to the press: \"{}\" by {}.",
+    "Vigilia del derby ({})" to "Derby eve ({})", "Fino a {}" to "Until {}",
     // lavoro 111: stop in giorni
     "{}: {} giorni di stop in meno" to "{}: {} fewer days out", "{} si è fermato: {} giorni" to "{} is out: {} days",
     "{}: {} giorni di stop" to "{}: {} days out", "{}: {} infortuni, {} giorni persi" to "{}: {} injuries, {} days lost",

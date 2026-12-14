@@ -66,7 +66,7 @@ fun HomeRicca(team: Team, teams: List<Team>, matches: List<MatchResult>, players
                     }
                 }
                 giocate.takeLast(3).reversed().forEach { m ->
-                    Testo("G${m.round}  ${nomi[m.homeTeamId] ?: "?"} ${m.homeGoals}-${m.awayGoals} ${nomi[m.awayTeamId] ?: "?"}",
+                    Testo("${it.androcalcio.engine.DateGiornate.corta(it.androcalcio.engine.DateGiornate.anno(m.season), m.round)}  ${nomi[m.homeTeamId] ?: "?"} ${m.homeGoals}-${m.awayGoals} ${nomi[m.awayTeamId] ?: "?"}",
                         grassetto = m.homeTeamId == team.id || m.awayTeamId == team.id)
                 }
             }

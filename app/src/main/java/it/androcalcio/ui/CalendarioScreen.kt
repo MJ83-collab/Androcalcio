@@ -182,7 +182,7 @@ fun CalendarioScreen(
                 Text("Simula fino a:", color = AC.Text, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
                 PcChip(false, { round = 0; onSimulaFino(nextRound + 4) }, { Text("+5 giornate") })
                 if (nextRound <= mercato) PcChip(false, { round = 0; onSimulaFino(mercato) }, { Text("Mercato invernale") })
-                if (derby != null && derby.round > nextRound) PcChip(false, { round = 0; onSimulaFino(derby.round - 1) }, { Text("Vigilia del derby (g. ${derby.round})") })
+                if (derby != null && derby.round > nextRound) PcChip(false, { round = 0; onSimulaFino(derby.round - 1) }, { Text("Vigilia del derby (${DateGiornate.giorno(DateGiornate.anno(season), derby.round)})") })
             }
         }
         }
@@ -246,7 +246,7 @@ fun CalendarioScreen(
                 }
             }
         } else if (tab == 0) {
-            Text("Giornata $shown di $lastRound · ${DateGiornate.testo(DateGiornate.anno(season), shown)} · ${team.campionato}", color = AC.Text,
+            Text("${DateGiornate.testo(DateGiornate.anno(season), shown)} · $shown/$lastRound · ${team.campionato}", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             // Sosta per le nazionali (miglioria 18): avviso e amichevole del club con chi resta
             if (shown in it.androcalcio.engine.Nazionali.DATE) {
@@ -268,7 +268,7 @@ fun CalendarioScreen(
                 }
             }
         } else {
-            Text("Giornata $shown di $lastRound · ${team.campionato} $season", color = AC.Text,
+            Text("${DateGiornate.testo(DateGiornate.anno(season), shown)} · $shown/$lastRound · ${team.campionato}", color = AC.Text,
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items((1..lastRound).toList()) { r ->

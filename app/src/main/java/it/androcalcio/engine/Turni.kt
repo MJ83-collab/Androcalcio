@@ -106,9 +106,9 @@ object Turni {
         return if (eCampionato(chiave)) d else d.plusDays(3)
     }
 
-    /** Titolo e numero per il banner della partita: ("Giornata", "7"), ("Coppa", "Turno 3"), ("Europa", "Girone 2"). */
+    /** Titolo e numero per il banner della partita: ("Campionato", "4 ott"), ("Coppa", "Turno 3"), ("Europa", "Girone 2"). */
     fun banner(m: MatchResult): Pair<String, String> {
-        if (!Cup.isCup(m.round)) return "Giornata" to "${m.round}"
+        if (!Cup.isCup(m.round)) return "Campionato" to DateGiornate.corta(DateGiornate.anno(m.season), m.round)
         val stage = Cup.stageOf(m.round)
         return when {
             stage >= CoppeEuropee.STAGE_GIRONI -> (if (CoppaSudamericana.isSudamericana(m.league)) "Sud America" else "Europa") to when (stage) {
@@ -132,9 +132,9 @@ object Turni {
         return "$giorno ${d.dayOfMonth} $mese"
     }
 
-    /** Nome del turno per le schermate: "giornata 7" oppure la coppa e il suo turno. */
+    /** Nome del turno per le schermate: "campionato di dom 4 ott" oppure la coppa e il suo turno. */
     fun etichetta(m: MatchResult): String {
-        if (!Cup.isCup(m.round)) return "giornata ${m.round}"
+        if (!Cup.isCup(m.round)) return "campionato di ${DateGiornate.giorno(DateGiornate.anno(m.season), m.round)}"
         val stage = Cup.stageOf(m.round)
         return if (CoppeEuropee.isEuropea(m.league) || stage >= CoppeEuropee.STAGE_GIRONI) {
             val nome = CoppeEuropee.Coppa.values().firstOrNull { CoppeEuropee.key(it) == m.league }?.nome ?: "Coppa europea"

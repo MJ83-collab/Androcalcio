@@ -220,10 +220,10 @@ private fun Intestazione(team: Team, season: String, prossima: MatchResult?, avv
         ) {
             Text(season, color = Color(0xFF111111), fontWeight = FontWeight.Black, fontSize = 11.sp)
             Text(if (prossima == null) "—" else if (tipoGara(prossima) == TipoGara.AMICHEVOLE) "Amichevole"
-                else if (it.androcalcio.engine.Cup.isCup(prossima.round)) "COPPA" else "Giornata",
+                else if (it.androcalcio.engine.Cup.isCup(prossima.round)) "COPPA" else "Campionato",
                 color = Color(0xFFC62828), fontWeight = FontWeight.Black, fontSize = 11.sp)
             if (prossima != null && tipoGara(prossima) == TipoGara.CAMPIONATO)
-                Text("${prossima.round}", color = Color(0xFF111111), fontWeight = FontWeight.Black, fontSize = 16.sp)
+                Text(it.androcalcio.engine.DateGiornate.corta(it.androcalcio.engine.DateGiornate.anno(season), prossima.round), color = Color(0xFF111111), fontWeight = FontWeight.Black, fontSize = 16.sp)
         }
         if (b != null) Lato(b, Modifier.weight(1f), false) else Box(Modifier.weight(1f))
     }
@@ -324,7 +324,7 @@ private fun Trofeo(prossima: MatchResult?, team: Team) {
             prossima == null -> "Fine stagione"
             tipo == TipoGara.AMICHEVOLE -> "Amichevole"
             tipo == TipoGara.COPPA -> "Turno di coppa"
-            else -> "Giornata ${prossima.round}"
+            else -> "Campionato · " + it.androcalcio.engine.DateGiornate.giorno(it.androcalcio.engine.DateGiornate.anno(prossima.season), prossima.round)
         }, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
     }
 }
