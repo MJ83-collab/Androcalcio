@@ -75,11 +75,11 @@ class InfortuniGiorniTest {
             var rosa = (1L..24L).map { g(id = it) }
             var giorniFermi = 0; var infortuni = 0
             repeat(3 * 38) {
+                if (perGiorno) rosa = (1..7).fold(rosa) { acc, _ -> acc.map { Infortuni.scala(it, 1, rng) } }
                 val giocano = rosa.filter { it.injuredRounds == 0 }.take(11).map { it.id }.toSet()
                 val prima = rosa.associate { it.id to it.injuredRounds }
-                rosa = if (perGiorno) Medical.afterMatch(rosa, giocano, cura, rng, giorni = 0)
-                    .let { r -> (1..7).fold(r) { acc, _ -> acc.map { Infortuni.scala(it, 1, rng) } } }
-                else Medical.afterMatch(rosa, giocano, cura, rng, giorni = 7)
+                // tua squadra: i 7 giorni passano uno alla volta prima della partita (che scala 0); le altre: 7 dentro la partita
+                rosa = Medical.afterMatch(rosa, giocano, cura, rng, giorni = if (perGiorno) 0 else 7)
                 infortuni += rosa.count { (prima[it.id] ?: 0) == 0 && it.injuredRounds > 0 }
                 rosa.forEach { assertTrue(it.injuredRounds >= 0); if (it.injuredRounds == 0) assertEquals("", it.infortunio) }
                 giorniFermi += rosa.sumOf { it.injuredRounds }
