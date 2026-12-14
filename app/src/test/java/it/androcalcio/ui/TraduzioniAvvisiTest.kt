@@ -23,7 +23,7 @@ class TraduzioniAvvisiTest {
     @Test fun partite() {
         assertEquals("Penalties: 4-3.", t("Rigori: 4-3."))
         assertEquals("Simulated 5 matchdays.", t("Simulate 5 giornate."))
-        assertEquals("Rossi leaves for Brazil: back in 3 matchdays.", t("Rossi parte per Brazil: rientro tra 3 giornate."))
+        assertEquals("Rossi leaves for Brazil: back in 21 days.", t("Rossi parte per Brazil: rientro tra 21 giorni."))
         assertEquals("1 suspended: not playing today.", t("1 squalificato: oggi non gioca."))
         assertEquals("Teamwork training already done: repeat in 2 days.", t("Allenamento di intesa già fatto: ripeti tra 2 giorni."))
     }
