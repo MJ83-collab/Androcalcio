@@ -106,7 +106,7 @@ fun ArchivioScreen(
                     val occupato = missioni.any { it.staffId == s.id }
                     PcAction(onClick = { onMirata(s, f); mirata = false }, enabled = !occupato, modifier = Modifier.fillMaxWidth()) {
                         Text(if (occupato) "${s.name} (in missione)"
-                            else "${s.name} · ${money(it.androcalcio.engine.Scouting.cost(s.skill, scala))} · rientro in ${ArchivioScout.durata(s.skill)} giornate")
+                            else "${s.name} · ${money(it.androcalcio.engine.Scouting.cost(s.skill, scala))} · rientro in ${ArchivioScout.durata(s.skill) * 7} giorni")
                     }
                 }
             }
@@ -148,7 +148,7 @@ fun ArchivioScreen(
                     GlassCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${s.name} · abilità ${s.skill}", style = MaterialTheme.typography.titleSmall)
-                            if (m != null) Text("In missione: ${m.area} · rientro tra ${m.giornate} ${if (m.giornate == 1) "giornata" else "giornate"}", color = AC.Warn, fontSize = 13.sp)
+                            if (m != null) Text("In missione: ${m.area} · rientro tra ${it.androcalcio.engine.Missioni.giorniRimasti(m.giornate)} giorni", color = AC.Warn, fontSize = 13.sp)
                             else {
                                 Text("Libero. Incarico: scegli dove mandarlo (oppure usa Ricerca per una ricerca mirata).", color = AC.TextDim, fontSize = 12.sp)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

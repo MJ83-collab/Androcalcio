@@ -81,6 +81,11 @@ object Youths {
 
 /** Aree del mondo in cui gli osservatori possono essere mandati a cercare giocatori svincolati. */
 object Missioni {
+    /** Lavoro 114: in ScoutMission.giornate i giorni si salvano come BASE + giorni; sotto BASE sono giornate vecchie. */
+    private const val BASE = 1000
+    fun inGiorni(giorni: Int): Int = BASE + giorni
+    fun giorniRimasti(salvato: Int): Int = if (salvato >= BASE) salvato - BASE else salvato * 7
+
     data class Area(val nome: String, val nazioni: List<String>, val min: Int, val max: Int, val giovani: Boolean = false)
 
     val AREE = listOf(

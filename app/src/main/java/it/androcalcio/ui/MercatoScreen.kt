@@ -273,7 +273,7 @@ private fun PassiTrattativa(libero: Boolean, clubOk: Boolean, corrente: Int) {
     Text(
         when {
             libero -> "Svincolato: parli direttamente col giocatore."
-            !clubOk -> "Passo 1: prima il club deve accettare il prezzo (risposta alla prossima giornata)."
+            !clubOk -> "Passo 1: prima il club deve accettare il prezzo (risposta il giorno dopo)."
             else -> "Il club ha accettato: ora trattate con il giocatore sull'ingaggio."
         },
         color = AC.TextDim, fontSize = 11.sp
@@ -334,7 +334,7 @@ fun TrattativaDialog(
                     if (pre) Text("Pre-contratto: l'ultimo anno di contratto. Firmi senza pagare il club.",
                         color = AC.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     if (!libero && !clubOk) {
-                        Text("Prezzo al club (risposta alla prossima giornata)", color = AC.TextDim, fontSize = 11.sp)
+                        Text("Prezzo al club (risposta il giorno dopo)", color = AC.TextDim, fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             PcAction(onClick = { amount = (amount - step).coerceAtLeast(step) }) { Text("−") }

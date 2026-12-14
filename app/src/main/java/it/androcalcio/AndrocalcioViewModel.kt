@@ -945,13 +945,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun giornataEventi(t: Team): Int =
-        dao.matchesOnce(key(t), _season.value).filter { !it.played && !Cup.isCup(it.round) }.minOfOrNull { it.round } ?: 99
-
     private suspend fun attesaEventi(t: Team): Map<Iniziative.Categoria, Int> {
         val ultime = Iniziative.decode(dao.stato(Iniziative.KEY))
-        val anno = prefs.getInt("season_year", 2026); val g = giornataEventi(t)
-        return Iniziative.Categoria.values().associateWith { c -> Iniziative.attesa(ultime[c], anno, g) }
+        val oggi = oggiEpoch()
+        return Iniziative.Categoria.values().associateWith { c -> Iniziative.attesa(ultime[c], oggi) }
     }
 
     /** Organizza un evento del club: costo o incasso subito, effetti su tifosi e morale. */
@@ -961,7 +958,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val e = Iniziative.trova(id) ?: return@launch
             val t = dao.team(me.id)
             val attesa = attesaEventi(t)[e.categoria] ?: 0
-            if (attesa > 0) { _notice.value = "${e.categoria.nome}: riprova tra $attesa giornate."; return@launch }
+            if (attesa > 0) { _notice.value = "${e.categoria.nome}: riprova tra $attesa giorni."; return@launch }
             val soldi = Iniziative.soldi(e, Sponsors.fama(dao.statoInt(StatoKeys.TIFOSI), dao.statoInt(StatoKeys.REPUTAZIONE)))
             if (soldi < 0 && t.budget < -soldi) { _notice.value = "${e.nome}: budget insufficiente."; return@launch }
             dao.updateTeam(t.copy(budget = t.budget + soldi))
@@ -970,7 +967,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (e.morale != 0) dao.updatePlayers(dao.playersOnce(t.id).map { p -> p.copy(morale = (p.morale + e.morale).coerceIn(0, 100)) })
             val ultime = Iniziative.decode(dao.stato(Iniziative.KEY))
             dao.setStato(Stato(Iniziative.KEY,
-                Iniziative.encode(ultime + (e.categoria to prefs.getInt("season_year", 2026) * 100 + giornataEventi(t)))))
+                Iniziative.encode(ultime + (e.categoria to oggiEpoch().toInt()))))
             _notice.value = "${e.nome}: fatto!"
             caricaMigliorie(); refreshClub()
         }
@@ -2276,7 +2273,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private object MK {
         const val GIORNATA = "giornata_mercato"     // contatore delle giornate giocate
         fun no(id: Long) = "no_$id"                 // risposte negative consecutive del giocatore (su 3)
-        fun cool(id: Long) = "cool_$id"             // giornata da cui il giocatore torna a trattare
+        fun cool(id: Long) = "cool_$id"             // vecchio: giornata da cui il giocatore torna a trattare
+        fun coolGiorno(id: Long) = "coolg_$id"      // lavoro 114: giorno (epochDay) da cui torna a trattare
         fun pend(id: Long) = "pend_$id"             // prezzo proposto al club (0 = nessuna); dopo l'ok, prezzo concordato
         fun clubOk(id: Long) = "clubok_$id"         // 1 = il club ha accettato: si tratta con il giocatore
     }
@@ -2451,8 +2449,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun offer(p: Player, price: Long, wage: Long = wageAsk(p), years: Int = 3) {
         viewModelScope.launch(gestoreErrori) {
             val buyer = selectedTeam.value ?: return@launch
-            val giornata = dao.statoInt(MK.GIORNATA)
-            val cool = dao.statoInt(MK.cool(p.id))
+            val delusoGiorni = giorniDeluso(p.id)
             when {
                 dao.stato("ffp_blocco") == _season.value ->
                     _offer.value = OfferResult.Rejected("Mercato in entrata bloccato per il fair play finanziario: hai speso troppo rispetto agli incassi.")
@@ -2460,13 +2457,24 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     _offer.value = OfferResult.Rejected("${p.name} ha già firmato: arriva il primo giorno di mercato aperto.")
                 players.value.size >= Market.MAX_SQUAD ->
                     _offer.value = OfferResult.Rejected("Rosa piena (massimo ${Market.MAX_SQUAD} giocatori).")
-                cool > giornata ->
-                    _offer.value = OfferResult.Rejected("${p.name} è deluso e non tratta: torna disponibile tra ${cool - giornata} giornate.")
+                delusoGiorni > 0 ->
+                    _offer.value = OfferResult.Rejected("${p.name} è deluso e non tratta: torna disponibile tra $delusoGiorni giorni.")
                 p.teamId == Market.SVINCOLATO_ID || preContratto(p) || dao.statoInt(MK.clubOk(p.id)) == 1 ->
                     _offer.value = playerTalk(p, buyer, wage, years)
                 else -> _offer.value = clubTalk(p, buyer, price, years)
             }
         }
+    }
+
+    /** Giorni che mancano perché un giocatore deluso torni a trattare. I salvataggi vecchi (giornate) valgono 7 l'una. */
+    private suspend fun giorniDeluso(id: Long): Int {
+        val oggi = oggiEpoch()
+        val vecchio = dao.statoInt(MK.cool(id)) - dao.statoInt(MK.GIORNATA)
+        if (dao.stato(MK.coolGiorno(id)) == null && vecchio > 0) {
+            dao.setStato(Stato(MK.coolGiorno(id), (oggi + vecchio * 7).toString()))
+            dao.setStato(Stato(MK.cool(id), "0"))
+        }
+        return ((dao.stato(MK.coolGiorno(id))?.toLongOrNull() ?: 0L) - oggi).coerceIn(0L, 400L).toInt()
     }
 
     /** Trattativa col club: la risposta non è immediata se l'offerta è valida (arriva alla prossima giornata). */
@@ -2483,7 +2491,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             price < d -> OfferResult.Counter(p, d, 0L, years)
             else -> {
                 dao.setStatoInt(MK.pend(p.id), price.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), 0, Int.MAX_VALUE)
-                OfferResult.Pending("Il club valuta la proposta: la risposta arriva alla prossima giornata.")
+                OfferResult.Pending("Il club valuta la proposta: la risposta arriva il giorno dopo.")
             }
         }
     }
@@ -2511,10 +2519,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.setStatoInt(MK.no(p.id), n)
             return OfferResult.Rejected("$msg Risposta negativa $n di 3.")
         }
-        val giorni = Market.cooldown(p)
+        val giorni = Market.cooldown(p) * 7
         dao.setStatoInt(MK.no(p.id), 0)
-        dao.setStatoInt(MK.cool(p.id), dao.statoInt(MK.GIORNATA) + giorni, 0, Int.MAX_VALUE)
-        return OfferResult.Rejected("$msg Terza risposta negativa: l'affare salta. ${p.name} è deluso e non tratta per $giorni giornate.")
+        dao.setStato(Stato(MK.coolGiorno(p.id), (oggiEpoch() + giorni).toString()))
+        return OfferResult.Rejected("$msg Terza risposta negativa: l'affare salta. ${p.name} è deluso e non tratta per $giorni giorni.")
     }
 
     /** Firma: il prezzo concordato col club (zero per gli svincolati) va al club venditore. */
@@ -2785,13 +2793,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (note.isNotEmpty()) avviso(note.joinToString(". ") + ".")
     }
 
-    /** A ogni giornata il club risponde alle proposte della giornata prima (positiva o negativa). */
+    /** Il club risponde alle proposte il giorno dopo (lavoro 114), e comunque entro la partita successiva. */
     private suspend fun risolviMercato() {
         mercatoAperto()   // prima di giocare: se la finestra è aperta, arrivano i giocatori già firmati
         dao.setStatoInt(MK.GIORNATA, dao.statoInt(MK.GIORNATA) + 1, 0, Int.MAX_VALUE)
-        processaMissioni(kotlin.random.Random.Default)
+        processaMissioni(kotlin.random.Random.Default, oggiEpoch(), 7)
+        generaVoce(kotlin.random.Random.Default)
+        risolviOfferte()
+    }
+
+    private suspend fun risolviOfferte() {
         val rng = kotlin.random.Random.Default
-        generaVoce(rng)
         for (s in dao.pendingClubOffers()) {
             val pid = s.chiave.removePrefix("pend_").toLongOrNull() ?: continue
             val prezzo = s.valore.toLongOrNull() ?: 0L
@@ -3224,9 +3236,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 _notice.value = "${s.name} è già in missione."
                 return@launch
             }
-            val giornate = Missioni.durata(s.skill)
-            dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = area, giornate = giornate)))
-            _notice.value = "${s.name} parte per $area: rientro tra $giornate ${if (giornate == 1) "giornata" else "giornate"}."
+            val giorni = Missioni.durata(s.skill) * 7
+            processaMissioni(kotlin.random.Random.Default, oggiEpoch(), 0)
+            dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = area, giornate = Missioni.inGiorni(giorni))))
+            _notice.value = "${s.name} parte per $area: rientro tra $giorni giorni."
         }
     }
 
@@ -3238,11 +3251,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (dao.missionsOnce().any { it.staffId == s.id }) { _notice.value = "${s.name} è già in missione."; return@launch }
             val costo = Scouting.cost(s.skill, Scouting.scala(dao.playersOnce(me.id)))
             if (costo > me.budget) { _notice.value = "Budget insufficiente (servono ${money(costo)})."; return@launch }
-            val giornate = ArchivioScout.durata(s.skill)
-            dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = ArchivioScout.codifica(filtro), giornate = giornate)))
+            val giorni = ArchivioScout.durata(s.skill) * 7
+            processaMissioni(kotlin.random.Random.Default, oggiEpoch(), 0)
+            dao.saveMissions(listOf(ScoutMission(teamId = me.id, staffId = s.id, area = ArchivioScout.codifica(filtro), giornate = Missioni.inGiorni(giorni))))
             dao.updateTeam(me.copy(budget = me.budget - costo))
             registra(me.id, "Ricerca mirata (${s.name})", -costo, me.budget - costo)
-            _notice.value = "${s.name} parte per una ricerca mirata (${money(costo)}): rientro tra $giornate ${if (giornate == 1) "giornata" else "giornate"}."
+            _notice.value = "${s.name} parte per una ricerca mirata (${money(costo)}): rientro tra $giorni giorni."
         }
     }
 
@@ -3262,12 +3276,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             else "${scout.name} rientra dalla ricerca mirata: ${trovati.size} giocatori nuovi nell'archivio."
     }
 
-    /** Ogni giornata le missioni avanzano; al rientro gli osservatori portano giocatori svincolati. */
-    private suspend fun processaMissioni(rng: kotlin.random.Random) {
+    /**
+     * Le missioni avanzano coi giorni (segno "miss_ultimo"; [senzaSegno] se non c'è); al rientro gli osservatori
+     * portano giocatori svincolati.
+     */
+    private suspend fun processaMissioni(rng: kotlin.random.Random, giorno: Long, senzaSegno: Int) {
+        val segno = Infortuni.leggiUltimo(dao.stato("miss_ultimo"))
+        val nuovo = segno[0L] == null
+        val dalSegno = Infortuni.giorniDa(segno, 0L, giorno)
+        val passati = if (nuovo) senzaSegno else dalSegno
+        dao.setStato(Stato("miss_ultimo", Infortuni.scriviUltimo(segno)))
+        if (passati <= 0) return
         val staff = dao.allStaff().associateBy { it.id }
         for (m in dao.missionsOnce()) {
-            val restanti = m.giornate - 1
-            if (restanti > 0) { dao.saveMissions(listOf(m.copy(giornate = restanti))); continue }
+            val restanti = Missioni.giorniRimasti(m.giornate) - passati
+            if (restanti > 0) { dao.saveMissions(listOf(m.copy(giornate = Missioni.inGiorni(restanti)))); continue }
             dao.deleteMissions(listOf(m))
             val sc = staff[m.staffId] ?: continue
             if (ArchivioScout.eMirata(m.area)) { rientroMirata(m, sc, rng); continue }
@@ -4957,7 +4980,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             staff.filter { it.role == Staffing.SCOUT && it.id !in inMissione }.forEach { s ->
                 val area = Missioni.AREE.random(rng).nome
                 val giornate = Missioni.durata(s.skill)
-                dao.saveMissions(listOf(ScoutMission(teamId = id, staffId = s.id, area = area, giornate = giornate)))
+                dao.saveMissions(listOf(ScoutMission(teamId = id, staffId = s.id, area = area, giornate = Missioni.inGiorni(giornate * 7))))
                 fatto += "Osservatore ${s.name}: parte per $area"
             }
         }
@@ -6556,6 +6579,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
         dao.updatePlayers(Tutoraggio.avanza(rosaInf, giorniPassati))
         teamInf?.let { avanzaCantieri(nuovoOggi.toEpochDay(), it, giorniPassati) }
+        processaMissioni(kotlin.random.Random.Default, nuovoOggi.toEpochDay(), giorniPassati)
+        risolviOfferte()
         // Frecce su forma, SF e morale: confronto con i valori salvati all'ultimo giorno passato
         rosa.forEach { p ->
             dao.setStato(Stato(TendenzaFM.chiaveTendenza(p.id), TendenzaFM.codifica(TendenzaFM.calcola(p, dao.stato(TendenzaFM.chiaveUltimo(p.id))))))

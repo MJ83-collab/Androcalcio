@@ -2,11 +2,12 @@ package it.androcalcio.engine
 
 /**
  * Eventi del club: beneficenza, spot pubblicitari e giornate con le scuole. Si pagano o fanno incassare subito.
- * Per ogni categoria se ne può fare uno ogni [ATTESA] giornate. Stato: "categoria=stagione*100+giornata;...".
+ * Per ogni categoria se ne può fare uno ogni [ATTESA] giorni. Stato: "categoria=giorno (epochDay);..."
+ * (lavoro 114; i valori vecchi "stagione*100+giornata" sono letti e convertiti al volo).
  */
 object Iniziative {
     const val KEY = "iniziative"
-    const val ATTESA = 4
+    const val ATTESA = 28
 
     enum class Categoria(val nome: String) { BENEFICENZA("Beneficenza"), SPOT("Spot pubblicitari"), SCUOLA("Scuole") }
 
@@ -36,7 +37,11 @@ object Iniziative {
 
     fun encode(m: Map<Categoria, Int>) = m.entries.joinToString(";") { "${it.key.name}=${it.value}" }
 
-    /** Giornate ancora da aspettare (0 = si può fare). A stagione nuova si riparte subito. */
-    fun attesa(ultima: Int?, anno: Int, giornata: Int): Int =
-        if (ultima == null || ultima / 100 != anno) 0 else (ATTESA - (giornata - ultima % 100)).coerceIn(0, ATTESA)
+    /** Giorni ancora da aspettare (0 = si può fare). Un segno nel futuro (nuova carriera) non blocca. */
+    fun attesa(ultima: Int?, oggi: Long): Int {
+        if (ultima == null) return 0
+        val giorno = if (ultima >= 100_000) DateGiornate.data(ultima / 100, ultima % 100).toEpochDay() else ultima.toLong()
+        val passati = oggi - giorno
+        return if (passati < 0) 0 else (ATTESA - passati).coerceAtLeast(0L).toInt()
+    }
 }

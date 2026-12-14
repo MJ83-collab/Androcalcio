@@ -283,7 +283,7 @@ private fun SchedaEvento(e: Iniziative.Evento, attesa: Int, onFai: () -> Unit) {
         }.joinToString(" · "), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             PcButton("Organizza", onFai, main = true, enabled = attesa == 0)
-            if (attesa > 0) Text("tra $attesa giornate", color = AC.Warn, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+            if (attesa > 0) Text("tra $attesa giorni", color = AC.Warn, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }

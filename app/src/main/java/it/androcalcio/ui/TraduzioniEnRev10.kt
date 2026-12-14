@@ -227,7 +227,7 @@ internal val EN_REV10: Map<String, String> = mapOf(
     "Valida alternativa" to "Valid alternative", "Sconosciuto" to "Unknown", "Adatto alla rosa: {}" to "Fits the squad: {}",
     "L'osservatore parte con i filtri scelti e, al rientro, porta da 3 a 5 giocatori nuovi nell'archivio." to "The scout leaves with the chosen filters and, on return, brings 3 to 5 new players into the archive.",
     "Il voto confronta ogni giocatore con chi hai già nello stesso ruolo." to "The rating compares each player with those you already have in the same role.",
-    "In missione: {} · rientro tra {} {}" to "On a mission: {} · back in {} {}", "Vedi i rapporti filtrati ({})" to "See filtered reports ({})",
+    "In missione: {} · rientro tra {} giorni" to "On a mission: {} · back in {} days", "Vedi i rapporti filtrati ({})" to "See filtered reports ({})",
     "Liv." to "Lv.", "Pot." to "Pot.", "Prezzo massimo {} M" to "Maximum price {} M", "Il tuo migliore nel ruolo: {} ({})." to "Your best in the role: {} ({}).",
     "Ti resta in cassa: {}" to "Left in the bank: {}", "Budget insufficiente: mancano {}" to "Insufficient budget: {} short",
     "Abilità" to "Ability", "Potenziale" to "Potential", "Stipendio" to "Wage", "Osservazioni" to "Scouting reports",
