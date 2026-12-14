@@ -264,6 +264,11 @@ fun MangaPitch(
             pl?.let { q -> it.androcalcio.engine.Duelli.Atleta(q.en, q.dr, q.ag, q.ve, q.qu, it.androcalcio.engine.Fisico.altezza(q), it.androcalcio.engine.Fisico.pesoForma(q)) }
         }
     }
+    if (sim != null) {   // lavoro 100: posti del calcio d'inizio dalla formazione vera
+        val cc = hf.coords(); val co = af.coords()
+        sim.schieramentoCasa = it.androcalcio.engine.CalcioInizio.schieramento(cc, co, true).map { (x, y) -> Offset(x, y) }
+        sim.schieramentoOspiti = it.androcalcio.engine.CalcioInizio.schieramento(cc, co, false).map { (x, y) -> Offset(x, y) }
+    }
     if (sim != null) { sim.atleti = atletiDuello; sim.pressingCasa = tatticaCasa.pressing; sim.pressingOspiti = tatticaOspiti.pressing }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }
@@ -318,7 +323,7 @@ fun MangaPitch(
                 var vmax = (if (esu != null) 0.13f else 0.095f) * passoGioc[i]
                 if (tiratore) { vmax = 0.4f; vx *= 3f; vy *= 3f }
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
-                if (sim?.fermo != null && !sim.inBarriera(i)) vmax = 0.04f   // gioco fermo: si cammina (la barriera si piazza)
+                if (sim?.fermo != null && !sim.inBarriera(i)) vmax = if (sim.fermo == it.androcalcio.engine.CalcioInizio.TESTO) RIENTRO else 0.04f   // gioco fermo: si cammina (dopo il gol si corre al proprio posto)
                 if (colpito) vmax = if (sim!!.aTerraT < 3f) 0f else 0.05f   // a terra 3 secondi, poi zoppica
                 // Duelli: il difensore scatta sul portatore, chi ha la palla rallenta; il saltato e chi inciampa restano indietro
                 sim?.duello?.let { du -> if (!du.risolto) {
@@ -1048,6 +1053,9 @@ fun MomentoChiave(scena: it.androcalcio.engine.Scene.Scena, testo: String, squad
  * Le posizioni sono quelle disegnate dei 22 giocatori (0..10 casa, 11..21 ospiti; 0 e 11 portieri).
  * I comandi `passa`, `porta` e `tira` sono sospesi finché il gesto non è finito.
  */
+/** Lavoro 100: corsetta di rientro al calcio d'inizio (circa 8 m/s a ×1, come 0,095 = 10 m/s). */
+private const val RIENTRO = 0.075f
+
 class PallonePista {
     var x by androidx.compose.runtime.mutableFloatStateOf(0.5f)
     var y by androidx.compose.runtime.mutableFloatStateOf(0.5f)
@@ -1139,6 +1147,18 @@ class PallonePista {
     class Soccorso(val id: Long, var punto: Offset?, val caso: it.androcalcio.engine.Soccorsi.Caso, val maglia: Color) { var t = 0f }
     var soccorso: Soccorso? = null; private set
     private val caso = java.util.Random()
+
+    /** Lavoro 100: posti per il calcio d'inizio (li mette MangaPitch dalla formazione), quando batte casa o ospiti. */
+    var schieramentoCasa: List<Offset>? = null
+    var schieramentoOspiti: List<Offset>? = null
+    /** Chi batte il prossimo calcio d'inizio (dopo il gol: chi ha subito). */
+    var batteCasa = true
+    private fun schieramento(casa: Boolean) = if (casa) schieramentoCasa else schieramentoOspiti
+    /** Secondi che servono a tutti per arrivare al posto del calcio d'inizio correndo a [vel]. */
+    fun tempoRientro(casa: Boolean, vel: Float): Float {
+        val s = schieramento(casa) ?: return 0f
+        return pos.indices.maxOfOrNull { i -> s.getOrNull(i)?.let { distanza(pos[i], it) } ?: 0f }?.div(vel) ?: 0f
+    }
 
     /** Fischio: la palla si ferma nel punto [dove] (null = dov'è) per [durata] secondi. */
     suspend fun ferma(testo: String, dove: Offset?, durata: Float) {
@@ -1296,6 +1316,8 @@ class PallonePista {
     }
 
     private fun forzatoBase(i: Int): Offset? = when {
+        // Lavoro 100: calcio d'inizio dopo il gol, ognuno al suo posto nella sua metà
+        fermo == it.androcalcio.engine.CalcioInizio.TESTO && schieramento(batteCasa) != null -> schieramento(batteCasa)!!.getOrNull(i)
         // Punizione: il portiere si piazza sulla linea, verso il palo dalla parte del pallone (il rigore lo lascia al centro)
         fermo == "PUNIZIONE" && piazzato != null && i == (if (piazzato == true) 11 else 0) ->
             Offset(if (piazzato == true) 0.985f else 0.015f, 0.5f + (y - 0.5f) * 0.18f)
@@ -1782,7 +1804,9 @@ fun rememberPalla(
         if (e.type == EventType.GOAL && !veloce) {
             delay(1500)                              // la partita va in pausa per esultanza e replay
             while (pausaOra.value) delay(150)
-            sim.ferma("CALCIO D'INIZIO", Offset(0.5f, 0.5f), 2f)
+            // Lavoro 100: tutti tornano nella loro metà in formazione, poi batte chi ha subito
+            sim.batteCasa = !e.home
+            sim.ferma(it.androcalcio.engine.CalcioInizio.TESTO, Offset(0.5f, 0.5f), (sim.tempoRientro(!e.home, RIENTRO) * 1.15f + 1f).coerceIn(2f, 9f))
             sim.passa(if (e.home) 11..21 else 0..10, Offset(if (e.home) 0.56f else 0.44f, 0.5f), 0.2f * ritmo)
         }
         } finally {

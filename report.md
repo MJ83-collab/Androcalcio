@@ -601,3 +601,9 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Esultanza visibile. Le fasce "GOAL" e "0 - 1" ora sono piccole, in alto sotto il tabellone (Pitch3D).
 - Telecamera più vicina al marcatore: `ZOOM_ESULTANZA` 2,1 (era 1,45); lo zoom forzato arriva più in fretta (Prospettiva, 0,07 per fotogramma).
 - La scritta dell'esultanza è più piccola e in basso, sopra il radar (ScenaEsultanza, vale anche nel 2D).
+
+## Lavoro 100 (14/12, Opus; 0.9.129 / 138; da provare)
+- Dopo il gol tutti tornano nella propria metà, nei posti della formazione (engine/CalcioInizio.kt, test CalcioInizioTest).
+- Chi ha subito batte: i suoi due più avanzati vanno sul pallone; gli avversari restano fuori dal cerchio di centrocampo.
+- Nel fermo "CALCIO D'INIZIO" si corre (RIENTRO 0,075 ≈ 8 m/s), non si cammina. Il fermo dura il tempo del rientro (2-9 s), poi si batte.
+- PallonePista: schieramentoCasa/Ospiti, batteCasa, tempoRientro(). Risultati del motore non toccati.
