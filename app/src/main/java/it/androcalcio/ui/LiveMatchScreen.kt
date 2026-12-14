@@ -73,7 +73,7 @@ import it.androcalcio.ui.theme.AC
 object SchermoPartita { var intero by androidx.compose.runtime.mutableStateOf(false) }
 
 /** Pannello della partita dal vivo aperto dalla barra in basso. */
-private enum class LivePanel { NESSUNO, TATTICA, STAT, ASSISTENTE }
+private enum class LivePanel { NESSUNO, TATTICA, STAT, ASSISTENTE, VOTI }
 
 /** Partita dal vivo: tabellone in alto, campo grande al centro con telecronaca e vice, fascia comandi in basso. */
 @Composable
@@ -451,6 +451,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 }
             }
             item { PcChip(selected = false, onClick = { if (!info.paused) { viceInPausa = true; vm.setLivePaused(true) }; viceLive = true }, label = { Text("🧠 Chiedi al vice") }) }
+            item { PcChip(selected = panel == LivePanel.VOTI, onClick = { panel = if (panel == LivePanel.VOTI) LivePanel.NESSUNO else LivePanel.VOTI },
+                label = { Text("⭐ Voti e condizione") }) }
             if (!m.finished) item {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PcChip(selected = m.urloAttivo(info.userHome) != null, onClick = { apriInter { urliAperto = true } },
@@ -533,6 +535,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                             { vm.livePressing(it) }, { vm.liveLine(it) }
                         )
                     }
+                }
+                LivePanel.VOTI -> item {
+                    val energia: (Player) -> Int = { p -> (p.condition * m.energyOf(p)).toInt().coerceIn(0, 100) }
+                    VotiLive(if (info.userHome) m.home else m.away, if (info.userHome) m.xiH.toList() else m.xiA.toList(),
+                        if (info.userHome) m.away else m.home, if (info.userHome) m.xiA.toList() else m.xiH.toList(),
+                        { m.votoLive(it.id) }, energia)
                 }
                 LivePanel.STAT -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

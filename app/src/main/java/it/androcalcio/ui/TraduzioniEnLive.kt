@@ -2,6 +2,9 @@ package it.androcalcio.ui
 
 /** Traduzioni del motore (testi della partita, notizie). */
 internal val EN_LIVE: Map<String, String> = mapOf(
+    "⭐ Voti e condizione" to "⭐ Ratings and fitness",
+    "VOTI E CONDIZIONE" to "RATINGS AND FITNESS",
+    "voto · condizione" to "rating · fitness",
     "Gol annullato dall'arbitro: {} ({}) era in posizione irregolare" to "Goal disallowed by the referee: {} ({}) was offside",
     "VAR: controllo in corso... gol annullato a {} ({})" to "VAR: check in progress... goal disallowed for {} ({})",
     "VAR: l'arbitro aveva annullato, ma il gol di {} ({}) è valido!" to "VAR: the referee had disallowed it, but the goal by {} ({}) is valid!",
