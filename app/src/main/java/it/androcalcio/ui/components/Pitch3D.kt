@@ -112,7 +112,6 @@ private const val QUOTA_MAX = 6f
 private const val META = 0.5f
 private const val QUOTA_RADAR = 0.15f
 /** Lavoro 99: quanto la telecamera si avvicina a chi esulta (era 1,45). */
-private const val ZOOM_ESULTANZA = 2.1f
 
 // Prato stile ISS Deluxe: verde chiaro e brillante, strisce larghe, grana fine
 // Lavoro 98: strisce più marcate (foto ISS Deluxe di Marco), senza scacchi
@@ -171,7 +170,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Pubblico vivo (pezzo 3, 08/12): gesti della curva e degli ospiti; null = tribuna come prima. */
             tifo: TifoVista? = null,
             /** Lavoro 98 (scelta A): schermo largo in orizzontale = più campo ai lati, giocatori grandi come in ISS. */
-            largo: Boolean = false) {
+            largo: Boolean = false,
+            /** Replay (lavoro 107): telecamera imposta da fuori (null = quella scelta nelle opzioni). */
+            telecamera: it.androcalcio.ui.Telecamera.Tipo? = null) {
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -184,7 +185,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     val camDietroSx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 30f, arretra = 24f, altezza = 16f, taglio = 0f, yaw = (-Math.PI / 2).toFloat(), inseguimento = 0.1f) }
     val cam = when (piazzato) {
         true -> camDx; false -> camSx
-        null -> if (hud == null || festa != null || focus != null) camBase else when (it.androcalcio.ui.Telecamera.tipo) {
+        null -> if (telecamera == null && (hud == null || festa != null || focus != null)) camBase else when (telecamera ?: it.androcalcio.ui.Telecamera.tipo) {
             it.androcalcio.ui.Telecamera.Tipo.ISS -> camBase
             it.androcalcio.ui.Telecamera.Tipo.TV -> camTv
             it.androcalcio.ui.Telecamera.Tipo.ALTA -> camAlta
@@ -203,7 +204,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val (x, y) = palla.value
             val f = festaOra.value
             val fo = focusOra.value
-            if (f != null && fo == null) { camBase.zoomForzato = ZOOM_ESULTANZA; camBase.segui(f.second.x, f.second.y) }   // dopo il gol: vicina al marcatore (lavoro 99)
+            if (f != null && fo == null) { camBase.zoomForzato = it.androcalcio.engine.Esultanza.zoom(f.third); camBase.segui(f.second.x, f.second.y) }   // dopo il gol: vicina al marcatore (lavoro 99)
             else if (fo != null) { camBase.zoomForzato = zoomOra.value; camBase.segui(fo.x, fo.y) }
             else { camBase.zoomForzato = null; camBase.segui(x, y) }
             // piazzati: guardano un punto tra il pallone e la porta
@@ -423,9 +424,10 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             pen.color = android.graphics.Color.WHITE
             drawContext.canvas.nativeCanvas.drawText(testo, q.x, q.y, pen)
         }
-        festa?.let { (tipo, dove, t) ->
-            scenaEsultanza(tipo, s(dove.x, dove.y), metro(dove.x, dove.y) * 0.11f * 17f, t)
-            scrittaEsultanza(tipo.scritta, t, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
+        festa?.let { (tipo, dove, t) ->   // lavoro 107: oggetti dalla 2ª fase, scritta nel finale
+            val e0 = it.androcalcio.engine.Esultanza.FINE_CORSA; val e1 = it.androcalcio.engine.Esultanza.FINE_ARRIVO
+            if (t >= e0) scenaEsultanza(tipo, s(dove.x, dove.y), metro(dove.x, dove.y) * 0.11f * 17f, t - e0)
+            if (t >= e1) scrittaEsultanza(tipo.scritta, t - e1, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by, size.width / largoK)

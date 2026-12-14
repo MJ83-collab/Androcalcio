@@ -56,3 +56,43 @@ class EsultanzeCinquantaTest {
         assertTrue(Esultanza.pose(Esultanza.Gesto.GINOCCHIA, 2f).sy < 0.8f)
     }
 }
+
+/** Lavoro 107: esultanza in tre fasi, gruppo compatto, avversari fermi. */
+class EsultanzaFasiTest {
+    private val pos = (1..10).associate { it to Esultanza.Pt(0.3f + 0.05f * it, 0.1f + 0.08f * it) }
+
+    @Test fun treFasiInOttoSecondi() {
+        assertEquals(8000, Esultanza.DURATA_MS)
+        assertEquals(Esultanza.Fase.CORSA, Esultanza.fase(1f))
+        assertEquals(Esultanza.Fase.ARRIVO, Esultanza.fase(3f))
+        assertEquals(Esultanza.Fase.FINALE, Esultanza.fase(6f))
+        assertTrue(Esultanza.zoom(0f) < Esultanza.zoom(7f))
+    }
+
+    @Test fun soloIPiuViciniRaggiungonoIlMarcatore() {
+        for (tipo in Esultanza.Tipo.values()) {
+            val p = Esultanza.piano(tipo, true, 10, pos)
+            assertEquals(pos.keys, p.keys)
+            val gruppo = p.filterValues { it.partecipa }.keys
+            if (tipo.schema == Esultanza.Schema.DISTANZA) assertEquals(setOf(10), gruppo)
+            else assertEquals("$tipo", setOf(10, 9, 8, 7, 6, 5, 4), gruppo)   // i 6 più vicini al 10
+            p.filterValues { !it.partecipa }.forEach { (i, q) -> assertEquals(pos.getValue(i), q.dove) }   // gli altri restano lì
+            p.values.forEach { q -> assertTrue("$tipo", q.dove.x in 0f..1f && q.dove.y in 0f..1f && q.parte < Esultanza.FINE_CORSA) }
+        }
+    }
+
+    @Test fun compagniPartonoUnoDopoLAltro() {
+        val p = Esultanza.piano(Esultanza.Tipo.ABBRACCIO, true, 10, pos)
+        assertEquals(0f, p.getValue(10).parte, 0f)
+        assertTrue(p.getValue(9).parte < p.getValue(4).parte)
+    }
+
+    @Test fun gestiPerFase() {
+        // il marcatore corre a braccia alzate, poi fa il suo gesto
+        assertEquals(Esultanza.pose(Esultanza.Gesto.BRACCIA, 1f), Esultanza.poseMarcatoreFasi(Esultanza.Tipo.CAPRIOLA, 1f))
+        // i compagni del gruppo non saltano mentre corrono
+        assertEquals(Esultanza.Pose.FERMA, Esultanza.poseCompagnoFasi(Esultanza.Tipo.SALTI_CERCHIO, 3f, 2, true))
+        assertTrue(Esultanza.poseCompagnoFasi(Esultanza.Tipo.SALTI_CERCHIO, 5.2f, 0, true).dy > 0f)
+        assertTrue(Esultanza.DELUSO.sy < 1f)
+    }
+}

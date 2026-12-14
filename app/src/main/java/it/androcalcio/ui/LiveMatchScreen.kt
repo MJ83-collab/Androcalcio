@@ -154,6 +154,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var golPendente by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var contaGol by remember { mutableStateOf(0) }
     val scopeEsultanza = androidx.compose.runtime.rememberCoroutineScope()
+    // Lavoro 107: fine dell'esultanza (a tempo o con "Salta"): poi il replay, che ha il suo "Salta"
+    var lavoroEsultanza by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var dopoEsultanza by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     // Pubblico sugli spalti (ui/Spalti): umore della curva e coreografia dalle Tifoserie, reazioni agli eventi
     val datiPub by androidx.compose.runtime.produceState(AndrocalcioViewModel.DatiPubblico(60, null, false), m) {
@@ -309,11 +312,15 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             pubblico = true
             scopeEsultanza.launch { kotlinx.coroutines.delay(3000); pubblico = false }
             // Fine dell'esultanza in una coroutine a parte: cambiare golPendente qui sopra riavvia questo effetto
-            scopeEsultanza.launch {
-                kotlinx.coroutines.delay(it.androcalcio.engine.Esultanza.DURATA_MS.toLong())
-                esultanza = null
+            val fine: () -> Unit = {
+                esultanza = null; dopoEsultanza = null; lavoroEsultanza = null
                 // Replay automatico del gol (sempre saltabile con "Salta replay"); non a velocità alta né se eri già in pausa
                 if (!eraInPausa && info.speed < 4) replay = g else if (!eraInPausa) vm.setLivePaused(false)
+            }
+            dopoEsultanza = fine
+            lavoroEsultanza = scopeEsultanza.launch {
+                kotlinx.coroutines.delay(it.androcalcio.engine.Esultanza.DURATA_MS.toLong())
+                fine()
             }
         }
     }
@@ -378,6 +385,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 riquadro = riq,
                 tifo = tifoVista)
                 tifoMom?.scritta?.let { sc -> ScrittaTifo(sc, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
+                // Lavoro 107: "Salta" sempre visibile durante l'esultanza (salta solo l'esultanza: il replay parte lo stesso)
+                if (esultanza != null) androidx.compose.material3.TextButton(
+                    onClick = { lavoroEsultanza?.cancel(); dopoEsultanza?.invoke() },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                        .background(androidx.compose.ui.graphics.Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) {
+                    Text("Salta ⏭", color = androidx.compose.ui.graphics.Color.White, fontSize = 13.sp)
+                }
                 }
     }
 

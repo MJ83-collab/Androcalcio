@@ -148,7 +148,61 @@ object Esultanza {
         }
     }
 
-    const val DURATA_MS = 4500
+    /**
+     * Lavoro 107 (Marco 14/12: "brevissime, brutte e confuse"): 8 secondi in tre fasi.
+     * CORSA: corre solo il marcatore (braccia al cielo); i compagni più vicini partono uno dopo l'altro.
+     * ARRIVO: il marcatore fa il suo gesto, i compagni lo raggiungono. FINALE: gesto di gruppo, oggetti e scritta.
+     * Gli avversari si fermano a testa bassa; i compagni lontani restano al loro posto ad applaudire.
+     */
+    const val DURATA_MS = 8000
+    const val FINE_CORSA = 2.5f
+    const val FINE_ARRIVO = 5.0f
+    /** Compagni che raggiungono il marcatore: i più vicini. */
+    const val PARTECIPANTI = 6
+
+    enum class Fase { CORSA, ARRIVO, FINALE }
+    fun fase(t: Float): Fase = when { t < FINE_CORSA -> Fase.CORSA; t < FINE_ARRIVO -> Fase.ARRIVO; else -> Fase.FINALE }
+
+    /** Secondo in cui parte il compagno [k]-esimo per vicinanza (0 = il più vicino). */
+    fun partenza(k: Int): Float = 0.5f + 0.3f * k
+
+    /** Zoom della telecamera 3D sul marcatore: più largo mentre corre, più vicino nel finale. */
+    fun zoom(t: Float): Float = 1.6f + 0.7f * ((t - FINE_CORSA) / 1.5f).coerceIn(0f, 1f)
+
+    /** Gesto del marcatore nelle tre fasi: corre a braccia alzate, poi il suo gesto. */
+    fun poseMarcatoreFasi(tipo: Tipo, t: Float): Pose =
+        if (t < FINE_CORSA) pose(Gesto.BRACCIA, t) else poseMarcatore(tipo, t - FINE_CORSA)
+
+    /** Compagni: corrono normali, poi il gesto di gruppo nel finale; chi non partecipa applaude sul posto. */
+    fun poseCompagnoFasi(tipo: Tipo, t: Float, k: Int, partecipa: Boolean): Pose = when {
+        !partecipa -> if (t > 1f) pose(Gesto.BRACCIA, t + 0.2f * k) else Pose.FERMA
+        t < FINE_ARRIVO -> Pose.FERMA
+        else -> poseCompagno(tipo, t - FINE_ARRIVO, k)
+    }
+
+    /** Avversari dopo il gol subito: fermi, un po' piegati, a testa bassa. */
+    val DELUSO = Pose(rot = 6f, sy = 0.93f)
+
+    /** Dove va e quando parte ogni giocatore di movimento della squadra che ha segnato. */
+    data class Posto(val dove: Pt, val parte: Float, val partecipa: Boolean)
+
+    /**
+     * Piano dell'esultanza: il marcatore e i suoi [PARTECIPANTI] compagni più vicini vanno ai bersagli (calcolati solo su di
+     * loro, così il gruppo è compatto); gli altri restano dove sono. Nelle esultanze "da solo" (DISTANZA) nessuno si muove.
+     */
+    fun piano(tipo: Tipo, casa: Boolean, marcatore: Int, pos: Map<Int, Pt>): Map<Int, Posto> {
+        if (pos.isEmpty()) return emptyMap()
+        val m = if (marcatore in pos) marcatore else pos.entries.maxByOrNull { if (casa) it.value.x else -it.value.x }!!.key
+        val pm = pos.getValue(m)
+        val vicini = pos.keys.filter { it != m }.sortedBy { i -> val p = pos.getValue(i); (p.x - pm.x) * (p.x - pm.x) + (p.y - pm.y) * (p.y - pm.y) }
+        val scelti = if (tipo.schema == Schema.DISTANZA) emptyList() else vicini.take(PARTECIPANTI)
+        val b = bersagli(tipo, casa, m, (scelti + m).associateWith { pos.getValue(it) })
+        val r = HashMap<Int, Posto>()
+        r[m] = Posto(b[m] ?: pm, 0f, true)
+        scelti.forEachIndexed { k, i -> r[i] = Posto(b[i] ?: pos.getValue(i), partenza(k), true) }
+        vicini.filter { it !in scelti }.forEach { i -> r[i] = Posto(pos.getValue(i), 0f, false) }
+        return r
+    }
 
     /** Esultanza in corso: [id] cambia a ogni gol, così il campo la riparte da capo. */
     data class Attiva(val id: Int, val tipo: Tipo, val casa: Boolean, val marcatoreId: Long)

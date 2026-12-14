@@ -114,7 +114,8 @@ fun MangaPitch(
     tifo: it.androcalcio.ui.components.TifoVista? = null,  // pubblico vivo (pezzo 3, 08/12): gesti di curva e ospiti; null = spalti fermi
     minuto: Int = 0,             // minuto di gioco (pezzo 1): il pressing cala con la stanchezza
     spostamentiCasa: it.androcalcio.engine.PosizioniFase.Spostamenti? = null,    // posizioni per fase della lavagna (Marco 09/12)
-    spostamentiOspiti: it.androcalcio.engine.PosizioniFase.Spostamenti? = null
+    spostamentiOspiti: it.androcalcio.engine.PosizioniFase.Spostamenti? = null,
+    telecamera: Telecamera.Tipo? = null   // replay (lavoro 107): telecamera del 3D decisa dalla regia o dal pulsante 🎥
 ) {
     val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
     val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
@@ -225,26 +226,33 @@ fun MangaPitch(
     val bersagliOra = androidx.compose.runtime.rememberUpdatedState(bersagli)
     val posiz = remember { androidx.compose.runtime.mutableStateListOf<Offset>().also { l -> repeat(22) { l.add(Offset(0.5f, 0.5f)) } } }
     // Esultanza: all'inizio calcolo dove deve andare ciascun compagno del marcatore; poi il ciclo dei movimenti li porta lì
+    // Lavoro 107: chi parte e quando (esuParte), chi lo raggiunge (esuInGruppo); gli altri applaudono sul posto
     val esuMappa = remember { HashMap<Int, Offset>() }
+    val esuParte = remember { HashMap<Int, Float>() }
+    val esuInGruppo = remember { HashSet<Long>() }   // id di marcatore e compagni che lo raggiungono
     androidx.compose.runtime.LaunchedEffect(esultanza?.id) {
-        esuMappa.clear()
+        esuMappa.clear(); esuParte.clear(); esuInGruppo.clear()
         val e = esultanza ?: return@LaunchedEffect
         val nums = if (e.casa) homeNums else awayNums
         val base = if (e.casa) 0 else 11
         val campo = nums.filter { it.second.role != "P" }.associate { (base + it.first - 1) to posiz[base + it.first - 1] }
         val marcatore = nums.firstOrNull { it.second.id == e.marcatoreId }?.let { base + it.first - 1 } ?: -1
-        it.androcalcio.engine.Esultanza.bersagli(e.tipo, e.casa, marcatore,
+        it.androcalcio.engine.Esultanza.piano(e.tipo, e.casa, marcatore,
             campo.mapValues { (_, o) -> it.androcalcio.engine.Esultanza.Pt(o.x, o.y) })
-            .forEach { (i, q) -> esuMappa[i] = Offset(q.x, q.y) }
+            .forEach { (i, q) ->
+                esuMappa[i] = Offset(q.dove.x, q.dove.y); esuParte[i] = q.parte
+                if (q.partecipa) nums.firstOrNull { (pos, _) -> base + pos - 1 == i }?.let { (_, pl) -> esuInGruppo.add(pl.id) }
+            }
     }
     // Tempo dall'inizio dell'esultanza (secondi) e gesto di ogni omino: salto, capriola, giro, ginocchia...
     val esuT = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val esultanzaOra = androidx.compose.runtime.rememberUpdatedState(esultanza)
     fun poseDi(pl: Player, casa: Boolean, k: Int): it.androcalcio.engine.Esultanza.Pose {
         val e = esultanza ?: return it.androcalcio.engine.Esultanza.Pose.FERMA
-        if (e.casa != casa) return it.androcalcio.engine.Esultanza.Pose.FERMA
-        return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.poseMarcatore(e.tipo, esuT.floatValue)
-        else it.androcalcio.engine.Esultanza.poseCompagno(e.tipo, esuT.floatValue, k)
+        if (e.casa != casa) return it.androcalcio.engine.Esultanza.DELUSO   // chi ha subito: fermo a testa bassa
+        return if (pl.id == e.marcatoreId) it.androcalcio.engine.Esultanza.poseMarcatoreFasi(e.tipo, esuT.floatValue)
+        else it.androcalcio.engine.Esultanza.poseCompagnoFasi(e.tipo, esuT.floatValue, k,
+            partecipa = pl.id in esuInGruppo)
     }
     // Velocità di corsa: dalla Velocità (VE) del giocatore, da 0,8 (lento) a 1,25 (velocissimo)
     val passoGioc = remember(homeXI, awayXI, hf, af) {
@@ -295,7 +303,10 @@ fun MangaPitch(
             esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dtVero else 0f
             val tg = bersagliOra.value
             for (i in 0 until 22) {
-                val esu = esuMappa[i]
+                // Lavoro 107: durante l'esultanza gli avversari si fermano; i compagni aspettano il loro turno per partire
+                val eOra = esultanzaOra.value
+                val fermo = eOra != null && ((i < 11) != eOra.casa || (esuParte[i]?.let { esuT.floatValue < it } == true))
+                val esu = if (fermo) posiz[i] else esuMappa[i]
                 // Il tiratore va sul punto del tiro; il portiere si lancia
                 val tr = tiroOra.value
                 val tiratore = tr != null && tr.tiratoreId != 0L && tr.tiratoreId == idPerIndice[i] && tr.t > -1.4f && tr.t < 0.5f
@@ -320,7 +331,7 @@ fun MangaPitch(
                 var vx = (g.x - c.x) * 2.4f; var vy = (g.y - c.y) * 2.4f
                 val colpito = sim != null && sim.aTerraId != 0L && sim.aTerraId == idPerIndice[i]
                 // Corsa come ISS (Marco 07/12): circa 10 m/s al massimo a ×1 (prima 17), 13 m/s nell'esultanza
-                var vmax = (if (esu != null) 0.13f else 0.095f) * passoGioc[i]
+                var vmax = (if (esu != null) 0.115f else 0.095f) * passoGioc[i]
                 if (tiratore) { vmax = 0.4f; vx *= 3f; vy *= 3f }
                 if (inTuffo) { vmax = 0.45f; vx *= 4f; vy *= 4f }
                 if (sim?.fermo != null && !sim.inBarriera(i)) vmax = when (sim.fermo) { it.androcalcio.engine.CalcioInizio.TESTO -> RIENTRO; INTERVALLO -> 0.065f; else -> 0.04f }   // gioco fermo: si cammina (dopo il gol si corre al proprio posto)
@@ -463,7 +474,7 @@ fun MangaPitch(
             schiuma = sim?.schiuma(), alfaSchiuma = it.androcalcio.engine.Barriera.alfaSchiuma(sim?.schiumaDopo ?: 0f),
             scrittaArbitro = sim?.scrittaArbitro() ?: sim?.scrittaSoccorso(),
             barella = sim?.soccorso?.let { so -> so.punto?.let { pu -> it.androcalcio.engine.Soccorsi.barella(pu.x, pu.y, so.caso, so.t) } },
-            tifo = tifo, largo = riquadro != null)   // tutto schermo: più campo ai lati, giocatori come ISS (lavoro 98)
+            tifo = tifo, largo = riquadro != null, telecamera = telecamera)   // tutto schermo: più campo ai lati, giocatori come ISS (lavoro 98)
         return
     }
     // Vento: orologio che fa ridisegnare il campo (altrimenti le bandierine restano ferme quando nulla si muove)
@@ -784,8 +795,12 @@ fun MangaPitch(
         } }
         // Oggetti e scritta dell'esultanza
         if (esultanza != null) {
-            if (marc != null) scenaEsultanza(esultanza.tipo, p(marc.x, marc.y) + Offset(0f, r), r * 3.4f, esuT.floatValue)
-            scrittaEsultanza(esultanza.tipo.scritta, esuT.floatValue, esultanza.tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
+            // Lavoro 107: oggetti dal gesto del marcatore (2ª fase), scritta nel finale
+            val tE = esuT.floatValue
+            if (marc != null && tE >= it.androcalcio.engine.Esultanza.FINE_CORSA)
+                scenaEsultanza(esultanza.tipo, p(marc.x, marc.y) + Offset(0f, r), r * 3.4f, tE - it.androcalcio.engine.Esultanza.FINE_CORSA)
+            if (tE >= it.androcalcio.engine.Esultanza.FINE_ARRIVO)
+                scrittaEsultanza(esultanza.tipo.scritta, tE - it.androcalcio.engine.Esultanza.FINE_ARRIVO, esultanza.tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         // Scritte: gioco fermo (fischio) e recupero palla
         val stileFischio = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
