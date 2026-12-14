@@ -60,14 +60,21 @@ fun PrimaPagina(g: Giornale.Edizione, conferenza: String, classifica: List<Stand
                 .background(Carta).border(2.dp, Inchiostro).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("IL CORRIERE DEL PALLONE", Modifier.fillMaxWidth(), color = RossoTestata, fontSize = 22.sp,
+            // Lavoro 109: quattro testate con il loro tono (classica, feroce, satirica, dei tifosi)
+            Text(g.testata, Modifier.fillMaxWidth(), color = RossoTestata, fontSize = 22.sp,
                 fontWeight = FontWeight.Black, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
-            Text("Quotidiano sportivo · edizione del dopo partita", Modifier.fillMaxWidth().background(Inchiostro).padding(2.dp),
+            Text(it.androcalcio.engine.Giornale.sottotitolo(g.testata), Modifier.fillMaxWidth().background(Inchiostro).padding(2.dp),
                 color = Carta, fontSize = 10.sp, textAlign = TextAlign.Center)
+            if (g.occhiello.isNotBlank()) Text(g.occhiello, color = RossoTestata, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text(g.titolo.uppercase(), color = Inchiostro, fontSize = 24.sp, lineHeight = 26.sp,
                 fontWeight = FontWeight.Black, fontFamily = FontFamily.Serif)
             FotoPartita(mia)
             Text(g.sommario, color = Inchiostro, fontSize = 13.sp, fontFamily = FontFamily.Serif)
+            if (g.editoriale.isNotBlank()) Column(Modifier.fillMaxWidth().border(1.dp, Inchiostro).padding(6.dp)) {
+                Text("L'EDITORIALE", color = RossoTestata, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text(g.editoriale, color = Inchiostro, fontSize = 12.sp, fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                if (g.firma.isNotBlank()) Text("— ${g.firma}", Modifier.fillMaxWidth(), color = Inchiostro, fontSize = 11.sp, textAlign = TextAlign.End)
+            }
             if (conferenza.isNotBlank()) Text("Il mister in conferenza: «$conferenza»", color = Inchiostro, fontSize = 12.sp,
                 fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

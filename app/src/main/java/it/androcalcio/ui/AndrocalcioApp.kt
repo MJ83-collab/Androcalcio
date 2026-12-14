@@ -454,7 +454,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     LaunchedEffect(team?.id) { vm.caricaIniziative() }
                     val ini by vm.iniziative.collectAsStateWithLifecycle()
                     CommercialeScreen(ex, cl, { vm.setMarketing(it); vm.caricaIniziative() }, { vm.cercaSponsor() }, { vm.acceptSponsor(it) }, { s, p -> vm.setPrezzo(s, p) }) {
-                        SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.MARKETING, ini, players, azioniIniziative(vm))
+                        SezioneIniziative(it.androcalcio.engine.IdeeStaff.Ruolo.MARKETING, ini, players, azioniIniziative(vm))
                     }
                 }
                 Screen.PRO -> CentroProScreen(vm) { screen = it }
@@ -483,7 +483,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     SchedaFisio(vm.staff.collectAsStateWithLifecycle().value, players, { screen = Screen.STAFF },
                         vm.fisio.collectAsStateWithLifecycle().value, { vm.testFisio(it) }, { vm.operaGiocatore(it) },
                         { vm.prevenzione(it) }, { p, on -> vm.caricoLeggero(p, on) }) {
-                        SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.FISIO, ini, players, azioniIniziative(vm))
+                        SezioneIniziative(it.androcalcio.engine.IdeeStaff.Ruolo.FISIO, ini, players, azioniIniziative(vm))
                     }
                 }
                 Screen.PSICOLOGO -> {
@@ -500,7 +500,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     // 09/12 (Marco): nel Giardiniere anche tutta la parte lavori: disegno, cantieri, migliorie, macchinari
                     val stf = vm.staff.collectAsStateWithLifecycle().value
                     MigliorieScreen(team, mig, { vm.organizzaEvento(it) }, { vm.compraMacchinario(it) },
-                        testa = { TestaGiardiniere(stf, { SezioneIniziative(it.androcalcio.engine.Iniziative.Ruolo.GIARDINIERE, ini, players, azioniIniziative(vm)) }) { screen = Screen.STAFF } }) { vm.avviaMiglioria(it) }
+                        testa = { TestaGiardiniere(stf, { SezioneIniziative(it.androcalcio.engine.IdeeStaff.Ruolo.GIARDINIERE, ini, players, azioniIniziative(vm)) }) { screen = Screen.STAFF } }) { vm.avviaMiglioria(it) }
                 }
                 Screen.POSTA -> {
                     val msgs by vm.posta.collectAsStateWithLifecycle()

@@ -110,10 +110,22 @@ class ExtraTest {
         assertTrue(Giornale.titolo("A", "B", 1, 0, true).startsWith("Derby"))
         val e = Giornale.crea("A", "B", 2, 1, false, listOf("Uno" to 6.0, "Due" to 8.5, "Tre" to 4.5))
         assertEquals("Due", e.pagelle.first().nome)
-        assertEquals("Immenso", e.pagelle.first().commento)
-        assertEquals("Disastroso", e.pagelle.last().commento)
+        assertEquals("Immenso", Giornale.commento(8.5))           // tono classico senza caso: come prima
+        assertEquals("Disastroso", Giornale.commento(4.5))
+        assertTrue(e.pagelle.all { it.commento.isNotBlank() } && e.editoriale.isNotBlank() && e.firma.isNotBlank())
         assertEquals(e, Giornale.decode(Giornale.encode(e)))
         assertNull(Giornale.decode(null))
+    }
+
+    /** Lavoro 109: stampa più varia, aggressiva e ironica. */
+    @Test fun stampaVaria() {
+        val r = kotlin.random.Random(5)
+        val edizioni = (1..200).map { Giornale.crea("A", "B", 0, 3, false, listOf("Uno" to 4.5, "Due" to 6.5), r) }
+        assertTrue(edizioni.map { it.testata }.toSet().size == 4)
+        assertTrue(edizioni.map { it.titolo }.toSet().size >= 8)
+        assertTrue(edizioni.any { it.sommario.contains("Uno") })   // il peggiore nel mirino
+        // vecchi salvataggi a 3 parti ancora leggibili
+        assertEquals("T", Giornale.decode("T§S§X|6.0|Ok")!!.titolo)
     }
 
     // ---- Finestre, prestiti, agenti ----

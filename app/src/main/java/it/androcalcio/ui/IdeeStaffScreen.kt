@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.sp
 import it.androcalcio.AndrocalcioViewModel
 import it.androcalcio.data.Player
 import it.androcalcio.engine.Fisio
-import it.androcalcio.engine.Iniziative
-import it.androcalcio.engine.Iniziative.Ruolo
-import it.androcalcio.engine.Iniziative.Tipo
+import it.androcalcio.engine.IdeeStaff
+import it.androcalcio.engine.IdeeStaff.Ruolo
+import it.androcalcio.engine.IdeeStaff.Tipo
 import it.androcalcio.engine.Prato
 import it.androcalcio.ui.components.PaperPanel
 import it.androcalcio.ui.components.PcButton
@@ -66,14 +66,14 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
         return
     }
     val skill = u.skill[r] ?: 0
-    Text("Bravura $skill/99: gli effetti positivi valgono ×${"%.1f".format(Iniziative.fattore(skill))}. Soldi scalati sul tuo stadio. Cassa: ${money(u.budget)}.",
+    Text("Bravura $skill/99: gli effetti positivi valgono ×${"%.1f".format(IdeeStaff.fattore(skill))}. Soldi scalati sul tuo stadio. Cassa: ${money(u.budget)}.",
         color = AC.TextDim, fontSize = 11.sp)
-    val costiRuolo = Iniziative.attive(u.stato, u.stagione).filter { it.first.ruolo == r }.sumOf { Iniziative.costoMese(it.first, u.stato) }
-    if (costiRuolo > 0) Text("Costi mensili di questo ruolo: ${money(Iniziative.euro(costiRuolo, u.scala))}", color = AC.Text, fontSize = 12.sp)
+    val costiRuolo = IdeeStaff.attive(u.stato, u.stagione).filter { it.first.ruolo == r }.sumOf { IdeeStaff.costoMese(it.first, u.stato) }
+    if (costiRuolo > 0) Text("Costi mensili di questo ruolo: ${money(IdeeStaff.euro(costiRuolo, u.scala))}", color = AC.Text, fontSize = 12.sp)
 
     // Evento in attesa
     u.stato.eventi[r]?.let { (id, marchio) ->
-        val i = Iniziative.trova(id) ?: return@let
+        val i = IdeeStaff.trova(id) ?: return@let
         PaperPanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (marchio != null) { LogoInventato(marchio, 40.dp); Text("  ", fontSize = 4.sp) }
@@ -93,7 +93,7 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
     val gruppi = listOf(Tipo.SERVIZIO, Tipo.STRUTTURA, Tipo.AZIONE, Tipo.SCELTA, Tipo.INFO)
     var aperto by remember(r) { mutableStateOf<Tipo?>(null) }
     gruppi.forEach { g ->
-        val idee = Iniziative.di(r).filter { it.tipo == g }
+        val idee = IdeeStaff.di(r).filter { it.tipo == g }
         if (idee.isEmpty()) return@forEach
         val attivi = idee.count { i -> when (g) {
             Tipo.SERVIZIO -> i.id in u.stato.servizi; Tipo.STRUTTURA -> i.id in u.stato.strutture
@@ -117,7 +117,7 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
 }
 
 @Composable
-private fun RigaIdea(i: Iniziative.Idea, u: AndrocalcioViewModel.IniziativeUi, az: AzioniIniziative) {
+private fun RigaIdea(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, az: AzioniIniziative) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (i.marchio != null) { LogoInventato(i.marchio, 30.dp); Text(" ", fontSize = 4.sp) }
@@ -128,18 +128,18 @@ private fun RigaIdea(i: Iniziative.Idea, u: AndrocalcioViewModel.IniziativeUi, a
         when (i.tipo) {
             Tipo.SERVIZIO -> {
                 val on = i.id in u.stato.servizi
-                Text("${money(Iniziative.euro(i.costo, u.scala))} al mese · $e", color = AC.PaperText, fontSize = 11.sp)
+                Text("${money(IdeeStaff.euro(i.costo, u.scala))} al mese · $e", color = AC.PaperText, fontSize = 11.sp)
                 PcButton(if (on) "ATTIVO ✓ (tocca per sospendere)" else "ATTIVA", { az.servizio(i.id, !on) }, Modifier.fillMaxWidth(), compatto = true, main = on)
             }
             Tipo.STRUTTURA -> {
                 val fatta = i.id in u.stato.strutture
-                Text("${money(Iniziative.euro(i.costo, u.scala))} una volta · $e", color = AC.PaperText, fontSize = 11.sp)
+                Text("${money(IdeeStaff.euro(i.costo, u.scala))} una volta · $e", color = AC.PaperText, fontSize = 11.sp)
                 if (fatta) Text("✓ Costruita", color = AC.Ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 else PcButton("COSTRUISCI", { az.struttura(i.id) }, Modifier.fillMaxWidth(), compatto = true)
             }
             Tipo.AZIONE -> {
                 val fatta = u.stato.azioneFatta(i.id, u.stagione)
-                Text((if (i.costo > 0) "${money(Iniziative.euro(i.costo, u.scala))} · " else "") + e, color = AC.PaperText, fontSize = 11.sp)
+                Text((if (i.costo > 0) "${money(IdeeStaff.euro(i.costo, u.scala))} · " else "") + e, color = AC.PaperText, fontSize = 11.sp)
                 if (fatta) Text("✓ Fatta in questa stagione", color = AC.Ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 else PcButton("FAI ORA", { az.azione(i.id) }, Modifier.fillMaxWidth(), compatto = true)
             }
@@ -149,7 +149,7 @@ private fun RigaIdea(i: Iniziative.Idea, u: AndrocalcioViewModel.IniziativeUi, a
                     i.opzioni.forEachIndexed { k, o -> PcChip(sel == k, { az.scelta(i.id, k) }, { Text(o.nome, fontSize = 11.sp, maxLines = 2) }, Modifier.weight(1f)) }
                 }
                 i.opzioni.getOrNull(sel)?.let { o ->
-                    Text((if (o.costoMese > 0) "${money(Iniziative.euro(o.costoMese, u.scala))} al mese · " else "") + descrEff(o.eff, u.scala),
+                    Text((if (o.costoMese > 0) "${money(IdeeStaff.euro(o.costoMese, u.scala))} al mese · " else "") + descrEff(o.eff, u.scala),
                         color = AC.PaperText, fontSize = 11.sp)
                 }
             }
@@ -160,28 +160,28 @@ private fun RigaIdea(i: Iniziative.Idea, u: AndrocalcioViewModel.IniziativeUi, a
 
 /** Le schede informative (INFO): premi, meteo, zone, semaforo, storico, sagoma, fiducia, popolarità, mappa. */
 @Composable
-private fun SchedaInfo(i: Iniziative.Idea, u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>) {
+private fun SchedaInfo(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text("${i.id} · ${i.nome}", color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(i.descr, color = AC.PaperDim, fontSize = 11.sp)
         val t = 11.sp
         when (i.id) {
-            "G29" -> Text("🌦 " + Iniziative.consiglioMeteo(u.mese), color = AC.PaperText, fontSize = t)
-            "G30" -> Iniziative.zone(u.prato, u.teamId + u.mese).forEach { (z, v) -> Barra("$z: $v (${Prato.etichetta(v)})", v) }
+            "G29" -> Text("🌦 " + IdeeStaff.consiglioMeteo(u.mese), color = AC.PaperText, fontSize = t)
+            "G30" -> IdeeStaff.zone(u.prato, u.teamId + u.mese).forEach { (z, v) -> Barra("$z: $v (${Prato.etichetta(v)})", v) }
             "G28" -> Text("Prato ora: ${u.prato}/100", color = AC.PaperText, fontSize = t)
             "F11" -> rosa.sortedByDescending { Fisio.fragilita(it) }.forEach { p ->
-                Text("${Iniziative.semaforo(Fisio.fragilita(p))} ${p.name}", color = AC.PaperText, fontSize = t) }
+                Text("${IdeeStaff.semaforo(Fisio.fragilita(p))} ${p.name}", color = AC.PaperText, fontSize = t) }
             "F12" -> if (u.storico.isEmpty()) Text("Nessun infortunio registrato.", color = AC.PaperText, fontSize = t)
                 else rosa.filter { it.id in u.storico }.sortedByDescending { u.storico[it.id]!!.second }.forEach { p ->
                     val (n, g) = u.storico.getValue(p.id); Text("${p.name}: $n infortuni, $g giornate perse", color = AC.PaperText, fontSize = t) }
             "F13" -> Sagoma(u.zoneInfortuni)
             "F31" -> rosa.sortedBy { it.name }.forEach { p ->
-                val f = Iniziative.fiduciaFisio(u.skill[Ruolo.FISIO] ?: 0, u.storico[p.id]?.first ?: 0, p.id)
+                val f = IdeeStaff.fiduciaFisio(u.skill[Ruolo.FISIO] ?: 0, u.storico[p.id]?.first ?: 0, p.id)
                 Barra("${p.name}: $f", f) }
             "F33" -> Text("Infortunati ora: ${rosa.count { it.injuredRounds > 0 }}", color = AC.PaperText, fontSize = t)
             "M27" -> Text("Tifosi ora: ${u.tifosi}/100 (obiettivo 70)", color = AC.PaperText, fontSize = t)
-            "M28", "M29" -> Barra("Popolarità: ${u.pop}/100 · ricavi ${Iniziative.ricaviDaPopolarita(u.pop).let { if (it >= 0) "+$it" else "$it" }}%", u.pop)
-            "M30" -> Iniziative.mappaTifosi(u.citta, u.altre, u.pop, u.teamId).forEach { (c, p) -> Barra("$c: $p%", p) }
+            "M28", "M29" -> Barra("Popolarità: ${u.pop}/100 · ricavi ${IdeeStaff.ricaviDaPopolarita(u.pop).let { if (it >= 0) "+$it" else "$it" }}%", u.pop)
+            "M30" -> IdeeStaff.mappaTifosi(u.citta, u.altre, u.pop, u.teamId).forEach { (c, p) -> Barra("$c: $p%", p) }
             "G34", "M33" -> Text(u.report.lines().firstOrNull { it.startsWith(if (i.id == "G34") "Diario" else "Report") } ?: "Arriva a fine mese.",
                 color = AC.PaperText, fontSize = t)
         }
@@ -226,10 +226,10 @@ private fun Sagoma(zone: Map<String, Int>) {
 }
 
 /** Riassunto leggibile di un effetto. */
-fun descrEff(e: Iniziative.Eff, scala: Double): String = buildList {
+fun descrEff(e: IdeeStaff.Eff, scala: Double): String = buildList {
     fun p(v: Int, n: String) { if (v != 0) add("$n ${if (v > 0) "+" else ""}$v") }
     p(e.tifosi, "tifosi"); p(e.fiducia, "fiducia"); p(e.clima, "clima"); p(e.prato, "prato"); p(e.pop, "popolarità")
-    if (e.soldi != 0L) add((if (e.soldi > 0) "+" else "") + money(Iniziative.euro(e.soldi, scala)))
+    if (e.soldi != 0L) add((if (e.soldi > 0) "+" else "") + money(IdeeStaff.euro(e.soldi, scala)))
     if (e.skill != 0) add("bravura +${e.skill}")
     if (e.guarisci != 0) add("−${e.guarisci} turni al più infortunato")
     if (e.infortuna != 0) add("${e.infortuna}% che qualcuno si fermi")
