@@ -109,7 +109,7 @@ internal val EN_AVVISI: Map<String, String> = mapOf(
     "Squadra B (allenatore in seconda): {}-{} contro {}." to "B team (assistant coach): {}-{} against {}.",
     "Squadra B al completo ({})." to "B team complete ({}).",
     "Riposo: {}" to "Rest: {}",
-    "Lavori finiti: {}." to "Works finished: {}.", "Lavori avviati: {}. Pronti tra {} giornate." to "Works started: {}. Ready in {} matchdays.",
+    "Lavori finiti: {}." to "Works finished: {}.", "Lavori avviati: {}. Pronti tra {} giorni ({})." to "Works started: {}. Ready in {} days ({}).",
     "🧠 {}: {} migliora la {} (+{})." to "🧠 {}: {} improves {} (+{}).",
     "🧠 {}: {} non risponde al lavoro, per ora." to "🧠 {}: {} is not responding to the work, for now.",
     "🧠 Report dello psicologo pronto (anche nella posta)." to "🧠 Psychologist's report ready (also in the mailbox).",

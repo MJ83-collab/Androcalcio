@@ -239,7 +239,7 @@ fun SchedaGiardiniere(staff: List<Staff>, mig: AndrocalcioViewModel.MigliorieSta
         if (mig.cantieri.isEmpty()) Text("Nessun cantiere aperto.", color = AC.TextDim, fontSize = 12.sp)
         mig.cantieri.forEach { (id, gg) ->
             val m = Migliorie.trova(id)
-            Text("${m?.icona ?: ""} ${m?.nome ?: id}: mancano $gg giornate", color = AC.Text, fontSize = 13.sp)
+            Text("${m?.icona ?: ""} ${m?.nome ?: id}: mancano $gg giorni · fine ${Migliorie.dataFine(mig.oggi, gg)}", color = AC.Text, fontSize = 13.sp)
         }
     }
 }

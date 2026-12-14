@@ -873,7 +873,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.setStati(votiNuovi.mapNotNull { id -> Market.formaVoti[id]?.let { Stato(Forma.key(id), it) } })
             dao.insertGoals(goalsAcc)
             salvaStatistiche(_season.value, statAcc)
-            avanzaCantieri(turni.count { Turni.eCampionato(it) }, t.id)
+            turni.maxOfOrNull { Turni.data(DateGiornate.anno(_season.value), it).toEpochDay() }?.let {
+                avanzaCantieri(it, t.id, turni.count { k -> Turni.eCampionato(k) } * 7)
+            }
             ms.filter { !it.played && Turni.chiave(it) in turni && it.id != skipId && (it.homeTeamId == t.id || it.awayTeamId == t.id) }
                 .forEach { m0 -> dao.match(m0.id)?.let { dopoMiaPartita(t.id, it, evento = eventi) } }
             if (lineupNotes.isNotEmpty()) _notice.value = lineupNotes.distinct().joinToString("\n")
@@ -912,7 +914,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     data class MigliorieStato(val fatte: Set<String> = emptySet(), val cantieri: Map<String, Int> = emptyMap(),
                               val incassoStagione: Long = 0L, val incassoPerPosto: Double = 0.0,
                               val attesaEventi: Map<Iniziative.Categoria, Int> = emptyMap(),
-                              val macchinari: Set<String> = emptySet())
+                              val macchinari: Set<String> = emptySet(),
+                              val oggi: Long = 0L)
     private val _migliorie = MutableStateFlow(MigliorieStato())
     val migliorie: StateFlow<MigliorieStato> = _migliorie
 
@@ -922,7 +925,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val perPosto = if (t == null || t.stadiumCapacity <= 0) 0.0 else stagione.toDouble() / t.stadiumCapacity
         _migliorie.value = MigliorieStato(Migliorie.decodeFatte(dao.stato("migliorie_fatte")),
             Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")), stagione, perPosto,
-            if (t == null) emptyMap() else attesaEventi(t), Macchinari.decode(dao.stato(Macchinari.KEY)))
+            if (t == null) emptyMap() else attesaEventi(t), Macchinari.decode(dao.stato(Macchinari.KEY)), oggiEpoch())
     }
 
     /** Macchinari del giardiniere (Marco 07/12): si pagano una volta dal budget, migliorano il prato o accorciano i cantieri. */
@@ -980,7 +983,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val nome: String = "", val colore: Int = 0, val capienza: Int = 0, val prezzoBase: Int = 0,
         val stime: List<StadioPersonale.StimaSettore> = emptyList(), val atmosfera: Int = 50,
         val bonusStrutture: Int = 0, val bonusCurva: Int = 0, val fatte: Set<String> = emptySet(),
-        val cantieri: Map<String, Int> = emptyMap(), val manutenzioneAnno: Long = 0L, val abbonatiPct: Int = 0
+        val cantieri: Map<String, Int> = emptyMap(), val manutenzioneAnno: Long = 0L, val abbonatiPct: Int = 0, val oggi: Long = 0L
     )
     /** Una coppa europea: gironi (solo Campioni) e tutte le partite finora sorteggiate. */
     data class EuropaCoppa(val coppa: CoppeEuropee.Coppa, val gironi: List<List<Long>>, val partite: List<MatchResult>)
@@ -1020,7 +1023,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             bonusStrutture = StadioPersonale.bonusStrutture(fatte), bonusCurva = StadioPersonale.bonusCurva(rc),
             fatte = fatte, cantieri = Migliorie.decodeCantieri(dao.stato("migliorie_cantieri")),
             manutenzioneAnno = Migliorie.effetti(fatte.filter { Migliorie.trova(it)?.area == Migliorie.STADIO }.toSet()).manutenzione,
-            abbonatiPct = Abbonamenti.abbonatiPct(tifosi, prezzi.values.average().toInt())
+            abbonatiPct = Abbonamenti.abbonatiPct(tifosi, prezzi.values.average().toInt()), oggi = oggiEpoch()
         )
     }
 
@@ -1140,25 +1143,35 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val m = Migliorie.trova(id) ?: return@launch
             val t = dao.team(me.id)
             val fatte = Migliorie.decodeFatte(dao.stato("migliorie_fatte"))
+            val oggi = oggiEpoch()
+            avanzaCantieri(oggi, t.id, 0)   // prima conta i giorni già passati per i cantieri aperti
             val cantieri = Migliorie.decodeCantieri(dao.stato("migliorie_cantieri"))
             val attrezzi = Macchinari.decode(dao.stato(Macchinari.KEY))
             val no = Migliorie.avviabile(m, fatte, cantieri, t.budget, Macchinari.maxCantieri(attrezzi))
             if (no != null) { _notice.value = "${m.nome}: $no."; return@launch }
             dao.updateTeam(t.copy(budget = t.budget - m.costo))
             registra(t.id, "Lavori: ${m.nome}", -m.costo, t.budget - m.costo)
-            val gg = BonusObiettivi.durata(Macchinari.durata(m.giornate, attrezzi))
+            val gg = BonusObiettivi.durata(Macchinari.durata(m.giornate * 7, attrezzi))
             dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(cantieri + (id to gg))))
-            _notice.value = "Lavori avviati: ${m.nome}. Pronti tra $gg giornate."
+            _notice.value = "Lavori avviati: ${m.nome}. Pronti tra $gg giorni (${Migliorie.dataFine(oggi, gg)})."
             caricaMigliorie(); refreshClub()
         }
     }
 
-    /** Fa avanzare i cantieri dopo le giornate giocate e applica le migliorie finite. */
-    private suspend fun avanzaCantieri(giornate: Int, teamId: Long) {
-        if (giornate <= 0) return
+    /**
+     * Lavoro 113: porta i cantieri al giorno [giorno] (scala i giorni passati dal segno "cant_ultimo") e applica le
+     * migliorie finite. [senzaSegno] = giorni da contare se il segno non c'è ancora.
+     */
+    private suspend fun avanzaCantieri(giorno: Long, teamId: Long, senzaSegno: Int) {
+        val segno = Infortuni.leggiUltimo(dao.stato("cant_ultimo"))
+        val nuovo = segno[teamId] == null
+        val passati = Infortuni.giorniDa(segno, teamId, giorno)
+        val giorni = if (nuovo) senzaSegno else passati
+        dao.setStato(Stato("cant_ultimo", Infortuni.scriviUltimo(segno)))
+        if (giorni <= 0) return
         val cantieri = Migliorie.decodeCantieri(dao.stato("migliorie_cantieri"))
         if (cantieri.isEmpty()) return
-        val (rimasti, finite) = Migliorie.avanza(cantieri, giornate)
+        val (rimasti, finite) = Migliorie.avanza(cantieri, giorni)
         dao.setStato(Stato("migliorie_cantieri", Migliorie.encodeCantieri(rimasti)))
         if (finite.isEmpty()) { caricaMigliorie(); return }
         val fatte = Migliorie.decodeFatte(dao.stato("migliorie_fatte")) + finite.map { it.id }
@@ -6542,6 +6555,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             rosa.map { Infortuni.scala(it, n, rng, IdeeStaff.extraGuarigione(it.teamId)) }
         }
         dao.updatePlayers(Tutoraggio.avanza(rosaInf, giorniPassati))
+        teamInf?.let { avanzaCantieri(nuovoOggi.toEpochDay(), it, giorniPassati) }
         // Frecce su forma, SF e morale: confronto con i valori salvati all'ultimo giorno passato
         rosa.forEach { p ->
             dao.setStato(Stato(TendenzaFM.chiaveTendenza(p.id), TendenzaFM.codifica(TendenzaFM.calcola(p, dao.stato(TendenzaFM.chiaveUltimo(p.id))))))

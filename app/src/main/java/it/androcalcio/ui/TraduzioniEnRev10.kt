@@ -85,7 +85,7 @@ internal val EN_REV10: Map<String, String> = mapOf(
     "Sala analisi video" to "Video analysis room", "Laboratorio GPS e dati" to "GPS and data lab", "Criosauna e recupero" to "Cryosauna and recovery",
     "Sala relax" to "Relaxation room", "Lavori in corso" to "Works in progress", "Massimo {} cantieri insieme" to "At most {} works at a time",
     "Macchinario: {}" to "Equipment: {}", "Evento: {}" to "Event: {}", "Lavori: {}" to "Works: {}",
-    "Lavori avviati: {}. Pronti tra {} giornate." to "Works started: {}. Ready in {} matchdays.", "Lavori finiti:" to "Works completed:",
+    "Lavori avviati: {}. Pronti tra {} giorni ({})." to "Works started: {}. Ready in {} days ({}).", "Lavori finiti:" to "Works completed:",
     "Ritorno stimato {} l'anno · si ripaga in {} stagioni" to "Estimated return {} a year · pays for itself in {} seasons",
     "Alzano l'atmosfera: copertura, tribuna coperta, illuminazione, maxischermo, anello, curva piena e tifosi contenti." to
         "These raise the atmosphere: roof, covered stand, floodlights, big screen, upper tier, full stand and happy fans.",

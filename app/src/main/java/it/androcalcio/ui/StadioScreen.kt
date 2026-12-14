@@ -212,7 +212,7 @@ fun StadioScreen(
                 val inCorso = stadio.filter { it.id in st.cantieri }
                 Text("Costruite: ${fatte.size} su ${stadio.size}", color = AC.Text, fontWeight = FontWeight.Bold)
                 if (fatte.isNotEmpty()) Text(fatte.joinToString(" · ") { "${it.icona} ${it.nome}" }, color = AC.TextDim, fontSize = 12.sp)
-                inCorso.forEach { Text("🚧 ${it.nome}: ${st.cantieri[it.id]} giornate", color = AC.Text, fontSize = 12.sp) }
+                inCorso.forEach { Text("🚧 ${it.nome}: ${st.cantieri[it.id]} giorni · fine ${Migliorie.dataFine(st.oggi, st.cantieri[it.id] ?: 0)}", color = AC.Text, fontSize = 12.sp) }
                 Text("Manutenzione: ${money(st.manutenzioneAnno)} l'anno", color = AC.TextDim, fontSize = 12.sp)
                 Text("Negozi del club: ${StadioPersonale.negozi(st.fatte)} · sito web livello ${StadioPersonale.livelloSito(st.fatte)}/3",
                     color = AC.TextDim, fontSize = 12.sp)

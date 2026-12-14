@@ -48,4 +48,12 @@ class MigliorieTest {
         assertEquals(0, r[0].injuredRounds)
         assertEquals(3, r[1].injuredRounds)
     }
+
+    /** Lavoro 113: cantieri in giorni, i salvataggi vecchi in giornate valgono 7 giorni l'una. */
+    @org.junit.Test fun cantieriInGiorni() {
+        val id = Migliorie.TUTTE.first().id
+        org.junit.Assert.assertEquals(mapOf(id to 21), Migliorie.decodeCantieri("$id:3"))
+        org.junit.Assert.assertEquals(mapOf(id to 3), Migliorie.decodeCantieri("$id:3g"))
+        org.junit.Assert.assertEquals("$id:3g", Migliorie.encodeCantieri(mapOf(id to 3)))
+    }
 }

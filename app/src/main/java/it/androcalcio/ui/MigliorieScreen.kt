@@ -81,7 +81,7 @@ fun MigliorieScreen(team: Team?, st: AndrocalcioViewModel.MigliorieStato, onEven
             item { SectionTitle("Cantieri aperti (${st.cantieri.size}/${Macchinari.maxCantieri(st.macchinari)})") }
             items(st.cantieri.entries.toList()) { (id, gg) ->
                 val m = Migliorie.trova(id) ?: return@items
-                Cantiere(m, gg)
+                Cantiere(m, gg, st.oggi)
             }
         }
         item {
@@ -187,8 +187,8 @@ private fun Riepilogo(team: Team, e: EffettiMiglioria, n: Int) {
 }
 
 @Composable
-private fun Cantiere(m: Miglioria, rimaste: Int) {
-    val fatto = 1f - rimaste.toFloat() / m.giornate
+private fun Cantiere(m: Miglioria, rimaste: Int, oggi: Long) {
+    val fatto = 1f - rimaste.toFloat() / (m.giornate * 7)
     val t = tempoScena()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(AC.NightHi).padding(8.dp)) {
         // Nastro a strisce gialle e nere con i mezzi al lavoro (Marco 09/12)
@@ -201,7 +201,7 @@ private fun Cantiere(m: Miglioria, rimaste: Int) {
                 camion(Offset(size.width * 0.05f, y), Offset(size.width * 0.95f, y), size.height * 0.5f, t)
             }
         }
-        Text("${m.icona} ${m.nome} · mancano $rimaste giornate", color = AC.GoalBanner, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        Text("${m.icona} ${m.nome} · mancano $rimaste giorni · fine ${Migliorie.dataFine(oggi, rimaste)}", color = AC.GoalBanner, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
         Box(Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.15f))) {
             Box(Modifier.fillMaxWidth(fatto.coerceIn(0.02f, 1f)).height(8.dp).background(AC.GoalBanner))
         }
@@ -220,7 +220,7 @@ private fun SchedaMiglioria(m: Miglioria, motivo: String?, fatta: Boolean, ritor
             Text(m.icona, fontSize = 28.sp, modifier = Modifier.width(44.dp))
             Column(Modifier.weight(1f)) {
                 Text(m.nome, color = Color.White, fontFamily = PcTitle, fontSize = 15.sp)
-                Text("${money(m.costo)} · ${m.giornate} giornate di lavori", color = AC.NavyText, fontSize = 12.sp)
+                Text("${money(m.costo)} · ${m.giornate * 7} giorni di lavori", color = AC.NavyText, fontSize = 12.sp)
             }
         }
         Text(effettiTesto(m.effetti), color = AC.Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))

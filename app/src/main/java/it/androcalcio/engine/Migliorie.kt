@@ -27,7 +27,8 @@ data class Miglioria(
 
 /**
  * Migliorie di stadio e centro sportivo: costo, giornate di lavoro, effetti e ritorno economico stimato.
- * Stato salvato come testo: costruite "id,id" e cantieri "id:giornate;id:giornate".
+ * Stato salvato come testo: costruite "id,id" e cantieri "id:giornig;id:giornig" (lavoro 113: giorni che mancano;
+ * senza la "g" finale è un salvataggio vecchio in giornate, ×7). [Miglioria.giornate] resta in settimane di lavoro.
  */
 object Migliorie {
     const val STADIO = "Stadio"
@@ -123,10 +124,11 @@ object Migliorie {
     fun decodeFatte(s: String?): Set<String> = s.orEmpty().split(",").filter { it in BY_ID }.toSet()
     fun encodeFatte(ids: Set<String>) = ids.sorted().joinToString(",")
     fun decodeCantieri(s: String?): Map<String, Int> = s.orEmpty().split(";").mapNotNull { x ->
-        val p = x.split(":"); val g = p.getOrNull(1)?.toIntOrNull()
+        val p = x.split(":"); val v = p.getOrNull(1).orEmpty()
+        val g = if (v.endsWith("g")) v.dropLast(1).toIntOrNull() else v.toIntOrNull()?.times(7)
         if (p[0] in BY_ID && g != null) p[0] to g else null
     }.toMap()
-    fun encodeCantieri(c: Map<String, Int>) = c.entries.joinToString(";") { "${it.key}:${it.value}" }
+    fun encodeCantieri(c: Map<String, Int>) = c.entries.joinToString(";") { "${it.key}:${it.value}g" }
 
     /** Si può avviare: non già fatta o in corso, requisiti costruiti, cantieri liberi, budget sufficiente. */
     fun avviabile(m: Miglioria, fatte: Set<String>, cantieri: Map<String, Int>, budget: Long, max: Int = MAX_CANTIERI): String? = when {
@@ -138,9 +140,12 @@ object Migliorie {
         else -> null
     }
 
-    /** Avanza i cantieri di [giornate]: ritorna i cantieri rimasti e le migliorie finite. */
-    fun avanza(cantieri: Map<String, Int>, giornate: Int): Pair<Map<String, Int>, List<Miglioria>> {
-        val rimasti = cantieri.mapValues { it.value - giornate }
+    /** Data di fine (es. "dom 14 dic") di un cantiere a cui mancano [giorni] dal giorno [oggi] (epochDay). */
+    fun dataFine(oggi: Long, giorni: Int): String = DateGiornate.breve(java.time.LocalDate.ofEpochDay(oggi + giorni))
+
+    /** Avanza i cantieri di [giorni]: ritorna i cantieri rimasti e le migliorie finite. */
+    fun avanza(cantieri: Map<String, Int>, giorni: Int): Pair<Map<String, Int>, List<Miglioria>> {
+        val rimasti = cantieri.mapValues { it.value - giorni }
         return rimasti.filterValues { it > 0 } to rimasti.filterValues { it <= 0 }.keys.mapNotNull { trova(it) }
     }
 
