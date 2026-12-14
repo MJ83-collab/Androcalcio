@@ -20,6 +20,10 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Domande aperte: nessuna (crescita -30%, soglia frecce 2 punti e ripristino ingaggi restano come sono).
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
+## Lavoro 102 (14/12, Sonnet; 0.9.131 / 140; da provare)
+- 2D a tutto schermo: telefono in orizzontale, solo campo, risultato nell'angolo, comandi in alto (pausa, 3D, ⤡).
+- In coda, ok di Marco (ordine): voti e condizione in partita; lite spiegata con effetti, solo nei giorni di allenamento; tattica come FM (scambi, panchina); resoconto dopo partita (Sonnet); replay a tutto schermo; esultanze (Opus). Idee giardiniere/fisio/marketing: da approvare.
+
 ## Lavoro 17 ✔ (04/12, Opus; tutto da provare sul telefono)
 • Taratura: HOME_BONUS 1,24→1,18, HOME_FINISH 1,0 (neutro), GOL_TIRO 0,089→0,093, in LiveMatch.live() chi pareggia dopo l'82' e non parte offensivo diventa difensivo. Risultato CI: Serie A gol 2,59, casa 37,6%, pareggi 29,6%, trasferta 32,8%; divisioni 1-3: casa 40,7/42,7/41,3%, pareggi 26,8/24,6/26,5%. TaraturaMotoreTest: casa ora 38-49% (era 41-49).
 • Commento vocale: engine/CommentoVocale.kt (gol con nome e risultato, rosso, VAR, intervallo, fine), letto con la sintesi vocale del telefono in LiveMatchScreen se i suoni sono accesi e velocità < ×20. Test CommentoVocaleTest. ATTENZIONE: esiste già engine/Telecronaca.kt (telecronisti scritti): non sovrascriverlo.

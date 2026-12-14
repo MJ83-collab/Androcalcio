@@ -384,7 +384,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     androidx.activity.compose.BackHandler(enabled = SchermoPartita.intero) { SchermoPartita.intero = false }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SchermoPartita.intero = false } }
     // Lavoro 98: tutto schermo in 3D = telefono in orizzontale, campo su tutto lo schermo, barre di sistema nascoste
-    val pienoOrizz = SchermoPartita.intero && Vista3D.attiva
+    val pienoOrizz = SchermoPartita.intero   // vale per 2D e 3D (lavoro 102)
     val ctxSchermo = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.DisposableEffect(pienoOrizz) {
         val att = ctxSchermo.attivita()
@@ -561,39 +561,27 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             item { PcAction(onClick = { vm.liveSkip() }, modifier = Modifier.fillMaxWidth()) { Text("Termina partita") } }
         }
         if (pienoOrizz) {
-            // Tutto schermo 3D in orizzontale (lavoro 98): solo campo, comandi piccoli in alto al centro
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                campo(Modifier.fillMaxSize())
+            // Tutto schermo in orizzontale (lavori 98 e 102): solo campo, comandi piccoli in alto al centro
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (Vista3D.attiva) campo(Modifier.fillMaxSize())
+                else {
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        val w = minOf(maxWidth, maxHeight * 1.45f)
+                        campo(Modifier.width(w).height(w / 1.45f))
+                    }
+                    // Nel 2D non c'è il tabellone disegnato sul campo: risultato e minuto nell'angolo
+                    val golC = if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }
+                    val golO = if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }
+                    Text("${m.home.name} $golC - $golO ${m.away.name}\n$orologio", Modifier.align(Alignment.TopStart).padding(6.dp),
+                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 Row(Modifier.align(Alignment.TopCenter).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PcChip(selected = info.paused, onClick = { vm.setLivePaused(!info.paused) }, label = { Text(if (info.paused) "▶" else "❚❚", fontSize = 11.sp) })
-                    PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥", fontSize = 11.sp) })
-                    PcChip(selected = false, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("2D", fontSize = 11.sp) })
+                    if (Vista3D.attiva) PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥", fontSize = 11.sp) })
+                    PcChip(selected = false, onClick = { Vista3D.imposta(ctx, !Vista3D.attiva) }, label = { Text(if (Vista3D.attiva) "2D" else "3D", fontSize = 11.sp) })
                     PcChip(selected = true, onClick = { SchermoPartita.intero = false }, label = { Text("⤡", fontSize = 11.sp) })
                 }
-            }
-        } else if (SchermoPartita.intero) {
-            // Tutto schermo: solo campo, scelta della vista, telecronaca, pannello aperto e comandi in basso
-            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!Vista3D.attiva) Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, orologio + if (info.paused) " · pausa" else "")
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val r = 1.45f
-                    val riq = if (Vista3D.attiva) Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * 1.25f))
-                        else { val w = minOf(maxWidth, maxHeight * r); Modifier.width(w).height(w / r) }
-                    campo(riq)
-                    // Pubblico sopra il campo solo per 3 secondi dopo il gol
-                    if (pubblico) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) { curva() }
-                }
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PcChip(selected = !Vista3D.attiva, onClick = { Vista3D.imposta(ctx, false) }, label = { Text("2D") })
-                    PcChip(selected = Vista3D.attiva, onClick = { Vista3D.imposta(ctx, true) }, label = { Text("3D") })
-                    if (Vista3D.attiva) PcChip(selected = false, onClick = { Telecamera.prossima(ctx) }, label = { Text("🎥 ${Telecamera.tipo.nome}") })
-                    PcChip(selected = true, onClick = { SchermoPartita.intero = false }, label = { Text("⤡ Riduci") })
-                }
-                TelecronacaBubble(events, m.minute)
-                if (panel != LivePanel.NESSUNO) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) { colD() }
             }
         } else if (larga) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { colA(); colC() }
