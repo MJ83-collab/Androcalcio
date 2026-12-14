@@ -37,11 +37,11 @@ object Nazionali {
         val cresce = p.overall < p.potential && p.age <= 27 && rng.nextDouble() < 0.08
         val q = p.copy(
             condition = p.condition - stanco,
-            injuredRounds = if (infortunio) 1 + rng.nextInt(3) else p.injuredRounds,
+            injuredRounds = if (infortunio) Infortuni.giorni(1 + rng.nextInt(3), rng) else p.injuredRounds,
             morale = (p.morale + 3 + rng.nextInt(4)).coerceAtMost(100),
             overall = if (cresce) p.overall + 1 else p.overall)
         val nota = when {
-            infortunio -> "${p.name} torna infortunato (${q.injuredRounds} turni)"
+            infortunio -> "${p.name} torna infortunato (${q.injuredRounds} giorni)"
             cresce -> "${p.name} cresce con la nazionale (+1)"
             stanco >= 12 -> "${p.name} torna stanco${if (lontano) " dal viaggio" else ""}"
             else -> null

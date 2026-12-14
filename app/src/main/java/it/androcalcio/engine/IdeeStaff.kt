@@ -25,8 +25,8 @@ object IdeeStaff {
 
     /**
      * Effetti. Una tantum o mensili: tifosi, fiducia, clima, prato, popolarità (punti 0..100), soldi (€ a 25.000 posti),
-     * skill (bravura del collaboratore), guarisci (turni tolti al più infortunato), infortuna (% che un giocatore si fermi).
-     * Continui: inc (% incasso stadio), ric (% ricavi commerciali), rischio (% infortuni in meno), rec (% di guarire un turno prima),
+     * skill (bravura del collaboratore), guarisci (settimane tolte al più infortunato, ×7 giorni), infortuna (% che un giocatore si fermi).
+     * Continui: inc (% incasso stadio), ric (% ricavi commerciali), rischio (% infortuni in meno), rec (% al giorno di guarire un giorno prima),
      * casa (punti di atmosfera nelle partite in casa).
      */
     data class Eff(
@@ -289,9 +289,8 @@ object IdeeStaff {
 
     /** Fattore sulla probabilità di infortuni della tua squadra. */
     fun fattoreInfortuni(teamId: Long): Double = if (teamId == squadra) 1.0 - attuale.rischio / 100.0 else 1.0
-    /** Un turno in più di guarigione (rec %), lasciando almeno l'ultima giornata. */
-    fun turnoExtra(teamId: Long, turni: Int, rng: Random): Int =
-        if (teamId == squadra && turni > 2 && attuale.rec > 0 && rng.nextInt(100) < attuale.rec) 1 else 0
+    /** Lavoro 111: probabilità (%) al giorno di guarire un giorno in più (vedi [Infortuni.scala]); solo la tua squadra. */
+    fun extraGuarigione(teamId: Long): Int = if (teamId == squadra) attuale.rec.coerceAtLeast(0) else 0
 
     // ---------------- Eventi ----------------
     /** Ogni mese, per ogni ruolo con il collaboratore, 40% di probabilità di un evento (non uno già visto di recente). */

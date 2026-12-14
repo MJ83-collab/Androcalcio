@@ -37,7 +37,7 @@ internal val EN_PRO: Map<String, String> = mapOf(
     "Carico medio: equilibrio tra rischio di infortunio e crescita dei giovani." to "Medium workload: balance between injury risk and youth growth.",
     "La freccia mostra la condizione di oggi e quella di domani. Dopo una partita chi gioca perde condizione, chi resta fuori recupera." to "The arrow shows today's and tomorrow's condition. After a match players who played lose condition, the others recover.",
     "Oggi nessun allenamento: giorno di partita o nessuna partita in calendario." to "No training today: match day or no match scheduled.",
-    "🩹 In infermeria: ancora {} turni, lo seguono i fisioterapisti." to "🩹 Injured: {} more matches, the physios are on it.",
+    "🩹 In infermeria: ancora {} giorni, lo seguono i fisioterapisti." to "🩹 Injured: {} more days, the physios are on it.",
     "Condizione {}%" to "Condition {}%",
     "{} Condizione {}% → {}% · {}" to "{} Condition {}% → {}% · {}",
     "Programma automatico: il preparatore capo non è attivo." to "Automatic schedule: the head fitness coach is not active.",

@@ -36,7 +36,7 @@ data class Player(
     val nationality: String,
     val potential: Int = 60,
     val contract: Int = 3,
-    @ColumnInfo(defaultValue = "0") val injuredRounds: Int = 0,  // turni di stop; 0 = disponibile
+    @ColumnInfo(defaultValue = "0") val injuredRounds: Int = 0,  // GIORNI di stop (lavoro 111; prima turni); 0 = disponibile
     // Parametri come in PC Calcio (1..99): VE velocità, RE resistenza, AG aggressività, QU qualità,
     // FO stato di forma; gioco di mani, entrate, passaggio, dribbling, finalizzare, tiro, rigori.
     @ColumnInfo(defaultValue = "50") val ve: Int = 50,

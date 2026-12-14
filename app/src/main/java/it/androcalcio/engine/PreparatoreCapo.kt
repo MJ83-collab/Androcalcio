@@ -41,7 +41,7 @@ object PreparatoreCapo {
 
     /** Perché il capo ha scelto quell'attività: frase breve da mostrare nella scheda. */
     fun motivo(p: Player, giorno: LocalDate, partita: LocalDate?, skill: Int): String {
-        if (p.injuredRounds > 0) return "Infortunato: ancora ${p.injuredRounds} turni"
+        if (p.injuredRounds > 0) return "Infortunato: ancora ${p.injuredRounds} giorni"
         if (partita == null) return "Nessuna partita in vista: lavoro normale"
         val soglia = 60 + (skill - 50) / 8
         return when {

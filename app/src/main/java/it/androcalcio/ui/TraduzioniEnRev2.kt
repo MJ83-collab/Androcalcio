@@ -46,7 +46,7 @@ internal val EN_REV2: Map<String, String> = mapOf(
     "Tutoraggio sospeso per {}." to "Mentoring suspended for {}.",
     "Psicologo: lavoro su {} di {}" to "Psychologist: working on {} of {}",
     "(apri lo Psicologo)" to "(open the Psychologist)",
-    "{} operato: rientra tra {} turni invece di {}." to "{} operated on: back in {} turns instead of {}.",
+    "{} operato: rientra tra {} giorni invece di {}." to "{} operated on: back in {} days instead of {}.",
     "{} ({}, {} anni): pot. {}" to "{} ({}, {} years old): pot. {}",
     "Copia personalizzata non valida: nessuna modifica." to "Invalid custom copy: no change made.",
     "Nuovo giocatore" to "New player",

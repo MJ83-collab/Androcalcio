@@ -1499,7 +1499,7 @@ fun FinanzeScreen(
 
                 SectionTitle("Assicurazione infortuni")
                 Text(
-                    "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni turno di stop.",
+                    "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni settimana di stop.",
                     color = AC.TextDim, style = MaterialTheme.typography.bodySmall
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

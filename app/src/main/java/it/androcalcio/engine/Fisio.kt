@@ -62,13 +62,18 @@ object Fisio {
         return "Propensione ${livello(v)} ($v/100 ±$e)"
     }
 
-    fun costoOperazione(p: Player, turni: Int): Long = 100_000L + turni * 50_000L + p.overall * 2_000L
-    fun turniRisparmiati(turni: Int, skill: Int): Int = (turni * (0.3 + skill / 200.0)).toInt().coerceIn(1, (turni - 1).coerceAtLeast(1))
+    /** Lavoro 111: sotto questi giorni di stop l'operazione non serve. */
+    const val GIORNI_MIN_OPERAZIONE = 14
+
+    /** Costo dell'operazione: [giorni] di stop, tariffa per settimana di stop (per eccesso). */
+    fun costoOperazione(p: Player, giorni: Int): Long = 100_000L + Infortuni.settimane(giorni) * 50_000L + p.overall * 2_000L
+    /** Giorni di stop risparmiati operando (almeno 1, lasciando almeno 1 giorno). */
+    fun turniRisparmiati(giorni: Int, skill: Int): Int = (giorni * (0.3 + skill / 200.0)).toInt().coerceIn(1, (giorni - 1).coerceAtLeast(1))
     fun rischioRicaduta(skill: Int): Int = (25 - skill / 5).coerceIn(5, 20)
 
-    /** Nuovi turni di stop dopo l'operazione; con la ricaduta si perde il vantaggio e si aggiunge un turno. */
-    fun opera(turni: Int, skill: Int, rng: Random): Pair<Int, Boolean> {
+    /** Nuovi giorni di stop dopo l'operazione; con la ricaduta si perde il vantaggio e si aggiunge una settimana. */
+    fun opera(giorni: Int, skill: Int, rng: Random): Pair<Int, Boolean> {
         val ricaduta = rng.nextInt(100) < rischioRicaduta(skill)
-        return if (ricaduta) (turni + 1) to true else (turni - turniRisparmiati(turni, skill)).coerceAtLeast(1) to false
+        return if (ricaduta) (giorni + Infortuni.SETTIMANA) to true else (giorni - turniRisparmiati(giorni, skill)).coerceAtLeast(1) to false
     }
 }

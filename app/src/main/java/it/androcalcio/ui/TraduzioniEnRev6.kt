@@ -145,7 +145,7 @@ internal val EN_REV6: Map<String, String> = mapOf(
     "Vivaio: giovani con potenziale più alto e giudizi più precisi" to "Academy: youngsters with higher potential and more accurate ratings",
     "Allenamento {}: crescita più rapida" to "Training {}: faster growth",
     "Allenamento {}: crescita più lenta" to "Training {}: slower growth",
-    "Infortuni: fino a {} turno/i di recupero in meno" to "Injuries: up to {} fewer turn(s) of recovery",
+    "Infortuni: fino a {} giorni di recupero in meno" to "Injuries: up to {} fewer days of recovery",
     "Infortuni: recupero più lungo" to "Injuries: longer recovery",
     "Prevenzione: rischio infortuni ridotto del {}%" to "Prevention: injury risk reduced by {}%",
     "Prevenzione: rischio infortuni aumentato del {}%" to "Prevention: injury risk increased by {}%",

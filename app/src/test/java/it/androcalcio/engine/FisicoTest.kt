@@ -64,16 +64,17 @@ class FisicoTest {
     }
 
     @Test fun leggermenteInfortunatoConvocabile() {
-        val cav = g(inf = 1, tipo = "CAV:3")
+        // lavoro 111: stop in giorni; fase leggera negli ultimi 3 giorni di uno stop di almeno 10
+        val cav = g(inf = 3, tipo = "CAV:21")
         assertTrue(Infortuni.leggero(cav)); assertTrue(Infortuni.convocabile(cav))
-        assertFalse(Infortuni.convocabile(g(inf = 2, tipo = "CAV:3")))
-        assertFalse(Infortuni.leggero(g(inf = 1, tipo = "FEB:1")))        // malattia: niente fase leggera
-        assertFalse(Infortuni.leggero(g(inf = 1, tipo = "BOT:1")))        // stop di 1 giornata
+        assertFalse(Infortuni.convocabile(g(inf = 4, tipo = "CAV:21")))
+        assertFalse(Infortuni.leggero(g(inf = 1, tipo = "FEB:4")))        // malattia: niente fase leggera
+        assertFalse(Infortuni.leggero(g(inf = 1, tipo = "BOT:7")))        // stop breve (meno di 10 giorni)
         assertFalse(Infortuni.leggero(g(inf = 1)))                        // salvataggio vecchio, tipo sconosciuto
         assertTrue(Infortuni.convocabile(g()))
         val r = Infortuni.ricaduta(cav, Random(1))
         assertEquals(Infortuni.Tipo.CAVIGLIA, Infortuni.info(r)!!.tipo)
-        assertTrue(r.injuredRounds in 1..3)
+        assertTrue(r.injuredRounds in 5..23)
         assertTrue(Infortuni.stato(g(inf = 2, tipo = "GAS:2")).startsWith("MALATO"))
         assertEquals("DISPONIBILE", Infortuni.stato(g()))
     }
@@ -82,7 +83,7 @@ class FisicoTest {
         assertEquals(1.0, Fisico.fattoreGioco(g()), 1e-9)
         assertEquals(0.98, Fisico.fattoreGioco(g(delta = 100)), 1e-9)          // difensore pesante: velocità −5%
         assertEquals(0.99, Fisico.fattoreGioco(g(delta = -100)), 1e-9)         // difensore magro: +5% velocità, −5% potenza
-        assertTrue(Infortuni.pesoScelta(g(inf = 1, tipo = "CAV:3")) > Infortuni.pesoScelta(g(inf = 0)) * 1.9)
+        assertTrue(Infortuni.pesoScelta(g(inf = 1, tipo = "CAV:21")) > Infortuni.pesoScelta(g(inf = 0)) * 1.9)
     }
 
     @Test fun pesoTornaVersoLaFormaEInfortunatoIngrassa() {

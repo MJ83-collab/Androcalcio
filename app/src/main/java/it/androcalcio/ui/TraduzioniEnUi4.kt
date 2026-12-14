@@ -221,7 +221,7 @@ internal val EN_UI4: Map<String, String> = mapOf(
     "Tuo conguaglio" to "Your cash adjustment",
     "Tuo ingaggio (annuo)" to "Your salary (annual)",
     "Turchia" to "Turkey",
-    "Turni di infortunio" to "Matchdays of injury",
+    "Giorni di infortunio" to "Days of injury",
     "Turno di coppa" to "Cup round",
     "Tutte" to "All",
     "Tutti" to "All",

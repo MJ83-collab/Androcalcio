@@ -30,7 +30,7 @@ internal val EN_LEGENDA: Map<String, String> = mapOf(
     "Allenamento del ruolo: crescita più lenta." to "Role training: slower growth.",
     "Fisioterapista · Recupero" to "Physio · Recovery",
     "Durata degli infortuni." to "How long injuries last.",
-    "Fino a 2 turni di recupero in meno a 5 stelle." to "Up to 2 fewer recovery rounds at 5 stars.",
+    "Fino a 14 giorni di recupero in meno a 5 stelle." to "Up to 14 fewer recovery days at 5 stars.",
     "Recupero più lungo." to "Longer recovery.",
     "Fisioterapista · Prevenzione" to "Physio · Prevention",
     "Rischio di nuovi infortuni dopo ogni partita." to "Risk of new injuries after each match.",

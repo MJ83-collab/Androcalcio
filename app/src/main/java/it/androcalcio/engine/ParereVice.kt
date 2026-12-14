@@ -69,7 +69,7 @@ object ParereVice {
         if (giu.isNotEmpty()) punti += Punto("Morale basso: " + giu.take(3).joinToString { "${it.name} (${it.morale})" } +
             ". Falli giocare o parla con lo psicologo, altrimenti rendono sotto le attese.", urgenza = 2)
         val fuori = rosa.filter { it.injuredRounds > 0 }.sortedBy { it.injuredRounds }
-        if (fuori.isNotEmpty()) punti += Punto("Infermeria: " + fuori.take(3).joinToString { "${it.name} (${it.injuredRounds} turni)" } +
+        if (fuori.isNotEmpty()) punti += Punto("Infermeria: " + fuori.take(3).joinToString { "${it.name} (${it.injuredRounds} giorni)" } +
             ". Non forzare i rientri.", urgenza = 2)
         val minimi = mapOf("P" to 2, "D" to 6, "C" to 6, "A" to 4)
         minimi.forEach { (r, n) ->

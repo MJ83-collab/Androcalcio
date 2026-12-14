@@ -32,6 +32,7 @@ import it.androcalcio.AndrocalcioViewModel
 import it.androcalcio.data.Player
 import it.androcalcio.engine.Fisio
 import it.androcalcio.engine.IdeeStaff
+import it.androcalcio.engine.Infortuni
 import it.androcalcio.engine.IdeeStaff.Ruolo
 import it.androcalcio.engine.IdeeStaff.Tipo
 import it.androcalcio.engine.Prato
@@ -173,7 +174,7 @@ private fun SchedaInfo(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, 
                 Text("${IdeeStaff.semaforo(Fisio.fragilita(p))} ${p.name}", color = AC.PaperText, fontSize = t) }
             "F12" -> if (u.storico.isEmpty()) Text("Nessun infortunio registrato.", color = AC.PaperText, fontSize = t)
                 else rosa.filter { it.id in u.storico }.sortedByDescending { u.storico[it.id]!!.second }.forEach { p ->
-                    val (n, g) = u.storico.getValue(p.id); Text("${p.name}: $n infortuni, $g giornate perse", color = AC.PaperText, fontSize = t) }
+                    val (n, g) = u.storico.getValue(p.id); Text("${p.name}: $n infortuni, $g giorni persi", color = AC.PaperText, fontSize = t) }
             "F13" -> Sagoma(u.zoneInfortuni)
             "F31" -> rosa.sortedBy { it.name }.forEach { p ->
                 val f = IdeeStaff.fiduciaFisio(u.skill[Ruolo.FISIO] ?: 0, u.storico[p.id]?.first ?: 0, p.id)
@@ -231,7 +232,7 @@ fun descrEff(e: IdeeStaff.Eff, scala: Double): String = buildList {
     p(e.tifosi, "tifosi"); p(e.fiducia, "fiducia"); p(e.clima, "clima"); p(e.prato, "prato"); p(e.pop, "popolarità")
     if (e.soldi != 0L) add((if (e.soldi > 0) "+" else "") + money(IdeeStaff.euro(e.soldi, scala)))
     if (e.skill != 0) add("bravura +${e.skill}")
-    if (e.guarisci != 0) add("−${e.guarisci} turni al più infortunato")
+    if (e.guarisci != 0) add("−${e.guarisci * Infortuni.SETTIMANA} giorni al più infortunato")
     if (e.infortuna != 0) add("${e.infortuna}% che qualcuno si fermi")
     p(e.inc, "incasso %"); p(e.ric, "ricavi %"); p(e.rischio, "infortuni in meno %"); p(e.rec, "guarigione più rapida %"); p(e.casa, "atmosfera in casa")
 }.joinToString(", ").ifBlank { "nessun effetto" }

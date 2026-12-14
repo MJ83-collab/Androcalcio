@@ -151,7 +151,7 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
                         val r = GestionalePro.rischio(p, c)
                         Riga(p.name, "Rischio $r%", r >= 40)
                         BarraPercento(r / 100f, if (r >= 40) Color(0xFFD32F2F) else if (r >= 25) Color(0xFFE08A12) else Color(0xFF2F8F4E))
-                        if (p.injuredRounds > 0) Nota("🩹 In infermeria: ancora ${p.injuredRounds} turni, lo seguono i fisioterapisti.")
+                        if (p.injuredRounds > 0) Nota("🩹 In infermeria: ancora ${p.injuredRounds} giorni, lo seguono i fisioterapisti.")
                         else {
                             if (oggi == null || partita == null) Nota("Condizione ${p.condition}%")
                             else {

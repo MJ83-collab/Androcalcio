@@ -224,7 +224,7 @@ internal val EN_UI3: Map<String, String> = mapOf(
     "Precisione passaggi" to "Pass accuracy",
     "Predefiniti" to "Default",
     "Premi individuali (ultima stagione)" to "Individual awards (last season)",
-    "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni turno di stop." to "End-of-season premium; refunds part of the wage for each match missed.",
+    "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni settimana di stop." to "End-of-season premium; refunds part of the wage for each week out.",
     "Premio partita" to "Match bonus",
     "Prendi in prestito" to "Borrow",
     "Prep." to "Fit.",

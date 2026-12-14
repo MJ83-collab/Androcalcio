@@ -297,7 +297,7 @@ private val CAMPI_EDITOR = listOf(
     CampoEditor("GM", "Gioco di mani", "Parate e uscite: conta soprattutto per i portieri.", 2),
     CampoEditor("CT", "Contratto", "Anni di contratto rimasti (0-10).", 4),
     CampoEditor("NU", "Numero di maglia", "0 = lo sceglie l'allenatore in seconda.", 4),
-    CampoEditor("IN", "Turni di infortunio", "0 = disponibile.", 4),
+    CampoEditor("IN", "Giorni di infortunio", "0 = disponibile.", 4),
     CampoEditor("AL", "Altezza (cm)", "Altezza di oggi: fino a 25 anni cresce ancora.", 1),
     CampoEditor("PE", "Peso (kg)", "Il peso forma dipende dall'altezza: oltre 4 kg di scarto ci sono effetti in partita.", 1)
 )
@@ -519,7 +519,7 @@ fun PlayerEditDialog(p: Player, vm: AndrocalcioViewModel, menteCorrente: Map<Lon
                         condition = (num["CO"]?.toIntOrNull() ?: p.condition).coerceIn(0, 100),
                         contract = (num["CT"]?.toIntOrNull() ?: p.contract).coerceIn(0, 10),
                         numero = (num["NU"]?.toIntOrNull() ?: p.numero).coerceIn(0, 99),
-                        injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 60),
+                        injuredRounds = (num["IN"]?.toIntOrNull() ?: p.injuredRounds).coerceIn(0, 420),   // giorni di stop (lavoro 111)
                         infortunio = if ((num["IN"]?.toIntOrNull() ?: p.injuredRounds) <= 0) "" else p.infortunio
                     ).let { q -> fisicoDaEditor(q, num["AL"], num["PE"]) }, ruoliExtra = if (extraIniz != null) extra.map { (r, a) -> r to (a.toIntOrNull() ?: RuoliExtra.AFF_DEFAULT).coerceIn(0, 100) } else null)
                     val nuoviMente = IntArray(mente.size) { k -> mente[k].toIntOrNull() ?: menteIniz[k] }

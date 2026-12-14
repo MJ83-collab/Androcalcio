@@ -392,7 +392,7 @@ private fun TabAnalisi(team: Team, rosa: List<Player>, s: SocietaStato, onRiposo
     val inf = Analisi.infermeria(rosa)
     if (inf.isEmpty()) Text("Nessun infortunato.", color = AC.TextDim)
     inf.forEach { RigaGiocatore(it, "${Infortuni.nomeBreve(it)} · " +
-        if (Infortuni.leggero(it)) "leggero, convocabile" else "${it.injuredRounds} turni") }
+        if (Infortuni.leggero(it)) "leggero, convocabile" else "${it.injuredRounds} giorni") }
     Analisi.stanchi(rosa).forEach { RigaGiocatore(it, "${it.condition}%") }
     val sco = Analisi.scontenti(rosa)
     if (sco.isNotEmpty()) {

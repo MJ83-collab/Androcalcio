@@ -143,7 +143,7 @@ fun SchedaPreparatori(staff: List<Staff>, rosa: List<Player>, giorno: Androcalci
     }
 }
 
-/** Fisioterapisti: infortunati con i turni di stop e giocatori a rischio per stanchezza. */
+/** Fisioterapisti: infortunati con i giorni di stop e giocatori a rischio per stanchezza. */
 @Composable
 fun SchedaFisio(
     staff: List<Staff>, rosa: List<Player>, onStaff: () -> Unit,
@@ -165,14 +165,14 @@ fun SchedaFisio(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RuoloChip(p.role, p.pos)
                         Text(" ${p.name}", color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text("✚ ${p.injuredRounds} turni", color = AC.ColEn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("✚ ${p.injuredRounds} giorni", color = AC.ColEn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     when {
                         p.id in fisio.operati -> Text("Già operato in questa stagione.", color = AC.PaperDim, fontSize = 11.sp)
-                        p.injuredRounds < 2 -> Text("Stop breve: operazione non utile.", color = AC.PaperDim, fontSize = 11.sp)
+                        p.injuredRounds < Fisio.GIORNI_MIN_OPERAZIONE -> Text("Stop breve: operazione non utile.", color = AC.PaperDim, fontSize = 11.sp)
                         else -> {
                             val salva = Fisio.turniRisparmiati(p.injuredRounds, rec)
-                            Text("Operazione: ${money(Fisio.costoOperazione(p, p.injuredRounds))} · −$salva turni · ricaduta ${Fisio.rischioRicaduta(rec)}%",
+                            Text("Operazione: ${money(Fisio.costoOperazione(p, p.injuredRounds))} · −$salva giorni · ricaduta ${Fisio.rischioRicaduta(rec)}%",
                                 color = AC.PaperText, fontSize = 11.sp)
                             PcButton("OPERA", { onOpera(p) }, compatto = true)
                         }

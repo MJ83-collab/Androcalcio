@@ -49,7 +49,7 @@ internal object LegendaStaff {
         listOf("Allenamento del ruolo: crescita più rapida."),
         listOf("Allenamento del ruolo: crescita più lenta.")),
     VoceLegenda("Fisioterapista · Recupero", "Durata degli infortuni.",
-        listOf("Fino a 2 turni di recupero in meno a 5 stelle."),
+        listOf("Fino a 14 giorni di recupero in meno a 5 stelle."),
         listOf("Recupero più lungo.")),
     VoceLegenda("Fisioterapista · Prevenzione", "Rischio di nuovi infortuni dopo ogni partita.",
         listOf("Rischio infortuni ridotto fino a circa la metà a 5 stelle."),

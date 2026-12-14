@@ -2,13 +2,18 @@ package it.androcalcio.ui
 
 /** Traduzioni dei testi aggiunti dal 07/12 in poi. */
 internal val EN_NUOVE: Map<String, String> = mapOf(
+    // lavoro 111: stop in giorni
+    "{}: {} giorni di stop in meno" to "{}: {} fewer days out", "{} si è fermato: {} giorni" to "{} is out: {} days",
+    "{}: {} giorni di stop" to "{}: {} days out", "{}: {} infortuni, {} giorni persi" to "{}: {} injuries, {} days lost",
+    "−{} giorni al più infortunato" to "−{} days for the most injured", "✚ {} giorni" to "✚ {} days",
+    "1 giorno" to "1 day", "{} giorni" to "{} days",
     "Lavori, cantieri e macchinari" to "Works, construction sites and machinery", "Stato del campo" to "Pitch condition",
     "Candidati: {} ({})" to "Candidates: {} ({})", "Nessuna risposta: premi \"Altri\"." to "No replies: press \"More\".",
     "ALTRI {} ({})" to "MORE {} ({})", "CHIUDI" to "CLOSE",
     "🌍 Sosta per le nazionali prima di questa giornata ({}/{}): i convocati tornano per la partita." to "🌍 International break before this matchday ({}/{}): call-ups return for the match.",
     "Organizza un'amichevole durante la sosta" to "Arrange a friendly during the break",
     "Fine della sosta per le nazionali: tornano {} convocati." to "End of the international break: {} call-ups return.",
-    "{} torna infortunato ({} turni)" to "{} returns injured ({} rounds)", "{} cresce con la nazionale (+1)" to "{} improves with the national team (+1)",
+    "{} torna infortunato ({} giorni)" to "{} returns injured ({} days)", "{} cresce con la nazionale (+1)" to "{} improves with the national team (+1)",
     "{} torna stanco dal viaggio" to "{} returns tired from the trip", "{} torna stanco" to "{} returns tired",
     "Non c'è una sosta prima della prossima giornata." to "There is no break before the next matchday.",
     "Hai già giocato l'amichevole di questa sosta." to "You have already played this break's friendly.",

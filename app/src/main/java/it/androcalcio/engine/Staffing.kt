@@ -253,7 +253,7 @@ object Staffing {
             }
             FISIOTERAPISTA -> when (s.specialita) {
                 RECUPERO -> {
-                    if (su) bonus += "Infortuni: fino a ${gradi.coerceAtLeast(0)} turno/i di recupero in meno"
+                    if (su) bonus += "Infortuni: fino a ${gradi.coerceAtLeast(0) * Infortuni.SETTIMANA} giorni di recupero in meno"
                     if (giu) malus += "Infortuni: recupero più lungo"
                 }
                 else -> {
@@ -266,7 +266,7 @@ object Staffing {
     }
 }
 
-/** Infortuni e condizione fisica: dopo ogni partita una squadra può perdere un giocatore per 1-3 turni. */
+/** Infortuni e condizione fisica: dopo ogni partita una squadra può perdere un giocatore (stop in giorni, lavoro 111). */
 object Medical {
     /** I giocatori disponibili: gli infortunati non scendono in campo. */
     fun available(ps: List<Player>): List<Player> = ps.filter { it.injuredRounds == 0 }
@@ -282,10 +282,12 @@ object Medical {
      * gli infortunati recuperano più in fretta con un buon fisioterapista del recupero, poi può esserci un nuovo infortunio
      * (più raro con un buon fisioterapista della prevenzione).
      * Con un piano di allenamento (solo la tua squadra) si applicano crescita, fatica e rischio extra.
+     * Lavoro 111: [giorni] = giorni di stop da scalare (quelli passati dall'ultima volta per questa squadra; 0 per la
+     * tua squadra, che li scala ogni giorno vissuto).
      */
     fun afterMatch(
         ps: List<Player>, playedIds: Set<Long>, cura: Staffing.Cura, rng: Random,
-        plan: TrainingPlan? = null, coach: Int = Staffing.NEUTRAL
+        plan: TrainingPlan? = null, coach: Int = Staffing.NEUTRAL, giorni: Int = Infortuni.SETTIMANA
     ): List<Player> {
         val healed0 = ps.map {
             // la forma oscilla di partita in partita; il preparatore della forma la stabilizza
@@ -294,12 +296,11 @@ object Medical {
                 else (it.condition + conditionGain(cura.generale)).coerceAtMost(100)
             val base = it.copy(fo = fo, condition = cond)
             when {
-                // da leggermente infortunato ha giocato: può ricadere (stesso infortunio, 1-3 giornate)
+                // da leggermente infortunato ha giocato: può ricadere (stesso infortunio, 1-3 settimane)
                 it.id in playedIds && Infortuni.leggero(it) && rng.nextDouble() < Infortuni.PROB_RICADUTA ->
                     Infortuni.ricaduta(base, rng)
-                it.injuredRounds > 1 -> base.copy(injuredRounds = it.injuredRounds - 1 - IdeeStaff.turnoExtra(it.teamId, it.injuredRounds, rng))   // lavoro 108: strutture del fisio
-                it.injuredRounds == 1 -> base.copy(injuredRounds = 0, infortunio = "")
-                else -> base
+                // lavoro 111: passano i giorni; lavoro 108: strutture del fisio
+                else -> Infortuni.scala(base, giorni, rng, IdeeStaff.extraGuarigione(it.teamId))
             }
         }
         // peso della settimana (preparatore generale) e malattie tra una partita e l'altra
@@ -319,8 +320,8 @@ object Medical {
             IdeeStaff.fattoreInfortuni(healed[ok.first()].teamId)) return healed   // lavoro 108: idee del fisio e del giardiniere
         val i = Fisio.sceltaPesata(ok, rng) { Fisio.peso(healed[it]) * Infortuni.fattoreRischio(healed[it]) }
         val nuovo = Infortuni.inPartita(healed[i], rng)
-        // un buon fisioterapista del recupero accorcia lo stop (minimo 1 giornata)
-        val turni = (nuovo.injuredRounds - (cura.recupero - Staffing.NEUTRAL) / 25).coerceAtLeast(1)
-        return healed.mapIndexed { j, p -> if (j == i) nuovo.copy(injuredRounds = turni) else p }
+        // un buon fisioterapista del recupero accorcia lo stop (una settimana ogni 25 punti; minimo 1 giorno)
+        val giorniStop = (nuovo.injuredRounds - (cura.recupero - Staffing.NEUTRAL) / 25 * Infortuni.SETTIMANA).coerceAtLeast(1)
+        return healed.mapIndexed { j, p -> if (j == i) nuovo.copy(injuredRounds = giorniStop) else p }
     }
 }

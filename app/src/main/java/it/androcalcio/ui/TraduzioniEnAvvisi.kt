@@ -55,7 +55,7 @@ internal val EN_AVVISI: Map<String, String> = mapOf(
     "{} ha rinnovato per {} anni a {} l'anno, con bonus gol doppio." to "{} renewed for {} years at {} a year, with a double goal bonus.",
     "{} ha rinnovato per {} anni a {} l'anno e clausola rescissoria." to "{} renewed for {} years at {} a year and a release clause.",
     "{} ha rinnovato per {} anni a {} l'anno, con bonus gol doppio e clausola rescissoria." to "{} renewed for {} years at {} a year, with a double goal bonus and a release clause.",
-    "{}: complicazioni, ricaduta. Stop di {} turni." to "{}: complications, relapse. Out for {} rounds.",
+    "{}: complicazioni, ricaduta. Stop di {} giorni." to "{}: complications, relapse. Out for {} days.",
     "Progetto approvato: {} posti, {} in {} rate da {} a fine stagione." to "Project approved: {} seats, {} in {} instalments of {} at the end of the season.",
     "{}: riprova tra {} giornate." to "{}: try again in {} matchdays.",
     "{}: budget insufficiente." to "{}: insufficient budget.",

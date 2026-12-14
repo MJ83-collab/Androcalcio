@@ -287,7 +287,7 @@ object PremioPartita {
     fun costo(ingaggi: Long) = maxOf(20_000L, ingaggi * 2 / 100) / 1_000L * 1_000L
 }
 
-/** Storico degli infortuni: stagione e turni di stop di ogni infortunio. */
+/** Storico degli infortuni: stagione e giorni di stop di ogni infortunio (lavoro 111; prima turni, convertiti ×7). */
 object StoricoInfortuni {
     const val KEY = "storia_inf"
     data class Voce(val playerId: Long, val stagione: String, val turni: Int)
@@ -295,7 +295,7 @@ object StoricoInfortuni {
     fun decode(s: String?): List<Voce> = s.orEmpty().split(";").mapNotNull {
         val p = it.split(":"); if (p.size == 3) Voce(p[0].toLongOrNull() ?: return@mapNotNull null, p[1], p[2].toIntOrNull() ?: 0) else null
     }
-    /** Infortuni nuovi: chi era sano prima e ora ha turni di stop. */
+    /** Infortuni nuovi: chi era sano prima e ora ha giorni di stop. */
     fun nuovi(prima: List<Player>, dopo: List<Player>, stagione: String): List<Voce> {
         val p = prima.associateBy { it.id }
         return dopo.filter { d -> p[d.id]?.injuredRounds == 0 && d.injuredRounds > 0 }.map { Voce(it.id, stagione, it.injuredRounds) }

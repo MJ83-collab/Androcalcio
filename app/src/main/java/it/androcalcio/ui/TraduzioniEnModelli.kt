@@ -147,7 +147,7 @@ internal val EN_MODELLI: Map<String, String> = mapOf(
     "Forma {}" to "Form {}",
     "Morale {}" to "Morale {}",
     "✚ {} turni" to "✚ {} matches",
-    "Operazione: {} · −{} turni · ricaduta {}%" to "Surgery: {} · −{} matches · relapse {}%",
+    "Operazione: {} · −{} giorni · ricaduta {}%" to "Surgery: {} · −{} days · relapse {}%",
     "Costo {} a giocatore · precisione ±{} (dipende dal fisio della prevenzione)." to "Cost {} per player · accuracy ±{} (depends on the prevention physio).",
     "{}: forma {}" to "{}: form {}",
     "{} (curato al livello {}/99)" to "{} (treated at level {}/99)",

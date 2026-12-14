@@ -11,8 +11,8 @@ object StaffMomenti {
     const val KEY_VISTI = "staff_visti"
     /** Messaggio dell'osservatore in attesa: "nome|area|quanti". */
     const val KEY_SCOUT = "staff_scout_msg"
-    /** Dalle 6 giornate di stop in su l'infortunio è "grave" (menisco, frattura, crociato, strappo lungo...). */
-    const val STOP_GRAVE = 6
+    /** Dalle 6 settimane di stop (42 giorni) in su l'infortunio è "grave" (menisco, frattura, crociato, strappo lungo...). */
+    const val STOP_GRAVE = 42
 
     enum class Chi(val titolo: String) { MEDICO("Notizia dall'infermeria"), OSSERVATORE("L'osservatore è tornato") }
 
@@ -36,9 +36,9 @@ object StaffMomenti {
     fun messaggioInfortunio(p: Player, tipo: Infortuni.Tipo?, durata: Int, stagione: String, nomeMedico: String): Messaggio {
         val cosa = tipo?.nome?.lowercase() ?: "un infortunio"
         val testo = when {
-            durata >= 20 -> "Mister, brutta notizia: ${cognome(p)} ha subito $cosa. Serve una lunga riabilitazione: circa $durata giornate. Lo seguirò passo passo."
-            durata >= 10 -> "Mister, ${cognome(p)} ha $cosa. Starà fuori circa $durata giornate: meglio pensare a un sostituto."
-            else -> "Mister, ${cognome(p)} si è fermato per $cosa. Servono circa $durata giornate di stop, poi un po' di prudenza."
+            durata >= 140 -> "Mister, brutta notizia: ${cognome(p)} ha subito $cosa. Serve una lunga riabilitazione: circa $durata giorni. Lo seguirò passo passo."
+            durata >= 70 -> "Mister, ${cognome(p)} ha $cosa. Starà fuori circa $durata giorni: meglio pensare a un sostituto."
+            else -> "Mister, ${cognome(p)} si è fermato per $cosa. Servono circa $durata giorni di stop, poi un po' di prudenza."
         }
         return Messaggio(Chi.MEDICO, chiaveInfortunio(p, stagione, durata), nomeMedico, "Fisioterapista", testo)
     }

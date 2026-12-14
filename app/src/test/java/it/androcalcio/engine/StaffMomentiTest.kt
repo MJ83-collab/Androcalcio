@@ -10,15 +10,15 @@ class StaffMomentiTest {
         age = 25, overall = 70, morale = 50, salary = 1, nationality = "Italia", injuredRounds = stop, infortunio = codice, starter = titolare)
 
     @Test fun soloInfortuniGraviDeiTitolari() {
-        assertNull(StaffMomenti.infortunioGrave(listOf(gioc(3, "STI:3")), "2026", emptySet()))
-        assertNull(StaffMomenti.infortunioGrave(listOf(gioc(12, "FRA:12", titolare = false)), "2026", emptySet()))
-        val g = StaffMomenti.infortunioGrave(listOf(gioc(2), gioc(12, "FRA:12")), "2026", emptySet())!!
-        assertEquals(Infortuni.Tipo.FRATTURA, g.second); assertEquals(12, g.third)
+        assertNull(StaffMomenti.infortunioGrave(listOf(gioc(21, "STI:21")), "2026", emptySet()))
+        assertNull(StaffMomenti.infortunioGrave(listOf(gioc(84, "FRA:84", titolare = false)), "2026", emptySet()))
+        val g = StaffMomenti.infortunioGrave(listOf(gioc(14), gioc(84, "FRA:84")), "2026", emptySet())!!
+        assertEquals(Infortuni.Tipo.FRATTURA, g.second); assertEquals(84, g.third)
     }
 
     @Test fun unaVoltaSola() {
-        val p = gioc(8, "MEN:8")
-        val m = StaffMomenti.messaggioInfortunio(p, Infortuni.Tipo.MENISCO, 8, "2026", "Dott. Bianchi")
+        val p = gioc(56, "MEN:56")
+        val m = StaffMomenti.messaggioInfortunio(p, Infortuni.Tipo.MENISCO, 56, "2026", "Dott. Bianchi")
         assertNull(StaffMomenti.infortunioGrave(listOf(p), "2026", setOf(m.chiave)))
         assertNotNull(StaffMomenti.infortunioGrave(listOf(p), "2027", setOf(m.chiave)))
         assertTrue(m.testo.contains("Rossi"))

@@ -255,7 +255,7 @@ fun PlayerSheet(
                     dettaglio.parerePsi.forEach { r -> Text(r, fontSize = 12.sp, color = AC.PaperText) }
                     Titolo("INFORTUNI")
                     if (dettaglio.infortuni.isEmpty()) Text("Nessun infortunio registrato.", fontSize = 11.sp, color = AC.PaperText)
-                    dettaglio.infortuni.takeLast(8).reversed().forEach { (st, t) -> Text("$st: $t turni di stop", fontSize = 12.sp, color = AC.PaperText) }
+                    dettaglio.infortuni.takeLast(8).reversed().forEach { (st, t) -> Text("$st: $t giorni di stop", fontSize = 12.sp, color = AC.PaperText) }
                     if (dettaglio.infortuni.size >= 3) Text("Giocatore fragile: si è fatto male spesso.", fontSize = 11.sp, color = AC.ColEn)
                     dettaglio.clausola?.let { c ->
                         Titolo("CLAUSOLE")

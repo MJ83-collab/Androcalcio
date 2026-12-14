@@ -10,7 +10,7 @@ data class DettaglioGiocatore(
     val convocazioni: List<Convocazione>,
     val squadreStagioni: Map<Long, String> = emptyMap(),
     val votiStagioni: Map<String, Double> = emptyMap(),   // stagione -> voto medio (solo con la tua squadra)
-    val infortuni: List<Pair<String, Int>> = emptyList(), // stagione, turni di stop
+    val infortuni: List<Pair<String, Int>> = emptyList(), // stagione, giorni di stop (lavoro 111)
     val minutiPct: Int? = null,
     val storico: List<StoricoGiocatore> = emptyList(),   // abilità e potenziale nel tempo
     val forma: List<Double> = emptyList(),   // ultimi voti, dal più vecchio

@@ -132,7 +132,7 @@ internal val EN_REV10: Map<String, String> = mapOf(
     "Rifinitura" to "Final session", "Ritiro" to "Training camp", "Medio" to "Medium", "Intenso" to "Intense",
     "Vigilia: rifinitura su tecnica e schemi" to "Eve of the match: final session on technique and set plays",
     "Forma sotto {}: deve recuperare" to "Fitness below {}: needs to recover", "Morale basso: giornata di scarico" to "Low morale: light day",
-    "Infortunato: ancora {} turni" to "Injured: {} more matchdays", "Rosa, in crescita:" to "Squad, improving:", "In calo:" to "Declining:", "Vivaio:" to "Academy:",
+    "Infortunato: ancora {} giorni" to "Injured: {} more days", "Rosa, in crescita:" to "Squad, improving:", "In calo:" to "Declining:", "Vivaio:" to "Academy:",
     "Impara {} · {}% · {}" to "Learning {} · {}% · {}", "Recupero:" to "Recovery:", "Crescita:" to "Growth:",
     "L'intesa cresce giocando vicini (stesso reparto o reparti accanto) e cala se non giocano insieme." to
         "Understanding grows when players play close together (same or adjacent unit) and drops if they don't play together.",
@@ -168,7 +168,7 @@ internal val EN_REV10: Map<String, String> = mapOf(
     "Contrattura" to "Muscle contracture", "Stiramento" to "Muscle strain", "Strappo muscolare" to "Muscle tear", "Trauma cranico" to "Head injury",
     "Distorsione alla caviglia" to "Ankle sprain", "Costola incrinata" to "Cracked rib", "Lussazione alla spalla" to "Dislocated shoulder",
     "Distorsione al ginocchio" to "Knee sprain", "Lesione al menisco" to "Meniscus tear", "Frattura" to "Fracture", "Infortunio" to "Injury",
-    "INFORTUNIO {} turni" to "INJURY {} matchdays", "Notizia dall'infermeria" to "News from the medical room", "Propensione agli infortuni:" to "Injury proneness:",
+    "INFORTUNIO {} giorni" to "INJURY {} days", "Notizia dall'infermeria" to "News from the medical room", "Propensione agli infortuni:" to "Injury proneness:",
     "Hanno {} infortunati." to "They have {} injured players.",
     // Campo e giardiniere
     "Ordinaria" to "Basic", "Curata" to "Well kept", "Professionale" to "Professional", "Perfetto" to "Perfect", "Rovinato" to "Ruined",

@@ -92,7 +92,7 @@ fun HomeRicca(team: Team, teams: List<Team>, matches: List<MatchResult>, players
             if (ko.isEmpty()) Testo("Nessun infortunato.")
             else {
                 ko.take(5).forEach { p -> Testo("${p.name} · ${Infortuni.nomeBreve(p)} · " +
-                    if (Infortuni.leggero(p)) "leggero, convocabile" else "${p.injuredRounds} ${if (p.injuredRounds == 1) "giornata" else "giornate"}") }
+                    if (Infortuni.leggero(p)) "leggero, convocabile" else Infortuni.testoGiorni(p.injuredRounds)) }
                 if (ko.size > 5) Testo("e altri ${ko.size - 5}")
             }
         }

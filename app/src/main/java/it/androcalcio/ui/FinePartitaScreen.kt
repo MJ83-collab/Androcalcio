@@ -186,7 +186,7 @@ private fun dettagli(gol: Int, assist: Int, ammonito: Boolean, espulso: Boolean,
     if (infortunato) v += "uscito per infortunio"
     if (e != null && conEsito) {
         if (e.moraleDelta != 0) v += "morale ${if (e.moraleDelta > 0) "+" else ""}${e.moraleDelta}"
-        if (e.infortunioTurni > 0) v += "INFORTUNIO ${e.infortunioTurni} turni"
+        if (e.infortunioTurni > 0) v += "INFORTUNIO ${e.infortunioTurni} giorni"
         v += "condizione ${e.condizione}%"
     }
     return v.joinToString(" · ")

@@ -786,6 +786,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val totaliLega = ms.filter { !Cup.isCup(it.round) }.maxOfOrNull { it.round } ?: 38
             val pratoMio = dao.statoInt(Prato.KEY)
             val oggiIntesa = oggiEpoch()
+            val ultimoInf = Infortuni.leggiUltimo(dao.stato(Infortuni.KEY_ULTIMO))   // lavoro 111
             // Turni in ordine di calendario: giornata di campionato (domenica) o turno di coppa a metà settimana.
             // Senza "tutto" si gioca fino alla tua prossima partita compresa: i turni in cui non giochi passano da soli.
             val miaProssima = ms.filter { !it.played && (it.homeTeamId == t.id || it.awayTeamId == t.id) }.minOfOrNull { Turni.chiave(it) }
@@ -858,14 +859,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                         teamId = if (it.home) m.homeTeamId else m.awayTeamId, playerId = it.playerId)
                 }
                 val prevenzione = Migliorie.effetti(fatteMie).infortuniPct + Difficolta.prevenzioneExtra(_opzioni.value.difficolta, profiloPersonalizzato()).coerceAtLeast(0)
+                // lavoro 111: giorni di stop passati dall'ultima volta per ciascuna squadra (la tua li scala ogni giorno)
+                val giornoM = Turni.data(DateGiornate.anno(_season.value), Turni.chiave(m)).toEpochDay()
                 cache[h.id] = Medical.afterMatch(hp, r.homePlayed, Staffing.cura(staffBy, h.id), rng,
-                    planFor(h.id, t.id), Staffing.skill(staffBy, h.id, Staffing.ALLENATORE))
+                    planFor(h.id, t.id), Staffing.skill(staffBy, h.id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, h.id, giornoM))
                     .let { if (h.id == t.id) infortunioExtra(hp, Migliorie.prevenzione(hp, it, prevenzione, rng), r.homePlayed, rng) else it }.also { accrueInsurance(h.id, hp, it); registraInfortuni(h.id, hp, it) }
                 cache[a.id] = Medical.afterMatch(ap, r.awayPlayed, Staffing.cura(staffBy, a.id), rng,
-                    planFor(a.id, t.id), Staffing.skill(staffBy, a.id, Staffing.ALLENATORE))
+                    planFor(a.id, t.id), Staffing.skill(staffBy, a.id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, a.id, giornoM))
                     .let { if (a.id == t.id) infortunioExtra(ap, Migliorie.prevenzione(ap, it, prevenzione, rng), r.awayPlayed, rng) else it }.also { accrueInsurance(a.id, ap, it); registraInfortuni(a.id, ap, it) }
             }
             scriviGiocatori(cache.values.flatten())
+            dao.setStato(Stato(Infortuni.KEY_ULTIMO, Infortuni.scriviUltimo(ultimoInf)))
             dao.setStati(votiNuovi.mapNotNull { id -> Market.formaVoti[id]?.let { Stato(Forma.key(id), it) } })
             dao.insertGoals(goalsAcc)
             salvaStatistiche(_season.value, statAcc)
@@ -2047,17 +2051,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val staffBy = dao.allStaff().groupBy { it.teamId }
             val rng = kotlin.random.Random.Default
             val giornoIntesa = if (Turni.eCampionato(Turni.chiave(mr))) DateGiornate.data(DateGiornate.anno(_season.value), mr.round).toEpochDay() else oggiEpoch()
+            // lavoro 111: giorni di stop passati dall'ultima volta (la tua squadra li scala ogni giorno vissuto)
+            val ultimoInf = Infortuni.leggiUltimo(dao.stato(Infortuni.KEY_ULTIMO))
+            val giornoM = Turni.data(DateGiornate.anno(_season.value), Turni.chiave(mr)).toEpochDay()
             for (id in listOf(mr.homeTeamId, mr.awayTeamId)) {
                 val played = if (id == mr.homeTeamId) r.homePlayed else r.awayPlayed
                 val beforeP = dao.playersOnce(id)
                 aggiornaIntesa(id, r, played, beforeP, giornoIntesa)
                 val aggiornati = Medical.afterMatch(beforeP, played, Staffing.cura(staffBy, id), rng,
-                    planFor(id, t?.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE)).also { accrueInsurance(id, beforeP, it); registraInfortuni(id, beforeP, it) }
+                    planFor(id, t?.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, id, giornoM)).also { accrueInsurance(id, beforeP, it); registraInfortuni(id, beforeP, it) }
                 val finali0 = if (id == t?.id) infortunioExtra(beforeP, aggiornati, played, rng) else aggiornati
-                // Chi si è fatto male durante la partita salta qualche turno
+                // Chi si è fatto male durante la partita resta fuori qualche giorno
                 val finali = finali0.map { p -> if (p.id in r.infortunati && p.injuredRounds == 0) Infortuni.inPartita(p, rng) else p }
                 scriviGiocatori(finali.map { p -> if (p.id in played) apprendiRuolo(p) else p })
             }
+            dao.setStato(Stato(Infortuni.KEY_ULTIMO, Infortuni.scriviUltimo(ultimoInf)))
             if (Tratti.sporco) { Tratti.sporco = false; dao.setStato(Stato("tratti", Tratti.encode())) }
             // Cosa è cambiato ai miei giocatori, per la schermata di fine partita
             if (t != null) esito = dao.playersOnce(t.id).mapNotNull { dopo ->
@@ -3571,7 +3579,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val turni = Insurance.turni(teams.value.count { me != null && it.nazione == me.nazione && it.campionato == me.campionato })
         val add = after.sumOf { a ->
             val b = prev[a.id]
-            if (b != null && b.injuredRounds == 0 && a.injuredRounds > 0) Insurance.refund(a.salary, a.injuredRounds, lvl, turni) else 0L
+            if (b != null && b.injuredRounds == 0 && a.injuredRounds > 0) Insurance.refund(a.salary, Infortuni.settimane(a.injuredRounds), lvl, turni) else 0L
         }
         if (add > 0) prefs.edit().putLong("ins_pending", prefs.getLong("ins_pending", 0L) + add).apply()
     }
@@ -4024,13 +4032,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             righe += "bravura +${e.skill}"
         }
         if (e.guarisci > 0) dao.playersOnce(teamId).filter { it.injuredRounds > 1 }.maxByOrNull { it.injuredRounds }?.let { p ->
-            val n = (p.injuredRounds - e.guarisci).coerceAtLeast(1); dao.updatePlayers(listOf(p.copy(injuredRounds = n)))
-            righe += "${p.name}: ${p.injuredRounds - n} turni di stop in meno"
+            // lavoro 111: guarisci è in settimane, lo stop in giorni
+            val n = (p.injuredRounds - e.guarisci * Infortuni.SETTIMANA).coerceAtLeast(1); dao.updatePlayers(listOf(p.copy(injuredRounds = n)))
+            righe += "${p.name}: ${p.injuredRounds - n} giorni di stop in meno"
         }
         if (e.infortuna > 0 && kotlin.random.Random.Default.nextInt(100) < e.infortuna)
             dao.playersOnce(teamId).filter { it.injuredRounds == 0 && it.role != "P" }.randomOrNull()?.let { p ->
                 val q = Infortuni.inPartita(p, kotlin.random.Random.Default); dao.updatePlayers(listOf(q))
-                righe += "${p.name} si è fermato: ${q.injuredRounds} turni"
+                righe += "${p.name} si è fermato: ${q.injuredRounds} giorni"
             }
         return righe
     }
@@ -4235,7 +4244,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = dao.team(selectedTeam.value?.id ?: return@launch)
             val fresco = dao.playerById(p.id) ?: return@launch
-            if (fresco.injuredRounds < 2 || dao.stato(Fisio.chiaveOperato(p.id)) == _season.value) return@launch
+            if (fresco.injuredRounds < Fisio.GIORNI_MIN_OPERAZIONE || dao.stato(Fisio.chiaveOperato(p.id)) == _season.value) return@launch
             val sk = fisioSkill(Staffing.RECUPERO)
             val cost = Fisio.costoOperazione(fresco, fresco.injuredRounds)
             if (cost > me.budget) { _notice.value = "Budget insufficiente (servono ${money(cost)})."; return@launch }
@@ -4244,8 +4253,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.setStato(Stato(Fisio.chiaveOperato(p.id), _season.value))
             dao.updateTeam(me.copy(budget = me.budget - cost))
             registra(me.id, "Operazione ${p.name}", -cost, me.budget - cost)
-            _notice.value = if (ricaduta) "${p.name}: complicazioni, ricaduta. Stop di $turni turni."
-                else "${p.name} operato: rientra tra $turni turni invece di ${fresco.injuredRounds}."
+            _notice.value = if (ricaduta) "${p.name}: complicazioni, ricaduta. Stop di $turni giorni."
+                else "${p.name} operato: rientra tra $turni giorni invece di ${fresco.injuredRounds}."
             caricaFisio()
         }
     }
@@ -4882,7 +4891,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val (turni, ricaduta) = Fisio.opera(p.injuredRounds, fisioSkill(Staffing.RECUPERO), rng)
                 dao.updatePlayers(listOf(p.copy(injuredRounds = turni)))
                 dao.setStato(Stato(Fisio.chiaveOperato(p.id), stagione))
-                fatto += "Fisio: ${p.name} operato, " + (if (ricaduta) "ricaduta, " else "") + "stop di $turni turni"
+                fatto += "Fisio: ${p.name} operato, " + (if (ricaduta) "ricaduta, " else "") + "stop di $turni giorni"
             }
             val sk = fisioSkill(Staffing.PREVENZIONE)
             val daTestare = dao.playersOnce(id).firstOrNull { it.starter && it.injuredRounds == 0 && dao.stato(Fisio.chiaveTest(it.id)).isNullOrEmpty() }
@@ -5243,7 +5252,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val a = Progression.advance(p, rng, Staffing.skill(staffBy, t.id, Staffing.ALLENATORE),
                 if (t.id == me.id) bonusMio else 0,
                 mentore = Mentori.bonus(p, byTeam[t.id] ?: emptyList()))
-            val infortunioGrave = p.age >= 33 && p.injuredRounds >= 20 && a.id !in declino
+            val infortunioGrave = p.age >= 33 && p.injuredRounds >= 20 * Infortuni.SETTIMANA && a.id !in declino   // 20 giornate = 140 giorni (lavoro 111)
             val scendeDiCategoria = infortunioGrave && t.campionato == primeDiv[t.nazione] &&
                 inferiori[t.nazione].orEmpty().isNotEmpty() && rng.nextBoolean()
             when {
@@ -6518,7 +6527,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         // Tutoraggio: passano tanti giorni quanti ne separano il giorno salvato dal nuovo
         val prima = dao.stato(CalendarioGiorni.KEY_OGGI + s)?.toLongOrNull()
         val giorniPassati = if (prima == null) 1 else (nuovoOggi.toEpochDay() - prima).toInt().coerceIn(1, 120)
-        dao.updatePlayers(Tutoraggio.avanza(rosa, giorniPassati))
+        // lavoro 111: gli stop della tua squadra scendono di un giorno per ogni giorno vissuto
+        val ultimoInf = Infortuni.leggiUltimo(dao.stato(Infortuni.KEY_ULTIMO))
+        val teamInf = selectedTeam.value?.id
+        val rosaInf = if (teamInf == null) rosa else {
+            val n = if (ultimoInf[teamInf] == null) giorniPassati else Infortuni.giorniDa(ultimoInf, teamInf, nuovoOggi.toEpochDay())
+            ultimoInf[teamInf] = maxOf(ultimoInf[teamInf] ?: 0L, nuovoOggi.toEpochDay())
+            dao.setStato(Stato(Infortuni.KEY_ULTIMO, Infortuni.scriviUltimo(ultimoInf)))
+            val rng = kotlin.random.Random.Default
+            rosa.map { Infortuni.scala(it, n, rng, IdeeStaff.extraGuarigione(it.teamId)) }
+        }
+        dao.updatePlayers(Tutoraggio.avanza(rosaInf, giorniPassati))
         // Frecce su forma, SF e morale: confronto con i valori salvati all'ultimo giorno passato
         rosa.forEach { p ->
             dao.setStato(Stato(TendenzaFM.chiaveTendenza(p.id), TendenzaFM.codifica(TendenzaFM.calcola(p, dao.stato(TendenzaFM.chiaveUltimo(p.id))))))
@@ -7617,7 +7636,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         Fisio.caricoLeggero.clear(); Fisio.caricoLeggero.addAll(acceso)
         ricaricaBonus(t.id)
     }
-    init { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { selectedTeam.collect { if (it != null) ricaricaCarico() } } }
+    init { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { selectedTeam.collect { if (it != null) { convertiInfortuniInGiorni(); ricaricaCarico() } } } }
+
+    /**
+     * Lavoro 111, una tantum: i salvataggi vecchi hanno gli stop in giornate; diventano giorni (×7), anche lo storico
+     * degli infortuni. Chiave [Infortuni.KEY_GIORNI]: fatto una volta sola.
+     */
+    private suspend fun convertiInfortuniInGiorni() {
+        if (dao.stato(Infortuni.KEY_GIORNI) == "1") return
+        val daConvertire = dao.allPlayers().filter { it.injuredRounds > 0 }
+        if (daConvertire.isNotEmpty()) dao.updatePlayers(daConvertire.map { Infortuni.inGiorni(it) })
+        val storico = StoricoInfortuni.decode(dao.stato(StoricoInfortuni.KEY))
+        if (storico.isNotEmpty()) dao.setStato(Stato(StoricoInfortuni.KEY,
+            StoricoInfortuni.encode(storico.map { it.copy(turni = it.turni * Infortuni.SETTIMANA) })))
+        dao.setStato(Stato(Infortuni.KEY_GIORNI, "1"))
+    }
 
     /** Allenatori dei fondamentali: tiene aggiornate le assegnazioni valide (allenatore in carica, giocatori in rosa, posti). */
     private fun avvio7() {
