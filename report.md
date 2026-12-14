@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 14/12/2026: versione 0.9.136 / 145; ultimo lavoro 107; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 14/12/2026: versione 0.9.139 / 148; ultimo lavoro 110; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
@@ -21,7 +21,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
 ## COMANDO PER RIPARTIRE (14/12, vale questo; modello Sonnet, Opus per replay ed esultanze)
-> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e il lavoro 107. Controlla che l'ultima build di `main` sia verde. Prossimi: punti 8-11 (Sonnet). Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e i lavori 107-110. Controlla che l'ultima build di `main` sia verde. Prossimo: punto 11 (prima chiarire con Marco). Chiedi prima di modificare.
 
 ### Coda del 14/12 (in ordine)
 1. ✔ 2D a tutto schermo (lavoro 102).
@@ -31,11 +31,17 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 5. ✔ Resoconto dopo partita: pro, contro, crescita.
 6. ✔ Replay a tutto schermo con telecamera (lavoro 107).
 7. ✔ Esultanze: più lunghe, pulite, con "Salta" (lavoro 107).
-8. Idee giardiniere, fisio, marketing: tutte approvate (100), con loghi inventati. Elenco in `idee_staff.md`.
-9. Stampa più varia, aggressiva e ironica.
-10. Telecronaca scritta sincronizzata con l'azione.
+8. ✔ Idee giardiniere, fisio, marketing (lavoro 108).
+9. ✔ Stampa più varia, aggressiva e ironica (lavoro 109).
+10. ✔ Telecronaca scritta sincronizzata con l'azione (lavoro 110).
 11. Tempo scandito per giorni di calendario veri, non per giornate (da chiarire con Marco).
 - Da chiedere: quali altre schermate FM delle foto del 14/12 vuole (pre-partita, statistiche giocatori e squadra, referto fisio, personalità, istruzioni attacco/difesa).
+
+## Lavori 108-110 (14/12, Opus; 0.9.139 / 148; build e test verdi, da provare sul telefono)
+- 108, le 100 idee (`engine/IdeeStaff.kt` +test, `ui/IdeeStaffScreen.kt`, sezione "Idee e iniziative" in Giardiniere, Fisioterapisti e Marketing). Tipi: servizi (costo mensile), strutture (una volta), azioni (una a stagione), scelte (la prima è sempre neutra), eventi (al cambio mese, 40% per ruolo, risposta in scheda e messaggio in posta; senza risposta sceglie il collaboratore), schede info (meteo, zone del prato, semaforo, storico, sagoma, fiducia, popolarità, mappa tifosi, diario, report). Soldi scalati sulla capienza (25.000 posti = 1). Bravura: effetti positivi ×(0,6 + bravura/100). Effetti veri: % infortuni e guarigione (Staffing.afterMatch, solo la tua squadra), atmosfera in casa (partite dal vivo), incasso e ricavi (mensili), tifosi, fiducia, clima, prato, popolarità (chiave nuova `popolarita`). Loghi inventati disegnati (LogoInventato). Attenzione: esiste già `engine/Iniziative.kt` (eventi del club): è un'altra cosa.
+- 109, stampa (`engine/Giornale.kt`): 4 testate (classica, Gazzetta Feroce, Fatto Calcistico satirico, Voce della Curva), titoli a caso per tono e risultato, occhiello, editoriale firmato, pagelle pungenti, il peggiore nel mirino. Vecchi salvataggi leggibili.
+- 110, telecronaca (`engine/CronacaLive.kt` +test, `LiveMatchScreen.kt`, `LiveWidgets.kt`): durante l'azione frasi su chi ha la palla, passaggi, recuperi, zona e tiro (al massimo una ogni 0,8 s a ×1); l'esito arriva quando la palla arriva. Frase anche sul campo in basso a sinistra (si vede a tutto schermo).
+- Valori scelti da Claude, da confermare: costi ed effetti delle 100 idee, probabilità eventi 40%.
 
 ## Lavoro 107 (14/12, Opus; 0.9.136 / 145; build e release verdi, da provare sul telefono)
 - Replay (`ui/Replay.kt`, `engine/RegiaReplay.kt` +test): a tutto schermo in orizzontale, senza bande nere. Regia automatica: larga (TV) sull'azione, dietro chi tira quando parte il tiro, poi seconda visione da sola al rallentatore ×½, vicina, da 2,5 s prima del tiro ("MOVIOLA"). Pulsante 🎥: Auto → ISS → TV → Alta → Dietro → Vicina (solo per quel replay). Pulsante 2D/3D solo per il replay. Comandi in basso che si nascondono dopo 3,5 s (tocca il campo per rivederli); "Salta replay" sempre in alto a destra. Scelte di Marco: cambio automatico + pulsante manuale.
