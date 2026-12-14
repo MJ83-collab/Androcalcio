@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 14/12/2026: versione 0.9.139 / 148; ultimo lavoro 110; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 14/12/2026: versione 0.9.141 / 150; ultimo lavoro 112; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
@@ -21,7 +21,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
 ## COMANDO PER RIPARTIRE (14/12, vale questo; modello Sonnet, Opus per replay ed esultanze)
-> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e i lavori 107-110. Controlla che l'ultima build di `main` sia verde. Prossimo: punto 11a (Opus), poi 11b-11e (Sonnet). Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e i lavori 107-110. Controlla che l'ultima build di `main` sia verde. Fatti 11a e 11b. Prossimo: 11c-11e (Sonnet). Chiedi prima di modificare.
 
 ### Coda del 14/12 (in ordine)
 1. ✔ 2D a tutto schermo (lavoro 102).
@@ -36,7 +36,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 10. ✔ Telecronaca scritta sincronizzata con l'azione (lavoro 110).
 11. Tempo in giorni veri di calendario. Scelte di Marco (14/12): tutto in giorni (infortuni e squalifiche, cantieri, attese e scadenze, date al posto di "giornata N"); il giorno della partita è un giorno come gli altri. Piano a blocchi, build verde per blocco:
    - 11a (Opus, delicato: 137 punti in 36 file): `Player.injuredRounds` diventa "giorni di stop" (niente migrazione DB). Conversione una tantum dei salvataggi ×7 (chiave `inf_giorni`). Durate alla nascita ×7 ±2 (malattie 2-6 giorni). Altre squadre: `Medical.afterMatch` scala i giorni passati dall'ultima giornata (DateGiornate). Tua squadra: si scala ogni giorno (vivi1Giorno e prima della partita, chiave `inf_ultimo`), quindi in afterMatch 0. "Leggermente infortunato" = ultimi 3 giorni. Tutte le scritte "turni" → "giorni". Test su più stagioni.
-   - 11b (Sonnet): squalifiche. Nel calcio vero si contano in partite: proposta di tenerle in partite ma mostrare la data di rientro. DA CONFERMARE con Marco.
+   - ✔ 11b (lavoro 112, 0.9.141): squalifiche contate in partite (confermato da Marco), con data di rientro in Società > Disciplina e negli avvisi. La data può cambiare se si aggiunge un turno di coppa. ✔ 11a fatto (lavoro 111). Da provare.
    - 11c (Sonnet): cantieri in giorni (giornate ×7), avanzano ogni giorno, si vede la data di fine.
    - 11d (Sonnet): attese e scadenze in giorni (eventi del club 28 giorni, offerte, annunci staff, indisponibilità dopo tre no).
    - 11e (Sonnet): date (es. "dom 14 dic") al posto di "giornata N" nelle schermate.
