@@ -25,10 +25,10 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 
 ### Coda del 14/12 (in ordine)
 1. ✔ 2D a tutto schermo (lavoro 102).
-2. Voti e condizione in partita, due colonne come FM.
-3. Lite: spiegata, effetti scritti su ogni scelta, solo nei giorni di allenamento.
-4. Tattica come FM: scambi tra compagni, sostituzione dalla panchina, senza cambiare ruolo e compito da soli.
-5. Resoconto dopo partita: pro, contro, crescita.
+2. ✔ Voti e condizione in partita, due colonne come FM.
+3. ✔ Lite: spiegata, effetti scritti su ogni scelta, solo nei giorni di allenamento.
+4. ✔ Tattica come FM: scambi tra compagni, sostituzione dalla panchina, senza cambiare ruolo e compito da soli.
+5. ✔ Resoconto dopo partita: pro, contro, crescita.
 6. Replay a tutto schermo con telecamera (Opus).
 7. Esultanze: più lunghe, pulite, con "Salta" (Opus).
 8. Idee giardiniere, fisio, marketing: tutte approvate (100), con loghi inventati. Elenco in `idee_staff.md`.
@@ -36,6 +36,13 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 10. Telecronaca scritta sincronizzata con l'azione.
 11. Tempo scandito per giorni di calendario veri, non per giornate (da chiarire con Marco).
 - Da chiedere: quali altre schermate FM delle foto del 14/12 vuole (pre-partita, statistiche giocatori e squadra, referto fisio, personalità, istruzioni attacco/difesa).
+
+## Lavori 103-106 (14/12, Sonnet; 0.9.135 / 144; build e release verdi, da provare sul telefono)
+- 103: pulsante "Voti e condizione" in partita, due colonne (ui/VotiLive.kt). Il voto cambia solo con gol, assist, cartellini e rigori.
+- 104: lite solo nei giorni di allenamento (1,5% al giorno, 3% con clima sotto 45, pausa 30 giorni), con causa ed effetti scritti. La multa (5% di un mese a testa) ora toglie davvero i soldi: scelte mie, da confermare.
+- 105: scambi e panchina in Tattica FM. Ruolo, compito, marcatura e posizione restano al posto in campo (Istruzioni.posti, Lineup.postiFissi). Cambiando modulo i posti si azzerano.
+- 106: resoconto dopo partita con pro, contro e crescita (engine/Resoconto.kt).
+- Prossimo: punti 6 e 7 con Opus, poi 8-11 con Sonnet. Delega di Marco valida solo per la sessione del 14/12 mattina.
 
 ## Lavoro 102 (14/12, Sonnet; 0.9.131 / 140; da provare)
 - 2D a tutto schermo: telefono in orizzontale, solo campo, risultato nell'angolo, comandi in alto (pausa, 3D, ⤡).
