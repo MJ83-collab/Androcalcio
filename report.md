@@ -1,4 +1,4 @@
-Androcalcio — report (aggiornato 14/12/2026: versione 0.9.143 / 152; ultimo lavoro 114; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 14/12/2026: versione 0.9.144 / 153; ultimo lavoro 115; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
@@ -21,7 +21,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
 - Regole: `closeSeason` non va toccata; verifica la build; `git pull --rebase`, poi `git push origin HEAD:main HEAD:feat/psicologo`; "sono al N di M lavori".
 
 ## COMANDO PER RIPARTIRE (14/12, vale questo; modello Sonnet, Opus per replay ed esultanze)
-> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12" e i lavori 107-110. Controlla che l'ultima build di `main` sia verde. Fatti 11a-11d. Prossimo: 11e (Sonnet). Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 14/12". Controlla che l'ultima build di `main` sia verde. Punto 11 finito (11a-11e). Prossimo: prova sul telefono e correzioni; poi le domande "Da chiedere" (modello Sonnet; Opus solo per motore, 3D e animazioni). Chiedi prima di modificare.
 
 ### Coda del 14/12 (in ordine)
 1. ✔ 2D a tutto schermo (lavoro 102).
@@ -39,7 +39,7 @@ Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psi
    - ✔ 11b (lavoro 112, 0.9.141): squalifiche contate in partite (confermato da Marco), con data di rientro in Società > Disciplina e negli avvisi. La data può cambiare se si aggiunge un turno di coppa. ✔ 11a fatto (lavoro 111). Da provare.
    - ✔ 11c (lavoro 113, 0.9.142): cantieri in giorni (settimane di lavoro ×7), avanzano ogni giorno, mostrano la data di fine; salvataggi vecchi convertiti da soli. Aggiunto `inf_giorni` all'esportazione (11a: senza, un file importato moltiplicava di nuovo gli stop). Da provare.
    - ✔ 11d (lavoro 114, 0.9.143): risposta del club il giorno dopo; giocatore deluso, missioni osservatori (durate ×7) ed eventi del club (28 giorni) in giorni; salvataggi vecchi convertiti da soli. Restano in partite: sciopero ultrà, squalifiche. Conferenza e colloqui: ancora uno per partita. Da provare.
-   - 11e (Sonnet): date (es. "dom 14 dic") al posto di "giornata N" nelle schermate.
+   - ✔ 11e (lavoro 115, 0.9.144): date al posto di "giornata N" in Home, Calendario, banner partita, scheda del giorno, Nazionali, Statistiche, promesse alla stampa. Da provare.
 - Da chiedere: quali altre schermate FM delle foto del 14/12 vuole (pre-partita, statistiche giocatori e squadra, referto fisio, personalità, istruzioni attacco/difesa).
 
 ## Lavori 108-110 (14/12, Opus; 0.9.139 / 148; build e test verdi, da provare sul telefono)
