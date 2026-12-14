@@ -111,6 +111,8 @@ private const val QUOTA_MAX = 6f
 /** Lavoro 98: scritte e bandiere a metà grandezza; radar largo 15% del riquadro ISS (era 30%). */
 private const val META = 0.5f
 private const val QUOTA_RADAR = 0.15f
+/** Lavoro 99: quanto la telecamera si avvicina a chi esulta (era 1,45). */
+private const val ZOOM_ESULTANZA = 2.1f
 
 // Prato stile ISS Deluxe: verde chiaro e brillante, strisce larghe, grana fine
 // Lavoro 98: strisce più marcate (foto ISS Deluxe di Marco), senza scacchi
@@ -201,7 +203,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val (x, y) = palla.value
             val f = festaOra.value
             val fo = focusOra.value
-            if (f != null && fo == null) { camBase.zoomForzato = 1.45f; camBase.segui(f.second.x, f.second.y) }   // dopo il gol: stringe sul marcatore
+            if (f != null && fo == null) { camBase.zoomForzato = ZOOM_ESULTANZA; camBase.segui(f.second.x, f.second.y) }   // dopo il gol: vicina al marcatore (lavoro 99)
             else if (fo != null) { camBase.zoomForzato = zoomOra.value; camBase.segui(fo.x, fo.y) }
             else { camBase.zoomForzato = null; camBase.segui(x, y) }
             // piazzati: guardano un punto tra il pallone e la porta
@@ -435,25 +437,27 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
     // Scritta GOAL come nel video di ISS Deluxe (07/12): fascia azzurra trasparente, lettere che cambiano colore,
     // sotto il nome del marcatore e i suoi gol nella partita; poi il risultato grande
+    // Lavoro 99: fasce piccole in alto, sotto il tabellone, così chi esulta si vede tutto
+    val sottoTabellone = (30f * (hud?.scala ?: 1f)).dp
     if (hud != null && festa != null && festa.third < 2.8f) {
         val t = festa.third
         val entra = (t / 0.25f).coerceIn(0f, 1f)
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().offset(x = (260f * (1f - entra)).dp)
-            .background(Color(0xFF9CC3E6).copy(alpha = 0.55f)).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = sottoTabellone).fillMaxWidth(0.62f).offset(x = (260f * (1f - entra)).dp)
+            .background(Color(0xFF9CC3E6).copy(alpha = 0.55f)).padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TestoIss("GOAL", 64f, arcobaleno = t)
+                TestoIss("GOAL", 30f, arcobaleno = t)
                 hud.gol?.let { (nome, n, tipo) ->
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        TestoIss(nome, 18f); TestoIss("$n GOAL", 18f)
+                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TestoIss(nome, 10f); TestoIss("$n GOAL", 10f)
                     }
-                    if (tipo != null) TestoIss(tipo, 15f, Color(0xFFFFE23D), Modifier.padding(top = 2.dp))
+                    if (tipo != null) TestoIss(tipo, 9f, Color(0xFFFFE23D), Modifier.padding(top = 1.dp))
                 }
             }
         }
     } else if (hud != null && festa != null && festa.third < 4.6f)
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().background(Color(0xFF8DB4D8).copy(alpha = 0.6f))
-            .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            TestoIss("${hud.golCasa} - ${hud.golOspiti}", 40f)
+        Box(Modifier.align(Alignment.TopCenter).padding(top = sottoTabellone).fillMaxWidth(0.4f).background(Color(0xFF8DB4D8).copy(alpha = 0.6f))
+            .padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
+            TestoIss("${hud.golCasa} - ${hud.golOspiti}", 18f)
         }
     }
     }

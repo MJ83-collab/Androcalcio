@@ -48,7 +48,7 @@ class Prospettiva(
         tx += (a - tx) * inseguimento; ty += (b - ty) * inseguimento
         // Zoom sulle azioni pericolose: palla vicina all'area, la telecamera si avvicina piano
         val obiettivo = zoomForzato ?: if ((bx < 0.2f || bx > 0.8f) && by in 0.2f..0.8f) ZOOM_PERICOLO else 1f
-        zoom += (obiettivo - zoom) * 0.03f
+        zoom += (obiettivo - zoom) * (if (zoomForzato != null) 0.07f else 0.03f)   // dopo il gol arriva prima vicino al marcatore
     }
     /** Dopo il gol: la telecamera stringe sul marcatore (null = zoom normale). */
     var zoomForzato: Float? = null

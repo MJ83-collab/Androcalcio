@@ -596,3 +596,8 @@ Vice molto più intelligente, pezzo 1 di 4: ruoli e movimenti. Marco ha detto "F
 - Giocatori: sagoma scura intorno a tutto il corpo (passata `sagoma` in AtletaHD), colori di maglia, calzoncini e guanti più vivi (`vivo()`), ombre più leggere.
 - Intro: titolo ANDROCALCIO nuovo e originale (`TitoloPixel`): lettere a quadretti in rilievo, giallo→rosso, bordo blu, la "O" di ANDRO è un pallone, riflesso che scorre.
 - Motore, risultati e closeSeason non toccati.
+
+## Lavoro 99 (14/12, Opus; 0.9.128 / 137; da provare)
+- Esultanza visibile. Le fasce "GOAL" e "0 - 1" ora sono piccole, in alto sotto il tabellone (Pitch3D).
+- Telecamera più vicina al marcatore: `ZOOM_ESULTANZA` 2,1 (era 1,45); lo zoom forzato arriva più in fretta (Prospettiva, 0,07 per fotogramma).
+- La scritta dell'esultanza è più piccola e in basso, sopra il radar (ScenaEsultanza, vale anche nel 2D).

@@ -142,9 +142,10 @@ internal fun DrawScope.scrittaEsultanza(testo: String, t: Float, retro: Boolean)
         isAntiAlias = !retro; textAlign = android.graphics.Paint.Align.CENTER
         typeface = android.graphics.Typeface.create(if (retro) android.graphics.Typeface.MONOSPACE else android.graphics.Typeface.DEFAULT,
             android.graphics.Typeface.BOLD)
-        textSize = size.width * 0.085f * (1f + 0.08f * sin(t * 10f))
+        textSize = minOf(size.width, size.height * 1.15f) * 0.055f * (1f + 0.08f * sin(t * 10f))
     }
-    val x = size.width / 2; val y = size.height * 0.28f
+    // Lavoro 99: più piccola e in basso, sopra il radar, per non coprire chi esulta
+    val x = size.width / 2; val y = size.height * 0.80f
     paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = paint.textSize * 0.16f; paint.color = android.graphics.Color.BLACK
     drawContext.canvas.nativeCanvas.drawText(testo, x, y, paint)
     paint.style = android.graphics.Paint.Style.FILL; paint.color = android.graphics.Color.rgb(255, 226, 61)
