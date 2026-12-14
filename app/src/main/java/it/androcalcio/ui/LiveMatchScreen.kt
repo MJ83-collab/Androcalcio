@@ -83,6 +83,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val tutti = m.events.toList()
     // Telecronaca e cronaca restano sincronizzate con il campo: il testo di un'azione compare quando la palla ha finito il tragitto
     var mostrati by remember { mutableStateOf(tutti.size) }
+    val cronacaLive = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     val events = tutti.take(mostrati.coerceAtMost(tutti.size))
     val ignorati = setOf(EventType.YELLOW, EventType.SUB, EventType.TACTIC, EventType.RED, EventType.INJURY,
         EventType.COMMENTO, EventType.VAR)
@@ -111,6 +112,46 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 kotlinx.coroutines.delay(200)
             }
             mostrati = tutti.size
+            cronacaLive.clear()   // lavoro 110: arrivato l'esito, il racconto dell'azione lascia il posto all'episodio
+        }
+    }
+    // Lavoro 110: telecronaca scritta che segue la palla (chi la tiene, a chi la passa, dove, il tiro)
+    val nomiIdx = remember(m.xiH.toList(), m.xiA.toList(), m.homeF, m.awayF) {
+        val h = numbered(m.xiH.toList(), m.homeF); val a = numbered(m.xiA.toList(), m.awayF)
+        Array(22) { i -> (if (i < 11) h else a).firstOrNull { it.first == (i % 11) + 1 }?.second?.name.orEmpty() }
+    }
+    val nomiId = remember(m.xiH.toList(), m.xiA.toList()) { (m.xiH.toList() + m.xiA.toList()).associate { it.id to it.name } }
+    LaunchedEffect(info.speed >= 4) {
+        if (info.speed >= 4) { cronacaLive.clear(); return@LaunchedEffect }
+        val rng = kotlin.random.Random.Default
+        var tenuta = -1; var detto = -1; var tiroVisto: Any? = null; var ultima = 0L
+        while (true) {
+            kotlinx.coroutines.delay(120)
+            val s = pallaCorrente.value.sim ?: continue
+            val tr = s.scenaTiro
+            if (tr != null && tr !== tiroVisto) {
+                tiroVisto = tr
+                nomiId[tr.tiratoreId]?.let { n ->
+                    cronacaLive.add(it.androcalcio.engine.CronacaLive.tiro(it.androcalcio.engine.CronacaLive.corto(n),
+                        tr.tipo == it.androcalcio.engine.TipoGol.Tipo.TESTA || tr.tipo == it.androcalcio.engine.TipoGol.Tipo.TUFFO_TESTA, rng))
+                    ultima = System.currentTimeMillis()
+                }
+                continue
+            }
+            val p = s.possessore
+            if (p < 0 || p == tenuta) continue
+            val prima = tenuta; tenuta = p
+            // al massimo una frase ogni 0,8 s (a ×1), così si riesce a leggere
+            val ora = System.currentTimeMillis()
+            if (ora - ultima < (800 / ritmoAnim.coerceAtLeast(0.5f)).toLong() && detto >= 0) continue
+            val stessa = prima >= 0 && (prima < 11) == (p < 11)
+            val nome = it.androcalcio.engine.CronacaLive.corto(nomiIdx.getOrElse(p) { "" })
+            if (nome.isBlank()) continue
+            val primaNome = nomiIdx.getOrNull(detto.takeIf { it >= 0 && stessa } ?: -1)?.let { n -> it.androcalcio.engine.CronacaLive.corto(n) }
+            cronacaLive.add(it.androcalcio.engine.CronacaLive.possesso(primaNome, nome, stessa && primaNome != null,
+                it.androcalcio.engine.CronacaLive.zona(s.x, s.y, p < 11), rng))
+            while (cronacaLive.size > 3) cronacaLive.removeAt(0)
+            detto = p; ultima = ora
         }
     }
     val ctxAudio = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -385,6 +426,13 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 riquadro = riq,
                 tifo = tifoVista)
                 tifoMom?.scritta?.let { sc -> ScrittaTifo(sc, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
+                // Lavoro 110: la frase dell'azione anche sul campo (si legge anche a tutto schermo)
+                cronacaLive.lastOrNull()?.let { fr ->
+                    Text("🎙 $fr", color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, maxLines = 1,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                            .background(androidx.compose.ui.graphics.Color(0xAA000000), androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp))
+                }
                 // Lavoro 107: "Salta" sempre visibile durante l'esultanza (salta solo l'esultanza: il replay parte lo stesso)
                 if (esultanza != null) androidx.compose.material3.TextButton(
                     onClick = { lavoroEsultanza?.cancel(); dopoEsultanza?.invoke() },
@@ -508,7 +556,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 Text("● La tua squadra: ${mia.name} (alone giallo) · attacca verso ${if (info.userHome) "destra →" else "← sinistra"}",
                     color = AC.Accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
             }
-            item { TelecronacaBubble(events, m.minute) }
+            item { TelecronacaBubble(events, m.minute, cronacaLive.toList(), tutti.size > mostrati) }
         }
         val colD: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             when (panel) {

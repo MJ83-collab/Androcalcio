@@ -16,6 +16,7 @@ class IdeeStaffTest {
         assertEquals(33, IdeeStaff.di(IdeeStaff.Ruolo.MARKETING).size)
         IdeeStaff.TUTTE.filter { it.tipo == IdeeStaff.Tipo.SCELTA || it.tipo == IdeeStaff.Tipo.EVENTO }
             .forEach { assertTrue(it.id, it.opzioni.size >= 2) }
+        IdeeStaff.TUTTE.filter { it.tipo == IdeeStaff.Tipo.SCELTA }.forEach { assertTrue(it.id, it.opzioni[0].eff.vuoto && it.opzioni[0].costoMese == 0L) }
     }
 
     @Test fun serviziEScelteSommano() {

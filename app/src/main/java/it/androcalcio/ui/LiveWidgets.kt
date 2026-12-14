@@ -31,7 +31,7 @@ private val China = Color(0xFF111111)
 
 /** Telecronaca a fumetto: l'ultimo episodio in grassetto e, sotto, l'ultimo commento del telecronista. */
 @Composable
-fun TelecronacaBubble(events: List<MatchEvent>, minuto: Int) {
+fun TelecronacaBubble(events: List<MatchEvent>, minuto: Int, live: List<String> = emptyList(), azioneInCorso: Boolean = false) {
     val iEp = events.indexOfLast { it.type !in setOf(EventType.KICKOFF, EventType.TACTIC, EventType.COMMENTO) }
     val episodio = events.getOrNull(iEp)
     // 09/12: il commento deve venire dopo l'episodio mostrato, altrimenti parla d'altro (es. frase sul gol sotto un'ammonizione)
@@ -41,9 +41,16 @@ fun TelecronacaBubble(events: List<MatchEvent>, minuto: Int) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("🎙️", fontSize = 22.sp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(episodio?.let { "${etichettaMinuto(it.minute)}' ${it.text}" } ?: "La partita sta per cominciare...",
-                color = China, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 2)
-            if (commento != null) Text(commento.text, color = Color(0xFF1E3FA0), fontStyle = FontStyle.Italic, fontSize = 12.sp, maxLines = 3)
+            // Lavoro 110: durante un'azione si racconta la palla; l'esito compare solo quando la palla arriva
+            if (azioneInCorso && live.isNotEmpty()) {
+                Text("${etichettaMinuto(minuto)}' ${live.last()}", color = China, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 2)
+                live.dropLast(1).lastOrNull()?.let { Text(it, color = Color(0xFF555555), fontSize = 11.sp, maxLines = 1) }
+            } else {
+                Text(episodio?.let { "${etichettaMinuto(it.minute)}' ${it.text}" } ?: "La partita sta per cominciare...",
+                    color = China, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 2)
+                val sotto = commento?.text ?: live.lastOrNull()
+                if (sotto != null) Text(sotto, color = Color(0xFF1E3FA0), fontStyle = FontStyle.Italic, fontSize = 12.sp, maxLines = 3)
+            }
         }
     }
 }

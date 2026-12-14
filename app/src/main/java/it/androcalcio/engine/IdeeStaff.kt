@@ -39,6 +39,7 @@ object IdeeStaff {
         val continuo get() = Eff(inc = inc, ric = ric, rischio = rischio, rec = rec, casa = casa)
         val vuoto get() = this == Eff()
     }
+    /** La prima opzione di ogni SCELTA è quella neutra (nessun effetto): è la scelta di partenza. */
     data class Opzione(val nome: String, val costoMese: Long = 0, val eff: Eff = Eff())
     data class Idea(
         val id: String, val ruolo: Ruolo, val tipo: Tipo, val nome: String, val descr: String,
@@ -71,7 +72,7 @@ object IdeeStaff {
         srv("G6", G, "Spalaneve e volontari", "I tifosi volontari spalano la neve: il club piace.", 3_000, Eff(tifosi = 1, prato = 1)),
         str("G7", G, "Lampade per l'erba", "L'erba cresce anche d'inverno, nelle zone d'ombra.", 180_000, Eff(prato = 3)),
         sc("G8", G, "Scelta del seme", "Il seme decide quanto il prato regge e quanto costa.",
-            Opzione("Economico", 0, Eff(prato = -1)), Opzione("Resistente", 3_000, Eff(prato = 2)), Opzione("Veloce", 4_000, Eff(prato = 1, casa = 1))),
+            Opzione("Normale"), Opzione("Economico", 0, Eff(prato = -1, soldi = 1_000)), Opzione("Resistente", 3_000, Eff(prato = 2)), Opzione("Veloce", 4_000, Eff(prato = 1, casa = 1))),
         str("G9", G, "Prato ibrido con fibre", "Erba naturale cucita a fibre sintetiche: regge tutto, meno infortuni.", 400_000, Eff(prato = 4, rischio = 4)),
         az("G10", G, "Rizollatura delle aree di porta", "Zolle nuove davanti alle porte, dove il prato si rovina prima.", 40_000, Eff(prato = 15)),
         str("G11", G, "Drenaggio migliorato", "L'acqua scende subito: meno partite su un pantano.", 150_000, Eff(prato = 2)),
@@ -116,7 +117,7 @@ object IdeeStaff {
         str("F7", F, "Laser e tecarterapia", "Terapie fisiche per tendini e muscoli.", 90_000, Eff(rec = 4)),
         str("F8", F, "Palestra di rieducazione", "Il rientro è graduale e sicuro.", 160_000, Eff(rec = 4, rischio = 1)),
         sc("F9", F, "Riabilitazione in tre fasi", "Cura, ripresa, rientro in gruppo: scegli quanto spingere.",
-            Opzione("Prudente", 0, Eff(rec = -3, rischio = 2)), Opzione("Standard"), Opzione("Spinta", 3_000, Eff(rec = 6, rischio = -3))),
+            Opzione("Standard"), Opzione("Prudente", 0, Eff(rec = -3, rischio = 2)), Opzione("Spinta", 3_000, Eff(rec = 6, rischio = -3))),
         sc("F10", F, "Rientro anticipato", "Rientrare prima del previsto: si guadagna tempo ma si rischia la ricaduta.",
             Opzione("No"), Opzione("Sì", 0, Eff(rec = 5, rischio = -4))),
         info("F11", F, "Semaforo di rischio", "Verde, giallo o rosso per ogni giocatore, dalla sua fragilità."),
