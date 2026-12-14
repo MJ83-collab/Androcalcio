@@ -11,7 +11,9 @@ data class Scelta(val label: String, val morale: Int = 0, val clima: Int = 0, va
                   /** Il giocatore dell'evento esce dagli undici titolari. */
                   val fuoriRosa: Boolean = false)
 
-data class Evento(val titolo: String, val testo: String, val giocatori: List<Long>, val scelte: List<Scelta>)
+data class Evento(val titolo: String, val testo: String, val giocatori: List<Long>, val scelte: List<Scelta>,
+                  /** Scrive sotto ogni scelta cosa cambia. */
+                  val mostraEffetti: Boolean = false)
 
 /**
  * Spogliatoio e interazioni alla PC Calcio/FM.
@@ -35,7 +37,7 @@ object Spogliatoio {
         val panchina = rosa.filter { !it.starter && it.overall >= rosa.maxOf { p -> p.overall } - 8 && it.injuredRounds == 0 }
         val tipi = buildList {
             if (panchina.isNotEmpty()) add(0)
-            add(1); add(2)
+            add(2)
             if (haPreparatore && rosa.count { it.condition < 75 } >= 3) add(3)
             if (perso && tifosi < 50) add(4)
             if (fiducia < 40) add(5)
@@ -50,10 +52,6 @@ object Spogliatoio {
                 Scelta("Gli prometto spazio", morale = 12, clima = 1, esito = "${p.name} è motivato."),
                 Scelta("Deve meritarselo", morale = -8, clima = 1, esito = "Il gruppo apprezza la fermezza."),
                 Scelta("Può cercarsi un'altra squadra", morale = -20, clima = -3, esito = "${p.name} è furioso."))) }
-            1 -> Evento("Lite in allenamento", "${a.name} e ${b.name} sono venuti alle mani.", listOf(a.id, b.id), listOf(
-                Scelta("Multa a entrambi", morale = -6, clima = 3, esito = "Disciplina ristabilita."),
-                Scelta("Li faccio chiarire", morale = 3, clima = 1, esito = "Si sono stretti la mano."),
-                Scelta("Lascio correre", clima = -5, esito = "Lo spogliatoio si divide.")))
             2 -> Evento("Intesa in campo", "${a.name} e ${b.name} si trovano a meraviglia.", listOf(a.id, b.id), listOf(
                 Scelta("Complimenti pubblici", morale = 6, clima = 2, esito = "Morale alle stelle."),
                 Scelta("Restiamo concentrati", morale = 2, clima = 1, esito = "Ricevuto, mister.")))
@@ -72,6 +70,32 @@ object Spogliatoio {
                 Scelta("Allenamenti più duri", clima = -3, condizione = -2, esito = "Musi lunghi."),
                 Scelta("Ci parla il vice", clima = 3, esito = "Il clima migliora un po'.")))
         }
+    }
+
+    /** Giorni minimi tra due liti. */
+    const val LITE_PAUSA = 30
+
+    /**
+     * Lite: può nascere solo in un giorno di allenamento. Ha sempre una causa e ogni scelta dice cosa cambia.
+     * Probabilità 1,5% a giorno di allenamento, 3% se il clima è sotto 45.
+     */
+    fun lite(rosa: List<Player>, clima: Int, rng: Random): Evento? {
+        val sani = rosa.filter { it.injuredRounds == 0 }
+        if (sani.size < 4 || rng.nextInt(1000) >= (if (clima < 45) 30 else 15)) return null
+        val a = sani.random(rng)
+        val altri = sani.filter { it.id != a.id }
+        val rivale = altri.filter { it.role == a.role && it.starter != a.starter }.randomOrNull(rng)
+        val b = rivale ?: altri.random(rng)
+        val causa = when {
+            rivale != null -> "si giocano lo stesso posto da titolare"
+            a.morale < 50 || b.morale < 50 -> "uno dei due è giù di morale e ha reagito male a una battuta"
+            maxOf(a.salary, b.salary) > minOf(a.salary, b.salary) * 2 -> "c'è gelosia per la differenza di stipendio"
+            else -> "un'entrata troppo dura in partitella"
+        }
+        return Evento("Lite in allenamento", "${a.name} e ${b.name} sono venuti alle mani. Motivo: $causa.", listOf(a.id, b.id), listOf(
+            Scelta("Multa a entrambi", morale = -6, clima = 3, multaPct = 5, esito = "Disciplina ristabilita."),
+            Scelta("Li faccio chiarire", morale = 3, clima = 1, esito = "Si sono stretti la mano."),
+            Scelta("Lascio correre", clima = -5, esito = "Lo spogliatoio si divide.")), mostraEffetti = true)
     }
 
     /** Imprevisti positivi e negativi, con l'ironia di chi ha visto troppo calcio moderno. */

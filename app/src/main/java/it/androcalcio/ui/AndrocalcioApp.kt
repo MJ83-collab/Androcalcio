@@ -264,7 +264,14 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
             text = { Text(e.testo) },
             confirmButton = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    e.scelte.forEach { c -> PcAction(onClick = { vm.scegli(e, c) }, modifier = Modifier.fillMaxWidth()) { Text(c.label) } }
+                    e.scelte.forEach { c ->
+                        PcAction(onClick = { vm.scegli(e, c) }, modifier = Modifier.fillMaxWidth()) { Text(c.label) }
+                        if (e.mostraEffetti) {
+                            fun segno(n: Int) = if (n > 0) "+$n" else "$n"
+                            Text("Morale dei due ${segno(c.morale)} · clima spogliatoio ${segno(c.clima)}", fontSize = 12.sp)
+                            if (c.multaPct > 0) Text("Multa: ${c.multaPct}% dello stipendio a testa", fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         )

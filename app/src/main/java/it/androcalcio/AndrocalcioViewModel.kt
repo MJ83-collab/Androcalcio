@@ -6400,6 +6400,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Nei soli giorni di allenamento può scoppiare una lite (vedi Spogliatoio.lite). */
+    private suspend fun provaLite(me: Long, giorno: Long) {
+        if (_evento.value != null) return
+        val ultima = dao.statoInt("lite_ultima")
+        if (ultima != 0 && giorno - ultima in 0 until Spogliatoio.LITE_PAUSA) return
+        val e = Spogliatoio.lite(dao.playersOnce(me), dao.statoInt(StatoKeys.CLIMA), kotlin.random.Random.Default) ?: return
+        dao.setStatoInt("lite_ultima", giorno.toInt(), 0, Int.MAX_VALUE)
+        _evento.value = e
+    }
+
     /** Vive il giorno corrente con l'attività scelta e passa al giorno dopo. */
     fun viviGiorno(a: CalendarioGiorni.Attivita) {
         if (bloccatoDaChiusura()) return
@@ -6416,6 +6426,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
             val diario = g.diario.toMutableMap().also { it[g.oggi.toEpochDay()] = a }
             salvaGiorni(dao.playersOnce(t.id).map { CalendarioGiorni.applica(it, a) }, CalendarioGiorni.prep(g.prep, a), diario, g.oggi.plusDays(1))
+            if (a == CalendarioGiorni.Attivita.ALLENAMENTO) provaLite(t.id, g.oggi.toEpochDay())
             _notice.value = "${a.icona} ${a.label} · ${CalendarioGiorni.nomeGiorno(g.oggi)}"
         }
     }
@@ -6471,6 +6482,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             else CalendarioGiorni.automatica(g.oggi, partita).let { x -> rosa.map { CalendarioGiorni.applica(it, x) } to x }
         val diario = g.diario.toMutableMap().also { it[g.oggi.toEpochDay()] = a }
         salvaGiorni(nuova, CalendarioGiorni.prep(g.prep, a), diario, g.oggi.plusDays(1))
+        if (a == CalendarioGiorni.Attivita.ALLENAMENTO) provaLite(t.id, g.oggi.toEpochDay())
         return true
     }
 
@@ -6490,7 +6502,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     val nomi = dao.playersOnce(selectedTeam.value!!.id).associate { it.id to it.name }
                     nuovi += Posta.diff(prima, dopo, nomi, g.oggi.toEpochDay())
                 }
-                if (nuovi.isNotEmpty()) break
+                if (nuovi.isNotEmpty() || _evento.value != null) break
             }
             salvaPosta(nuovi)
             val g = calcolaGiorno()
@@ -7219,7 +7231,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 p.copy(morale = (p.morale + dm).coerceIn(0, 100), condition = (p.condition + c.condizione).coerceIn(0, 100))
             })
             val chi = rosa.firstOrNull { it.id == e.giocatori.firstOrNull() }
-            if (chi != null && c.multaPct > 0) {
+            // Nella lite pagano entrambi
+            val multati = if (e.mostraEffetti) rosa.filter { it.id in e.giocatori } else listOfNotNull(chi)
+            if (c.multaPct > 0) multati.forEach { chi ->
                 val multa = NottiBrave.multa(chi.salary, c.multaPct)
                 val t = dao.team(me.id); val nuovo = t.budget - multa
                 dao.updateTeam(t.copy(budget = nuovo)); registra(me.id, "Multa a ${chi.name}", -multa, nuovo)
