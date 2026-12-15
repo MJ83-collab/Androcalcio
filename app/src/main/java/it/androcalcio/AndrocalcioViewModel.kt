@@ -7771,7 +7771,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     dao.updatePlayer(p.copy(morale = (p.morale - 10).coerceAtLeast(0)))
                     _notice.value = "${p.name} resta, ma non l'ha presa bene."
                 }
-                accetta -> { sell(p); _notice.value = "${p.name} sarà ceduto: cerchiamo un club." }
+                accetta -> {
+                    // Lavoro 5: niente più vendita immediata, va nella lista vendite al valore di mercato
+                    val l = MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA)) + (p.id to MercatoMondo.prezzoSuggerito(p))
+                    dao.setStato(Stato(MercatoMondo.KEY_LISTA, MercatoMondo.encodeLista(l)))
+                    _notice.value = "${p.name} è nella lista vendite: le offerte arrivano a mercato aperto (Mercato › Offerte)."
+                }
                 else -> {
                     dao.updatePlayer(p.copy(morale = (p.morale - 8).coerceAtLeast(0)))
                     _notice.value = "${p.name} resta controvoglia."
