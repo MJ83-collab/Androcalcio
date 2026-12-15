@@ -13,7 +13,9 @@ data class Scelta(val label: String, val morale: Int = 0, val clima: Int = 0, va
 
 data class Evento(val titolo: String, val testo: String, val giocatori: List<Long>, val scelte: List<Scelta>,
                   /** Scrive sotto ogni scelta cosa cambia. */
-                  val mostraEffetti: Boolean = false)
+                  val mostraEffetti: Boolean = false,
+                  /** C5: id dell'imprevisto (0 = evento normale) e nomi "A|B" usati nel testo. */
+                  val imprevistoId: Int = 0, val soggetto: String = "")
 
 /**
  * Spogliatoio e interazioni alla PC Calcio/FM.

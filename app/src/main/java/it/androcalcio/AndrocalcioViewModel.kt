@@ -90,6 +90,7 @@ import it.androcalcio.engine.Insurance
 import it.androcalcio.engine.Sponsorship
 import it.androcalcio.engine.Evento
 import it.androcalcio.engine.ConsultaCapitano
+import it.androcalcio.engine.Imprevisti
 import it.androcalcio.engine.Scelta
 import it.androcalcio.engine.Spogliatoio
 import it.androcalcio.engine.TrainFocus
@@ -7131,6 +7132,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val diario = g.diario.toMutableMap().also { it[g.oggi.toEpochDay()] = a }
         salvaGiorni(nuova, CalendarioGiorni.prep(g.prep, a), diario, g.oggi.plusDays(1))
         if (a == CalendarioGiorni.Attivita.ALLENAMENTO) provaLite(t.id, g.oggi.toEpochDay())
+        applicaSospesiImprevisti(t.id, g.oggi.toEpochDay())
+        provaImprevisto(t.id, g.oggi.toEpochDay(), 1)
         return true
     }
 
@@ -7139,6 +7142,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (bloccatoDaChiusura()) return
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             var giorni = 0
+            imprevistiArrivati = 0
             val nuovi = mutableListOf<Posta.Messaggio>()
             while (giorni < 120) {
                 val prima = fotoPosta()
@@ -7150,13 +7154,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     val nomi = dao.playersOnce(selectedTeam.value!!.id).associate { it.id to it.name }
                     nuovi += Posta.diff(prima, dopo, nomi, g.oggi.toEpochDay())
                 }
-                if (nuovi.isNotEmpty() || _evento.value != null) break
+                if (nuovi.isNotEmpty() || _evento.value != null || imprevistiArrivati > 0) break
             }
             salvaPosta(nuovi)
             val g = calcolaGiorno()
             _notice.value = when {
                 giorni == 0 -> "Oggi si gioca: vai alla partita."
                 nuovi.isNotEmpty() -> "${nuovi.size} nuovi messaggi · $giorni giorni passati"
+                imprevistiArrivati > 0 -> "Le conseguenze di un imprevisto sono arrivate: leggi la posta · $giorni giorni passati"
                 g?.giornoPartita == true -> "Giorno della partita ($giorni giorni passati)."
                 else -> "$giorni giorni passati."
             }
@@ -7191,6 +7196,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (n == 0) { if (avvisa) _notice.value = "Oggi si gioca: vai alla partita."; return 0 }
             salvaGiorni(rosa, prep, diario, partita)
+            applicaSospesiImprevisti(t.id, partita.toEpochDay())
+            provaImprevisto(t.id, partita.toEpochDay(), n)
             if (avvisa) _notice.value = "Giorno della partita: ${CalendarioGiorni.nomeGiorno(partita)} ($n giorni vissuti)."
             return n
         }
@@ -7905,8 +7912,106 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- C5: imprevisti spiritosi (engine/Imprevisti.kt) ----
+    /** Quanti effetti futuri di imprevisti sono arrivati durante CONTINUA (per fermarsi e farteli leggere). */
+    private var imprevistiArrivati = 0
+
+    /** Applica un effetto alla tua squadra. Restituisce i soldi realmente spesi o incassati (i costi non superano il budget). */
+    private suspend fun applicaEffettoImprevisto(me: Long, e: Imprevisti.Ef, nomeA: String, etichetta: String): Long {
+        var soldi = 0L
+        if (e.s != 0) {
+            val t = dao.team(me)
+            val scala = IdeeStaff.scala(t.stadiumCapacity)
+            val voluti = IdeeStaff.euro(e.s * 1000L, scala)
+            soldi = if (voluti < 0) -minOf(-voluti, t.budget.coerceAtLeast(0L)) else voluti
+            if (soldi != 0L) {
+                dao.updateTeam(t.copy(budget = t.budget + soldi))
+                registra(me, etichetta, soldi, t.budget + soldi)
+            }
+        }
+        if (e.c != 0) dao.setStatoInt(StatoKeys.CLIMA, dao.statoInt(StatoKeys.CLIMA) + e.c)
+        if (e.f != 0) dao.setStatoInt(StatoKeys.FIDUCIA, dao.statoInt(StatoKeys.FIDUCIA) + e.f)
+        if (e.t != 0) dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + e.t)
+        if (e.r != 0) dao.setStatoInt(StatoKeys.REPUTAZIONE, dao.statoInt(StatoKeys.REPUTAZIONE) + e.r)
+        if (e.p != 0) dao.setStatoInt(Prato.KEY, dao.statoInt(Prato.KEY) + e.p, 10, 100)
+        if (e.o != 0) {
+            val pop = dao.stato(IdeeStaff.KEY_POP)?.toIntOrNull() ?: IdeeStaff.POP_BASE
+            dao.setStato(Stato(IdeeStaff.KEY_POP, (pop + e.o).coerceIn(0, 100).toString()))
+        }
+        if (e.m != 0 || e.k != 0 || e.i > 0) {
+            val rosa = dao.playersOnce(me)
+            val sano = rosa.filter { it.name == nomeA && it.injuredRounds == 0 }.firstOrNull()
+                ?: rosa.filter { it.injuredRounds == 0 }.randomOrNull()
+            dao.updatePlayers(rosa.map { p ->
+                val stop = if (e.i > 0 && sano != null && p.id == sano.id) e.i else 0
+                p.copy(morale = (p.morale + e.m).coerceIn(0, 100), condition = (p.condition + e.k).coerceIn(0, 100),
+                    injuredRounds = if (stop > 0) stop else p.injuredRounds,
+                    infortunio = if (stop > 0) "BOT:$stop" else p.infortunio)
+            })
+        }
+        return soldi
+    }
+
+    /** Un imprevisto a caso, al massimo uno al giorno. [giorni] = giorni passati in un colpo solo (salta alla partita). */
+    private suspend fun provaImprevisto(me: Long, giorno: Long, giorni: Int) {
+        if (_evento.value != null) return
+        if (dao.statoInt(Imprevisti.KEY_ULTIMO) == giorno.toInt()) return
+        val rng = kotlin.random.Random.Default
+        if (!Imprevisti.arriva(giorni, rng)) return
+        val rosa = dao.playersOnce(me)
+        if (rosa.size < 2) return
+        val visti = Imprevisti.decodeVisti(dao.stato(Imprevisti.KEY_VISTI))
+        val imp = Imprevisti.scegli(visti, rng)
+        dao.setStato(Stato(Imprevisti.KEY_VISTI, Imprevisti.aggiungiVisto(visti, imp.id).joinToString(",")))
+        dao.setStatoInt(Imprevisti.KEY_ULTIMO, giorno.toInt(), 0, Int.MAX_VALUE)
+        _evento.value = Imprevisti.evento(imp, rosa, dao.team(me).name, rng)
+    }
+
+    /** Applica gli effetti a medio e lungo termine arrivati a scadenza e li racconta nella Posta. */
+    private suspend fun applicaSospesiImprevisti(me: Long, oggi: Long) {
+        val sospesi = Imprevisti.decodeSospesi(dao.stato(Imprevisti.KEY_SOSPESI))
+        if (sospesi.isEmpty()) return
+        val (scaduti, restano) = sospesi.partition { it.due <= oggi }
+        if (scaduti.isEmpty()) return
+        val msg = mutableListOf<Posta.Messaggio>()
+        for (x in scaduti) {
+            val imp = Imprevisti.trova(x.id) ?: continue
+            val o = imp.opz.getOrNull(x.opz) ?: continue
+            val f = (if (x.fase == 'M') o.medio else o.lungo) ?: continue
+            val soldi = applicaEffettoImprevisto(me, f.ef, x.a, "Imprevisto: ${imp.titolo}")
+            val riga = Imprevisti.riassunto(f.ef, soldi)
+            val testo = Imprevisti.testo(f.testo, x.a, x.b, dao.team(me).name)
+            msg += Posta.Messaggio(x.due, Posta.Cat.GIOCATORI, "${imp.titolo}: $testo${if (riga.isNotEmpty()) " ($riga)" else ""}", "SOCIETA")
+        }
+        dao.setStato(Stato(Imprevisti.KEY_SOSPESI, Imprevisti.encodeSospesi(restano)))
+        salvaPosta(msg)
+        imprevistiArrivati += msg.size
+        refreshClub()
+    }
+
+    /** Risposta a un imprevisto: effetto subito, poi gli effetti futuri restano in sospeso. */
+    private fun scegliImprevisto(e: Evento, c: Scelta) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value?.id ?: return@launch
+            val imp = Imprevisti.trova(e.imprevistoId) ?: return@launch
+            val idx = e.scelte.indexOf(c).coerceAtLeast(0)
+            val o = imp.opz.getOrNull(idx) ?: return@launch
+            val (a, b) = e.soggetto.split("|").let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
+            val soldi = applicaEffettoImprevisto(me, o.subito, a, "Imprevisto: ${imp.titolo}")
+            val oggi = calcolaGiorno()?.oggi?.toEpochDay() ?: java.time.LocalDate.now().toEpochDay()
+            val nuovi = Imprevisti.sospesiDa(imp, idx, oggi, a, b)
+            if (nuovi.isNotEmpty())
+                dao.setStato(Stato(Imprevisti.KEY_SOSPESI, Imprevisti.encodeSospesi(Imprevisti.decodeSospesi(dao.stato(Imprevisti.KEY_SOSPESI)) + nuovi)))
+            val riga = Imprevisti.riassunto(o.subito, soldi)
+            val club = dao.team(me).name
+            _notice.value = Imprevisti.testo(o.esito, a, b, club) + if (riga.isNotEmpty()) "  ($riga)" else ""
+            refreshClub()
+        }
+    }
+
     fun scegli(e: Evento, c: Scelta) {
         _evento.value = null
+        if (e.imprevistoId != 0) { scegliImprevisto(e, c); return }
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value ?: return@launch
             val rosa = dao.playersOnce(me.id)

@@ -31,7 +31,9 @@ object DataIO {
         "minuti", "minuti_partite", "voti", "storia_inf", "formazioni_salvate", "vicecapitano", "premio_partita", "fedelta", "sfide_offerte", "sfide_serie", "sfida",
         "inf_giorni", "tv_contratti", "tv_offerte", "tv_chiusura", "popolarita", "stadio_nome", "stadio_colore", "maglie", "maglie_stagione", "maglie_novita", "maglie_proposte", "maglie_prezzo",
         // idee dello staff (giardiniere, fisioterapisti, marketing)
-        "ini_servizi", "ini_strutture", "ini_scelte", "ini_azioni", "ini_eventi", "ini_report", "ini_skill", "ini_mappa", "ini_serie", "ini_visti")
+        "ini_servizi", "ini_strutture", "ini_scelte", "ini_azioni", "ini_eventi", "ini_report", "ini_skill", "ini_mappa", "ini_serie", "ini_visti",
+        // C5: imprevisti (effetti in sospeso, già visti, ultimo giorno)
+        "imp_sospesi", "imp_visti", "imp_ultimo")
 
     suspend fun wipe(dao: AndrocalcioDao) {
         dao.clearMatches(); dao.clearYouths(); dao.clearReports()
