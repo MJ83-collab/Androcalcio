@@ -321,7 +321,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         .padding(horizontal = 10.dp, vertical = 6.dp).navigationBarsPadding()
                 ) {
                     val nonLetti = vm.posta.collectAsStateWithLifecycle().value.count { !it.letto }
+                    val apriCerca = LocalApriCerca.current
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PcButton("🔍", { apriCerca() }, Modifier)
                         if (nonLetti > 0) PcButton("✉ $nonLetti", { screen = Screen.POSTA }, Modifier)
                         PcButton(testo, {
                             when {
@@ -1706,6 +1708,7 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
     var schedaAperta by remember { mutableStateOf<Player?>(null) }
     var squadraAperta by remember { mutableStateOf<Team?>(null) }
     var nazioneAperta by remember { mutableStateOf<String?>(null) }
+    var cercaAperta by remember { mutableStateOf(false) }
     var avatarAperto by remember { mutableStateOf<String?>(null) }
     val avatarMod by vm.avatar.collectAsStateWithLifecycle()
     val squadre by vm.teams.collectAsStateWithLifecycle()
@@ -1751,6 +1754,7 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
         LocalApriSquadra provides { squadraAperta = it },
         LocalApriSquadraPerNome provides { n -> squadre.firstOrNull { it.name == n }?.let { squadraAperta = it } },
         LocalApriNazione provides { nazioneAperta = it },
+        LocalApriCerca provides { cercaAperta = true },
         it.androcalcio.ui.components.LocalAvatarModificati provides avatarMod,
         it.androcalcio.ui.components.LocalModificaAvatar provides { n -> avatarAperto = n }
     ) {
@@ -1769,6 +1773,7 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
             RisultatoOfferta(risposta, { x, price, w, y -> vm.offer(x, price, w, y) }) { vm.clearOffer(); offertaDaScheda = false }
         }
         squadraAperta?.let { t -> SquadraSchedaDialog(t, { x -> vm.infoSquadra(x) }, { squadraAperta = null }) }
+        if (cercaAperta) CercaDialog(squadre, tutti) { cercaAperta = false }
         avatarAperto?.let { n ->
             AvatarEditorDialog(n, it.androcalcio.engine.AvatarGen.specDi(n, avatarMod), avatarMod.containsKey(n),
                 { sp -> vm.salvaAvatar(n, sp) }, { vm.salvaAvatar(n, null) }, { avatarAperto = null })
