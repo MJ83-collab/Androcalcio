@@ -182,6 +182,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Partite importanti (finali di coppa, Supercoppa): prima la presentazione con gli inni, poi la monetina
     var presInfo by remember(m) { mutableStateOf<it.androcalcio.engine.Presentazione.Info?>(null) }
     var presControllata by remember(m) { mutableStateOf(!preMonetina) }
+    // Lavoro 6: formazioni e squadre in campo prima di tutto (saltabili), solo dal vivo 2D/3D
+    var preFormazioni by remember(m) { mutableStateOf(preMonetina && !info.testo) }
     androidx.compose.runtime.LaunchedEffect(m) {
         if (preMonetina) vm.setLivePaused(true)
         if (preMonetina) presInfo = vm.presentazione(info.league)
@@ -747,7 +749,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         }
     }
     val presDaMostrare = presInfo
-    if (preMonetina && presDaMostrare != null) {
+    if (preMonetina && preFormazioni) {
+        FormazioniPrePartita(info) { preFormazioni = false }
+    } else if (preMonetina && presDaMostrare != null) {
         PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }
     } else if (preMonetina && presControllata) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
         preMonetina = false; vm.setLivePaused(false)

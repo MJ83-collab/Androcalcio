@@ -1892,7 +1892,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val condizioni: Meteo.Condizioni? = null,
         val rigori: it.androcalcio.engine.SerieRigori? = null,
         /** C1: partita simulata con cronaca veloce a testo (nessuna grafica, nessuna azione giocabile). */
-        val testo: Boolean = false
+        val testo: Boolean = false,
+        /** Lavoro 6: dati delle formazioni prima del fischio (allenatori, stadio). */
+        val pre: PrePartita = PrePartita()
+    )
+    data class PrePartita(
+        val allenatoreCasa: String = "", val allenatoreOspiti: String = "",
+        val stileCasa: String = "", val stileOspiti: String = "",
+        val stadio: String = "", val capienza: Int = 0
     )
     private var pendingCup: MatchResult? = null
     private val _live = MutableStateFlow<LiveInfo?>(null)
@@ -1978,9 +1985,16 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
         m.piazzatiGiocabili = prefs.getBoolean("piazzati_giocabili", true)   // piazzati giocabili (Marco 09/12): acceso di default
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
+        // Lavoro 6: allenatori e stadio per le formazioni prima della partita
+        val mioNome = nomeAllenatoreSalvato().let { (n, c) -> "$n $c".trim() }.ifEmpty { "Tu" }
+        fun allenatore(t: Team) = if (t.id == me.id) mioNome else staffBy[t.id]?.firstOrNull { it.role == Staffing.ALLENATORE }?.name ?: "—"
+        fun stileDi(t: Team) = if (t.id == me.id) "" else Staffing.stile(staffBy, t.id)?.label.orEmpty()
+        val stadio = (if (home.id == me.id) dao.stato(StadioPersonale.KEY_NOME)?.takeIf { it.isNotBlank() } else null)
+            ?: StadioPersonale.nomePredefinito(home.name)
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
-            tempo = cond.tempo, prato = cond.campo, condizioni = cond)
+            tempo = cond.tempo, prato = cond.campo, condizioni = cond,
+            pre = PrePartita(allenatore(home), allenatore(away), stileDi(home), stileDi(away), stadio, home.stadiumCapacity))
     }
 
     // Assistente dell'allenatore in partita: consiglio corrente, livello scelto (0 attivo, 1 discreto, 2 muto)

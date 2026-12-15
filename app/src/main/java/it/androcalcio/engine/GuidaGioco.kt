@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "15/12/2026"
+    const val VERSIONE_GUIDA = "16/12/2026"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -27,6 +27,7 @@ object GuidaGioco {
             listOf(
                 "Il giorno della partita scegli: Simula partita (cronaca veloce a testo con «salta al risultato»), Simula in 2D oppure gioca dal vivo in 3D.",
                 "Puoi decidere ogni volta se giocare dal vivo o simulare, anche per le coppe europee. Le altre squadre sono simulate dal motore.",
+                "Prima delle partite dal vivo (2D e 3D), come in PC Calcio 6: le formazioni delle due squadre (titolari, panchina, allenatore e modulo, arbitro, stadio, meteo), poi le squadre in campo con numero, media e barra della condizione. Il pulsante Salta porta subito alla monetina.",
                 "Durante la partita puoi cambiare giocatori e tattica; vedi voti e condizione. Dopo il fischio finale c'è il resoconto come in Football Manager.",
                 "Gol e occasioni hanno replay con cambio telecamera automatico e un pulsante 🎥 manuale. L'esultanza dura circa 8 secondi e si può saltare.",
                 "Arbitri più o meno capaci, VAR e meteo cambiano la partita. L'assistente ti dà consigli (livelli: Attivo, Discreto, Muto)."),

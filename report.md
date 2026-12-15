@@ -1,7 +1,14 @@
-Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.154 / 163; ultimo lavoro 5 (con decisioni); da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.155 / 164; ultimo lavoro 6; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (15/12 sera, VALE QUESTO; modello Opus)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 5 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.154). Prossimo: lavoro 6 (formazioni prima della partita, stile PC Calcio 6, poi in campo con overall e condizione, saltabili) con **Opus**. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.
+## COMANDO PER RIPARTIRE (16/12, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 6 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.155). I 6 lavori sono finiti. Prossimo (da confermare con Marco): schermata degli altri campionati (scelta nazione, divisione o coppa, classifica, risultati per giornata, sorteggi) e il lavoro 0 (difetti visti nelle foto). Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Chiedi prima di modificare.
+
+## Lavoro 6 (fatto, 16/12, Opus; 0.9.155 / 164; build da verificare, da provare sul telefono)
+- `ui/FormazioniPrePartita.kt`, mostrata in `LiveMatchScreen` prima della presentazione (finali) e della monetina; solo dal vivo 2D/3D (non con Simula partita, `info.testo`).
+- Pagina 1 "FORMAZIONI" (colori blu/giallo stile PC Calcio 6): per ogni squadra titolari (numero come nel 2D, ruolo, nome, media), panchina, modulo, allenatore (tuo nome salvato o "Tu"; per le altre il loro allenatore e il suo stile); in alto stadio con capienza, arbitro, meteo. Dati nuovi in `LiveInfo.pre` (`PrePartita`, calcolati in `buildLive`).
+- Pagina 2 "IN CAMPO": campo verticale dall'alto, casa in basso e ospiti in alto con le coordinate del modulo (`Formation.coords()`); ogni giocatore: pallino numerato, cognome, media e barra della condizione (verde 85+, giallo 70-84, rosso sotto 70).
+- Pulsanti: "Salta" (sempre, va alla monetina), "In campo ▶", "Calcio d'inizio ▶". Scelte di Marco (16/12): mostrare titolari, panchina, allenatore e modulo, arbitro e stadio; campo 2D; solo dal vivo; solo pulsante Salta.
+- Guida aggiornata (sezione Partita, versione 16/12/2026).
 
 ## Lavoro 5 (fatto, 15/12 sera, Opus; 0.9.153 / 162; build da verificare, da provare sul telefono)
 - Motore puro: `engine/MercatoMondo.kt` (test `MercatoMondoTest`). Stato salvato: `mm_lista` (in vendita, id:prezzo), `mm_offerte` (offerte ricevute), `mm_contro_<id>` (contropartite offerte quando compri). `mm_lista` e `mm_offerte` sono nell'export.
