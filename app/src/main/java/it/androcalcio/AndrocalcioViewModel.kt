@@ -46,6 +46,7 @@ import it.androcalcio.engine.ArchivioScout
 import it.androcalcio.engine.Personalita
 import it.androcalcio.engine.Pubblico
 import it.androcalcio.engine.Scambi
+import it.androcalcio.engine.MercatoMondo
 import it.androcalcio.engine.FairPlay
 import it.androcalcio.engine.Storia
 import it.androcalcio.engine.Mutui
