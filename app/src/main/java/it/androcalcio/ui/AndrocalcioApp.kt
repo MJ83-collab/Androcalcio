@@ -165,7 +165,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     TIFOSERIE("Tifoserie", Icons.Filled.Star, "Curva, rivalità, scioperi", Color(0xFFB9770E)),
     ALLENAMENTO("Allenamento", Icons.Filled.Refresh, "Focus, fondamentali, parametri", Color(0xFF2F8F4E)),
     ARCHIVIO("Centro scouting", Icons.Filled.Search, "Osservatori, rapporti con voto, ricerca", Color(0xFF8E5BC8)),
-    PRO("Centro Pro", Icons.Filled.Star, "Dati, fair play, giovani, promesse, eventi", Color(0xFF1565C0))
+    PRO("Centro Pro", Icons.Filled.Star, "Dati, fair play, giovani, promesse, eventi", Color(0xFF1565C0)),
+    GUIDA("Guida", Icons.Filled.Info, "Come si gioca, sezione per sezione", Color(0xFF546E7A))
 }
 
 private val bottomTabs = listOf(
@@ -817,6 +818,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val exAvv = vm.extra.collectAsStateWithLifecycle().value
                     AvversarioScreen(consigli, exAvv.analista, exAvv.meteo, exAvv.meteoPartita)
                 }
+                Screen.GUIDA -> GuidaScreen()
                 Screen.ALBO -> {
                     val albo by vm.albo.collectAsStateWithLifecycle()
                     val classifica by vm.classificaAllenatori.collectAsStateWithLifecycle()
@@ -1097,7 +1099,7 @@ fun HomeScreen(
             Screen.ROSA, Screen.TATTICA, Screen.PARTITA, Screen.AVVERSARIO, Screen.MERCATO, Screen.VIVAIO,
             Screen.CALENDARIO, Screen.FINANZE, Screen.DIRIGENZA, Screen.STAFF, Screen.STATISTICHE, Screen.NAZIONALI, Screen.EDITOR,
             Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.PRO, Screen.GIORNALE, Screen.PRESTITI,
-            Screen.POSTA, Screen.SOCIETA, Screen.SQUADRE, Screen.SALVATAGGI, Screen.ALBO, Screen.OPZIONI
+            Screen.POSTA, Screen.SOCIETA, Screen.SQUADRE, Screen.SALVATAGGI, Screen.ALBO, Screen.GUIDA, Screen.OPZIONI
         )
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(if (AC.pc7) 8.dp else 12.dp)) {

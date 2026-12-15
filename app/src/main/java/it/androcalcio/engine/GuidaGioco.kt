@@ -1,0 +1,115 @@
+package it.androcalcio.engine
+
+/**
+ * C6 (15/12): testo della GUIDA del gioco (schermata "Guida" nel menu).
+ *
+ * REGOLA DI MARCO (15/12): la guida deve restare sempre aggiornata. Ogni lavoro che aggiunge o cambia una funzione
+ * deve aggiornare qui la voce della sezione giusta (testo + data in [Voce.agg]) e [VERSIONE_GUIDA],
+ * e scriverlo nel comando per ripartire di report.md. Un solo file, una voce per sezione.
+ */
+object GuidaGioco {
+    /** Data dell'ultimo aggiornamento di qualunque voce. */
+    const val VERSIONE_GUIDA = "15/12/2026"
+
+    /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
+    data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
+
+    val VOCI: List<Voce> = listOf(
+        Voce("Come si gioca", "Il giro di una stagione, in breve.",
+            listOf(
+                "Scegli una squadra e ogni giorno decidi cosa fare: allenamento, riposo, amichevole o rifinitura.",
+                "Il tasto CONTINUA è sempre visibile: passa al giorno dopo e si ferma da solo al prossimo evento (partita, messaggio, imprevisto, mercato).",
+                "Il tempo scorre in giorni veri di calendario: infortuni, cantieri e scadenze si contano in giorni. Le squalifiche invece si contano in partite.",
+                "La casella Messaggi raccoglie avvisi e conseguenze: controllala quando CONTINUA si ferma.",
+                "A fine stagione ci sono promozioni, retrocessioni, playoff e playout (giocabili dal vivo solo se c'è la tua squadra), premi e albo d'oro."),
+            "15/12/2026"),
+        Voce("Partita", "Come giocare o simulare le tue partite.",
+            listOf(
+                "Il giorno della partita scegli: Simula partita (cronaca veloce a testo con «salta al risultato»), Simula in 2D oppure gioca dal vivo in 3D.",
+                "Puoi decidere ogni volta se giocare dal vivo o simulare, anche per le coppe europee. Le altre squadre sono simulate dal motore.",
+                "Durante la partita puoi cambiare giocatori e tattica; vedi voti e condizione. Dopo il fischio finale c'è il resoconto come in Football Manager.",
+                "Gol e occasioni hanno replay con cambio telecamera automatico e un pulsante 🎥 manuale. L'esultanza dura circa 8 secondi e si può saltare.",
+                "Arbitri più o meno capaci, VAR e meteo cambiano la partita. L'assistente ti dà consigli (livelli: Attivo, Discreto, Muto)."),
+            "15/12/2026"),
+        Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
+            listOf(
+                "Trascina i giocatori sul campo; un giocatore ha un ruolo diverso con e senza palla.",
+                "Ci sono 11 stili tattici (Gegenpress, Tiki-Taka, Catenaccio...) e puoi salvare tattiche personali. Le squadre del computer li usano in base all'allenatore.",
+                "Il vice allenatore consiglia undici e tattica, ma applichi tu: i consigli non cambiano nulla da soli.",
+                "Contano anche ruoli secondari, piede e affinità: un giocatore migliora i ruoli con l'allenamento."),
+            "15/12/2026"),
+        Voce("Mercato e trattative", "Comprare, vendere e scambiare.",
+            listOf(
+                "Offri dalla scheda del giocatore o da Squadre: offerta, controproposta e, se serve, scambi con altri giocatori.",
+                "Si può trattare in qualsiasi momento: il giocatore arriva al primo giorno di mercato aperto e si paga all'arrivo. Senza soldi l'affare salta.",
+                "Gli svincolati partono subito in trattativa col giocatore. Alla terza risposta negativa l'affare salta e il giocatore resta deluso per un po'.",
+                "Visita medica non superata = affare saltato. Le altre squadre fanno offerte solo a mercato aperto (anche per chi non è in vendita) e puoi rifiutarle.",
+                "I filtri del Mercato cercano per età, ruolo, media e contratto. Arrivi e partenze cambiano il clima di spogliatoio."),
+            "15/12/2026"),
+        Voce("Cerca", "Trovare giocatori, squadre, club e nazionali.",
+            listOf(
+                "La ricerca (Cerca, dal menu o dall'icona) apre una ricerca unica: giocatori, squadre, club e nazionali.",
+                "Toccando un risultato si apre la sua scheda. Nomi, bandiere e squadre sono collegati tra loro in tutto il gioco."),
+            "15/12/2026"),
+        Voce("Staff e collaboratori", "Chi lavora per te.",
+            listOf(
+                "Allenatore, allenatore in seconda (vice), allenatore giovanili, preparatori, fisioterapisti, psicologo, analista video e giardiniere.",
+                "Il valore va da 1 a 5 stelle (con mezze stelle): da 3,5 stelle in su c'è un bonus, tra 2,5 e 3 l'effetto è nullo, sotto 2,5 c'è un malus (un posto vacante conta come un malus). Nella scheda trovi la Legenda dei bonus e malus.",
+                "Nuovo staff = annunci a cui rispondono i professionisti interessati (almeno tre), rinnovati ogni mese. Gli stipendi dipendono dalla serie.",
+                "Il capo dei preparatori assegna ogni giorno un'attività a ogni giocatore in base al suo stato. L'analista video prepara l'avversario."),
+            "15/12/2026"),
+        Voce("Vivaio e giovani", "Scoprire e far crescere i talenti.",
+            listOf(
+                "Ogni squadra ha un vivaio con circa 10 giovani a stagione: confermi o scarti. Il parere dell'allenatore giovanili è in giudizi sintetici, più preciso se è bravo.",
+                "Gli scout seguono un campionato a tua scelta: costano in base a durata e livello.",
+                "I giovani crescono anche senza mentore; un mentore accelera la crescita del 25%.",
+                "Scuole calcio: 20 disponibili, al massimo 10 affiliate, con un limite legato alla reputazione. Squadra B e squadra satellite hanno regole proprie."),
+            "15/12/2026"),
+        Voce("Stadio e strutture", "Migliorie, cantieri e parcheggi.",
+            listOf(
+                "Dalla schermata Stadio e centro scegli le migliorie: ognuna ha costo, tempo di lavoro e ritorno. I cantieri sono lavori a giorni.",
+                "Parcheggi sotterranei: 3 livelli, uno dopo l'altro. Serve il livello precedente e il parcheggio di superficie; ogni livello costa e dura di più ma rende più incassi e tifosi.",
+                "Prezzi dei settori in percentuale e posti per settore si regolano nella schermata Stadio. L'atmosfera dà un piccolo vantaggio in casa.",
+                "Stadio e centro di allenamento appartengono al club: se cambi squadra ripartono da zero.",
+                "Il giardiniere segue campo e cantieri: nella sua scheda vedi lo stato del prato e i lavori in corso."),
+            "15/12/2026"),
+        Voce("Soldi, sponsor e maglie", "Entrate, uscite e bilancio.",
+            listOf(
+                "La cassa si muove con biglietti, sponsor, maglie, merchandising e diritti, e con stipendi, staff, cantieri e tasse.",
+                "Sponsor tecnico e sponsor di maglia hanno contratti; le maglie (casa, trasferta, terza) si cambiano negli anni e il merchandising dipende dal prezzo scelto.",
+                "Se la società va in bancarotta viene salvata da un nuovo proprietario. La Serie C non va mai in passivo.",
+                "Nel Marketing trovi sponsor e iniziative; il Giornale riassume pagelle, meteo ed xG."),
+            "15/12/2026"),
+        Voce("Spogliatoio e capitano", "Clima di squadra e problemi con i giocatori.",
+            listOf(
+                "Il clima dipende da risultati, minutaggio, ingaggi, compagni e arrivi/partenze (un 84+ alza il morale, un 90+ rende contenti anche tifosi e sponsor).",
+                "Una volta al mese in Società → Spogliatoio puoi premere «Chiedi al capitano/vice»: ti dicono se c'è un problema (mela marcia, gelosia, panchina, ingaggio...) e propongono almeno 3 soluzioni con esiti buoni o cattivi.",
+                "L'affidabilità dipende da leader e personalità di capitano e vice: un capitano debole può sbagliare o coprire un amico. Se non c'è nessun problema lo dicono."),
+            "15/12/2026"),
+        Voce("Imprevisti", "Piccoli guai e colpi di fortuna, a sorpresa.",
+            listOf(
+                "Ogni giorno c'è una piccola probabilità che accada un imprevisto spiritoso (stadio, tifosi, stampa, giocatori, staff, sponsor, dirigenza, meteo, animali, calcio moderno). Mai più di uno al giorno.",
+                "Sono 100 e non si ripetono finché non sono usciti tutti. Ogni imprevisto ha 3 scelte.",
+                "Ogni scelta ha un effetto subito (soldi, morale, clima, fiducia, tifosi, condizione, prato, reputazione, popolarità, una botta a un giocatore) e a volte conseguenze dopo 1-3 settimane o dopo 1-3 mesi.",
+                "Le conseguenze arrivano nei Messaggi, con il riepilogo di cosa è cambiato, e fermano CONTINUA. I soldi sono in scala con la grandezza del club e un costo non supera mai il budget."),
+            "15/12/2026"),
+        Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
+            listOf(
+                "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",
+                "Le tifoserie hanno rivalità e derby che pesano su tifosi e dirigenza; una curva può anche scioperare.",
+                "La Stampa fa domande in conferenza: risposte diverse cambiano reputazione e popolarità."),
+            "15/12/2026"),
+        Voce("Campionati, coppe e nazionali", "Dove si gioca.",
+            listOf(
+                "Italia (dalla A alla D), Spagna, Inghilterra, Germania e altre massime serie (Olanda, Portogallo, Belgio, Scozia, Turchia, Grecia e altri). Tutti i campionati sono simulati ogni giornata.",
+                "Coppe europee giocabili solo per i paesi europei; Coppe sudamericane e coppe nazionali. Playoff e playout con regole reali.",
+                "Nazionali: convocazioni e tornei (Europei, Mondiali), con Under 21. Le squadre All Star servono solo per le amichevoli e non sono ingaggiabili."),
+            "15/12/2026"),
+        Voce("Editor, salvataggi e opzioni", "Modificare i dati e conservare la partita.",
+            listOf(
+                "L'Editor modifica squadre, giocatori e storico; esporta e importa tutto in JSON con gli id.",
+                "Salvataggi: più slot, con esportazione e importazione. Gli imprevisti in corso sono dentro il salvataggio.",
+                "Opzioni: difficoltà, velocità, tema (anche scuro), suoni e tutorial. L'app si aggiorna con un clic dalle release.")
+            , "15/12/2026")
+    )
+}
