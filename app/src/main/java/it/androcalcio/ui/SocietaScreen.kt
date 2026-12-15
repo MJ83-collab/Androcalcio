@@ -271,17 +271,7 @@ private fun TabStoria(s: SocietaStato) {
 
 @Composable
 private fun TabCerca(teams: List<Team>, tutti: List<Player>, nomiSquadra: Map<Long, String>) {
-    var q by rememberSaveable { mutableStateOf("") }
-    val validi = teams.filter { !AllStar.isAllStar(it) }.map { it.id }.toSet()
-    OutlinedTextField(
-        value = q, onValueChange = { q = it }, label = { Text("Nome del giocatore") },
-        singleLine = true, modifier = Modifier.fillMaxWidth()
-    )
-    val trovati = if (q.trim().length < 2) emptyList()
-        else tutti.filter { it.teamId in validi && it.name.contains(q.trim(), ignoreCase = true) }.sortedByDescending { it.overall }.take(40)
-    if (q.trim().length < 2) Text("Scrivi almeno due lettere: cerco in tutti i club.", color = AC.TextDim)
-    else if (trovati.isEmpty()) Text("Nessun giocatore trovato.", color = AC.TextDim)
-    trovati.forEach { p -> RigaGiocatore(p, nomiSquadra[p.teamId].orEmpty(), Modifier.apriScheda(p)) }
+    CercaContenuto(teams, tutti) {}
 }
 
 /** Primo avvio: cinque righe per orientarsi. Si può rivedere dalle Opzioni. */

@@ -49,59 +49,79 @@ private fun siglaRuolo(r: String) = when (r) { "P" -> "POR"; "D" -> "DIF"; "C" -
  */
 @Composable
 fun CercaDialog(squadre: List<Team>, giocatori: List<Player>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("🔍 Cerca") },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CercaContenuto(squadre, giocatori, onClose)
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Chiudi") } }
+    )
+}
+
+/** C2: campo di ricerca e risultati (squadre, nazionali, giocatori), usato dal dialogo 🔍 e dal tab Cerca di Società. */
+@Composable
+fun CercaContenuto(squadre: List<Team>, giocatori: List<Player>, onClose: () -> Unit) {
     var q by rememberSaveable { mutableStateOf("") }
     val apriSquadra = LocalApriSquadra.current
     val apriGiocatore = LocalApriGiocatore.current
+    val apriNazione = LocalApriNazione.current
     val valide = remember(squadre) { squadre.filter { !AllStar.isAllStar(it) } }
     val nomi = remember(valide) { valide.associateBy { it.id } }
+    val nazioni = remember(valide) { valide.map { it.nazione }.filter { it.isNotBlank() }.distinct() }
     val chiave = normalizzaRicerca(q)
     val pronto = chiave.length >= 2
     val squadreTrovate = remember(chiave, valide) {
         if (!pronto) emptyList() else valide.filter { normalizzaRicerca(it.name).contains(chiave) }.take(8)
+    }
+    val nazioniTrovate = remember(chiave, nazioni) {
+        if (!pronto) emptyList() else nazioni.filter { normalizzaRicerca(it).contains(chiave) }.take(6)
     }
     val giocatoriTrovati = remember(chiave, giocatori, nomi) {
         if (!pronto) emptyList() else giocatori.filter {
             (it.teamId in nomi || it.teamId == Market.SVINCOLATO_ID) && normalizzaRicerca(it.name).contains(chiave)
         }.sortedByDescending { it.overall }.take(20)
     }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("🔍 Cerca") },
-        text = {
-            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Nome di squadra o giocatore") }, singleLine = true)
-                if (!pronto) Text("Scrivi almeno due lettere. Cerco in tutti i club.", color = AC.TextDim, fontSize = 12.sp)
-                else if (squadreTrovate.isEmpty() && giocatoriTrovati.isEmpty()) Text("Nessun risultato.", color = AC.TextDim, fontSize = 12.sp)
-                if (squadreTrovate.isNotEmpty()) {
-                    SectionTitle("Squadre")
-                    squadreTrovate.forEach { t ->
-                        Row(Modifier.fillMaxWidth().clickable { onClose(); apriSquadra(t) }.padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Crest(t, 24.dp)
-                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                Text(t.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-                                Text("${t.nazione} · ${t.campionato}", fontSize = 11.sp, color = AC.TextDim, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                if (giocatoriTrovati.isNotEmpty()) {
-                    SectionTitle("Giocatori")
-                    giocatoriTrovati.forEach { p ->
-                        Row(Modifier.fillMaxWidth().clickable { onClose(); apriGiocatore(p) }.padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(p.name, 30.dp)
-                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                Text(p.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-                                Text("${siglaRuolo(p.role)} · ${p.age} anni · ${nomi[p.teamId]?.name ?: "Svincolato"}",
-                                    fontSize = 11.sp, color = AC.TextDim, maxLines = 1)
-                            }
-                            Text("${p.overall}", fontSize = 13.sp, color = AC.Accent2, fontWeight = FontWeight.Bold)
-                        }
-                    }
+    OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Nome di squadra, nazionale o giocatore") }, singleLine = true)
+    if (!pronto) Text("Scrivi almeno due lettere. Cerco in tutti i club.", color = AC.TextDim, fontSize = 12.sp)
+    else if (squadreTrovate.isEmpty() && nazioniTrovate.isEmpty() && giocatoriTrovati.isEmpty()) Text("Nessun risultato.", color = AC.TextDim, fontSize = 12.sp)
+    if (squadreTrovate.isNotEmpty()) {
+        SectionTitle("Squadre")
+        squadreTrovate.forEach { t ->
+            Row(Modifier.fillMaxWidth().clickable { onClose(); apriSquadra(t) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Crest(t, 24.dp)
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(t.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    Text("${t.nazione} · ${t.campionato}", fontSize = 11.sp, color = AC.TextDim, maxLines = 1)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onClose) { Text("Chiudi") } }
-    )
+        }
+    }
+    if (nazioniTrovate.isNotEmpty()) {
+        SectionTitle("Nazionali")
+        nazioniTrovate.forEach { n ->
+            Row(Modifier.fillMaxWidth().clickable { onClose(); apriNazione(n) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("🏳 $n", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+            }
+        }
+    }
+    if (giocatoriTrovati.isNotEmpty()) {
+        SectionTitle("Giocatori")
+        giocatoriTrovati.forEach { p ->
+            Row(Modifier.fillMaxWidth().clickable { onClose(); apriGiocatore(p) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Avatar(p.name, 30.dp)
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(p.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    Text("${siglaRuolo(p.role)} · ${p.age} anni · ${nomi[p.teamId]?.name ?: "Svincolato"}",
+                        fontSize = 11.sp, color = AC.TextDim, maxLines = 1)
+                }
+                Text("${p.overall}", fontSize = 13.sp, color = AC.Accent2, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }
