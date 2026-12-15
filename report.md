@@ -1,7 +1,14 @@
-Androcalcio — report (aggiornato 15/12/2026: versione 0.9.151 / 160; ultimo lavoro 4; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026: versione 0.9.152 / 161; ultimo lavoro 1; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (vale questo; Opus per i lavori 1, 5 e 6)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 116 e coda" e "Decisioni del 15/12". Lavori 2, 3 e 4 fatti e su `main` (0.9.151, build verdi, da provare sul telefono). Restano, in ordine, con **Opus**: 1 (altri campionati giocati ogni giornata: scelta di Marco "simulazione completa", vedi sotto), 5 (mercato), 6 (formazioni prima della partita). Se hai dubbi chiedi.
+## COMANDO PER RIPARTIRE (vale questo; Opus per i lavori 5 e 6)
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 1 (fatto)", "Lavoro 116 e coda" e "Decisioni del 15/12". Lavori 1, 2, 3 e 4 fatti e su `main` (0.9.152, build verdi, da provare sul telefono). Restano, in ordine, con **Opus**: 5 (mercato), 6 (formazioni prima della partita). Poi la schermata degli altri campionati. Se hai dubbi chiedi.
+
+## Lavoro 1 (fatto, 15/12, Opus; 0.9.152 / 161; build verde, da provare sul telefono)
+- `giocaAltreCompetizioni` nel ViewModel, chiamata da `runRounds` dopo le tue partite: fino al turno più lontano giocato in quel momento, gioca con il motore vero (`simChiusura`) tutti gli altri campionati (anche le altre divisioni della tua nazione), le coppe nazionali delle altre nazioni e le coppe continentali (europee e sudamericana) in cui non sei o non sei più. Crea i calendari mancanti (stessa `Fixtures.generate` e `Cup.firstStage` della chiusura), poi supplementari/rigori e sorteggi (`finalizeCup`, `Cup.nextStage`, `avanzaEuropa`), fino a 12 giri.
+- Contano: infortuni a giorni (`Infortuni.giorniDa`), assicurazione, assenti per le nazionali, gol, statistiche, voti per il prezzo di mercato.
+- Scelte di Marco (15/12): coppe delle altre nazioni nelle loro date; giornate in più degli altri campionati nelle loro date. Limite: il tempo avanza solo con le tue partite, quindi le giornate dopo la tua ultima le gioca la chiusura. `closeSeason` NON toccata: trova già giocate le partite e gioca solo le rimaste.
+- Non fatto: test automatico (serve il database; la build verde comprende test e prova sull'emulatore). Da provare: tempo di attesa per giornata sul telefono.
+- Prossimo collegato: schermata con scelta nazione, divisione o coppa, classifica, risultati per giornata e sorteggi.
 
 ## Lavoro 116 e coda (14/12 sera)
 - Lavoro A scritto (0.9.145): 160 idee per 8 ruoli, sezione "Idee dello staff" nella schermata Staff. Build verde su `feat/psicologo`. Per portarlo su `main` serve l'ok di Marco. Da provare sul telefono.
