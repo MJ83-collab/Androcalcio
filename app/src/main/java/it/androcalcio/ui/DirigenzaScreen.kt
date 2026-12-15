@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -109,14 +110,18 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                 SectionTitle("Sponsor (${c.sponsor.size}/${Sponsors.MAX_ATTIVI})")
                 if (c.sponsor.isEmpty()) Text("Nessun contratto attivo.", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
                 c.sponsor.forEachIndexed { i, d ->
-                    Text("${if (i == 0) "Maglia · " else ""}${d.name}: ${money(d.annual)} l'anno, ${d.years} ${if (d.years == 1) "anno" else "anni"} rimasti",
-                        color = AC.Text, style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LogoInventato(d.name, 26.dp)
+                        Text("${if (i == 0) "Maglia · " else ""}${d.name}: ${money(d.annual)} l'anno, ${d.years} ${if (d.years == 1) "anno" else "anni"} rimasti",
+                            color = AC.Text, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 if (c.sponsorOfferte.isNotEmpty()) {
                     Text("Offerte per il prossimo contratto (più anni = un po' meno all'anno; vittorie e tifosi alzano le offerte):",
                         color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
                     c.sponsorOfferte.forEach { d ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LogoInventato(d.name, 30.dp)
                             Text("${d.name}\n${money(d.annual)} × ${d.years}", Modifier.weight(1f),
                                 color = AC.Text, style = MaterialTheme.typography.bodySmall)
                             PcButton("Firma", { onSponsor(d) }, main = true)

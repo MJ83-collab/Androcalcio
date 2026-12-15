@@ -266,31 +266,3 @@ fun descrEff(e: IdeeStaff.Eff, scala: Double): String = buildList {
     p(e.inc, "incasso %"); p(e.ric, "ricavi %"); p(e.rischio, "infortuni in meno %"); p(e.rec, "guarigione più rapida %"); p(e.casa, "atmosfera in casa")
 }.joinToString(", ").ifBlank { "nessun effetto" }
 
-/**
- * Logo inventato di un marchio (Marco: "loghi inventati"): forma, colori e iniziali ricavati dal nome, sempre uguali per lo stesso nome.
- */
-@Composable
-fun LogoInventato(nome: String, lato: Dp) {
-    val h = nome.hashCode()
-    val palette = listOf(Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFFB8C00), Color(0xFF8E24AA),
-        Color(0xFF00897B), Color(0xFFFDD835), Color(0xFF6D4C41), Color(0xFF3949AB), Color(0xFFD81B60))
-    val c1 = palette[Math.floorMod(h, palette.size)]
-    val c2 = palette[Math.floorMod(h / 7 + 3, palette.size)].let { if (it == c1) Color.White else it }
-    val forma = Math.floorMod(h / 13, 4)
-    val iniziali = nome.split(' ').filter { it.isNotBlank() && it[0].isLetter() }.take(2).joinToString("") { it.take(1).uppercase() }
-    androidx.compose.foundation.layout.Box(Modifier.size(lato), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(lato)) {
-            val w = size.width
-            when (forma) {
-                0 -> { drawCircle(c1, w / 2); drawCircle(c2, w / 2, style = Stroke(w * 0.08f)) }
-                1 -> { drawRect(c1); drawRect(c2, style = Stroke(w * 0.08f)) }
-                2 -> { val p = Path().apply { moveTo(w * 0.1f, 0f); lineTo(w * 0.9f, 0f); lineTo(w * 0.9f, w * 0.55f); lineTo(w / 2, w); lineTo(w * 0.1f, w * 0.55f); close() }
-                    drawPath(p, c1); drawPath(p, c2, style = Stroke(w * 0.07f)) }
-                else -> { val p = Path().apply { moveTo(w / 2, 0f); lineTo(w, w / 2); lineTo(w / 2, w); lineTo(0f, w / 2); close() }
-                    drawPath(p, c1); drawPath(p, c2, style = Stroke(w * 0.07f)) }
-            }
-            drawLine(c2, Offset(w * 0.2f, w * 0.78f), Offset(w * 0.8f, w * 0.78f), w * 0.05f)
-        }
-        Text(iniziali, color = Color.White, fontSize = (lato.value * 0.32f).sp, fontWeight = FontWeight.Black)
-    }
-}

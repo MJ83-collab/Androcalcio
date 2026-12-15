@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -111,9 +113,13 @@ fun StadioScreen(
             SectionTitle("Settore ${se.nome} (${se.zona})" + if (cart.lcd) " · LCD ${cc.size}/$max" else "")
             cc.forEach { c ->
                 GlassCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(c.societa, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                        Text("${money(c.annuo)} l'anno · fino alla stagione ${stagione(c.anno)}", color = AC.Text, fontSize = 13.sp)
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LogoInventato(c.societa, 38.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(c.societa, color = AC.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text("${money(c.annuo)} l'anno · fino alla stagione ${stagione(c.anno)}", color = AC.Text, fontSize = 13.sp)
+                        }
                     }
                 }
             }
@@ -124,6 +130,8 @@ fun StadioScreen(
                     GlassCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
+                            LogoInventato(o.societa, 34.dp)
+                            Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(o.societa, color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text("${money(o.annuo)} l'anno · ${o.anni} ${if (o.anni == 1) "anno" else "anni"}", color = AC.TextDim, fontSize = 12.sp)
@@ -294,12 +302,18 @@ private fun Pianta(st: StadioStato, seggiolini: Color, sel: String?, scritte: Ma
             drawRect(giallo, Offset(centro.x - misura.width / 2, centro.y - misura.height / 2), misura)
             val testo = nome.uppercase()
             penna.textSize = alto * 0.72f
+            val lato = alto * 0.92f
+            val util = lungo * 0.94f - lato * 1.15f
             val largo = penna.measureText(testo)
-            if (largo > lungo * 0.94f) penna.textSize *= lungo * 0.94f / largo
+            if (largo > util) penna.textSize *= util / largo
             val tela = drawContext.canvas.nativeCanvas
             tela.save()
             if (inPiedi) tela.rotate(if (id == "N") -90f else 90f, centro.x, centro.y)
-            tela.drawText(testo, centro.x, centro.y + penna.textSize * 0.36f, penna)
+            // logo inventato del primo sponsor del settore, a sinistra della scritta (nel riferimento ruotato)
+            val tot = lato * 1.15f + penna.measureText(testo)
+            val sinistra = centro.x - tot / 2f
+            disegnaLogo(nome.substringBefore(" · "), sinistra, centro.y - lato / 2f, lato)
+            tela.drawText(testo, sinistra + lato * 1.15f + penna.measureText(testo) / 2f, centro.y + penna.textSize * 0.36f, penna)
             tela.restore()
         }
         sel?.let { rett[it] }?.let { (o, sz) -> drawRect(Color.White, o, sz, style = Stroke(4f)) }

@@ -28,7 +28,13 @@ internal fun DrawScope.cartellone(posto: Int, x: Float, y: Float, w: Float, h: F
     val chiaro = giro == 0 || giro == 1
     drawRect(if (lcd) Color(0xFF05070F) else colore, Offset(x, y), Size(w, h))
     if (lcd) drawRect(colore, Offset(x, y), Size(w, h), style = Stroke(width = (h * 0.1f).coerceAtLeast(2f)))
-    val testo = Cartelloni.visibile(CartelliCampo.nomi, posto, secondi, lcd).uppercase()
+    val nomeVisibile = Cartelloni.visibile(CartelliCampo.nomi, posto, secondi, lcd)
+    val testo = nomeVisibile.uppercase()
+    // Logo inventato dello sponsor a sinistra (lo stesso di contratti e pianta); non per "SPAZIO LIBERO"
+    val conLogo = CartelliCampo.nomi.isNotEmpty() && w > h * 3f
+    val latoLogo = h * 0.84f
+    if (conLogo) disegnaLogo(nomeVisibile, x + h * 0.08f, y + (h - latoLogo) / 2f, latoLogo)
+    val margine = if (conLogo) h * 1.0f else 0f
     val paint = android.graphics.Paint().apply {
         isAntiAlias = false; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
         typeface = android.graphics.Typeface.MONOSPACE   // scritta a pixel come in ISS
@@ -38,8 +44,9 @@ internal fun DrawScope.cartellone(posto: Int, x: Float, y: Float, w: Float, h: F
         if (lcd) setShadowLayer(h * 0.25f, 0f, 0f, color)
     }
     val largo = paint.measureText(testo)
-    if (largo > w * 0.92f) paint.textSize *= w * 0.92f / largo
-    drawContext.canvas.nativeCanvas.drawText(testo, x + w / 2, y + h / 2 + paint.textSize * 0.36f, paint)
+    val utile = (w - margine) * 0.92f
+    if (largo > utile) paint.textSize *= utile / largo
+    drawContext.canvas.nativeCanvas.drawText(testo, x + margine + (w - margine) / 2, y + h / 2 + paint.textSize * 0.36f, paint)
 }
 
 /**

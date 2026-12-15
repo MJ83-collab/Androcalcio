@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -155,9 +157,13 @@ fun CommercialeScreen(
         if (c.sponsor.isEmpty()) Text("Nessun contratto: cerca sponsor qui sopra.", color = AC.TextDim, fontSize = 12.sp)
         c.sponsor.forEach { d ->
             GlassCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(8.dp)) {
-                    Riga(d.name, money(d.annual), true)
-                    Text("${Sponsors.nomeTipo(d.tipo.ifEmpty { "maglia" })} · ${d.years} ${if (d.years == 1) "anno" else "anni"}", color = AC.TextDim, fontSize = 11.sp)
+                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LogoInventato(d.name, 36.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Riga(d.name, money(d.annual), true)
+                        Text("${Sponsors.nomeTipo(d.tipo.ifEmpty { "maglia" })} · ${d.years} ${if (d.years == 1) "anno" else "anni"}", color = AC.TextDim, fontSize = 11.sp)
+                    }
                 }
             }
         }
@@ -166,6 +172,8 @@ fun CommercialeScreen(
         c.sponsorOfferte.forEach { d ->
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LogoInventato(d.name, 36.dp)
+                    Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(d.name, color = AC.Text, fontWeight = FontWeight.Bold)
                         Text("${Sponsors.nomeTipo(d.tipo.ifEmpty { "maglia" })} · ${money(d.annual)} l'anno · ${d.years} anni", color = AC.TextDim, fontSize = 11.sp)

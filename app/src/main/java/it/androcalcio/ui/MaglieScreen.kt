@@ -128,11 +128,11 @@ fun MaglieScreen(st: MaglieStato, onTieni: () -> Unit, onScegli: (Int) -> Unit, 
 private fun pct(x: Double): String { val p = ((x - 1.0) * 100).toInt(); return if (p >= 0) "+$p%" else "$p%" }
 
 @Composable
-private fun TreMaglie(d: Maglie.Divisa, lato: Int) {
+private fun TreMaglie(d: Maglie.Divisa, lato: Int, marchio: String? = d.marchio) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         listOf("Casa" to d.casa, "Trasferta" to d.trasferta, "Terza" to d.terza).forEach { (n, k) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                MagliaKit(k, Modifier.size(lato.dp, (lato * 0.9f).dp))
+                MagliaKit(k, Modifier.size(lato.dp, (lato * 0.9f).dp), marchio)
                 Text(n, color = AC.TextDim, fontSize = 11.sp)
             }
         }
@@ -141,12 +141,12 @@ private fun TreMaglie(d: Maglie.Divisa, lato: Int) {
 
 /** Disegna una maglia: corpo, motivo dello stile, colletto e bordino sulle maniche. */
 @Composable
-fun MagliaKit(k: Maglie.Kit, modifier: Modifier = Modifier) {
-    Canvas(modifier) { disegnaMagliaKit(k, size.width, size.height) }
+fun MagliaKit(k: Maglie.Kit, modifier: Modifier = Modifier, marchio: String? = null) {
+    Canvas(modifier) { disegnaMagliaKit(k, size.width, size.height, marchio) }
 }
 
 /** Disegna la maglia [k] in un rettangolo di [w] x [h] con l'angolo in alto a sinistra nell'origine (usata anche dal titolo dell'intro). */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k: Maglie.Kit, w: Float, h: Float) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k: Maglie.Kit, w: Float, h: Float, marchio: String? = null) {
     val c1 = Color(k.c1); val c2 = Color(k.c2); val c3 = Color(k.c3)
     run {
         val corpo = Path().apply {
@@ -202,5 +202,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k
             }
         }
         drawPath(corpo, Color(0x66000000), style = Stroke(width = 1.5f))
+        // Logo inventato del marchio tecnico sul petto (a sinistra, come sulle maglie vere)
+        if (marchio != null && w >= 40f) disegnaLogo(marchio, w * 0.58f, h * 0.22f, w * 0.15f)
     }
 }
