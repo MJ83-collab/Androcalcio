@@ -655,7 +655,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         vm.staff.collectAsStateWithLifecycle().value.firstOrNull { s -> s.role == it.androcalcio.engine.Staffing.PSICOLOGO }?.skill,
                         vm.scuole.collectAsStateWithLifecycle().value, vm.catalogoScuole.collectAsStateWithLifecycle().value,
                         { vm.affiliaScuola(it) }, { vm.disdiciScuola(it) }, { vm.valutaBambino(it) },
-                        { vm.promuoviBambino(it) }, { vm.mandaViaBambino(it) }
+                        { vm.promuoviBambino(it) }, { vm.mandaViaBambino(it) },
+                        vm.limiteScuole.collectAsStateWithLifecycle().value
                     )
                 }
                 Screen.EDITOR -> {

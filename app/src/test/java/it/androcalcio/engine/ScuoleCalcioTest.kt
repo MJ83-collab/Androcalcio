@@ -9,9 +9,37 @@ class ScuoleCalcioTest {
     private val cat = ScuoleCalcio.catalogo(7L, 1.0)
 
     @Test fun catalogoFissoPerClub() {
-        assertEquals(6, cat.size)
+        assertEquals(20, cat.size)
+        assertEquals(20, cat.map { it.nome }.toSet().size)   // nomi tutti diversi
         assertEquals(cat, ScuoleCalcio.catalogo(7L, 1.0))
         assertTrue(cat.all { it.qualita in 1..5 && it.costo > 0 })
+    }
+
+    @Test fun limiteSegueLaReputazione() {
+        assertEquals(3, ScuoleCalcio.limite(0))
+        assertEquals(5, ScuoleCalcio.limite(30))
+        assertEquals(10, ScuoleCalcio.limite(100))
+        assertEquals(10, ScuoleCalcio.limite(250))
+        assertEquals(3, ScuoleCalcio.limite(-5))
+        assertTrue((0..100).map { ScuoleCalcio.limite(it) }.zipWithNext().all { (a, b) -> b >= a })
+    }
+
+    @Test fun primeSeiScuoleComePrima() {
+        // I salvataggi vecchi ricordano solo l'id: le scuole 0-5 devono restare quelle di prima (stesso nome, qualita e ruolo)
+        val vecchie = run {
+            val r = kotlin.random.Random(7L * 7_919 + 11)
+            val nomi = listOf(
+                "Scuola Calcio Stella Azzurra", "ASD Piccoli Campioni", "Accademia Pulcini d'Oro", "Junior Club Aurora",
+                "Polisportiva San Giorgio", "Oratorio Don Bosco", "Real Cortile", "Atletico Periferia",
+                "Sporting Quartiere", "Dinamo Parrocchia", "Football Academy Bar Sport", "Virtus Campetto")
+            val spec = listOf("", "P", "D", "C", "A")
+            nomi.indices.shuffled(r).take(6).mapIndexed { i, n ->
+                val q = r.nextInt(1, 6)
+                ScuoleCalcio.Scuola(i, nomi[n], q, spec[r.nextInt(spec.size)], ScuoleCalcio.costo(q, 1.0))
+            }
+        }
+        val nuove = cat.filter { it.id < 6 }.sortedBy { it.id }
+        assertEquals(vecchie, nuove)
     }
 
     @Test fun segnalatiTraSetteENoveAnni() {

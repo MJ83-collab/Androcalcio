@@ -5,14 +5,19 @@ import kotlin.random.Random
 
 /**
  * Scuole calcio affiliate (richiesta di Marco 09/12, punto 2).
- * Il club si affilia a scuole calcio del territorio (massimo [MAX_AFFILIATE]), pagando una quota all'anno.
+ * Il club si affilia a scuole calcio del territorio, pagando una quota all'anno: da [MIN_AFFILIATE] (reputazione 0) a [MAX_AFFILIATE] (reputazione 100), vedi [limite].
  * Ogni stagione ogni scuola segnala bambini di 7-9 anni. Il club li segue al massimo [MAX_ANNI] stagioni:
  * li valuta con l'allenatore delle giovanili, poi li promuove nel vivaio (da [Giovanili.ETA_MIN] anni) o li manda via.
  * Dopo [MAX_ANNI] stagioni chi non è stato promosso torna a giocare con gli amici.
  * Solo la squadra di Marco: il motore delle altre squadre non cambia. Salvato come testo nello stato "scuole_calcio".
  */
 object ScuoleCalcio {
-    const val MAX_AFFILIATE = 3
+    /** Tetto assoluto delle affiliazioni (con reputazione 100). */
+    const val MAX_AFFILIATE = 10
+    /** Affiliazioni possibili con reputazione 0. */
+    const val MIN_AFFILIATE = 3
+    /** Scuole del territorio tra cui scegliere (lavoro 4). */
+    const val NUM_SCUOLE = 20
     const val MAX_ANNI = 5
     const val ETA_MIN_SEGNALATI = 7
     const val ETA_MAX_SEGNALATI = 9
@@ -38,14 +43,25 @@ object ScuoleCalcio {
         "Polisportiva San Giorgio", "Oratorio Don Bosco", "Real Cortile", "Atletico Periferia",
         "Sporting Quartiere", "Dinamo Parrocchia", "Football Academy Bar Sport", "Virtus Campetto"
     )
+    // Altre 8 scuole (lavoro 4): le prime 12 e il loro ordine non cambiano, così le scuole già affiliate nei salvataggi restano le stesse
+    private val NOMI_NUOVI = listOf(
+        "Accademia Sotto il Ponte", "Scuola Calcio Gol e Merenda", "Giovani Promesse del Rione", "Calcio Baby Il Tacco d'Oro",
+        "Polisportiva Santa Rita", "Pulcini Fuoriclasse", "Villaggio del Pallone", "Campetto dei Sogni"
+    )
     private val SPEC = listOf("", "P", "D", "C", "A")
 
-    /** Le 6 scuole del territorio del club: sempre le stesse per quel club. */
+    /** Quante scuole puoi avere affiliate: 3 con reputazione 0, 10 con reputazione 100. */
+    fun limite(reputazione: Int): Int =
+        (MIN_AFFILIATE + (MAX_AFFILIATE - MIN_AFFILIATE) * reputazione.coerceIn(0, 100) / 100.0).toInt().coerceIn(MIN_AFFILIATE, MAX_AFFILIATE)
+
+    /** Le [NUM_SCUOLE] scuole del territorio del club: sempre le stesse per quel club. Le prime 6 (id 0-5) sono quelle di prima. */
     fun catalogo(teamId: Long, scala: Double): List<Scuola> {
         val r = Random(teamId * 7_919 + 11)
-        return NOMI.indices.shuffled(r).take(6).mapIndexed { i, n ->
+        val vecchi = NOMI.indices.shuffled(r).map { NOMI[it] }   // stesso mescolamento di prima: id 0-5 invariati
+        val nomi = vecchi + NOMI_NUOVI.shuffled(Random(teamId * 7_919 + 13))
+        return nomi.take(NUM_SCUOLE).mapIndexed { i, n ->
             val q = r.nextInt(1, 6)
-            Scuola(i, NOMI[n], q, SPEC[r.nextInt(SPEC.size)], costo(q, scala))
+            Scuola(i, n, q, SPEC[r.nextInt(SPEC.size)], costo(q, scala))
         }.sortedByDescending { it.qualita }
     }
 

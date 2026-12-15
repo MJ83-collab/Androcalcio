@@ -3656,10 +3656,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private val _scuole = MutableStateFlow<ScuoleCalcio.Stato?>(null)
     val scuole: StateFlow<ScuoleCalcio.Stato?> = _scuole
     private val _catalogoScuole = MutableStateFlow<List<ScuoleCalcio.Scuola>>(emptyList())
+    private val _limiteScuole = MutableStateFlow(ScuoleCalcio.MIN_AFFILIATE)
+    /** Quante scuole puoi affiliare ora (dipende dalla reputazione). */
+    val limiteScuole: StateFlow<Int> = _limiteScuole
     val catalogoScuole: StateFlow<List<ScuoleCalcio.Scuola>> = _catalogoScuole
 
     private suspend fun leggiScuole(me: Team): ScuoleCalcio.Stato {
         _catalogoScuole.value = ScuoleCalcio.catalogo(me.id, Scouting.scala(dao.playersOnce(me.id)))
+        _limiteScuole.value = ScuoleCalcio.limite(dao.statoInt(StatoKeys.REPUTAZIONE))
         return ScuoleCalcio.decode(dao.stato(ScuoleCalcio.CHIAVE), me.id).also { _scuole.value = it }
     }
 
@@ -3682,8 +3686,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val st = leggiScuole(me)
             val s = _catalogoScuole.value.firstOrNull { it.id == idScuola } ?: return@launch
             if (idScuola in st.affiliate) return@launch
-            if (st.affiliate.size >= ScuoleCalcio.MAX_AFFILIATE) {
-                _notice.value = "Massimo ${ScuoleCalcio.MAX_AFFILIATE} scuole affiliate: disdici prima una scuola."; return@launch
+            val limite = ScuoleCalcio.limite(dao.statoInt(StatoKeys.REPUTAZIONE))
+            if (st.affiliate.size >= limite) {
+                _notice.value = "Con la tua reputazione puoi avere al massimo $limite scuole affiliate (fino a ${ScuoleCalcio.MAX_AFFILIATE}): disdici una scuola o fai crescere la reputazione."; return@launch
             }
             if (s.costo > me.budget) { _notice.value = "Budget insufficiente (servono ${money(s.costo)})."; return@launch }
             val nuovi = ScuoleCalcio.segnala(s, me.nazione.ifEmpty { "Italia" }, st.prossimoId, kotlin.random.Random.Default, bonusVivaioAttuale())

@@ -116,7 +116,8 @@ fun VivaioScreen(
     onDisdici: (Int) -> Unit = {},
     onValutaBambino: (Long) -> Unit = {},
     onPromuoviBambino: (Long) -> Unit = {},
-    onMandaVia: (Long) -> Unit = {}
+    onMandaVia: (Long) -> Unit = {},
+    limiteScuole: Int = it.androcalcio.engine.ScuoleCalcio.MIN_AFFILIATE
 ) {
     if (team == null) return
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -272,7 +273,7 @@ fun VivaioScreen(
                 }
             }
         } else if (tab == 3) {
-            ScuoleTab(team, season, scuole, catalogoScuole, onAffilia, onDisdici, onValutaBambino, onPromuoviBambino, onMandaVia)
+            ScuoleTab(team, season, scuole, catalogoScuole, onAffilia, onDisdici, onValutaBambino, onPromuoviBambino, onMandaVia, limiteScuole)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(leagues) { l ->
@@ -378,12 +379,14 @@ private fun ScuoleTab(
     stato: it.androcalcio.engine.ScuoleCalcio.Stato?,
     catalogo: List<it.androcalcio.engine.ScuoleCalcio.Scuola>,
     onAffilia: (Int) -> Unit, onDisdici: (Int) -> Unit,
-    onValuta: (Long) -> Unit, onPromuovi: (Long) -> Unit, onMandaVia: (Long) -> Unit
+    onValuta: (Long) -> Unit, onPromuovi: (Long) -> Unit, onMandaVia: (Long) -> Unit,
+    limite: Int
 ) {
     val SC = it.androcalcio.engine.ScuoleCalcio
     val aff = stato?.affiliate.orEmpty()
     var daDisdire by rememberSaveable { mutableStateOf(-1) }
-    Text("Scuole del territorio (affiliate ${aff.size}/${SC.MAX_AFFILIATE})", fontWeight = FontWeight.Bold)
+    Text("Scuole del territorio (affiliate ${aff.size}/$limite)", fontWeight = FontWeight.Bold)
+    Text("${SC.NUM_SCUOLE} scuole disponibili. Il limite sale con la reputazione: da ${SC.MIN_AFFILIATE} fino a ${SC.MAX_AFFILIATE}.", color = AC.TextDim, fontSize = 11.sp)
     if (catalogo.isEmpty()) Text("Caricamento…", color = AC.TextDim)
     catalogo.forEach { s ->
         val mia = s.id in aff
