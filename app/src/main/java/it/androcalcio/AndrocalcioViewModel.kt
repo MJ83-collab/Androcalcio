@@ -1887,7 +1887,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val tempo: Meteo.Tempo = Meteo.Tempo.NUVOLOSO, val prato: Meteo.Campo = Meteo.Campo.BUONO,
         /** Meteo completo (sera, cambio in partita) per la grafica. */
         val condizioni: Meteo.Condizioni? = null,
-        val rigori: it.androcalcio.engine.SerieRigori? = null
+        val rigori: it.androcalcio.engine.SerieRigori? = null,
+        /** C1: partita simulata con cronaca veloce a testo (nessuna grafica, nessuna azione giocabile). */
+        val testo: Boolean = false
     )
     private var pendingCup: MatchResult? = null
     private val _live = MutableStateFlow<LiveInfo?>(null)
@@ -2035,14 +2037,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     if (cc != 0 && i.m.minute - ultimoCond >= 5 && i.m.cambioCondizionato(i.userHome, cc)) ultimoCond = i.m.minute
                     bump()
                 }
-                kotlinx.coroutines.delay((if (i.speed >= 20) 100L else if (i.speed <= 0) 8000L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
+                if (i.testo && i.m.finished) break
+                kotlinx.coroutines.delay((if (i.testo) (if (i.speed >= 20) 0L else 450L) else if (i.speed >= 20) 100L else if (i.speed <= 0) 8000L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
             }
+            // C1: a fine cronaca si passa al resoconto normale (veloce, senza replay)
+            if (_live.value?.testo == true) _live.value = _live.value?.copy(speed = 20)
             finishLive()
         }
     }
 
+    /** C1: "Salta al risultato" della cronaca a testo. */
+    fun saltaAlRisultato() { _live.value = _live.value?.copy(speed = 20, paused = false) }
+
     /** Prossima giornata guardando la tua partita: le altre si giocano subito in automatico. */
-    fun playNextRoundLive() {
+    fun playNextRoundLive(testo: Boolean = false) {
         viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             if (!prontoPerLaPartita()) return@launch
@@ -2055,7 +2063,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val teamsById = squadreInGioco(t, listOf(mine))
             val h = teamsById[mine.homeTeamId] ?: return@launch
             val a = teamsById[mine.awayTeamId] ?: return@launch
-            _live.value = buildLive(h, a, h.id == t.id, mine)
+            val li = buildLive(h, a, h.id == t.id, mine)
+            if (testo) {
+                li.m.azioniGiocabili = false; li.m.parateGiocabili = false; li.m.piazzatiGiocabili = false
+                _live.value = li.copy(testo = true, speed = 1)
+            } else _live.value = li
             startTicker()
         }
     }

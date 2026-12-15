@@ -89,6 +89,7 @@ fun ProssimaPartitaScreen(
     cupMatches: List<MatchResult>,
     friendlyMatches: List<MatchResult>,
     onPlay: () -> Unit,
+    onSimula: () -> Unit = {},
     onCalendario: () -> Unit,
     mentality: Mentality = Mentality.EQUILIBRATA,
     onMentality: (Mentality) -> Unit = {},
@@ -131,6 +132,7 @@ fun ProssimaPartitaScreen(
                 MentalityPicker(mentality, onMentality)
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 // Con il menu laterale aperto lo spazio è poco: i due pulsanti vanno uno sotto l'altro
+                Azione("SIMULA PARTITA", onSimula)
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth < 340.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Azione("GIOCA IN 2D", { Vista3D.imposta(ctx, false); onPlay() })
@@ -314,5 +316,18 @@ fun CronacaPanel(events: List<it.androcalcio.engine.MatchEvent>) {
                     fontWeight = if (e.type == EventType.GOAL) FontWeight.ExtraBold else FontWeight.Medium)
             }
         }
+    }
+}
+
+
+/** C1: cronaca veloce a testo (come PC Calcio): i minuti scorrono, gol e azioni scritte; "Salta al risultato" porta al resoconto. */
+@Composable
+fun SimulaTestoScreen(info: it.androcalcio.AndrocalcioViewModel.LiveInfo, vm: it.androcalcio.AndrocalcioViewModel) {
+    val m = info.m
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Simulazione", style = MaterialTheme.typography.headlineSmall)
+        Scoreboard(m.home, m.away, m.hg, m.ag, "${m.etichetta}'")
+        Azione("SALTA AL RISULTATO", { vm.saltaAlRisultato() })
+        CronacaPanel(m.events.takeLast(60).reversed())
     }
 }

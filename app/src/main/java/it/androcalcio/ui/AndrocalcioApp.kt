@@ -371,7 +371,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         Box(Modifier.widthIn(max = 1400.dp).fillMaxSize()) {
             val liveInfo by vm.live.collectAsStateWithLifecycle()
             val li = liveInfo
-            if (li != null) LiveMatchScreen(li, vm) { screen = Screen.PARTITA } else when (screen) {
+            if (li != null && li.testo && !li.m.finished) SimulaTestoScreen(li, vm) else if (li != null) LiveMatchScreen(li, vm) { screen = Screen.PARTITA } else when (screen) {
                 Screen.HOME -> {
                     val tm = team
                     val amichevoli by vm.friendlyMatches.collectAsStateWithLifecycle()
@@ -596,7 +596,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val ment by vm.mentality.collectAsStateWithLifecycle()
                     val modulo by vm.formation.collectAsStateWithLifecycle()
                     ProssimaPartitaScreen(team, teams, matches, cupMatches, friendlyMatches,
-                        { vm.playNextRoundLive() }, { screen = Screen.CALENDARIO },
+                        { vm.playNextRoundLive() }, { vm.playNextRoundLive(true) }, { screen = Screen.CALENDARIO },
                         ment, { vm.setMentality(it) }, modulo, { vm.setFormation(it) })
                 }
                 Screen.CALENDARIO -> {
