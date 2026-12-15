@@ -89,6 +89,7 @@ import it.androcalcio.engine.Stadium
 import it.androcalcio.engine.Insurance
 import it.androcalcio.engine.Sponsorship
 import it.androcalcio.engine.Evento
+import it.androcalcio.engine.ConsultaCapitano
 import it.androcalcio.engine.Scelta
 import it.androcalcio.engine.Spogliatoio
 import it.androcalcio.engine.TrainFocus
@@ -7880,6 +7881,28 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             dao.setStatoInt("auto_ultimo", n, 0, Int.MAX_VALUE)
             _slots.value = SaveSlots.list(ctx)
         } catch (e: Exception) { /* l'autosalvataggio non deve mai disturbare il gioco */ }
+    }
+
+    /** C4: "Chiedi al capitano / al vice", una volta al mese di calendario. */
+    fun chiediAlCapitano() {
+        if (_evento.value != null) { _notice.value = "Prima rispondi all'evento in corso."; return }
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val oggi = calcolaGiorno()?.oggi ?: return@launch
+            val mese = oggi.year * 12 + oggi.monthValue
+            if (dao.statoInt("consulta_mese") == mese) { _notice.value = "Hai già parlato con il capitano questo mese."; return@launch }
+            val rosa = dao.playersOnce(me.id)
+            val capId = dao.stato("capitano")?.toLongOrNull() ?: 0L
+            val viceId = dao.stato("vicecapitano")?.toLongOrNull() ?: 0L
+            val capitano = rosa.firstOrNull { it.id == capId } ?: rosa.filter { it.role != "P" }.maxByOrNull { Leadership.punteggio(it) }
+            val vice = rosa.firstOrNull { it.id == viceId && it.id != capitano?.id }
+            val rng = kotlin.random.Random.Default
+            // risponde il capitano; se c'è un vice, a volte risponde lui (così anche il vice conta)
+            val (chi, ruolo) = if (vice != null && rng.nextInt(100) < 35) vice to "vice capitano" else (capitano to "capitano")
+            if (chi == null) { _notice.value = "Non hai un capitano."; return@launch }
+            dao.setStatoInt("consulta_mese", mese, 0, Int.MAX_VALUE)
+            _evento.value = ConsultaCapitano.consulta(rosa, chi, ruolo, rng)
+        }
     }
 
     fun scegli(e: Evento, c: Scelta) {

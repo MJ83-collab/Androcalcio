@@ -180,3 +180,94 @@ object Spogliatoio {
             Scelta("Regole sull'abbigliamento", clima = -1, fiducia = 1, esito = "Il fashion look è bocciato.")))
     }
 }
+
+/**
+ * C4 (15/12): "Chiedi al capitano / al vice" una volta al mese. Dicono se c'è un problema con un giocatore (causa compresa)
+ * e propongono più strade. Chi risponde può sbagliare: più è carismatico e leader, più è affidabile.
+ * Gli esiti delle scelte sono buoni o cattivi a caso (non si vedono prima), pesati dalla personalità del giocatore.
+ */
+object ConsultaCapitano {
+    private enum class Causa { PANCHINA, GELOSIA, INGAGGIO, MELA_MARCIA }
+    private class Problema(val p: Player, val causa: Causa, val dettaglio: String)
+
+    /** Affidabilità 0..100 di chi risponde. */
+    fun affidabilita(chi: Player): Int {
+        val bonus = when (Personalita.tipo(chi)) {
+            Personalita.Tipo.LEADER -> 15
+            Personalita.Tipo.PROFESSIONISTA, Personalita.Tipo.FEDELE -> 5
+            Personalita.Tipo.SENSIBILE -> -5
+            Personalita.Tipo.AMBIZIOSO -> -5
+            Personalita.Tipo.MERCENARIO -> -10
+        }
+        return (Leadership.carisma(chi) / 2 + 45 + bonus).coerceIn(25, 95)
+    }
+
+    private fun problemi(rosa: List<Player>): List<Problema> {
+        val sani = rosa.filter { it.injuredRounds == 0 }
+        val best = rosa.maxOfOrNull { it.overall } ?: 0
+        val out = mutableListOf<Problema>()
+        sani.filter { !it.starter && it.overall >= best - 8 && it.morale < 55 }.forEach {
+            out += Problema(it, Causa.PANCHINA, "sta in panchina e ritiene di meritare di più")
+        }
+        sani.filter { p -> p.morale < 50 && rosa.any { o -> o.id != p.id && o.role == p.role && o.salary > p.salary * 2 && o.overall <= p.overall + 3 } }.forEach {
+            out += Problema(it, Causa.GELOSIA, "è geloso dell'ingaggio di un compagno di reparto")
+        }
+        sani.filter { Personalita.tipo(it) == Personalita.Tipo.MERCENARIO && it.morale < 60 && it.overall >= best - 12 }.forEach {
+            out += Problema(it, Causa.INGAGGIO, "vuole un aumento e lo fa pesare")
+        }
+        rosa.filter { it.morale < 35 }.forEach {
+            out += Problema(it, Causa.MELA_MARCIA, "è giù di morale e rischia di contagiare gli altri")
+        }
+        return out
+    }
+
+    fun consulta(rosa: List<Player>, chi: Player, ruolo: String, rng: Random): Evento {
+        val reali = problemi(rosa.filter { it.id != chi.id })
+        val aff = affidabilita(chi)
+        val affidabile = rng.nextInt(100) < aff
+        val titolo = "Il $ruolo ${chi.name} riferisce"
+        // Nessun problema reale
+        if (reali.isEmpty()) {
+            if (!affidabile) {
+                val a = rosa.filter { it.id != chi.id }.randomOrNull(rng)
+                    ?: return Evento(titolo, "Tutto tranquillo, mister.", emptyList(), listOf(Scelta("Ok, grazie", esito = "Lo spogliatoio è sereno.")))
+                return Evento(titolo, "«Mister, secondo me ${a.name} ha qualcosa che non va.» (In realtà era solo una brutta giornata.)", listOf(a.id), listOf(
+                    Scelta("Ci parlo a quattr'occhi", morale = 3, esito = "${a.name} non aveva nulla, ma apprezza l'attenzione."),
+                    Scelta("Lascio perdere", esito = "Non cambia niente.")))
+            }
+            return Evento(titolo, "«Mister, nessun problema: lo spogliatoio è sereno.»", emptyList(), listOf(Scelta("Ok, grazie", esito = "Meglio così.")))
+        }
+        // Problema reale: chi non è affidabile può coprire un amico o accusare il giocatore sbagliato
+        var vero = reali.random(rng)
+        var nota = ""
+        if (!affidabile) {
+            if (rng.nextBoolean()) {
+                val sbagliato = rosa.filter { it.id != chi.id && it.id != vero.p.id }.randomOrNull(rng)
+                if (sbagliato != null) { vero = Problema(sbagliato, vero.causa, vero.dettaglio); nota = " (Attenzione: ha indicato la persona sbagliata.)" }
+            } else {
+                return Evento(titolo, "«Mister, va tutto bene.» Ma non è vero: ${vero.p.name} ${vero.dettaglio}.", emptyList(), listOf(
+                    Scelta("Gli credo", clima = -2, esito = "Il problema cresce in silenzio."),
+                    Scelta("Controllo di persona", clima = 1, esito = "Capisci da solo che c'è un problema.")))
+            }
+        }
+        val p = vero.p
+        val t = Personalita.tipo(p)
+        // Probabilità che una mossa vada bene: dipende dalla personalità
+        fun buona(base: Int, vararg fav: Personalita.Tipo) = rng.nextInt(100) < (base + if (t in fav) 20 else 0)
+        val q = ArrayList<Scelta>()
+        q += if (buona(65, Personalita.Tipo.SENSIBILE, Personalita.Tipo.FEDELE))
+            Scelta("Ci parlo a quattr'occhi", morale = 10, clima = 1, esito = "${p.name} si sfoga e si sente ascoltato.")
+        else Scelta("Ci parlo a quattr'occhi", morale = -4, esito = "${p.name} non si fida e chiude il discorso.")
+        q += if (buona(45, Personalita.Tipo.PROFESSIONISTA, Personalita.Tipo.LEADER))
+            Scelta("Multa", morale = -2, clima = 3, multaPct = 5, esito = "${p.name} incassa e il gruppo vede la fermezza.")
+        else Scelta("Multa", morale = -12, clima = -2, multaPct = 5, esito = "${p.name} la prende malissimo.")
+        q += if (buona(50, Personalita.Tipo.AMBIZIOSO))
+            Scelta("Gli do più minuti", morale = 14, clima = 0, esito = "${p.name} ritrova entusiasmo.")
+        else Scelta("Gli do più minuti", morale = 5, clima = -2, esito = "Gli altri notano il favoritismo.")
+        q += if (buona(55, Personalita.Tipo.LEADER, Personalita.Tipo.FEDELE))
+            Scelta("Lo affido a un leader", morale = 8, clima = 2, esito = "Un compagno esperto lo prende sotto la sua ala.")
+        else Scelta("Lo affido a un leader", morale = 2, esito = "Poco cambia.")
+        q += Scelta("Lo metto fuori rosa per ora", morale = -10, clima = 1, fuoriRosa = true, esito = "${p.name} fuori dagli undici: il gruppo capisce il messaggio.")
+        return Evento(titolo, "«Mister, ${p.name} ${vero.dettaglio}.»$nota", listOf(p.id), q)
+    }
+}

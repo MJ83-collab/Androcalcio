@@ -433,7 +433,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val soc by vm.societa.collectAsStateWithLifecycle()
                     val tuttiG by vm.allPlayers.collectAsStateWithLifecycle()
                     LaunchedEffect(team?.id, players.size) { vm.aggiornaSocieta() }
-                    SocietaScreen(team, teams, players, tuttiG, soc, { r, ok -> vm.rispondiRichiesta(r, ok) }, { m, l, c -> vm.proponiScambio(m, l, c) }, { vm.riposoAutomatico() })
+                    SocietaScreen(team, teams, players, tuttiG, soc, { r, ok -> vm.rispondiRichiesta(r, ok) }, { m, l, c -> vm.proponiScambio(m, l, c) }, { vm.riposoAutomatico() }, { vm.chiediAlCapitano() })
                 }
                 Screen.OPZIONI -> {
                     val op by vm.opzioni.collectAsStateWithLifecycle()

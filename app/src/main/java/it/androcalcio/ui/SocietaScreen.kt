@@ -81,7 +81,8 @@ fun SocietaScreen(
     team: Team?, teams: List<Team>, rosa: List<Player>, tutti: List<Player>, s: SocietaStato,
     onRichiesta: (Personalita.Richiesta, Boolean) -> Unit,
     onScambio: (Player, Player, Long) -> Unit,
-    onRiposo: () -> Unit = {}
+    onRiposo: () -> Unit = {},
+    onChiedi: () -> Unit = {}
 ) {
     if (team == null) return
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -95,7 +96,7 @@ fun SocietaScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
                 0 -> TabDisciplina(rosa, s)
-                1 -> TabSpogliatoio(rosa, s, onRichiesta)
+                1 -> TabSpogliatoio(rosa, s, onRichiesta, onChiedi)
                 2 -> TabScambi(team, teams, rosa, tutti, onScambio)
                 3 -> TabFairPlay(s)
                 4 -> TabStoria(s)
@@ -129,8 +130,11 @@ private fun TabDisciplina(rosa: List<Player>, s: SocietaStato) {
 }
 
 @Composable
-private fun TabSpogliatoio(rosa: List<Player>, s: SocietaStato, onRichiesta: (Personalita.Richiesta, Boolean) -> Unit) {
+private fun TabSpogliatoio(rosa: List<Player>, s: SocietaStato, onRichiesta: (Personalita.Richiesta, Boolean) -> Unit, onChiedi: () -> Unit) {
     val byId = rosa.associateBy { it.id }
+    SectionTitle("Chiedi al capitano")
+    Text("Una volta al mese il capitano (o il vice) ti dice se c'è un problema nello spogliatoio. Può anche sbagliare.", color = AC.TextDim, fontSize = 12.sp)
+    PcAction(onClick = onChiedi) { Text("Chiedi al capitano / vice") }
     SectionTitle("Richieste dei giocatori")
     val rq = s.richieste.filter { byId.containsKey(it.playerId) }
     if (rq.isEmpty()) Text("Nessuna richiesta: lo spogliatoio è tranquillo.", color = AC.TextDim)
