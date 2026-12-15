@@ -39,7 +39,7 @@ import it.androcalcio.ui.theme.AC
 
 /** Inizio di una nuova partita: nazione, poi campionato, poi squadra (con forza, budget e ingaggi). */
 @Composable
-fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, nomeIniziale: Pair<String, String> = "" to "", onStart: (Team, String, String) -> Unit) {
+fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, nomeIniziale: Pair<String, String> = "" to "", onStart: (Team, String, String, Boolean) -> Unit) {
     val nations = teams.map { it.nazione }.distinct()
     var nation by rememberSaveable { mutableStateOf("") }
     if (nations.isEmpty()) return   // dati non ancora caricati
@@ -49,6 +49,7 @@ fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, nomeInizial
     val lg = if (league in leagues) league else leagues.first()
     val shown = teams.filter { it.nazione == nat && it.campionato == lg }
     var pick by remember { mutableStateOf<Team?>(null) }
+    var staffCompleto by rememberSaveable { mutableStateOf(false) }   // lavoro 3
     var nomeAll by rememberSaveable { mutableStateOf(nomeIniziale.first) }
     var cognomeAll by rememberSaveable { mutableStateOf(nomeIniziale.second) }
 
@@ -96,11 +97,18 @@ fun NuovaPartitaScreen(teams: List<Team>, info: Map<Long, TeamInfo>, nomeInizial
                         label = { Text("Nome") }, singleLine = true)
                     OutlinedTextField(value = cognomeAll, onValueChange = { cognomeAll = it },
                         label = { Text("Cognome") }, singleLine = true)
+                    Text("Lo staff all'inizio:", color = AC.TextDim)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PcChip(selected = !staffCompleto, onClick = { staffCompleto = false }, label = { Text("Lo scelgo io") })
+                        PcChip(selected = staffCompleto, onClick = { staffCompleto = true }, label = { Text("Già assunto") })
+                    }
+                    Text(if (staffCompleto) "I posti vuoti dello staff vengono coperti subito. Ingaggi a carico del club."
+                        else "Parti senza staff e assumi tu dagli annunci.", color = AC.TextDim)
                 }
             },
             confirmButton = {
                 TextButton(enabled = nomeAll.isNotBlank() && cognomeAll.isNotBlank(),
-                    onClick = { onStart(t, nomeAll.trim(), cognomeAll.trim()) }) { Text("Confermo") }
+                    onClick = { onStart(t, nomeAll.trim(), cognomeAll.trim(), staffCompleto) }) { Text("Confermo") }
             },
             dismissButton = { TextButton(onClick = { pick = null }) { Text("Annulla") } }
         )

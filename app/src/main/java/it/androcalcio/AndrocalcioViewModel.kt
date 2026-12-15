@@ -7834,7 +7834,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun startGame(team: Team, nome: String, cognome: String) {
+    /** [staffCompleto] (lavoro 3): true = i posti dello staff ancora vuoti vengono coperti subito, come per le squadre AI; false = assumi tu dagli annunci. */
+    fun startGame(team: Team, nome: String, cognome: String, staffCompleto: Boolean = false) {
         selectTeam(team)
         prefs.edit().putBoolean("partita_iniziata", true)
             .putString("coach_nome", nome).putString("coach_cognome", cognome).apply()
@@ -7849,6 +7850,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     .forEach { k -> dao.setStato(Stato(k, "")) }
             }
             dao.setStato(Stato("strutture_club", team.id.toString()))
+            if (staffCompleto) {
+                val attuale = dao.staffOnce(team.id)
+                val mancanti = Staffing.POSTI.filter { p -> attuale.none { Staffing.stessoPosto(it, p) } }
+                val rosa = dao.playersOnce(team.id)
+                if (mancanti.isNotEmpty() && rosa.isNotEmpty())
+                    dao.insertStaffs(Staffing.aiStaff(team.id, rosa.map { it.overall }.average(), mancanti, kotlin.random.Random.Default))
+            }
             // Difficoltà scelta nelle Opzioni: cambia il budget di mercato iniziale della nuova carriera.
             val liv = _opzioni.value.difficolta
             if (liv != Difficolta.NORMALE) {
