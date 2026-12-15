@@ -1,6 +1,20 @@
-Androcalcio — report (aggiornato 15/12/2026: versione 0.9.152 / 161; ultimo lavoro 1; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.153 / 162; ultimo lavoro 5; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (15/12 pomeriggio, VALE QUESTO; Sonnet per C1-C5, Opus per 5 e 6)
+## COMANDO PER RIPARTIRE (15/12 sera, VALE QUESTO; modello Opus)
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 5 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.153). Prossimo: lavoro 6 (formazioni prima della partita, stile PC Calcio 6, poi in campo con overall e condizione, saltabili) con **Opus**. Prima chiedi a Marco le decisioni aperte del lavoro 5 (sotto). Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.
+
+## Lavoro 5 (fatto, 15/12 sera, Opus; 0.9.153 / 162; build da verificare, da provare sul telefono)
+- Motore puro: `engine/MercatoMondo.kt` (test `MercatoMondoTest`). Stato salvato: `mm_lista` (in vendita, id:prezzo), `mm_offerte` (offerte ricevute), `mm_contro_<id>` (contropartite offerte quando compri). `mm_lista` e `mm_offerte` sono nell'export.
+- Scelte di Marco (15/12 sera): vendita immediata TOLTA (si vende solo con lista vendite e offerte); fino a 2 giocatori + soldi negli scambi; visite mediche anche in vendita; il fisioterapista conta; offerte valide 3 giorni, poche (circa 1-2 a settimana).
+- Vendite: Mercato › Vendite, tocca un giocatore → metti in vendita col tuo prezzo (o cambialo/toglilo). Offerte da club di tutto il mondo (non All Star, budget sufficiente, giocatore adatto alla loro rosa), solo a mercato aperto, anche per chi non è in vendita (105-130% del valore; in vendita 80-105% del prezzo). 30% con 1-2 contropartite.
+- Mercato › Offerte: Accetta / Chiedi di più (max 2, risposta il giorno dopo: accetta, ultima offerta o si ritira) / Rifiuta. Se accetti: il giorno dopo il club tratta col giocatore (`giocatoreAccetta`: forza e soldi del club, morale, titolare, età), poi visite mediche (60% di scoprire un problema), poi cessione con le regole di prima (rate, clausola di rivendita, plusvalenza, ricompra, effetti di spogliatoio). Le contropartite arrivano da te con il loro contratto. A mercato chiuso le offerte aperte decadono.
+- Giorni: `giornoMercatoMondo` in `vivi1Giorno` e `portaAlGiornoPartita`; CONTINUA si ferma con "Novità di mercato" e messaggio in Posta.
+- Acquisti: nella trattativa (Mercato e scheda giocatore) puoi aggiungere fino a 2 tuoi giocatori (`offerConContropartite`); il club li conta al 90% del valore (60% se 33+, 50% se infortunati). Passano al club alla firma.
+- Visite mediche in acquisto (`firma`, anche svincolati e arrivi a mercato aperto): problema = infortunato o fragilità 70+; probabilità di scoprirlo 40-95% con il tuo fisioterapista (30% senza). Bocciato = affare saltato e quel giocatore non tratta per 60 giorni.
+- Guida aggiornata (sezione Mercato).
+- Decisioni aperte (da chiedere a Marco): 1) se un tuo giocatore NON in vendita riceve offerte e tu rifiuti, deve restarci male (morale) quando l'offerta era di un club più forte? 2) Il vecchio scambio 1 contro 1 dalla scheda giocatore (`proponiScambio`) resta così o va unito alla nuova trattativa? 3) Contropartite anche nella scheda squadra (`SquadraScheda`, oggi solo soldi)? 4) Tarature da provare: numero di offerte, prezzi, % di visite bocciate.
+
+## COMANDO PER RIPARTIRE (15/12 pomeriggio, sostituito dal precedente; Sonnet per C1-C5, Opus per 5 e 6)
 > Riparti da report.md del repo Androcalcio: leggi "Coda del 15/12 pomeriggio". C1-C6 fatti. Controlla che l'ultima build di `main` sia verde. Ora tocca ai lavori 5 e 6: fermati e avvisa Marco, vanno con **Opus**. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.
 
 ### Coda del 15/12 pomeriggio (in ordine; decisioni di Marco già prese)

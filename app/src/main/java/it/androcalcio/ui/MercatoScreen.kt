@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import it.androcalcio.engine.Agenti
+import it.androcalcio.engine.MercatoMondo
+import it.androcalcio.AndrocalcioViewModel
 import it.androcalcio.engine.FiltroMercato
 import it.androcalcio.engine.TacticalRoles
 import it.androcalcio.ui.components.PcAction
@@ -89,9 +91,15 @@ fun MercatoScreen(
     wageRoom: Long = 0L,
     clubAccepted: Set<Long> = emptySet(),
     advice: (Player, Int) -> String = { _, _ -> "" },
-    onSell: (Player) -> Unit,
     onDismiss: () -> Unit,
-    preContratto: (Player) -> Boolean = { false }
+    preContratto: (Player) -> Boolean = { false },
+    mm: AndrocalcioViewModel.MercatoMondoStato = AndrocalcioViewModel.MercatoMondoStato(),
+    onVendi: (Player, Long) -> Unit = { _, _ -> },
+    onTogli: (Player) -> Unit = {},
+    onAccetta: (Long) -> Unit = {},
+    onRifiuta: (Long) -> Unit = {},
+    onChiedi: (Long, Long) -> Unit = { _, _ -> },
+    onOfferContro: ((Player, Long, List<Player>, Int) -> Unit)? = null
 ) {
     if (team == null) return
     val byId = teams.associateBy { it.id }
@@ -118,10 +126,14 @@ fun MercatoScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PcChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Acquisti") })
             PcChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("Vendite") })
+            val nuove = mm.offerte.count { it.o.fase == MercatoMondo.Fase.NUOVA }
+            PcChip(selected = tab == 3, onClick = { tab = 3 }, label = { Text(if (nuove > 0) "Offerte ($nuove)" else "Offerte") })
             PcChip(selected = tab == 2, onClick = { tab = 2 }, label = { Text("Trattative") })
         }
 
-        if (tab == 2) {
+        if (tab == 3) {
+            OfferteRicevute(mm, Modifier.weight(1f), onAccetta, onRifiuta, onChiedi)
+        } else if (tab == 2) {
             // Trattative: giocatori per cui il club ha già detto sì; si chiude l'accordo con il giocatore
             val inTrattativa = market.filter { it.id in clubAccepted }
             if (inTrattativa.isEmpty()) {
@@ -186,22 +198,44 @@ fun MercatoScreen(
                 target = it
             }
         } else {
-            MarketTable(mySquad, { team.name }, { (Market.value(it) * 0.9).toLong() }, Modifier.weight(1f)) { sellTarget = it }
+            Text("Tocca un giocatore per metterlo in vendita: le offerte arrivano da tutto il mondo a mercato aperto (anche per chi non è in vendita).",
+                color = AC.TextDim, fontSize = 11.sp)
+            MarketTable(mySquad.sortedByDescending { it.id in mm.lista },
+                { if (it.id in mm.lista) "IN VENDITA" else team.name }, { mm.lista[it.id] ?: Market.value(it) }, Modifier.weight(1f)) { sellTarget = it }
         }
     }
 
     target?.let { p ->
-        TrattativaDialog(p, team, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer) { target = null }
+        TrattativaDialog(p, team, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer, onOfferContro) { target = null }
     }
 
     sellTarget?.let { p ->
-        val price = (Market.value(p) * 0.9).toLong()
+        val inLista = mm.lista[p.id]
+        var prezzo by remember(p.id) { mutableStateOf(inLista ?: MercatoMondo.prezzoSuggerito(p)) }
+        val passo = maxOf(10_000L, Market.value(p) / 20)
         AlertDialog(
             onDismissRequest = { sellTarget = null },
-            title = { Text("Vendere ${p.name}?") },
-            text = { Text("Un club offre ${money(price)}.") },
-            confirmButton = { PcAction(onClick = { onSell(p); sellTarget = null }) { Text("Vendi") } },
-            dismissButton = { TextButton(onClick = { sellTarget = null }) { Text("Annulla") } }
+            title = { Text(if (inLista != null) "${p.name} è in vendita" else "Mettere in vendita ${p.name}?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Valore di mercato ${money(Market.value(p))}. Prezzo chiesto:", color = AC.Text, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PcAction(onClick = { prezzo = (prezzo - passo).coerceAtLeast(passo) }) { Text("−") }
+                        Text(money(prezzo), fontWeight = FontWeight.Bold, color = AC.Accent)
+                        PcAction(onClick = { prezzo += passo }) { Text("+") }
+                    }
+                    Text("Più alto è il prezzo, meno offerte arrivano e più basse in proporzione. Le offerte valgono 3 giorni; " +
+                        "prima rispondi tu (accetti, chiedi di più o rifiuti), poi il club tratta con il giocatore e infine le visite mediche.",
+                        color = AC.TextDim, fontSize = 11.sp)
+                }
+            },
+            confirmButton = { PcAction(onClick = { onVendi(p, prezzo); sellTarget = null }) { Text(if (inLista != null) "Cambia prezzo" else "Metti in vendita") } },
+            dismissButton = {
+                Row {
+                    if (inLista != null) TextButton(onClick = { onTogli(p); sellTarget = null }) { Text("Togli dalla vendita") }
+                    TextButton(onClick = { sellTarget = null }) { Text("Chiudi") }
+                }
+            }
         )
     }
 
@@ -304,9 +338,12 @@ fun TrattativaDialog(
     p: Player, team: Team, byId: Map<Long, Team>, mySquad: List<Player>,
     clubAccepted: Set<Long>, wageAsk: (Player, Int) -> Long, wageRoom: Long,
     advice: (Player, Int) -> String, preContratto: (Player) -> Boolean,
-    onOffer: (Player, Long, Long, Int) -> Unit, onClose: () -> Unit
+    onOffer: (Player, Long, Long, Int) -> Unit,
+    onOfferContro: ((Player, Long, List<Player>, Int) -> Unit)? = null,
+    onClose: () -> Unit
 ) {
     var amount by remember(p.id) { mutableStateOf(Market.value(p)) }
+    var scelti by remember(p.id) { mutableStateOf(listOf<Player>()) }
     var years by remember(p.id) { mutableStateOf(3) }
     var wageOffer by remember(p.id) { mutableStateOf(wageAsk(p, 3)) }
     run {
@@ -318,7 +355,7 @@ fun TrattativaDialog(
             onDismissRequest = onClose,
             title = { Text(p.name) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PassiTrattativa(libero, clubOk, if (libero || clubOk) 1 else 0)
                     Text("${byId[p.teamId]?.name ?: if (libero) "Svincolato" else ""} · ${p.age} anni · valore ${p.overall}")
                     // Confronto con il tuo titolare nel ruolo
@@ -340,6 +377,23 @@ fun TrattativaDialog(
                             PcAction(onClick = { amount = (amount - step).coerceAtLeast(step) }) { Text("−") }
                             Text(money(amount), fontWeight = FontWeight.Bold, color = AC.Accent)
                             PcAction(onClick = { amount += step }) { Text("+") }
+                        }
+                        if (onOfferContro != null) {
+                            // Lavoro 5: fino a 2 tuoi giocatori nell'offerta, valgono come soldi per il club
+                            Text("Aggiungi giocatori (massimo ${MercatoMondo.MAX_CONTROPARTITE}): il club li conta circa al 90% del valore",
+                                color = AC.TextDim, fontSize = 11.sp)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(mySquad.filter { it.injuredRounds == 0 }.sortedByDescending { it.overall }, key = { it.id }) { c ->
+                                    val sel = scelti.any { it.id == c.id }
+                                    PcChip(selected = sel, onClick = {
+                                        scelti = if (sel) scelti.filter { it.id != c.id }
+                                            else if (scelti.size < MercatoMondo.MAX_CONTROPARTITE) scelti + c else scelti
+                                    }, label = { Text("${c.name} ${c.overall}", fontSize = 11.sp) })
+                                }
+                            }
+                            if (scelti.isNotEmpty()) Text(
+                                "Valore per il club: ${money(MercatoMondo.valoreTotale(amount, scelti))} (soldi ${money(amount)} + giocatori ${money(MercatoMondo.valoreTotale(0L, scelti))})",
+                                color = AC.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Text(if (libero) "Svincolato: trattativa diretta col giocatore."
@@ -371,7 +425,11 @@ fun TrattativaDialog(
             },
             confirmButton = {
                 PcAction(
-                    onClick = { onOffer(p, amount, wageOffer, years); onClose() },
+                    onClick = {
+                        if (onOfferContro != null && !libero && !clubOk) onOfferContro(p, amount, scelti, years)
+                        else onOffer(p, amount, wageOffer, years)
+                        onClose()
+                    },
                     colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
                 ) { Text("Offri") }
             },
@@ -415,5 +473,64 @@ fun RisultatoOfferta(result: OfferResult?, onOffer: (Player, Long, Long, Int) ->
                 confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
             )
         }
+    }
+}
+
+
+/** Lavoro 5: offerte ricevute dai club di tutto il mondo. Prima decidi tu, poi il club tratta con il giocatore. */
+@Composable
+private fun OfferteRicevute(
+    mm: AndrocalcioViewModel.MercatoMondoStato, modifier: Modifier,
+    onAccetta: (Long) -> Unit, onRifiuta: (Long) -> Unit, onChiedi: (Long, Long) -> Unit
+) {
+    var chiedi by remember { mutableStateOf<AndrocalcioViewModel.OffertaVista?>(null) }
+    if (mm.offerte.isEmpty()) {
+        Text("Nessuna offerta. Arrivano solo a mercato aperto (circa 1-2 a settimana, di più se metti giocatori in vendita).",
+            color = AC.TextDim, fontSize = 12.sp)
+        return
+    }
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(mm.offerte, key = { it.o.id }) { v ->
+            val o = v.o
+            val aperta = o.fase == MercatoMondo.Fase.NUOVA
+            PaperPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("${v.club?.name ?: "Club"} (${v.club?.nazione.orEmpty()}) vuole ${v.giocatore?.name ?: "?"}",
+                        color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Offerta: ${money(o.soldi)}" + if (v.contro.isNotEmpty()) " + " + v.contro.joinToString(" e ") { "${it.name} (${it.overall}, ${it.age} anni)" } else "",
+                        color = AC.ColGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (v.contro.isNotEmpty()) Text("Valore totale ${money(MercatoMondo.valoreTotale(o.soldi, v.contro))}", color = AC.PaperText, fontSize = 11.sp)
+                    if (!o.inVendita && aperta) Text("Non era in vendita: puoi rifiutare senza conseguenze.", color = AC.ColBlue, fontSize = 11.sp)
+                    Text(if (o.fase == MercatoMondo.Fase.CHIUSA) "Chiusa: ${o.nota}" else o.fase.testo +
+                        (if (aperta) " · scade il ${java.time.LocalDate.ofEpochDay(o.scade).let { "${it.dayOfMonth}/${it.monthValue}" }}" else ""),
+                        color = if (aperta) AC.ColOrange else AC.PaperText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    if (aperta) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PcAction(onClick = { onAccetta(o.id) }) { Text("Accetta", fontSize = 12.sp) }
+                        if (o.rilanci < 2) PcAction(onClick = { chiedi = v }) { Text("Chiedi di più", fontSize = 12.sp) }
+                        TextButton(onClick = { onRifiuta(o.id) }) { Text("Rifiuta") }
+                    }
+                }
+            }
+        }
+    }
+    chiedi?.let { v ->
+        val passo = maxOf(10_000L, v.o.soldi / 20)
+        var richiesta by remember(v.o.id) { mutableStateOf(MercatoMondo.arrotonda(v.o.soldi * 115 / 100)) }
+        AlertDialog(
+            onDismissRequest = { chiedi = null },
+            title = { Text("Chiedi di più") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Offerta attuale ${money(v.o.soldi)}. Il club risponde domani: accetta, fa un'ultima offerta o si ritira.", fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PcAction(onClick = { richiesta = (richiesta - passo).coerceAtLeast(v.o.soldi + passo) }) { Text("−") }
+                        Text(money(richiesta), fontWeight = FontWeight.Bold, color = AC.Accent)
+                        PcAction(onClick = { richiesta += passo }) { Text("+") }
+                    }
+                }
+            },
+            confirmButton = { PcAction(onClick = { onChiedi(v.o.id, richiesta); chiedi = null }) { Text("Chiedi") } },
+            dismissButton = { TextButton(onClick = { chiedi = null }) { Text("Annulla") } }
+        )
     }
 }

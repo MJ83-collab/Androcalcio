@@ -33,7 +33,9 @@ object DataIO {
         // idee dello staff (giardiniere, fisioterapisti, marketing)
         "ini_servizi", "ini_strutture", "ini_scelte", "ini_azioni", "ini_eventi", "ini_report", "ini_skill", "ini_mappa", "ini_serie", "ini_visti",
         // C5: imprevisti (effetti in sospeso, già visti, ultimo giorno)
-        "imp_sospesi", "imp_visti", "imp_ultimo")
+        "imp_sospesi", "imp_visti", "imp_ultimo",
+        // Lavoro 5: mercato mondiale (lista vendite e offerte ricevute)
+        "mm_lista", "mm_offerte")
 
     suspend fun wipe(dao: AndrocalcioDao) {
         dao.clearMatches(); dao.clearYouths(); dao.clearReports()

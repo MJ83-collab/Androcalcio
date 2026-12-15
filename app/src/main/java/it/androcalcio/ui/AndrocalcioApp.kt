@@ -629,12 +629,17 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val role by vm.marketRole.collectAsStateWithLifecycle()
                     val offer by vm.offerResult.collectAsStateWithLifecycle()
                     val clubOk by vm.clubAccepted.collectAsStateWithLifecycle()
+                    val mm by vm.mercatoMondo.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { vm.caricaMercatoMondo() }
                     MercatoScreen(
                         team, teamsReali, players, market, role, offer,
                         { vm.setMarketRole(it) }, { p, price, w, y -> vm.offer(p, price, w, y) },
                         { p, y -> vm.wageAsk(p, y) }, vm.wageRoom(),
                         clubOk, { p, y -> vm.consiglioVice(p, y) },
-                        { vm.sell(it) }, { vm.clearOffer() }, { vm.preContratto(it) }
+                        { vm.clearOffer() }, { vm.preContratto(it) },
+                        mm, { p, prezzo -> vm.mettiInVendita(p, prezzo) }, { vm.togliDaVendita(it) },
+                        { vm.accettaOfferta(it) }, { vm.rifiutaOfferta(it) }, { id, soldi -> vm.chiediDiPiu(id, soldi) },
+                        { p, soldi, mie, y -> vm.offerConContropartite(p, soldi, mie, y) }
                     )
                 }
                 Screen.VIVAIO -> {
@@ -1769,7 +1774,8 @@ fun AndrocalcioApp(vm: AndrocalcioViewModel = viewModel()) {
             val clubOk by vm.clubAccepted.collectAsStateWithLifecycle()
             TrattativaDialog(p, miaSquadra, squadre.associateBy { it.id }, rosa, clubOk, { x, y -> vm.wageAsk(x, y) }, vm.wageRoom(),
                 { x, y -> vm.consiglioVice(x, y) }, { vm.preContratto(it) },
-                { x, price, w, y -> offertaDaScheda = true; vm.offer(x, price, w, y) }) { offertaA = null }
+                { x, price, w, y -> offertaDaScheda = true; vm.offer(x, price, w, y) },
+                { x, soldi, mie, y -> offertaDaScheda = true; vm.offerConContropartite(x, soldi, mie, y) }) { offertaA = null }
         }
         if (offertaDaScheda) {
             val risposta by vm.offerResult.collectAsStateWithLifecycle()

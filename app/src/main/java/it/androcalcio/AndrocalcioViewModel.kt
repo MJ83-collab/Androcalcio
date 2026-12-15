@@ -2555,9 +2555,27 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     _offer.value = OfferResult.Rejected("${p.name} è deluso e non tratta: torna disponibile tra $delusoGiorni giorni.")
                 p.teamId == Market.SVINCOLATO_ID || preContratto(p) || dao.statoInt(MK.clubOk(p.id)) == 1 ->
                     _offer.value = playerTalk(p, buyer, wage, years)
-                else -> _offer.value = clubTalk(p, buyer, price, years)
+                else -> _offer.value = clubTalk(p, buyer, price, years, controDi(p.id))
             }
         }
+    }
+
+    /** Offerta al club con fino a 2 tuoi giocatori più i soldi (lavoro 5). Lista vuota = solo soldi. */
+    fun offerConContropartite(p: Player, soldi: Long, mie: List<Player>, years: Int = 3) {
+        viewModelScope.launch(gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            val mieOra = mie.mapNotNull { dao.playerById(it.id) }.filter { it.teamId == me.id }
+            MercatoMondo.controRifiutata(mieOra, p)?.let { _offer.value = OfferResult.Rejected(it); return@launch }
+            if (players.value.size - mieOra.size < Market.MIN_SQUAD) { _offer.value = OfferResult.Rejected("Rosa troppo corta (minimo ${Market.MIN_SQUAD})."); return@launch }
+            dao.setStato(Stato(MercatoMondo.KEY_CONTRO + p.id, MercatoMondo.encodeContro(mieOra.map { it.id })))
+            offer(p, soldi, wageAsk(p, years), years)
+        }
+    }
+
+    /** Contropartite già offerte per questo giocatore (ancora tue). */
+    private suspend fun controDi(id: Long): List<Player> {
+        val me = selectedTeam.value?.id ?: return emptyList()
+        return MercatoMondo.decodeContro(dao.stato(MercatoMondo.KEY_CONTRO + id)).mapNotNull { dao.playerById(it) }.filter { it.teamId == me }
     }
 
     /** Giorni che mancano perché un giocatore deluso torni a trattare. I salvataggi vecchi (giornate) valgono 7 l'una. */
@@ -2572,19 +2590,21 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Trattativa col club: la risposta non è immediata se l'offerta è valida (arriva alla prossima giornata). */
-    private suspend fun clubTalk(p: Player, buyer: Team, price: Long, years: Int): OfferResult {
-        // Con reputazione alta il club chiede un po' meno
+    private suspend fun clubTalk(p: Player, buyer: Team, soldi: Long, years: Int, contro: List<Player> = emptyList()): OfferResult {
+        // Con reputazione alta il club chiede un po' meno. Le contropartite valgono come soldi (lavoro 5)
+        val valoreContro = MercatoMondo.valoreTotale(0L, contro)
+        val price = soldi + valoreContro
         val d = Market.richiestaClub(p, dao.statoInt(StatoKeys.REPUTAZIONE))
         val squadraVenditrice = dao.playersOnce(p.teamId)
         val titolareChiave = squadraVenditrice.sortedByDescending { it.overall }.take(3).any { it.id == p.id }
         return when {
-            price > buyer.budget -> OfferResult.Rejected("Budget insufficiente.")
+            soldi > buyer.budget -> OfferResult.Rejected("Budget insufficiente.")
             titolareChiave && price < (d * 1.4).toLong() ->
                 OfferResult.Rejected("${p.name} è un titolare chiave: il club non lo cede sotto ${money((d * 1.4).toLong())}.")
             price < (d * 0.85).toLong() -> OfferResult.Rejected("Offerta troppo bassa: il club non tratta.")
-            price < d -> OfferResult.Counter(p, d, 0L, years)
+            price < d -> OfferResult.Counter(p, MercatoMondo.arrotonda((d - valoreContro).coerceAtLeast(0L)), 0L, years)
             else -> {
-                dao.setStatoInt(MK.pend(p.id), price.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), 0, Int.MAX_VALUE)
+                dao.setStatoInt(MK.pend(p.id), soldi.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt(), 0, Int.MAX_VALUE)
                 OfferResult.Pending("Il club valuta la proposta: la risposta arriva il giorno dopo.")
             }
         }
@@ -2651,8 +2671,11 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     p == null || !AccordiMercato.ancoraValido(a, p.name, p.teamId, miaId) -> "Affare saltato per ${a.nome}: non è più disponibile."
                     dao.stato("ffp_blocco") == _season.value -> "Affare saltato per ${a.nome}: mercato bloccato dal fair play finanziario."
                     dao.playersOnce(miaId).size >= Market.MAX_SQUAD -> "Affare saltato per ${a.nome}: la rosa è piena."
-                    firma(p, dao.team(miaId), a.ingaggio, a.anni, a.prezzo) is OfferResult.Accepted -> "Mercato aperto: ${a.nome} è arrivato."
-                    else -> "Affare saltato per ${a.nome}: soldi insufficienti."
+                    else -> when (val r = firma(p, dao.team(miaId), a.ingaggio, a.anni, a.prezzo)) {
+                        is OfferResult.Accepted -> "Mercato aperto: ${a.nome} è arrivato."
+                        is OfferResult.Rejected -> if (r.msg.startsWith("Visite")) r.msg else "Affare saltato per ${a.nome}: soldi insufficienti."
+                        else -> "Affare saltato per ${a.nome}."
+                    }
                 }
                 avviso(testo)
                 salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, testo, "DIRIGENZA")))
@@ -2662,6 +2685,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun firma(p: Player, buyer: Team, wage: Long, years: Int, concordato: Long? = null): OfferResult {
         val svincolato = p.teamId == Market.SVINCOLATO_ID || (concordato == null && preContratto(p))
+        // Lavoro 5: visite mediche. Più è bravo il tuo fisioterapista, più scopre i problemi nascosti
+        if (!MercatoMondo.visitaSuperata(p, MercatoMondo.probScoperta(abilitaFisio()), kotlin.random.Random.Default)) {
+            dao.setStatoInt(MK.pend(p.id), 0); dao.setStatoInt(MK.clubOk(p.id), 0); dao.setStatoInt(MK.no(p.id), 0)
+            dao.setStato(Stato(MercatoMondo.KEY_CONTRO + p.id, ""))
+            dao.setStato(Stato(MK.coolGiorno(p.id), (oggiEpoch() + 60).toString()))
+            return OfferResult.Rejected("Visite mediche non superate per ${p.name} (${MercatoMondo.motivoVisita(p)}): affare saltato. Il tuo staff medico ti ha evitato un acquisto rischioso.")
+        }
+        val contro = if (svincolato) emptyList() else controDi(p.id)
         val fee = if (svincolato) 0L else concordato ?: dao.statoInt(MK.pend(p.id)).toLong()
         val comm = Agenti.commissione(p, wage, years)
         // Acquisto a rate: metà subito, metà a fine stagione (nessun interesse)
@@ -2673,7 +2704,13 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (!svincolato) {
             val seller = dao.team(p.teamId)
             dao.updateTeam(seller.copy(budget = seller.budget + fee))
+            // Contropartite: passano al club venditore
+            contro.forEach { c ->
+                dao.updatePlayer(c.copy(teamId = seller.id, starter = false))
+                effettiPartenza(c, buyer)
+            }
         }
+        dao.setStato(Stato(MercatoMondo.KEY_CONTRO + p.id, ""))
         dao.updateTeam(buyer.copy(budget = buyer.budget - subito - comm - bonusFirma))
         if (dilazione > 0L) dao.setStato(Stato("rate_mercato", ((dao.stato("rate_mercato")?.toLongOrNull() ?: 0L) + dilazione).toString()))
         dao.updatePlayer(p.copy(teamId = buyer.id, salary = wage, contract = years))
@@ -2690,7 +2727,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (buyer.id == selectedTeam.value?.id) effettiArrivo(p, buyer, wage)
         val durata = "$years ${if (years == 1) "anno" else "anni"}"
         val costo = (if (fee > 0) " e ${money(fee)} al club" + (if (dilazione > 0L) " (${money(dilazione)} a fine stagione)" else "") else "") + (if (comm > 0) ", più ${money(comm)} all'agente" else "")
-        return OfferResult.Accepted("${p.name} firma: ${money(wage)} l'anno per $durata$costo" + (if (bonusFirma > 0) ", bonus firma ${money(bonusFirma)}." else "."))
+        val conContro = if (contro.isNotEmpty()) ". Al club vanno anche ${contro.joinToString(" e ") { it.name }}" else ""
+        return OfferResult.Accepted("${p.name} firma: ${money(wage)} l'anno per $durata$costo$conContro" + (if (bonusFirma > 0) ", bonus firma ${money(bonusFirma)}." else "."))
     }
 
     private fun cambiaMorale(rosa: List<Player>, delta: Map<Long, Int>): List<Player> =
@@ -2903,7 +2941,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val prezzo = s.valore.toLongOrNull() ?: 0L
             if (prezzo <= 0L || dao.statoInt(MK.clubOk(pid)) == 1) continue
             val p = dao.playerById(pid) ?: continue
-            if (rng.nextInt(100) < (if (_extra.value.ultimoGiorno) 97 else 85) && prezzo >= Market.richiestaClub(p, dao.statoInt(StatoKeys.REPUTAZIONE))) {
+            val valore = prezzo + MercatoMondo.valoreTotale(0L, controDi(pid))
+            if (rng.nextInt(100) < (if (_extra.value.ultimoGiorno) 97 else 85) && valore >= Market.richiestaClub(p, dao.statoInt(StatoKeys.REPUTAZIONE))) {
                 dao.setStatoInt(MK.clubOk(pid), 1)
                 _notice.value = "${p.name}: il club accetta. Ora puoi trattare con il giocatore."
             } else {
@@ -2912,6 +2951,225 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    // ---- Lavoro 5: mercato mondiale (lista vendite, offerte ricevute, visite mediche) ----
+    data class OffertaVista(val o: MercatoMondo.Offerta, val giocatore: Player?, val club: Team?, val contro: List<Player>)
+    data class MercatoMondoStato(val lista: Map<Long, Long> = emptyMap(), val offerte: List<OffertaVista> = emptyList())
+    private val _mm = MutableStateFlow(MercatoMondoStato())
+    val mercatoMondo: StateFlow<MercatoMondoStato> = _mm
+    /** Novità di mercato arrivate durante CONTINUA (per fermarsi). */
+    private var mercatoNovita = 0
+    private val lucchettoMM = kotlinx.coroutines.sync.Mutex()
+
+    fun caricaMercatoMondo() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { aggiornaMM() } }
+
+    private suspend fun aggiornaMM() {
+        val lista = MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA))
+        val offerte = MercatoMondo.decode(dao.stato(MercatoMondo.KEY_OFFERTE))
+        val ids = offerte.flatMap { it.contropartite + it.playerId }.toSet()
+        val pl = ids.mapNotNull { dao.playerById(it) }.associateBy { it.id }
+        val tm = dao.allTeams().associateBy { it.id }
+        _mm.value = MercatoMondoStato(lista, offerte.sortedByDescending { it.id }.map { o ->
+            OffertaVista(o, pl[o.playerId], tm[o.clubId], o.contropartite.mapNotNull { pl[it] })
+        })
+    }
+
+    private suspend fun salvaOfferte(l: List<MercatoMondo.Offerta>) {
+        // Le offerte chiuse restano 10 giorni per leggerne l'esito, poi spariscono
+        val oggi = oggiEpoch()
+        dao.setStato(Stato(MercatoMondo.KEY_OFFERTE, MercatoMondo.encode(l.filter { it.fase != MercatoMondo.Fase.CHIUSA || it.scade + 10 >= oggi })))
+    }
+
+    fun mettiInVendita(p: Player, prezzo: Long) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val l = MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA)).toMutableMap()
+            l[p.id] = MercatoMondo.arrotonda(prezzo.coerceAtLeast(10_000L))
+            dao.setStato(Stato(MercatoMondo.KEY_LISTA, MercatoMondo.encodeLista(l)))
+            _notice.value = "${p.name} è nella lista vendite a ${money(l[p.id]!!)}: le offerte arrivano a mercato aperto, da tutto il mondo."
+            aggiornaMM()
+        }
+    }
+
+    fun togliDaVendita(p: Player) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val l = MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA)) - p.id
+            dao.setStato(Stato(MercatoMondo.KEY_LISTA, MercatoMondo.encodeLista(l)))
+            aggiornaMM()
+        }
+    }
+
+    /** Accetti l'offerta: il club tratta con il giocatore, la risposta arriva il giorno dopo. */
+    fun accettaOfferta(id: Long) = modificaOfferta(id) { o, me ->
+        val p = dao.playerById(o.playerId)
+        val contro = o.contropartite.mapNotNull { dao.playerById(it) }
+        val rosa = dao.playersOnce(me.id).size
+        when {
+            !mercatoAperto() -> o to "Il mercato è chiuso: l'offerta non vale più."
+            p == null || p.teamId != me.id -> o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Giocatore non più in rosa") to "Il giocatore non è più in rosa."
+            MercatoMondo.decode(dao.stato(MercatoMondo.KEY_OFFERTE)).any { it.playerId == o.playerId && it.fase == MercatoMondo.Fase.GIOCATORE } ->
+                o to "Hai già accettato un'altra offerta per ${p.name}: aspetta la risposta di domani."
+            contro.size != o.contropartite.size || contro.any { it.teamId != o.clubId } ->
+                o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Contropartite non più disponibili") to "Le contropartite non sono più disponibili: l'offerta decade."
+            rosa - 1 < Market.MIN_SQUAD && contro.isEmpty() -> o to "Rosa troppo corta (minimo ${Market.MIN_SQUAD})."
+            rosa - 1 + contro.size > Market.MAX_SQUAD -> o to "Con le contropartite la rosa supera ${Market.MAX_SQUAD} giocatori."
+            else -> o.copy(fase = MercatoMondo.Fase.GIOCATORE, nota = "") to "Hai accettato: ${dao.team(o.clubId).name} ora tratta con ${p.name}. Risposta domani."
+        }
+    }
+
+    fun rifiutaOfferta(id: Long) = modificaOfferta(id) { o, _ ->
+        o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Rifiutata da te") to "Offerta rifiutata."
+    }
+
+    /** Controproposta: chiedi più soldi (massimo 2 volte). Il club risponde il giorno dopo. */
+    fun chiediDiPiu(id: Long, soldi: Long) = modificaOfferta(id) { o, _ ->
+        when {
+            !mercatoAperto() -> o to "Il mercato è chiuso."
+            o.rilanci >= 2 -> o to "Hai già chiesto di più due volte: ora accetta o rifiuta."
+            soldi <= o.soldi -> o to "Chiedi più di ${money(o.soldi)}."
+            else -> o.copy(fase = MercatoMondo.Fase.CONTRO, richiesta = MercatoMondo.arrotonda(soldi), rilanci = o.rilanci + 1) to
+                "Hai chiesto ${money(soldi)}: il club risponde domani."
+        }
+    }
+
+    private fun modificaOfferta(id: Long, f: suspend (MercatoMondo.Offerta, Team) -> Pair<MercatoMondo.Offerta, String>) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value ?: return@launch
+            lucchettoMM.lock()
+            try {
+                val l = MercatoMondo.decode(dao.stato(MercatoMondo.KEY_OFFERTE))
+                val o = l.firstOrNull { it.id == id && it.fase == MercatoMondo.Fase.NUOVA } ?: run { _notice.value = "Offerta non più valida."; return@launch }
+                val (nuova, msg) = f(o, me)
+                salvaOfferte(l.map { if (it.id == id) nuova else it })
+                _notice.value = msg
+            } finally { lucchettoMM.unlock() }
+            aggiornaMM()
+        }
+    }
+
+    /** Un giorno di mercato mondiale (o [giorni] in blocco): risposte dei club, scadenze, nuove offerte. */
+    private suspend fun giornoMercatoMondo(oggi: Long, giorni: Int) {
+        val me = selectedTeam.value ?: return
+        val rng = kotlin.random.Random.Default
+        lucchettoMM.lock()
+        val posta = mutableListOf<Posta.Messaggio>()
+        try {
+            // La finestra cambia solo dopo le partite: basta lo stato già caricato (niente caricaExtra ogni giorno)
+            val aperto = _extra.value.finestra.aperta
+            var l = MercatoMondo.decode(dao.stato(MercatoMondo.KEY_OFFERTE))
+            if (l.isEmpty() && !aperto) return
+            // Risposte del giorno dopo
+            l = l.map { o ->
+                if (!aperto && o.fase != MercatoMondo.Fase.CHIUSA)
+                    return@map o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Mercato chiuso")
+                when (o.fase) {
+                    MercatoMondo.Fase.CONTRO -> {
+                        val club = dao.team(o.clubId).name
+                        when (val r = MercatoMondo.rispondi(o, rng)) {
+                            is MercatoMondo.Risposta.Accetta -> o.copy(soldi = r.soldi, fase = MercatoMondo.Fase.NUOVA, scade = oggi + MercatoMondo.GIORNI_VALIDITA)
+                                .also { posta += Posta.Messaggio(oggi, Posta.Cat.MERCATO, "$club accetta la tua richiesta: ${money(r.soldi)}. Ora decidi tu.", "DIRIGENZA") }
+                            is MercatoMondo.Risposta.Rilancia -> o.copy(soldi = r.soldi, fase = MercatoMondo.Fase.NUOVA, scade = oggi + MercatoMondo.GIORNI_VALIDITA)
+                                .also { posta += Posta.Messaggio(oggi, Posta.Cat.MERCATO, "$club non arriva alla tua richiesta: ultima offerta ${money(r.soldi)}.", "DIRIGENZA") }
+                            MercatoMondo.Risposta.Ritira -> o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Il club si è ritirato")
+                                .also { posta += Posta.Messaggio(oggi, Posta.Cat.MERCATO, "$club si ritira: la tua richiesta era troppo alta.", "DIRIGENZA") }
+                        }
+                    }
+                    MercatoMondo.Fase.GIOCATORE -> concludiCessione(o, me.id, oggi, rng, posta)
+                    MercatoMondo.Fase.NUOVA -> if (o.scade < oggi) o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Scaduta") else o
+                    MercatoMondo.Fase.CHIUSA -> o
+                }
+            }
+            // Le altre offerte per un giocatore appena ceduto decadono
+            val ceduti = l.filter { it.fase == MercatoMondo.Fase.CHIUSA && it.nota == "Ceduto" && it.scade == oggi }.associate { it.playerId to it.id }
+            l = l.map { if (ceduti[it.playerId].let { c -> c != null && c != it.id } && it.fase != MercatoMondo.Fase.CHIUSA)
+                it.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Giocatore già ceduto", scade = oggi) else it }
+            // Nuove offerte: poche, solo a mercato aperto, al massimo una per volta
+            if (aperto) {
+                val lista = MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA))
+                val rosa = dao.playersOnce(me.id)
+                val prob = 1.0 - Math.pow(1.0 - MercatoMondo.probGiorno(lista.keys.count { id -> rosa.any { it.id == id } }), giorni.toDouble())
+                if (rosa.size > Market.MIN_SQUAD && rng.nextDouble() < prob) {
+                    val aperte = l.filter { it.fase != MercatoMondo.Fase.CHIUSA }.map { it.playerId }.toSet()
+                    val candidati = rosa.filter { it.id !in aperte }
+                    if (candidati.isNotEmpty()) {
+                        val p = Fisio.sceltaPesata(candidati, rng) { MercatoMondo.pesoBersaglio(it, it.id in lista) }
+                        val tutti = dao.allPlayers().groupBy { it.teamId }
+                        val media = tutti.mapValues { (_, ps) -> ps.map { it.overall }.sortedDescending().take(11).average() }
+                        val offertaSoldi = (lista[p.id] ?: Market.value(p)) * 8 / 10
+                        val club = dao.allTeams().filter { t -> MercatoMondo.clubAdatto(t, media[t.id] ?: 0.0, p, offertaSoldi, me.id) }.randomOrNull(rng)
+                        if (club != null) {
+                            val id = (l.maxOfOrNull { it.id } ?: 0L) + 1
+                            MercatoMondo.crea(id, p, club, tutti[club.id].orEmpty(), lista[p.id], oggi, rng)?.let { o ->
+                                l = l + o
+                                val nomiContro = o.contropartite.mapNotNull { c -> tutti[club.id]?.firstOrNull { it.id == c }?.name }
+                                posta += Posta.Messaggio(oggi, Posta.Cat.MERCATO,
+                                    "Offerta di ${club.name} (${club.nazione}) per ${p.name}: ${money(o.soldi)}" +
+                                        (if (nomiContro.isNotEmpty()) " più ${nomiContro.joinToString(" e ")}" else "") +
+                                        (if (p.id !in lista) " (non era in vendita)" else "") + ". Vale 3 giorni: rispondi da Mercato › Offerte.", "DIRIGENZA")
+                            }
+                        }
+                    }
+                }
+            }
+            salvaOfferte(l)
+        } finally { lucchettoMM.unlock() }
+        if (posta.isNotEmpty()) { salvaPosta(posta); mercatoNovita += posta.size }
+        aggiornaMM()
+    }
+
+    /** Il club ha parlato con il giocatore: se accetta, visite mediche e poi la cessione vera. */
+    private suspend fun concludiCessione(o: MercatoMondo.Offerta, mia: Long, oggi: Long, rng: kotlin.random.Random, posta: MutableList<Posta.Messaggio>): MercatoMondo.Offerta {
+        val p = dao.playerById(o.playerId)
+        val club = dao.team(o.clubId)
+        val me = dao.team(mia)
+        fun chiudi(nota: String, testo: String): MercatoMondo.Offerta {
+            posta += Posta.Messaggio(oggi, Posta.Cat.MERCATO, testo, "DIRIGENZA")
+            return o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = nota, scade = oggi)
+        }
+        if (p == null || p.teamId != mia) return chiudi("Giocatore non più in rosa", "Affare saltato con ${club.name}: il giocatore non è più in rosa.")
+        val contro = o.contropartite.mapNotNull { dao.playerById(it) }
+        if (contro.size != o.contropartite.size || contro.any { it.teamId != club.id }) return chiudi("Contropartite non disponibili", "Affare saltato con ${club.name}: le contropartite non sono più disponibili.")
+        if (club.budget < o.soldi) return chiudi("Il club non ha più i soldi", "Affare saltato: ${club.name} non ha più i soldi.")
+        val forzaMia = dao.playersOnce(mia).map { it.overall }.sortedDescending().take(11).average().toInt()
+        val forzaClub = dao.playersOnce(club.id).map { it.overall }.sortedDescending().take(11).average().toInt()
+        if (!MercatoMondo.giocatoreAccetta(p, forzaMia, forzaClub, me.budget, club.budget, rng))
+            return chiudi("Il giocatore ha detto no", "${p.name} non vuole andare a ${club.name}: resta con te.")
+        if (!MercatoMondo.visitaSuperata(p, MercatoMondo.PROB_SCOPERTA_ALTRI, rng))
+            return chiudi("Visite mediche non superate", "Visite mediche non superate a ${club.name} per ${p.name} (${MercatoMondo.motivoVisita(p)}): affare saltato.")
+        // Cessione: soldi (con rate e clausola di rivendita come prima), contropartite a te
+        val conClausola = prefs.getBoolean("rivendita_on", false)
+        val prezzo = if (conClausola) Cartellini.prezzoConClausola(o.soldi) else o.soldi
+        val dil = Cartellini.dilazione(prezzo, _rateMercato.value)
+        val subito = prezzo - dil
+        dao.updateTeam(me.copy(budget = me.budget + subito))
+        dao.updateTeam(club.copy(budget = club.budget - prezzo))
+        dao.updatePlayer(p.copy(teamId = club.id, starter = false))
+        contro.forEach { dao.updatePlayer(it.copy(teamId = mia, starter = false)) }
+        if (prezzo > 0L) registra(mia, "Vendita ${p.name} a ${club.name}" + (if (dil > 0L) " (metà subito)" else ""), subito, me.budget + subito)
+        proRegistraRecompra(p, club, prezzo)
+        if (dil > 0L) dao.setStato(Stato(Cartellini.KEY_CREDITI, ((dao.stato(Cartellini.KEY_CREDITI)?.toLongOrNull() ?: 0L) + dil).toString()))
+        val carts = Cartellini.decode(dao.stato(Cartellini.KEY))
+        val valoreContro = contro.sumOf { MercatoMondo.valoreContropartita(it) }
+        val plus = Cartellini.plusvalenza(prezzo + valoreContro, carts.firstOrNull { it.playerId == p.id })
+        dao.setStato(Stato(Cartellini.KEY, Cartellini.encode(carts.filter { it.playerId != p.id } +
+            contro.map { Cartellini.Cartellino(it.id, MercatoMondo.valoreContropartita(it), it.contract.coerceAtLeast(1)) })))
+        dao.setStato(Stato(Cartellini.KEY_PLUS, Cartellini.aggiungiPlus(dao.stato(Cartellini.KEY_PLUS), _season.value, plus)))
+        if (conClausola) dao.setStato(Stato(Cartellini.KEY_RIVENDITE, Cartellini.encodeR(
+            Cartellini.decodeR(dao.stato(Cartellini.KEY_RIVENDITE)).filter { it.playerId != p.id } +
+                Cartellini.Rivendita(p.id, Cartellini.PCT_RIVENDITA, p.name))))
+        dao.setStato(Stato(MercatoMondo.KEY_LISTA, MercatoMondo.encodeLista(MercatoMondo.decodeLista(dao.stato(MercatoMondo.KEY_LISTA)) - p.id)))
+        caricaFinExtra()
+        effettiPartenza(p, me)
+        contro.forEach { effettiArrivo(it, dao.team(mia), it.salary) }
+        return chiudi("Ceduto", "${p.name} ceduto a ${club.name} per ${money(prezzo)}" +
+            (if (contro.isNotEmpty()) " più ${contro.joinToString(" e ") { it.name }}" else "") +
+            (if (dil > 0L) " (${money(dil)} a fine stagione)" else "") +
+            (if (plus >= 0) ". Plusvalenza ${money(plus)}." else ". Minusvalenza ${money(-plus)}."))
+    }
+
+    /** Abilità media dei tuoi fisioterapisti (-1 = nessuno): serve alle visite mediche quando compri. */
+    private suspend fun abilitaFisio(): Int =
+        dao.staffOnce(selectedTeam.value?.id ?: 0).filter { it.role == Staffing.FISIOTERAPISTA }.map { it.skill }
+            .takeIf { it.isNotEmpty() }?.average()?.toInt() ?: -1
 
     /** Rosa di una squadra qualunque, aggiornata in tempo reale (scheda squadra e trattative). */
     fun rosaDi(teamId: Long): kotlinx.coroutines.flow.Flow<List<Player>> = dao.playersOf(teamId).sicuro()
@@ -3086,48 +3344,6 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (agg.isNotEmpty()) dao.updatePlayers(agg)
-    }
-
-    fun sell(p: Player) {
-        viewModelScope.launch(gestoreErrori) {
-            val me = selectedTeam.value ?: return@launch
-            if (players.value.size <= Market.MIN_SQUAD) {
-                _offer.value = OfferResult.Rejected("Rosa troppo corta (minimo ${Market.MIN_SQUAD}).")
-                return@launch
-            }
-            val conClausola = prefs.getBoolean("rivendita_on", false)
-            val price = (Market.value(p) * 0.9).toLong().let { if (conClausola) Cartellini.prezzoConClausola(it) else it }
-            // Compra un club della tua divisione che può permetterselo (prima il denaro veniva creato dal nulla)
-            val buyer = teams.value.filter {
-                it.id != me.id && it.nazione == me.nazione && it.campionato == me.campionato && it.budget >= price
-            }.randomOrNull()
-            if (buyer == null) {
-                _offer.value = OfferResult.Rejected("Nessun club della tua divisione può permettersi ${p.name} a ${money(price)}.")
-                return@launch
-            }
-            // Cessione a rate: metà subito, metà a fine stagione
-            val dil = Cartellini.dilazione(price, _rateMercato.value)
-            val subito = price - dil
-            dao.updateTeam(me.copy(budget = me.budget + subito))
-            dao.updateTeam(buyer.copy(budget = buyer.budget - price))
-            dao.updatePlayer(p.copy(teamId = buyer.id, starter = false))
-            registra(me.id, "Vendita ${p.name} a ${buyer.name}" + (if (dil > 0L) " (metà subito)" else ""), subito, me.budget + subito)
-            proRegistraRecompra(p, buyer, price)
-            if (dil > 0L) dao.setStato(Stato(Cartellini.KEY_CREDITI, ((dao.stato(Cartellini.KEY_CREDITI)?.toLongOrNull() ?: 0L) + dil).toString()))
-            val carts = Cartellini.decode(dao.stato(Cartellini.KEY))
-            val plus = Cartellini.plusvalenza(price, carts.firstOrNull { it.playerId == p.id })
-            dao.setStato(Stato(Cartellini.KEY, Cartellini.encode(carts.filter { it.playerId != p.id })))
-            dao.setStato(Stato(Cartellini.KEY_PLUS, Cartellini.aggiungiPlus(dao.stato(Cartellini.KEY_PLUS), _season.value, plus)))
-            if (conClausola) dao.setStato(Stato(Cartellini.KEY_RIVENDITE, Cartellini.encodeR(
-                Cartellini.decodeR(dao.stato(Cartellini.KEY_RIVENDITE)).filter { it.playerId != p.id } +
-                    Cartellini.Rivendita(p.id, Cartellini.PCT_RIVENDITA, p.name))))
-            caricaFinExtra()
-            effettiPartenza(p, me)
-            _offer.value = OfferResult.Accepted("${p.name} ceduto a ${buyer.name} per ${money(price)}" +
-                (if (dil > 0L) " (${money(dil)} a fine stagione)" else "") +
-                (if (plus >= 0) ". Plusvalenza ${money(plus)}" else ". Minusvalenza ${money(-plus)}") +
-                (if (conClausola) ". Ti spetta il ${Cartellini.PCT_RIVENDITA}% se verrà rivenduto." else "."))
-        }
     }
 
     val youths: StateFlow<List<Youth>> =
@@ -7134,6 +7350,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (a == CalendarioGiorni.Attivita.ALLENAMENTO) provaLite(t.id, g.oggi.toEpochDay())
         applicaSospesiImprevisti(t.id, g.oggi.toEpochDay())
         provaImprevisto(t.id, g.oggi.toEpochDay(), 1)
+        giornoMercatoMondo(g.oggi.toEpochDay(), 1)
         return true
     }
 
@@ -7143,6 +7360,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             var giorni = 0
             imprevistiArrivati = 0
+            mercatoNovita = 0
             val nuovi = mutableListOf<Posta.Messaggio>()
             while (giorni < 120) {
                 val prima = fotoPosta()
@@ -7154,7 +7372,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     val nomi = dao.playersOnce(selectedTeam.value!!.id).associate { it.id to it.name }
                     nuovi += Posta.diff(prima, dopo, nomi, g.oggi.toEpochDay())
                 }
-                if (nuovi.isNotEmpty() || _evento.value != null || imprevistiArrivati > 0) break
+                if (nuovi.isNotEmpty() || _evento.value != null || imprevistiArrivati > 0 || mercatoNovita > 0) break
             }
             salvaPosta(nuovi)
             val g = calcolaGiorno()
@@ -7162,6 +7380,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 giorni == 0 -> "Oggi si gioca: vai alla partita."
                 nuovi.isNotEmpty() -> "${nuovi.size} nuovi messaggi · $giorni giorni passati"
                 imprevistiArrivati > 0 -> "Le conseguenze di un imprevisto sono arrivate: leggi la posta · $giorni giorni passati"
+                mercatoNovita > 0 -> "Novità di mercato: leggi la posta o Mercato › Offerte · $giorni giorni passati"
                 g?.giornoPartita == true -> "Giorno della partita ($giorni giorni passati)."
                 else -> "$giorni giorni passati."
             }
@@ -7198,6 +7417,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             salvaGiorni(rosa, prep, diario, partita)
             applicaSospesiImprevisti(t.id, partita.toEpochDay())
             provaImprevisto(t.id, partita.toEpochDay(), n)
+            giornoMercatoMondo(partita.toEpochDay(), n)
             if (avvisa) _notice.value = "Giorno della partita: ${CalendarioGiorni.nomeGiorno(partita)} ($n giorni vissuti)."
             return n
         }
