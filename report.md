@@ -1,7 +1,7 @@
-Androcalcio — report (aggiornato 15/12/2026: versione 0.9.148 / 157; ultimo lavoro B; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026: versione 0.9.151 / 160; ultimo lavoro 4; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (vale questo; modello Sonnet, Opus per motore, 3D e animazioni)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 116 e coda". I lavori 116 e 117 sono su `main`. B (loghi sponsor) fatto in 0.9.148, su `main`. Prossimi: i 6 lavori in ordine 1-6 (vedi "Coda del 14/12 sera" e "Decisioni del 15/12"). Lavori 1-4 con Sonnet; prima del 5 fermati e di' a Marco di passare a Opus. Se hai dubbi chiedi.
+## COMANDO PER RIPARTIRE (vale questo; Opus per i lavori 1, 5 e 6)
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 116 e coda" e "Decisioni del 15/12". Lavori 2, 3 e 4 fatti e su `main` (0.9.151, build verdi, da provare sul telefono). Restano, in ordine, con **Opus**: 1 (altri campionati giocati ogni giornata: scelta di Marco "simulazione completa", vedi sotto), 5 (mercato), 6 (formazioni prima della partita). Se hai dubbi chiedi.
 
 ## Lavoro 116 e coda (14/12 sera)
 - Lavoro A scritto (0.9.145): 160 idee per 8 ruoli, sezione "Idee dello staff" nella schermata Staff. Build verde su `feat/psicologo`. Per portarlo su `main` serve l'ok di Marco. Da provare sul telefono.
