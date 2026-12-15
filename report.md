@@ -1,7 +1,7 @@
 Androcalcio — report (aggiornato 15/12/2026: versione 0.9.148 / 157; ultimo lavoro B; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (vale questo; modello Sonnet, Opus per motore, 3D e animazioni)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 116 e coda". I lavori 116 e 117 sono su `main`. B (loghi sponsor) fatto in 0.9.148, su `main`. Prossimi: i 6 lavori (vedi "Coda del 14/12 sera"); chiedi prima l'ordine 1-6. Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 116 e coda". I lavori 116 e 117 sono su `main`. B (loghi sponsor) fatto in 0.9.148, su `main`. Prossimi: i 6 lavori in ordine 1-6 (vedi "Coda del 14/12 sera" e "Decisioni del 15/12"). Lavori 1-4 con Sonnet; prima del 5 fermati e di' a Marco di passare a Opus. Se hai dubbi chiedi.
 
 ## Lavoro 116 e coda (14/12 sera)
 - Lavoro A scritto (0.9.145): 160 idee per 8 ruoli, sezione "Idee dello staff" nella schermata Staff. Build verde su `feat/psicologo`. Per portarlo su `main` serve l'ok di Marco. Da provare sul telefono.
@@ -12,6 +12,13 @@ Androcalcio — report (aggiornato 15/12/2026: versione 0.9.148 / 157; ultimo la
 - Corretto (0.9.147): le chiavi `ini_*` delle idee staff ora sono nell'esportazione e importazione dei salvataggi.
 - Lavoro B (15/12, Sonnet; 0.9.148 / 157; build da verificare su GitHub Actions, da provare sul telefono): `LogoInventato` ora in `ui/LogoSponsor.kt` con `DrawScope.disegnaLogo` (stesso sponsor = stesso logo, aspetto invariato). Logo in: contratti e offerte sponsor (Marketing e Dirigenza), contratti e offerte cartelloni (Stadio), strisce della pianta Stadio, cartelloni 2D/3D in partita (a sinistra della scritta, non su "SPAZIO LIBERO"), maglie (logo del marchio tecnico sul petto). Non fatto: logo dello sponsor di maglia sulla maglia (il dato non arriva alla schermata Maglie), scheda Squadra.
 - Coda: i 6 lavori e il lavoro 0.
+
+### Decisioni del 15/12 (Marco)
+- Ordine dei 6 lavori confermato: 1, 2, 3, 4, 5, 6.
+- Modello: Sonnet per 1-4; Opus per 5-6 (fermarsi e avvisare prima del 5).
+- Lavoro 3: a ogni nuova carriera si sceglie tra "staff già assunto" (completo subito) e "lo scelgo io" (staff vuoto, assunzioni dagli annunci).
+- Lavoro 4: 20 scuole calcio disponibili, massimo 10 affiliate, limite legato alla reputazione del club.
+- Lavoro 5: giocatori + soldi sia in acquisto sia in vendita; visite mediche non superate = affare saltato; offerte delle altre squadre solo a mercato aperto, anche per giocatori non in vendita, sempre rifiutabili.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
 
