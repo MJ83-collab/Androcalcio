@@ -18,6 +18,7 @@ Androcalcio — report (aggiornato 15/12/2026: versione 0.9.148 / 157; ultimo la
 - Modello: Sonnet per 1-4; Opus per 5-6 (fermarsi e avvisare prima del 5).
 - Lavoro 3: a ogni nuova carriera si sceglie tra "staff già assunto" (completo subito) e "lo scelgo io" (staff vuoto, assunzioni dagli annunci).
 - Lavoro 4: 20 scuole calcio disponibili, massimo 10 affiliate, limite legato alla reputazione del club.
+- Lavoro 1 (15/12, trovato leggendo il codice): oggi `runRounds` gioca solo il tuo campionato, la coppa della tua nazione e le tue coppe europee; gli altri campionati vengono generati e giocati tutti insieme solo in `chiudiStagione`. Quindi in stagione non esistono classifiche o risultati degli altri campionati. Scelta di Marco: SIMULAZIONE COMPLETA (ogni giornata anche gli altri campionati, con il motore vero). Rischi: tempo per giornata, nazionali/U21, infortuni e statistiche delle altre rose, `closeSeason` (non va toccata: deve solo trovare partite già giocate). Consigliato Opus. Schermata da fare dopo: scelta nazione, divisione o coppa, con classifica, risultati per giornata e sorteggi. NON ancora iniziato.
 - Lavoro 5: giocatori + soldi sia in acquisto sia in vendita; visite mediche non superate = affare saltato; offerte delle altre squadre solo a mercato aperto, anche per giocatori non in vendita, sempre rifiutabili.
 
 Repo: https://github.com/MJ83-collab/Androcalcio. Si lavora su `main`; `feat/psicologo` va tenuto uguale. La release parte da sola al push su main quando la versione è nuova. Database: **versione 27**.
