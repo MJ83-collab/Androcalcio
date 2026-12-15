@@ -869,6 +869,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     planFor(a.id, t.id), Staffing.skill(staffBy, a.id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, a.id, giornoM))
                     .let { if (a.id == t.id) infortunioExtra(ap, Migliorie.prevenzione(ap, it, prevenzione, rng), r.awayPlayed, rng) else it }.also { accrueInsurance(a.id, ap, it); registraInfortuni(a.id, ap, it) }
             }
+            // Lavoro 1: negli stessi giorni si giocano anche gli altri campionati e le altre coppe
+            turni.maxOrNull()?.let { giocaAltreCompetizioni(t, it, cache, staffBy, ultimoInf, statAcc, goalsAcc, votiNuovi, rng) }
             scriviGiocatori(cache.values.flatten())
             dao.setStato(Stato(Infortuni.KEY_ULTIMO, Infortuni.scriviUltimo(ultimoInf)))
             dao.setStati(votiNuovi.mapNotNull { id -> Market.formaVoti[id]?.let { Stato(Forma.key(id), it) } })
@@ -888,6 +890,81 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             avanzaEuropa(_season.value)
             // I turni di coppa sorteggiati adesso possono cadere prima del limite: si continua finché c'è qualcosa da giocare
             if (playedNow > 0) runRounds(all, skipId, eventi, if (all) null else limite)
+        }
+    }
+
+    /**
+     * Lavoro 1 (Marco 15/12, "simulazione completa"): gioca con il motore vero, fino al turno [limite] compreso,
+     * le partite di tutti gli altri campionati (anche le altre divisioni della tua nazione), delle coppe nazionali
+     * delle altre nazioni e delle coppe continentali in cui non sei (o non sei più). Sorteggia i turni dopo.
+     * Le giornate oltre l'ultima tua le gioca la chiusura, che trova già giocate tutte le altre. `closeSeason` non cambia.
+     */
+    private suspend fun giocaAltreCompetizioni(
+        me: Team, limite: Int, cache: HashMap<Long, List<Player>>, staffBy: Map<Long, List<Staff>>,
+        ultimoInf: MutableMap<Long, Long>, statAcc: HashMap<Long, PlayerStat>, goalsAcc: MutableList<Goal>,
+        votiNuovi: MutableSet<Long>, rng: kotlin.random.Random
+    ) {
+        val s = _season.value
+        val anno = DateGiornate.anno(s)
+        val squadre = dao.allTeams().filter { !AllStar.isAllStar(it) }
+        val byId = squadre.associateBy { it.id }
+        val leghe = squadre.groupBy { it.nazione to it.campionato }.filterKeys { it != (me.nazione to me.campionato) }
+        val nazioni = squadre.map { it.nazione }.distinct().filter { it != me.nazione }
+        for ((nc, ts) in leghe) {
+            val k = "${nc.first}|${nc.second}"
+            if (dao.fixtureCount(k, s) == 0) dao.insertMatches(Fixtures.generate(ts.map { it.id }, s, k))
+        }
+        for (n in nazioni) {
+            val ck = Cup.key(n)
+            if (dao.fixtureCount(ck, s) == 0)
+                dao.insertMatches(Cup.firstStage(squadre.filter { it.nazione == n }.map { it.id }, s, ck, rng, n))
+        }
+        val chiavi = leghe.keys.map { "${it.first}|${it.second}" } + nazioni.map { Cup.key(it) } +
+            CoppeEuropee.Coppa.values().map { CoppeEuropee.key(it) }
+        val forza = strengthOf()
+        for (giro in 0 until 12) {   // nuovi turni di coppa sorteggiati possono cadere prima del limite
+            val daGiocare = chiavi.flatMap { dao.matchesOnce(it, s) }
+                .filter { !it.played && it.homeTeamId != me.id && it.awayTeamId != me.id && Turni.chiave(it) <= limite }
+                .sortedBy { Turni.chiave(it) }
+            if (daGiocare.isEmpty()) break
+            val giornate = daGiocare.filter { !Cup.isCup(it.round) }.map { it.round }.distinct()
+            giornate.forEach { giocaDataU21(s, it); giocaDataNazionali(s, it) }
+            val assentiPer = giornate.associateWith { r -> dao.convocazioniData(s, r).map { it.playerId }.toSet() }
+            val fatte = ArrayList<MatchResult>()
+            for (m in daGiocare) {
+                val h = byId[m.homeTeamId] ?: continue
+                val a = byId[m.awayTeamId] ?: continue
+                val hp = cache.getOrPut(h.id) { dao.playersOnce(h.id) }
+                val ap = cache.getOrPut(a.id) { dao.playersOnce(a.id) }
+                val assenti = if (Cup.isCup(m.round)) emptySet() else assentiPer[m.round].orEmpty()
+                val hx = Medical.available(hp.filter { it.id !in assenti })
+                val ax = Medical.available(ap.filter { it.id !in assenti })
+                val r = simChiusura(h, a, me, hx, ax, null, null, staffBy)
+                fatte += m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true)
+                for (g in hp + ap) if (g.id in r.homePlayed || g.id in r.awayPlayed) {
+                    Market.registraVoto(g.id, r.playerRatings[g.id] ?: 6.0); votiNuovi += g.id
+                }
+                accumulaStat(statAcc, s, h.id, a.id, r)
+                goalsAcc += r.events.filter { it.type == EventType.GOAL && it.playerId != 0L }.map {
+                    Goal(season = s, league = m.league, round = m.round,
+                        teamId = if (it.home) m.homeTeamId else m.awayTeamId, playerId = it.playerId)
+                }
+                val giornoM = Turni.data(anno, Turni.chiave(m)).toEpochDay()
+                cache[h.id] = Medical.afterMatch(hp, r.homePlayed, Staffing.cura(staffBy, h.id), rng, null,
+                    Staffing.skill(staffBy, h.id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, h.id, giornoM))
+                    .also { accrueInsurance(h.id, hp, it) }
+                cache[a.id] = Medical.afterMatch(ap, r.awayPlayed, Staffing.cura(staffBy, a.id), rng, null,
+                    Staffing.skill(staffBy, a.id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, a.id, giornoM))
+                    .also { accrueInsurance(a.id, ap, it) }
+            }
+            if (fatte.isEmpty()) break
+            dao.updateMatches(fatte)
+            for (n in nazioni) {
+                finalizeCup(n, s, rng)
+                val ck = Cup.key(n)
+                dao.insertMatches(Cup.nextStage(dao.matchesOnce(ck, s), squadre.filter { it.nazione == n }, forza, s, ck, n, rng))
+            }
+            avanzaEuropa(s)
         }
     }
 
