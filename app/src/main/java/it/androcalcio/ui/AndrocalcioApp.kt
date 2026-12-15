@@ -148,6 +148,7 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     STADIO("Stadio", Icons.Filled.Home, "Nome, settori, prezzi, atmosfera", Color(0xFF00695C)),
     MAGLIE("Maglie", Icons.Filled.Star, "Divise, sponsor tecnico, vendite", Color(0xFFC62828)),
     EUROPA("Coppe europee", Icons.Filled.Star, "Sorteggi, gironi, tabellone", Color(0xFF283593)),
+    CAMPIONATI("Campionati e coppe", Icons.Filled.List, "Classifiche, risultati, marcatori, tabelloni", Color(0xFF0A1A6B)),
     SUDAMERICA("Coppe sudamericane", Icons.Filled.Star, "Sorteggi, gironi, tabellone", Color(0xFF2E7D32)),
     RELAZIONI("Stampa", Icons.Filled.Person, "Conferenze, colloqui, psicologo", Color(0xFFAD1457)),
     COMMERCIALE("Marketing", Icons.Filled.ShoppingCart, "Sponsor e marketing", Color(0xFFEF6C00)),
@@ -825,6 +826,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     AvversarioScreen(consigli, exAvv.analista, exAvv.meteo, exAvv.meteoPartita)
                 }
                 Screen.GUIDA -> GuidaScreen()
+                Screen.CAMPIONATI -> CampionatiScreen(teamsReali, team, { n, c -> vm.vistaCampionato(n, c) }, { vm.partiteCoppaNazione(it) })
                 Screen.ALBO -> {
                     val albo by vm.albo.collectAsStateWithLifecycle()
                     val classifica by vm.classificaAllenatori.collectAsStateWithLifecycle()
@@ -1104,7 +1106,7 @@ fun HomeScreen(
         val tiles = listOf(
             Screen.ROSA, Screen.TATTICA, Screen.PARTITA, Screen.AVVERSARIO, Screen.MERCATO, Screen.VIVAIO,
             Screen.CALENDARIO, Screen.FINANZE, Screen.DIRIGENZA, Screen.STAFF, Screen.STATISTICHE, Screen.NAZIONALI, Screen.EDITOR,
-            Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.PRO, Screen.GIORNALE, Screen.PRESTITI,
+            Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.CAMPIONATI, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.PRO, Screen.GIORNALE, Screen.PRESTITI,
             Screen.POSTA, Screen.SOCIETA, Screen.SQUADRE, Screen.SALVATAGGI, Screen.ALBO, Screen.GUIDA, Screen.OPZIONI
         )
         tiles.chunked(2).forEach { row ->

@@ -2967,6 +2967,23 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Campionati e coppe (16/12): classifiche, risultati, marcatori di ogni campionato e tabelloni delle coppe nazionali ----
+    data class Marcatore(val player: Player?, val teamId: Long, val gol: Int)
+    data class CampionatoVista(val partite: List<MatchResult> = emptyList(), val marcatori: List<Marcatore> = emptyList())
+
+    suspend fun vistaCampionato(nazione: String, campionato: String): CampionatoVista = withContext(Dispatchers.IO) {
+        val chiave = "$nazione|$campionato"
+        val partite = dao.matchesOnce(chiave, _season.value).filter { !Cup.isCup(it.round) }
+        val gol = dao.goals(chiave, _season.value).first()
+        val top = gol.groupBy { it.playerId }.map { (id, g) -> Triple(id, g.last().teamId, g.size) }
+            .sortedByDescending { it.third }.take(20)
+        CampionatoVista(partite, top.map { (id, tid, n) -> Marcatore(dao.playerById(id), tid, n) })
+    }
+
+    suspend fun partiteCoppaNazione(nazione: String): List<MatchResult> = withContext(Dispatchers.IO) {
+        dao.matchesOnce(Cup.key(nazione), _season.value)
+    }
+
     // ---- Lavoro 5: mercato mondiale (lista vendite, offerte ricevute, visite mediche) ----
     data class OffertaVista(val o: MercatoMondo.Offerta, val giocatore: Player?, val club: Team?, val contro: List<Player>)
     data class MercatoMondoStato(val lista: Map<Long, Long> = emptyMap(), val offerte: List<OffertaVista> = emptyList())

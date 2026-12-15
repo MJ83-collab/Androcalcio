@@ -1,7 +1,14 @@
-Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.155 / 164; ultimo lavoro 6; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.156 / 165; ultimo lavoro: Campionati e coppe; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (16/12, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 6 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.155). I 6 lavori sono finiti. Prossimo (da confermare con Marco): schermata degli altri campionati (scelta nazione, divisione o coppa, classifica, risultati per giornata, sorteggi) e il lavoro 0 (difetti visti nelle foto). Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Chiedi prima di modificare.
+## COMANDO PER RIPARTIRE (16/12 notte, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "Campionati e coppe (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.156). Prossimo (da confermare con Marco): lavoro 0 (difetti visti nelle foto, Sonnet). Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Chiedi prima di modificare.
+
+## Campionati e coppe (fatto, 16/12 notte, Opus; 0.9.156 / 165; build da verificare, da provare sul telefono)
+- Scelte di Marco: voce nuova nel menu laterale + tessera in Home; classifica (zone, totale/casa/trasferta, forma ultime 5), risultati per giornata, marcatori (primi 20); coppe nazionali con tabellone per turni; si parte dalla sua nazione e divisione.
+- `ui/CampionatiScreen.kt` (`Screen.CAMPIONATI`), dati da `vm.vistaCampionato(nazione, campionato)` (partite + gol dalla tabella goals) e `vm.partiteCoppaNazione(nazione)`.
+- La tabella della classifica del Calendario è ora un componente unico `TabellaClassifica` in `ui/CalendarioScreen.kt` (stesso aspetto, usata da tutte e due le schermate); `MatchLine` ora `internal`.
+- Coppe europee e sudamericane: restano nelle loro schermate (non toccate).
+- Guida: nuova sezione "Campionati e coppe".
 
 ## Lavoro 6 (fatto, 16/12, Opus; 0.9.155 / 164; build da verificare, da provare sul telefono)
 - `ui/FormazioniPrePartita.kt`, mostrata in `LiveMatchScreen` prima della presentazione (finali) e della monetina; solo dal vivo 2D/3D (non con Simula partita, `info.testo`).

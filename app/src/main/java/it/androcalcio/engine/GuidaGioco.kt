@@ -53,6 +53,14 @@ object GuidaGioco {
                 "Visite mediche: chi è infortunato o molto fragile può non superarle e l'affare salta. Quando compri, più è bravo il tuo fisioterapista più scopre i problemi; dopo una bocciatura quel giocatore non si tratta per 60 giorni.",
                 "I filtri del Mercato cercano per età, ruolo, media e contratto. Arrivi e partenze cambiano il clima di spogliatoio."),
             "15/12/2026"),
+        Voce("Campionati e coppe", "Classifiche, risultati e tabelloni di tutto il mondo.",
+            listOf(
+                "Menu › Campionati e coppe: scegli la nazione e la divisione (si parte dalla tua).",
+                "Classifica con zone promozione, play-off e retrocessione, totale/casa/trasferta e forma delle ultime 5 partite.",
+                "Risultati giornata per giornata e classifica dei marcatori (i primi 20).",
+                "🏆 Coppa: tabellone della coppa nazionale turno per turno. Le coppe europee e sudamericane hanno la loro schermata.",
+                "Gli altri campionati si giocano negli stessi giorni dei tuoi con il motore vero: le giornate dopo la tua ultima si completano a fine stagione."),
+            "16/12/2026"),
         Voce("Cerca", "Trovare giocatori, squadre, club e nazionali.",
             listOf(
                 "La ricerca (Cerca, dal menu o dall'icona) apre una ricerca unica: giocatori, squadre, club e nazionali.",

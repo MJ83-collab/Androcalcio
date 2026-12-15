@@ -282,72 +282,77 @@ fun CalendarioScreen(
             val tiers = teams.filter { it.nazione == team.nazione }.groupBy { Divisioni.gruppo(it.campionato) }
                 .entries.sortedBy { e -> e.value.minOf { it.id } }.map { it.key }
             val tier = tiers.indexOf(Divisioni.gruppo(team.campionato))
-            val kk = minOf(3, league.size / 4)
-            var lato by rememberSaveable { mutableStateOf(0) }   // 0 totale, 1 casa, 2 trasferta
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Totale", "Casa", "Trasferta").forEachIndexed { i, n -> PcChip(lato == i, { lato = i }, { Text(n) }) }
-            }
-            val fino = matches.filter { it.round <= shown }
-            val rows = when (lato) {
-                1 -> it.androcalcio.engine.ClassificaExtra.lato(league, fino, true)
-                2 -> it.androcalcio.engine.ClassificaExtra.lato(league, fino, false)
-                else -> standings(league, fino)
-            }
-            // Playoff: nelle serie minori l'ultimo posto promozione si gioca tra le 4 successive
-            val dirette = if (kk >= 2 && league.size >= kk + 3) kk - 1 else kk
-            val heads = listOf("G", "V", "N", "P", "GF", "GS", "DR", "PT")
-            val headColor = listOf(AC.ColBlue, AC.ColGreen, AC.ColBlue, AC.ColEn, AC.ColBlue, AC.ColBlue, AC.ColBlue, AC.ColOrange)
-            Column {
-                PaperPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.horizontalScroll(rememberScrollState())) {
-                        Row(Modifier.background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HeadCell("", androidx.compose.ui.graphics.Color.White, Modifier.width(if (lato == 0 && (tier > 0 || tier < tiers.lastIndex)) 64.dp else 14.dp))
-                            HeadCell("N", androidx.compose.ui.graphics.Color.White, Modifier.width(22.dp))
-                            HeadCell("SQUADRA", androidx.compose.ui.graphics.Color.White, Modifier.width(128.dp), TextAlign.Start)
-                            heads.forEach { h -> HeadCell(h, androidx.compose.ui.graphics.Color(0xFF8FB4FF), Modifier.width(if (h == "DR" || h == "PT") 32.dp else 26.dp)) }
-                            HeadCell("FORMA", androidx.compose.ui.graphics.Color(0xFF8FB4FF), Modifier.width(70.dp))
+            TabellaClassifica(league, matches.filter { it.round <= shown }, tiers, tier, team.id)
+        }
+    }
+}
+
+/** Classifica con zone (promozione, play-off, retrocessione), totale/casa/trasferta e forma. Usata da Calendario e da Campionati e coppe. */
+@Composable
+internal fun TabellaClassifica(league: List<Team>, fino: List<MatchResult>, tiers: List<String>, tier: Int, miaId: Long) {
+    val kk = minOf(3, league.size / 4)
+    var lato by rememberSaveable { mutableStateOf(0) }   // 0 totale, 1 casa, 2 trasferta
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("Totale", "Casa", "Trasferta").forEachIndexed { i, n -> PcChip(lato == i, { lato = i }, { Text(n) }) }
+    }
+        val rows = when (lato) {
+        1 -> it.androcalcio.engine.ClassificaExtra.lato(league, fino, true)
+        2 -> it.androcalcio.engine.ClassificaExtra.lato(league, fino, false)
+        else -> standings(league, fino)
+    }
+    // Playoff: nelle serie minori l'ultimo posto promozione si gioca tra le 4 successive
+    val dirette = if (kk >= 2 && league.size >= kk + 3) kk - 1 else kk
+    val heads = listOf("G", "V", "N", "P", "GF", "GS", "DR", "PT")
+    val headColor = listOf(AC.ColBlue, AC.ColGreen, AC.ColBlue, AC.ColEn, AC.ColBlue, AC.ColBlue, AC.ColBlue, AC.ColOrange)
+    Column {
+        PaperPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.horizontalScroll(rememberScrollState())) {
+                Row(Modifier.background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HeadCell("", androidx.compose.ui.graphics.Color.White, Modifier.width(if (lato == 0 && (tier > 0 || tier < tiers.lastIndex)) 64.dp else 14.dp))
+                    HeadCell("N", androidx.compose.ui.graphics.Color.White, Modifier.width(22.dp))
+                    HeadCell("SQUADRA", androidx.compose.ui.graphics.Color.White, Modifier.width(128.dp), TextAlign.Start)
+                    heads.forEach { h -> HeadCell(h, androidx.compose.ui.graphics.Color(0xFF8FB4FF), Modifier.width(if (h == "DR" || h == "PT") 32.dp else 26.dp)) }
+                    HeadCell("FORMA", androidx.compose.ui.graphics.Color(0xFF8FB4FF), Modifier.width(70.dp))
+                }
+                rows.forEachIndexed { i, r ->
+                    val mine = r.team.id == miaId
+                    val c = if (mine) AC.ColBlue else AC.PaperText
+                    val zone = when {
+                        lato == 0 && tier > 0 && i < dirette -> "▲"
+                        lato == 0 && tier > 0 && i < dirette + 4 && dirette < kk -> "◆"
+                        lato == 0 && tier in 0 until tiers.lastIndex && i >= rows.size - kk -> "▼"
+                        else -> ""
+                    }
+                    PaperRow(i, Modifier.then(if (mine) Modifier.background(AC.Mine) else Modifier)) {
+                        val larga = lato == 0 && (tier > 0 || tier < tiers.lastIndex)
+                        Box(Modifier.width(if (larga) 64.dp else 14.dp).padding(end = 4.dp)) {
+                            if (zone.isNotEmpty()) Text(when (zone) { "▲" -> "PROMOSSA"; "◆" -> "PLAY-OFF"; else -> "RETROCESSA" },
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp))
+                                    .background(when (zone) { "▲" -> AC.ColGreen; "◆" -> AC.ColOrange; else -> AC.ColEn }),
+                                fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, maxLines = 1)
                         }
-                        rows.forEachIndexed { i, r ->
-                            val mine = r.team.id == team.id
-                            val c = if (mine) AC.ColBlue else AC.PaperText
-                            val zone = when {
-                                lato == 0 && tier > 0 && i < dirette -> "▲"
-                                lato == 0 && tier > 0 && i < dirette + 4 && dirette < kk -> "◆"
-                                lato == 0 && tier in 0 until tiers.lastIndex && i >= rows.size - kk -> "▼"
-                                else -> ""
-                            }
-                            PaperRow(i, Modifier.then(if (mine) Modifier.background(AC.Mine) else Modifier)) {
-                                val larga = lato == 0 && (tier > 0 || tier < tiers.lastIndex)
-                                Box(Modifier.width(if (larga) 64.dp else 14.dp).padding(end = 4.dp)) {
-                                    if (zone.isNotEmpty()) Text(when (zone) { "▲" -> "PROMOSSA"; "◆" -> "PLAY-OFF"; else -> "RETROCESSA" },
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp))
-                                            .background(when (zone) { "▲" -> AC.ColGreen; "◆" -> AC.ColOrange; else -> AC.ColEn }),
-                                        fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, maxLines = 1)
-                                }
-                                Text("${i + 1}", Modifier.width(22.dp).background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)),
-                                    textAlign = TextAlign.Center, fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color.White)
-                                Row(Modifier.width(128.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Crest(r.team, 18.dp)
-                                    Text(r.team.name, Modifier.padding(start = 6.dp).apriSquadra(r.team), color = c, maxLines = 1,
-                                        fontSize = 12.sp, fontWeight = if (mine) FontWeight.ExtraBold else FontWeight.Medium)
-                                }
-                                val cells = listOf(r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.gd, r.pts)
-                                cells.forEachIndexed { k, v ->
-                                    Text("$v", Modifier.width(if (k >= 6) 32.dp else 26.dp).padding(horizontal = 1.dp)
-                                        .background(if (k == 7) AC.ColOrange.copy(alpha = if (mine) 0.9f else 0.55f) else headColor[k].copy(alpha = if (mine) 0.30f else 0.12f)),
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 12.sp, color = if (k == 7) Color.White else c,
-                                        fontWeight = if (k == 7) FontWeight.ExtraBold else FontWeight.Medium)
-                                }
-                                val forma = it.androcalcio.engine.ClassificaExtra.forma(r.team.id, fino)
-                                Row(Modifier.width(70.dp), horizontalArrangement = Arrangement.Center) {
-                                    forma.forEach { ch ->
-                                        Text("$ch", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(1.dp).width(12.dp).background(when (ch) { 'V' -> AC.ColGreen; 'N' -> AC.ColOrange; else -> AC.ColEn }))
-                                    }
-                                }
+                        Text("${i + 1}", Modifier.width(22.dp).background(androidx.compose.ui.graphics.Color(0xFF0A1A6B)),
+                            textAlign = TextAlign.Center, fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold, color = androidx.compose.ui.graphics.Color.White)
+                        Row(Modifier.width(128.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Crest(r.team, 18.dp)
+                            Text(r.team.name, Modifier.padding(start = 6.dp).apriSquadra(r.team), color = c, maxLines = 1,
+                                fontSize = 12.sp, fontWeight = if (mine) FontWeight.ExtraBold else FontWeight.Medium)
+                        }
+                        val cells = listOf(r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.gd, r.pts)
+                        cells.forEachIndexed { k, v ->
+                            Text("$v", Modifier.width(if (k >= 6) 32.dp else 26.dp).padding(horizontal = 1.dp)
+                                .background(if (k == 7) AC.ColOrange.copy(alpha = if (mine) 0.9f else 0.55f) else headColor[k].copy(alpha = if (mine) 0.30f else 0.12f)),
+                                textAlign = TextAlign.Center,
+                                fontSize = 12.sp, color = if (k == 7) Color.White else c,
+                                fontWeight = if (k == 7) FontWeight.ExtraBold else FontWeight.Medium)
+                        }
+                        val forma = it.androcalcio.engine.ClassificaExtra.forma(r.team.id, fino)
+                        Row(Modifier.width(70.dp), horizontalArrangement = Arrangement.Center) {
+                            forma.forEach { ch ->
+                                Text("$ch", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(1.dp).width(12.dp).background(when (ch) { 'V' -> AC.ColGreen; 'N' -> AC.ColOrange; else -> AC.ColEn }))
                             }
                         }
                     }
@@ -359,7 +364,7 @@ fun CalendarioScreen(
 
 /** Riga di una partita (casa - trasferta, risultato in riquadro nero), evidenziata se è della tua squadra. */
 @Composable
-private fun MatchLine(m: MatchResult, byId: Map<Long, Team>, teamId: Long, i: Int, data: String = "") {
+internal fun MatchLine(m: MatchResult, byId: Map<Long, Team>, teamId: Long, i: Int, data: String = "") {
     val h = byId[m.homeTeamId]
     val a = byId[m.awayTeamId]
     val mine = m.homeTeamId == teamId || m.awayTeamId == teamId

@@ -190,7 +190,7 @@ fun HomePc(team: Team, season: String, prossima: MatchResult?, avversario: Team?
                 Triple("Stadio", Screen.STADIO, Screen.STRUTTURE.icon)), go)
         }
         // Altre voci: piccole targhe in due colonne
-        val altre = listOf(Screen.VIVAIO, Screen.PRESTITI, Screen.COMMERCIALE, Screen.MAGLIE, Screen.RELAZIONI, Screen.OBIETTIVI, Screen.PRO,
+        val altre = listOf(Screen.CAMPIONATI, Screen.VIVAIO, Screen.PRESTITI, Screen.COMMERCIALE, Screen.MAGLIE, Screen.RELAZIONI, Screen.OBIETTIVI, Screen.PRO,
             Screen.SOCIETA, Screen.NAZIONALI, Screen.SQUADRE, Screen.ALBO, Screen.STATISTICHE, Screen.EDITOR, Screen.GUIDA, Screen.OPZIONI)
         altre.chunked(2).forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
