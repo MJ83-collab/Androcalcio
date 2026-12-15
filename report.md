@@ -1,6 +1,17 @@
 Androcalcio — report (aggiornato 15/12/2026: versione 0.9.152 / 161; ultimo lavoro 1; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (vale questo; Opus per i lavori 5 e 6)
+## COMANDO PER RIPARTIRE (15/12 pomeriggio, VALE QUESTO; Sonnet per C1-C5, Opus per 5 e 6)
+> Riparti da report.md del repo Androcalcio: leggi "Coda del 15/12 pomeriggio". Controlla che l'ultima build di `main` sia verde. Fai C1-C5 in ordine con **Sonnet**, un lavoro alla volta, chiedendo l'ok prima di ognuno. Poi fermati e avvisa: 5 e 6 vanno con **Opus**. Se hai dubbi chiedi.
+
+### Coda del 15/12 pomeriggio (in ordine; decisioni di Marco già prese)
+- C1. Pulsante **SIMULA PARTITA** in `ui/PartitaScreen.kt` accanto a "Gioca in 2D" / "Gioca in 3D". Scelta: tutte e due le modalità = cronaca veloce a testo (minuti che scorrono, gol e azioni scritte, come PC Calcio) con pulsante "Salta al risultato"; poi il resoconto dopo partita come le altre. Motore: lo stesso della partita vera.
+- C2. **Cerca** in Società (tab "Cerca" di `ui/SocietaScreen.kt`, oggi solo "Nome del giocatore"): deve cercare anche squadre, club e nazionali. Riusare la ricerca unica del lavoro 2 (`ui/CercaDialog.kt`) e aggiungere le nazionali (anche alla 🔍 in basso).
+- C3. **Parcheggi sotterranei** in `engine/Migliorie.kt`: 3 livelli in sequenza (serve il livello prima e i "parcheggi" di superficie già esistenti); ognuno costa e dura di più e dà più incasso e tifosi. Vanno anche nella schermata Migliorie/lotti.
+- C4. **Chiedi al capitano / al vice capitano** nella scheda Spogliatoio (`ui/SocietaScreen.kt`, `engine/Eventi.kt` / `Spogliatoio`): una volta al mese. Dicono se c'è un problema con un giocatore (mela marcia, gelosia, panchina, ingaggio...), la causa, e danno almeno 3 opzioni con varianti buone e cattive: parlarci a quattr'occhi, multa, fuori rosa, più minuti, aumento, affidarlo a un leader/psicologo, metterlo sul mercato, venderlo... Effetti su giocatore, compagni, dirigenza (fiducia), con esito a breve e a volte a medio termine: il giocatore si può recuperare o peggiorare. Affidabilità: dipende da capitano e vice (leader e personalità: un capitano debole può sbagliare o coprire un amico). Se non c'è nessun problema lo dicono.
+- C5. **100 imprevisti spiritosi stile Theme Hospital** (tono che prende in giro il calcio moderno): arrivano in modo **casuale** (Marco: "in modo casuale"; mai più di uno al giorno, nessuna frequenza fissa), di tutti i tipi (stadio, tifosi, stampa, giocatori, staff, sponsor, dirigenza, meteo, animali in campo...). Ogni imprevisto ha 2-4 scelte con conseguenze di peso diverso a breve, medio e lungo termine (soldi, morale, clima, fiducia, tifosi, popolarità, prato, infortuni, reputazione...). Elenco scritto direttamente da Claude (Marco non chiede di approvarlo prima). Esiste già `engine/Eventi.kt` (spogliatoio) e `engine/Iniziative.kt` (eventi del club): sono altre cose, non sovrascriverle. Effetti a medio/lungo termine = salvare l'imprevisto in sospeso e applicarlo alla data giusta (anche in export/import).
+- Poi lavoro 5 (mercato, Opus) e lavoro 6 (formazioni prima della partita, Opus), come sotto.
+
+## COMANDO PER RIPARTIRE (precedente; Opus per i lavori 5 e 6)
 > Riparti da report.md del repo Androcalcio: leggi "Lavoro 1 (fatto)", "Lavoro 116 e coda" e "Decisioni del 15/12". Lavori 1, 2, 3 e 4 fatti e su `main` (0.9.152, build verdi, da provare sul telefono). Restano, in ordine, con **Opus**: 5 (mercato), 6 (formazioni prima della partita). Poi la schermata degli altri campionati. Se hai dubbi chiedi.
 
 ## Lavoro 1 (fatto, 15/12, Opus; 0.9.152 / 161; build verde, da provare sul telefono)
