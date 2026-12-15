@@ -81,6 +81,10 @@ object Migliorie {
         m("store4", STADIO, "Store all'estero", "✈️", 2_500, 6, EffettiMiglioria(merchAnno = 320_000), "store3"),
         m("bar", STADIO, "Bar e ristoranti", "🍕", 1_000, 4, EffettiMiglioria(incassoPct = 4)),
         m("parcheggi", STADIO, "Parcheggi", "🅿️", 900, 5, EffettiMiglioria(incassoPct = 3, tifosi = 1)),
+        // C3 (15/12): parcheggi sotterranei in sequenza; ogni livello costa e dura di più e rende di più
+        m("parcheggi_s1", STADIO, "Parcheggio sotterraneo, livello 1", "🅿️", 1_800, 8, EffettiMiglioria(incassoPct = 3, tifosi = 2), "parcheggi"),
+        m("parcheggi_s2", STADIO, "Parcheggio sotterraneo, livello 2", "🅿️", 2_800, 12, EffettiMiglioria(incassoPct = 4, tifosi = 3), "parcheggi_s1"),
+        m("parcheggi_s3", STADIO, "Parcheggio sotterraneo, livello 3", "🅿️", 4_000, 16, EffettiMiglioria(incassoPct = 5, tifosi = 4), "parcheggi_s2"),
         m("famiglie", STADIO, "Settore famiglie", "👨‍👩‍👧", 600, 3, EffettiMiglioria(incassoPct = 2, tifosi = 4)),
         m("wifi", STADIO, "Wi-Fi e app dello stadio", "📱", 700, 3, EffettiMiglioria(incassoPct = 2, merchAnno = 120_000)),
         m("solare", STADIO, "Pannelli solari", "☀️", 1_600, 6, EffettiMiglioria(manutenzione = -90_000)),
