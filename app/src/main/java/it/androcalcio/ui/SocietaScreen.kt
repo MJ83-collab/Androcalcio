@@ -170,46 +170,23 @@ private fun TabSpogliatoio(rosa: List<Player>, s: SocietaStato, onRichiesta: (Pe
 
 @Composable
 private fun TabScambi(team: Team, teams: List<Team>, rosa: List<Player>, tutti: List<Player>, onScambio: (Player, Player, Long) -> Unit) {
-    var mioId by rememberSaveable { mutableStateOf(0L) }
+    // Lavoro 5: lo scambio è la trattativa normale con fino a 2 tuoi giocatori più soldi
+    val az = LocalAzioni.current
     var clubId by rememberSaveable { mutableStateOf(0L) }
-    var loroId by rememberSaveable { mutableStateOf(0L) }
-    var cong by rememberSaveable { mutableStateOf(0L) }
-    val mio = rosa.firstOrNull { it.id == mioId }
     val club = teams.firstOrNull { it.id == clubId }
-    val loro = tutti.firstOrNull { it.id == loroId && it.teamId == clubId }
-    val altri = teams.filter { it.id != team.id && it.nazione == team.nazione && !AllStar.isAllStar(it) }
+    val altri = teams.filter { it.id != team.id && !AllStar.isAllStar(it) }.sortedWith(compareBy({ it.nazione != team.nazione }, { it.name }))
 
-    Text("Scambia un tuo giocatore con uno di un altro club, aggiungendo un conguaglio in denaro. Solo nelle finestre di mercato.",
+    Text("Scegli il club e il giocatore che vuoi: si apre la trattativa, dove puoi offrire soldi e fino a 2 tuoi giocatori. " +
+        "Il club risponde il giorno dopo, poi tratti con il giocatore e infine le visite mediche.",
         color = AC.TextDim, fontSize = 12.sp)
-    SectionTitle("1. Il tuo giocatore")
-    rosa.sortedByDescending { it.overall }.forEach { p ->
-        RigaGiocatore(p, money(Market.value(p)), Modifier.clickable { mioId = p.id; cong = 0L }, p.id == mioId)
-    }
-    SectionTitle("2. Il club")
+    SectionTitle("1. Il club")
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(altri) { t -> PcChip(selected = t.id == clubId, onClick = { clubId = t.id; loroId = 0L; cong = 0L }, label = { Text(t.name) }) }
+        items(altri) { t -> PcChip(selected = t.id == clubId, onClick = { clubId = t.id }, label = { Text(t.name) }) }
     }
     if (club != null) {
-        SectionTitle("3. Il suo giocatore")
+        SectionTitle("2. Il giocatore che vuoi")
         tutti.filter { it.teamId == club.id }.sortedByDescending { it.overall }.forEach { p ->
-            RigaGiocatore(p, money(Market.value(p)), Modifier.clickable { loroId = p.id; cong = 0L }, p.id == loroId)
-        }
-    }
-    if (mio != null && loro != null) {
-        val min = Scambi.conguaglioMinimo(mio, loro)
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${mio.name} ⇄ ${loro.name}", fontWeight = FontWeight.Bold)
-                RigaDato("Conguaglio minimo stimato", money(min))
-                RigaDato("Tuo conguaglio", money(cong), AC.Accent)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { cong = (cong - 500_000L).coerceAtLeast(0L) }) { Text("−500k") }
-                    TextButton(onClick = { cong += 500_000L }) { Text("+500k") }
-                    TextButton(onClick = { cong += 5_000_000L }) { Text("+5M") }
-                    TextButton(onClick = { cong = min }) { Text("Minimo") }
-                }
-                PcAction(onClick = { onScambio(mio, loro, cong) }, modifier = Modifier.fillMaxWidth()) { Text("Proponi lo scambio") }
-            }
+            RigaGiocatore(p, money(Market.value(p)), Modifier.clickable { az?.onOfferta?.invoke(p) })
         }
     }
 }

@@ -127,6 +127,17 @@ object MercatoMondo {
         return rng.nextDouble() < prob.coerceIn(0.1, 0.95)
     }
 
+    /**
+     * Rifiuti l'offerta di un club più forte per un giocatore non in vendita: a volte (non sempre) ci resta male.
+     * Solo se il club è almeno 3 punti più forte; più è forte e più il giocatore è giovane, più è probabile (max 60%).
+     */
+    fun probDelusione(p: Player, forzaMia: Int, forzaClub: Int): Double {
+        val diff = forzaClub - forzaMia
+        if (diff < 3) return 0.0
+        return (0.25 + 0.04 * (diff - 3) + (if (p.age < 27) 0.15 else 0.0)).coerceAtMost(0.6)
+    }
+    const val MORALE_DELUSIONE = 8
+
     // ---------------- Visite mediche ----------------
     /** Il giocatore ha un problema fisico che le visite possono scoprire: infortunato o molto fragile (70+). */
     fun problemaFisico(p: Player): Boolean = p.injuredRounds > 0 || Fisio.fragilita(p) >= 70

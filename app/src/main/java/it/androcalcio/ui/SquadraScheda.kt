@@ -59,7 +59,8 @@ fun SquadraRosaScreen(
     clubAccepted: Set<Long>, wageAsk: (it.androcalcio.data.Player, Int) -> Long, wageRoom: Long,
     advice: (it.androcalcio.data.Player, Int) -> String, preContratto: (it.androcalcio.data.Player) -> Boolean,
     result: it.androcalcio.engine.OfferResult?, onOffer: (it.androcalcio.data.Player, Long, Long, Int) -> Unit,
-    onDismiss: () -> Unit, onInfo: () -> Unit, onBack: () -> Unit
+    onDismiss: () -> Unit, onInfo: () -> Unit, onBack: () -> Unit,
+    onOfferContro: ((it.androcalcio.data.Player, Long, List<it.androcalcio.data.Player>, Int) -> Unit)? = null
 ) {
     var target by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<it.androcalcio.data.Player?>(null) }
     val byId = androidx.compose.runtime.remember(teams) { teams.associateBy { it.id } }
@@ -84,7 +85,7 @@ fun SquadraRosaScreen(
         }
     }
     if (mia != null) target?.let { p ->
-        TrattativaDialog(p, mia, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer) { target = null }
+        TrattativaDialog(p, mia, byId, mySquad, clubAccepted, wageAsk, wageRoom, advice, preContratto, onOffer, onOfferContro) { target = null }
     }
     RisultatoOfferta(result, onOffer, onDismiss)
 }

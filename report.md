@@ -1,7 +1,7 @@
-Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.153 / 162; ultimo lavoro 5; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.154 / 163; ultimo lavoro 5 (con decisioni); da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (15/12 sera, VALE QUESTO; modello Opus)
-> Riparti da report.md del repo Androcalcio: leggi "Lavoro 5 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.153). Prossimo: lavoro 6 (formazioni prima della partita, stile PC Calcio 6, poi in campo con overall e condizione, saltabili) con **Opus**. Prima chiedi a Marco le decisioni aperte del lavoro 5 (sotto). Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.
+> Riparti da report.md del repo Androcalcio: leggi "Lavoro 5 (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.154). Prossimo: lavoro 6 (formazioni prima della partita, stile PC Calcio 6, poi in campo con overall e condizione, saltabili) con **Opus**. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.
 
 ## Lavoro 5 (fatto, 15/12 sera, Opus; 0.9.153 / 162; build da verificare, da provare sul telefono)
 - Motore puro: `engine/MercatoMondo.kt` (test `MercatoMondoTest`). Stato salvato: `mm_lista` (in vendita, id:prezzo), `mm_offerte` (offerte ricevute), `mm_contro_<id>` (contropartite offerte quando compri). `mm_lista` e `mm_offerte` sono nell'export.
@@ -12,7 +12,8 @@ Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.153 / 162; ulti
 - Acquisti: nella trattativa (Mercato e scheda giocatore) puoi aggiungere fino a 2 tuoi giocatori (`offerConContropartite`); il club li conta al 90% del valore (60% se 33+, 50% se infortunati). Passano al club alla firma.
 - Visite mediche in acquisto (`firma`, anche svincolati e arrivi a mercato aperto): problema = infortunato o fragilità 70+; probabilità di scoprirlo 40-95% con il tuo fisioterapista (30% senza). Bocciato = affare saltato e quel giocatore non tratta per 60 giorni.
 - Guida aggiornata (sezione Mercato).
-- Decisioni aperte (da chiedere a Marco): 1) se un tuo giocatore NON in vendita riceve offerte e tu rifiuti, deve restarci male (morale) quando l'offerta era di un club più forte? 2) Il vecchio scambio 1 contro 1 dalla scheda giocatore (`proponiScambio`) resta così o va unito alla nuova trattativa? 3) Contropartite anche nella scheda squadra (`SquadraScheda`, oggi solo soldi)? 4) Tarature da provare: numero di offerte, prezzi, % di visite bocciate.
+- Decisioni di Marco (15/12 notte, fatte nella 0.9.154): 1) rifiuto dell'offerta di un club più forte per un giocatore non in vendita = delusione solo a volte (`MercatoMondo.probDelusione`: club 3+ punti più forte, 25-60%, più alta sotto i 27 anni; morale -8, messaggio in Posta); 2) vecchio scambio 1 contro 1 unito alla trattativa nuova (Società › Scambi: scegli club e giocatore, si apre la trattativa con contropartite; `proponiScambio` non più usato); 3) contropartite anche nella rosa di una squadra (`SquadraRosaScreen`).
+- Da tarare dopo la prova: numero di offerte, prezzi, % di visite bocciate.
 
 ## COMANDO PER RIPARTIRE (15/12 pomeriggio, sostituito dal precedente; Sonnet per C1-C5, Opus per 5 e 6)
 > Riparti da report.md del repo Androcalcio: leggi "Coda del 15/12 pomeriggio". C1-C6 fatti. Controlla che l'ultima build di `main` sia verde. Ora tocca ai lavori 5 e 6: fermati e avvisa Marco, vanno con **Opus**. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Se hai dubbi chiedi.

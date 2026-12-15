@@ -589,7 +589,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         SquadraRosaScreen(sel, team, rosaSq, teamsReali, players, clubOkSq,
                             { p, y -> vm.wageAsk(p, y) }, vm.wageRoom(), { p, y -> vm.consiglioVice(p, y) }, { vm.preContratto(it) },
                             offerSq, { p, price, w, y -> vm.offer(p, price, w, y) }, { vm.clearOffer() },
-                            { scheda = sel }, { rosaDi = null })
+                            { scheda = sel }, { rosaDi = null },
+                            { p, soldi, mie, y -> vm.offerConContropartite(p, soldi, mie, y) })
                     }
                     scheda?.let { t -> SquadraSchedaDialog(t, { x -> vm.infoSquadra(x) }, { scheda = null }) }
                 }

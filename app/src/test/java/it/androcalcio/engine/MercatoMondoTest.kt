@@ -54,4 +54,10 @@ class MercatoMondoTest {
         assertTrue(MercatoMondo.probGiorno(0) * 7 in 1.0..2.0)   // circa 1-2 a settimana
         assertTrue(MercatoMondo.probGiorno(10) <= 0.5)
     }
+
+    @Test fun delusioneSoloASvolte() {
+        assertEquals(0.0, MercatoMondo.probDelusione(gioc(3, 75), 75, 76), 0.0)
+        val pr = MercatoMondo.probDelusione(gioc(3, 75, eta = 22), 70, 85)
+        assertTrue(pr > 0.0 && pr <= 0.6)
+    }
 }

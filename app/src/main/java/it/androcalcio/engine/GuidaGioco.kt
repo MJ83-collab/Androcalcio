@@ -46,6 +46,8 @@ object GuidaGioco {
                 "Nell'offerta al club puoi aggiungere fino a 2 tuoi giocatori oltre ai soldi: il club li conta circa al 90% del valore (meno se anziani o infortunati).",
                 "Vendere: Mercato › Vendite, tocca un giocatore e mettilo in vendita col tuo prezzo. Non c'è più la vendita immediata.",
                 "Offerte ricevute (Mercato › Offerte): arrivano solo a mercato aperto, da club di tutto il mondo, circa 1-2 a settimana (di più per chi è in vendita), anche per chi non è in vendita. A volte con 1-2 giocatori più soldi.",
+                "Se rifiuti l'offerta di un club più forte per un giocatore non in vendita, a volte (non sempre) lui ci resta male: morale -8. Succede più spesso con i giovani.",
+                "Scambi (Società › Scambi, scheda squadra o scheda giocatore): sono la trattativa normale, con soldi e fino a 2 tuoi giocatori.",
                 "Ogni offerta vale 3 giorni. Accetti, chiedi di più (massimo 2 volte: il club risponde il giorno dopo) o rifiuti. Se accetti, il club tratta con il giocatore (che può dire no) e poi fa le visite mediche.",
                 "Visite mediche: chi è infortunato o molto fragile può non superarle e l'affare salta. Quando compri, più è bravo il tuo fisioterapista più scopre i problemi; dopo una bocciatura quel giocatore non si tratta per 60 giorni.",
                 "I filtri del Mercato cercano per età, ruolo, media e contratto. Arrivi e partenze cambiano il clima di spogliatoio."),

@@ -3017,8 +3017,20 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun rifiutaOfferta(id: Long) = modificaOfferta(id) { o, _ ->
-        o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Rifiutata da te") to "Offerta rifiutata."
+    fun rifiutaOfferta(id: Long) = modificaOfferta(id) { o, me ->
+        val p = dao.playerById(o.playerId)
+        var msg = "Offerta rifiutata."
+        if (p != null && p.teamId == me.id && !o.inVendita) {
+            // Scelta di Marco: a volte (non sempre) il giocatore ci resta male se il club era più forte
+            val forzaMia = dao.playersOnce(me.id).map { it.overall }.sortedDescending().take(11).average().toInt()
+            val forzaClub = dao.playersOnce(o.clubId).map { it.overall }.sortedDescending().take(11).average().toInt()
+            if (kotlin.random.Random.Default.nextDouble() < MercatoMondo.probDelusione(p, forzaMia, forzaClub)) {
+                dao.updatePlayer(p.copy(morale = (p.morale - MercatoMondo.MORALE_DELUSIONE).coerceAtLeast(0)))
+                msg = "Offerta rifiutata. ${p.name} ci è rimasto male: sognava ${dao.team(o.clubId).name} (morale -${MercatoMondo.MORALE_DELUSIONE})."
+                salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.GIOCATORI, msg.removePrefix("Offerta rifiutata. "), "DIRIGENZA")))
+            }
+        }
+        o.copy(fase = MercatoMondo.Fase.CHIUSA, nota = "Rifiutata da te") to msg
     }
 
     /** Controproposta: chiedi più soldi (massimo 2 volte). Il club risponde il giorno dopo. */
