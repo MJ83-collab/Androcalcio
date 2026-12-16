@@ -55,7 +55,9 @@ fun EditorMaglie(vm: AndrocalcioViewModel, iniziale: Team?, onChiudi: () -> Unit
     var quale by remember { mutableStateOf(0) }   // 0 casa, 1 trasferta, 2 terza
     var salvate by remember { mutableStateOf(0) }
     LaunchedEffect(squadra?.id, salvate) {
-        if (salvate > 0) kotlinx.coroutines.delay(600) squadra?.let { t -> vm.magliaPerEditor(t).also { dati = it; divisa = it.divisa } } }
+        if (salvate > 0) kotlinx.coroutines.delay(600)
+        squadra?.let { t -> vm.magliaPerEditor(t).also { dati = it; divisa = it.divisa } }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
