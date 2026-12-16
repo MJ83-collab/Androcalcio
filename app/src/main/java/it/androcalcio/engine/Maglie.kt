@@ -157,6 +157,20 @@ object Maglie {
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
+    /** Due colori si distinguono in campo (usato per scegliere la maglia degli ospiti). */
+    fun siDistinguono(a: Long, b: Long) = diversi(a and 0xFFFFFFFFL, b and 0xFFFFFFFFL)
+
+    /**
+     * 16/12: colori in campo dalle maglie (editor o divisa della tua squadra). La casa veste la prima maglia;
+     * gli ospiti la prima tra casa, trasferta e terza che si distingue dalla maglia di casa. Null = colori del club.
+     */
+    fun coloriInCampo(casa: Divisa?, ospiti: Divisa?, colCasa: Long): Pair<Pair<Long, Long>?, Pair<Long, Long>?> {
+        val h = casa?.casa?.let { it.c1 to it.c2 }
+        val riferimento = h?.first ?: colCasa
+        val a = ospiti?.kit?.firstOrNull { siDistinguono(it.c1, riferimento) }?.let { it.c1 to it.c2 }
+        return h to a
+    }
+
     private fun diversi(a: Long, b: Long) = abs(lum(a) - lum(b)) > 0.18 || tinta(a) != tinta(b)
 
     /** Tonalità grossolana (0..5) o -1 per i grigi: serve solo a dire se due colori sono "dello stesso tipo". */

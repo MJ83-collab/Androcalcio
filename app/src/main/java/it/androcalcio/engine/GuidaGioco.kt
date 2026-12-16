@@ -128,7 +128,7 @@ object GuidaGioco {
                 "L'Editor modifica squadre, giocatori e storico; esporta e importa tutto in JSON con gli id.",
                 "Salvataggi: più slot, con esportazione e importazione. Gli imprevisti in corso sono dentro il salvataggio.",
                 "Condividi (in Salvataggi) manda la carriera con WhatsApp, email o Drive. Chi la riceve salva il file e lo apre con Importa in uno slot libero.",
-                "Editor maglie: cambi stile, colori, colletto e bordino delle maglie di tutte le squadre. Per le altre squadre è gratis; per la tua lo fa lo studio grafico, a pagamento.",
+                "Editor maglie: cambi stile, colori, colletto e bordino delle maglie di tutte le squadre. Per le altre squadre è gratis; per la tua lo fa lo studio grafico, a pagamento. In partita (2D e 3D) le squadre vestono queste maglie: la casa la prima, gli ospiti la prima che si distingue.",
                 "Opzioni: difficoltà, velocità, tema (anche scuro), suoni e tutorial. L'app si aggiorna con un clic dalle release.")
             , "15/12/2026")
     )

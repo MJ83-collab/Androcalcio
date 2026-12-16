@@ -2002,8 +2002,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         aggiornaModIniziative()
         aggiornaTv()
         ricaricaCarico()
+        // 16/12 (Marco): in campo le maglie dell'editor (e la divisa della tua squadra) al posto dei colori del club
+        val (homeK, awayK) = runCatching {
+            val mia = selectedTeam.value?.id
+            val club = Maglie.decodeClub(dao.stato(Maglie.KEY_CLUB))
+            suspend fun divisa(t: Team) = if (t.id == mia) Maglie.Divisa.decode(dao.stato(Maglie.KEY)) else club[t.id]
+            val (ch, ca) = Maglie.coloriInCampo(divisa(home), divisa(away), home.colorPrimary)
+            (ch?.let { home.copy(colorPrimary = it.first, colorSecondary = it.second) } ?: home) to
+                (ca?.let { away.copy(colorPrimary = it.first, colorSecondary = it.second) } ?: away)
+        }.getOrDefault(home to away)
         val m = LiveMatch(
-            home, if (userHome) res.xi else opp, away, if (userHome) opp else res.xi,
+            homeK, if (userHome) res.xi else opp, awayK, if (userHome) opp else res.xi,
             if (userHome) _formation.value else oppF, if (userHome) oppF else _formation.value,
             Staffing.skill(staffBy, home.id, Staffing.ALLENATORE), Staffing.skill(staffBy, away.id, Staffing.ALLENATORE),
             if (userHome) _mentality.value else null, if (userHome) null else _mentality.value,

@@ -1,7 +1,7 @@
-Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.158 / 167; ultimo lavoro: condivisione, maglie, trofei; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.159 / 168; ultimo lavoro: condivisione, maglie, trofei; da provare sul telefono). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (16/12 mattina, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "Condivisione, maglie, trofei (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.158). La coda è vuota: chiedi a Marco i risultati della prova sul telefono. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "Condivisione, maglie, trofei (fatto)". Controlla che l'ultima build di `main` sia verde (0.9.159). La coda è vuota: chiedi a Marco i risultati della prova sul telefono. Ogni funzione nuova va aggiunta alla guida (`engine/GuidaGioco.kt`). Chiedi prima di modificare.
 
 ## Condivisione, maglie, trofei (fatto, 16/12 mattina, Opus; 0.9.158 / 167; build da verificare, da provare sul telefono)
 - Scelte di Marco: pulsante Condividi; editor maglie nell'Editor dati per tutte le squadre; bellezza che sale con studio grafico, sponsor tecnico e addetto marketing; bonus dei trofei che cala in 3 stagioni.
@@ -10,7 +10,7 @@ Androcalcio — report (aggiornato 15/12/2026 sera: versione 0.9.158 / 167; ulti
 - Editor maglie (`ui/EditorMaglie.kt`, Editor › "Editor maglie"): tutte le squadre; stile, 3 colori (palette), colletto, bordino per casa/trasferta/terza. Interpretazione mia (da confermare con Marco): la sua squadra in carriera paga lo studio grafico (`Maglie.costoStudio`) e sale la qualità; le altre squadre gratis, salvate in `maglie_club` (non ancora usate altrove: partite e schede usano ancora i colori del club).
 - Trofei: `engine/MemoriaTrofei.kt` (+ test). A fine stagione (`memoriaTrofei` in `chiudiStagioneSocieta`) i trofei della tua squadra (dall'albo) entrano in `trofei_memoria`; bonus 100/66/33% nelle 3 stagioni: fiducia, tifosi, clima, morale giocatori (con tetti) e sconto rinnovi staff fino al 15% (`trofei_sconto_staff` in `rinnovaStaff`). Messaggio in Posta.
 - Guida aggiornata (Soldi sponsor e maglie; Tifosi stampa e dirigenza; Editor salvataggi e opzioni).
-- Decisioni aperte: usare le maglie dell'editor anche in partita 2D/3D e nelle schede squadra?
+- Decisioni di Marco (16/12 mezzogiorno, 0.9.159): ok allo studio grafico a pagamento solo per la sua squadra; le maglie dell'editor si usano in partita 2D/3D (`Maglie.coloriInCampo` in `buildLive`: casa = prima maglia, ospiti = prima tra casa/trasferta/terza che si distingue; senza maglie salvate restano i colori del club). Schede squadra ancora con i colori del club.
 
 ## Lavoro 0 (fatto, 16/12 notte, Opus; 0.9.157 / 166; build da verificare, da provare sul telefono)
 - Titoli tagliati ("Coppe europ…", "Coppe sudamerican"): `dimAdattiva` e `dimParola` in `ui/components/Tr.kt` rimpiccioliscono il testo quanto serve (mai sotto il 70%). Usate nella banda del titolo (PC7 e normale), nelle tessere del menu Home (PC7 e normale), nelle targhe di HomePc e nel menu laterale.
