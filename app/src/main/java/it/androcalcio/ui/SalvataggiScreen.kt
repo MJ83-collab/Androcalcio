@@ -42,7 +42,8 @@ fun SalvataggiScreen(
     onDelete: (Int) -> Unit,
     onEsporta: (Int, android.net.Uri) -> Unit = { _, _ -> },
     onImporta: (Int, android.net.Uri) -> Unit = { _, _ -> },
-    onCsv: (android.net.Uri) -> Unit = {}
+    onCsv: (android.net.Uri) -> Unit = {},
+    onCondividi: (Int) -> Unit = {}
 ) {
     val csv = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")
@@ -69,6 +70,8 @@ fun SalvataggiScreen(
         PcAction(onClick = { csv.launch("androcalcio_${season.replace('/', '-')}.csv") }) { Text("Esporta riepilogo stagione (CSV)") }
         Text("Classifica, rosa con presenze e gol, bilancio per categoria. Si apre con Excel o Fogli Google.",
             color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+        Text("Condividi: manda la carriera con WhatsApp, email o Drive. Chi la riceve salva il file e lo apre con Importa in uno slot.",
+            color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
         Text("☁ Cloud: premi Esporta e scegli Google Drive nella finestra. Per ripristinare, premi Importa e scegli il file da Drive.",
             color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
         slots.forEach { s ->
@@ -81,10 +84,11 @@ fun SalvataggiScreen(
                         if (s.n != SaveSlots.AUTO) PcAction(onClick = {
                             if (s.empty) onSave(s.n) else pending = SlotAction.SALVA to s
                         }) { Text("Salva") }
-                        if (s.n != SaveSlots.AUTO) PcAction(onClick = { slotFile = s.n; importa.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Importa") }
+                        if (s.n != SaveSlots.AUTO) PcAction(onClick = { slotFile = s.n; importa.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Importa") }
                         if (!s.empty) {
                             PcAction(onClick = { pending = SlotAction.CARICA to s }) { Text("Carica") }
-                            PcAction(onClick = { slotFile = s.n; esporta.launch("androcalcio-slot${s.n}.zip") }) { Text("Esporta") }
+                            PcAction(onClick = { slotFile = s.n; esporta.launch("Androcalcio_${nomeFile(s)}.zip") }) { Text("Esporta") }
+                            PcAction(onClick = { onCondividi(s.n) }) { Text("Condividi") }
                             TextButton(onClick = { pending = SlotAction.CANCELLA to s }) {
                                 Text("Cancella", color = AC.Danger)
                             }
@@ -122,3 +126,8 @@ fun SalvataggiScreen(
         )
     }
 }
+
+
+/** Nome del file chiaro: squadra e stagione, senza caratteri strani. */
+internal fun nomeFile(s: SlotInfo): String =
+    "${s.teamName.orEmpty()}_${s.season.orEmpty()}".replace('/', '-').replace(Regex("[^A-Za-z0-9_-]"), "").ifEmpty { "slot${s.n}" }

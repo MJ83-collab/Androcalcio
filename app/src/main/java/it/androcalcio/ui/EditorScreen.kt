@@ -138,11 +138,13 @@ fun EditorScreen(
     var editing by remember { mutableStateOf<Player?>(null) }
     var societaAperta by remember { mutableStateOf(false) }
     var proprietaAperta by remember { mutableStateOf(false) }
+    var maglieAperte by remember { mutableStateOf(false) }
     val menteCorrente by vm.menteDelta.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
     var confermaIngaggi by remember { mutableStateOf(false) }
 
     if (societaAperta) { EditorSocieta(vm) { societaAperta = false }; return }
+    if (maglieAperte) { EditorMaglie(vm, team) { maglieAperte = false }; return }
 
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -175,6 +177,7 @@ fun EditorScreen(
                     PcAction(onClick = { export.launch("androcalcio-dati.json") }, modifier = Modifier.fillMaxWidth()) { Text("Esporta salvataggio (JSON)") }
                     PcAction(onClick = { import.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importa salvataggio (JSON)") }
                     PcAction(onClick = { societaAperta = true }, modifier = Modifier.fillMaxWidth()) { Text("Editor di tutte le società, staff e giocatori") }
+                    PcAction(onClick = { maglieAperte = true }, modifier = Modifier.fillMaxWidth()) { Text("👕 Editor maglie (tutte le squadre)") }
                     TextButton(onClick = { confirmReset = true }) { Text("Ripristina dati predefiniti") }
                 }
             }

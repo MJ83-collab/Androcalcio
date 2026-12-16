@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "16/12/2026"
+    const val VERSIONE_GUIDA = "16/12/2026 b"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -93,8 +93,10 @@ object GuidaGioco {
                 "La cassa si muove con biglietti, sponsor, maglie, merchandising e diritti, e con stipendi, staff, cantieri e tasse.",
                 "Sponsor tecnico e sponsor di maglia hanno contratti; le maglie (casa, trasferta, terza) si cambiano negli anni e il merchandising dipende dal prezzo scelto.",
                 "Se la società va in bancarotta viene salvata da un nuovo proprietario. La Serie C non va mai in passivo.",
-                "Nel Marketing trovi sponsor e iniziative; il Giornale riassume pagelle, meteo ed xG."),
-            "15/12/2026"),
+                "Nel Marketing trovi sponsor e iniziative; il Giornale riassume pagelle, meteo ed xG.",
+                "Sulla maglia si vedono la scritta dello sponsor principale e il logo dello sponsor tecnico.",
+                "All'inizio la bellezza delle maglie è bassa (1-2 stelle): sale pagando lo studio grafico (Editor › Editor maglie), con uno sponsor tecnico più prestigioso e con un addetto marketing più bravo. Più sono belle, più si vendono."),
+            "16/12/2026"),
         Voce("Spogliatoio e capitano", "Clima di squadra e problemi con i giocatori.",
             listOf(
                 "Il clima dipende da risultati, minutaggio, ingaggi, compagni e arrivi/partenze (un 84+ alza il morale, un 90+ rende contenti anche tifosi e sponsor).",
@@ -112,8 +114,9 @@ object GuidaGioco {
             listOf(
                 "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",
                 "Le tifoserie hanno rivalità e derby che pesano su tifosi e dirigenza; una curva può anche scioperare.",
-                "La Stampa fa domande in conferenza: risposte diverse cambiano reputazione e popolarità."),
-            "15/12/2026"),
+                "La Stampa fa domande in conferenza: risposte diverse cambiano reputazione e popolarità.",
+                "I trofei vinti restano nella memoria del club per 3 stagioni (il ricordo cala piano): a ogni fine stagione alzano fiducia della dirigenza, umore dei tifosi, clima dello spogliatoio e morale dei giocatori, e lo staff rinnova chiedendo meno. Scudetto e coppe europee contano di più."),
+            "16/12/2026"),
         Voce("Campionati, coppe e nazionali", "Dove si gioca.",
             listOf(
                 "Italia (dalla A alla D), Spagna, Inghilterra, Germania e altre massime serie (Olanda, Portogallo, Belgio, Scozia, Turchia, Grecia e altri). Tutti i campionati sono simulati ogni giornata.",
@@ -124,6 +127,8 @@ object GuidaGioco {
             listOf(
                 "L'Editor modifica squadre, giocatori e storico; esporta e importa tutto in JSON con gli id.",
                 "Salvataggi: più slot, con esportazione e importazione. Gli imprevisti in corso sono dentro il salvataggio.",
+                "Condividi (in Salvataggi) manda la carriera con WhatsApp, email o Drive. Chi la riceve salva il file e lo apre con Importa in uno slot libero.",
+                "Editor maglie: cambi stile, colori, colletto e bordino delle maglie di tutte le squadre. Per le altre squadre è gratis; per la tua lo fa lo studio grafico, a pagamento.",
                 "Opzioni: difficoltà, velocità, tema (anche scuro), suoni e tutorial. L'app si aggiorna con un clic dalle release.")
             , "15/12/2026")
     )

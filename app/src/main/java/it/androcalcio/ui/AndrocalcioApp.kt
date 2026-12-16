@@ -838,7 +838,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val slots by vm.slots.collectAsStateWithLifecycle()
                     SalvataggiScreen(slots, team?.name, season,
                         { vm.saveSlot(it) }, { vm.loadSlot(it) }, { vm.deleteSlot(it) },
-                        { n, u -> vm.esportaSlot(n, u) }, { n, u -> vm.importaSlot(n, u) }, { vm.esportaCsv(it) })
+                        { n, u -> vm.esportaSlot(n, u) }, { n, u -> vm.importaSlot(n, u) }, { vm.esportaCsv(it) }, { vm.condividiSlot(it) })
                 }
                 else -> ComingSoon(screen)
             }

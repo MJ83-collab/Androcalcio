@@ -35,7 +35,9 @@ object DataIO {
         // C5: imprevisti (effetti in sospeso, già visti, ultimo giorno)
         "imp_sospesi", "imp_visti", "imp_ultimo",
         // Lavoro 5: mercato mondiale (lista vendite e offerte ricevute)
-        "mm_lista", "mm_offerte")
+        "mm_lista", "mm_offerte",
+        // 16/12: studio grafico delle maglie e memoria dei trofei
+        "maglie_studio", "trofei_memoria")
 
     suspend fun wipe(dao: AndrocalcioDao) {
         dao.clearMatches(); dao.clearYouths(); dao.clearReports()

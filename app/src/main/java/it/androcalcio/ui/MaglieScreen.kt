@@ -36,6 +36,7 @@ import it.androcalcio.ui.components.GlassCard
 import it.androcalcio.ui.components.PcButton
 import it.androcalcio.ui.components.SectionTitle
 import it.androcalcio.ui.components.money
+import androidx.compose.ui.graphics.nativeCanvas
 import it.androcalcio.ui.theme.AC
 
 /** Maglie: divisa della stagione, tre proposte del marchio tecnico, prezzo e stima delle vendite. */
@@ -57,13 +58,16 @@ fun MaglieScreen(st: MaglieStato, onTieni: () -> Unit, onScegli: (Int) -> Unit, 
             SectionTitle("Maglie della stagione (${d.marchio})")
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TreMaglie(d, 74)
+                    TreMaglie(d, 74, sponsor = st.sponsor)
+                    val bel = Maglie.bellezzaEffettiva(d, st.qualita)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text("Bellezza: ", color = AC.Text, fontSize = 13.sp)
-                        Stelle(Maglie.mezzeStelle(Maglie.bellezza(d)), 13.sp)
-                        Text(" (${Maglie.bellezza(d)}/100)" + if (st.novita) " · nuove quest'anno: +20% vendite" else "",
+                        Stelle(Maglie.mezzeStelle(bel), 13.sp)
+                        Text(" ($bel/100)" + if (st.novita) " · nuove quest'anno: +20% vendite" else "",
                             color = AC.Text, fontSize = 13.sp)
                     }
+                    Text("Qualità produzione ${st.qualita}/100: sale con lo studio grafico (Editor › Maglie, ${money(st.costoStudio)} a modifica), " +
+                        "con uno sponsor tecnico più prestigioso e con l'addetto marketing.", color = AC.TextDim, fontSize = 11.sp)
                 }
             }
         }
@@ -85,9 +89,9 @@ fun MaglieScreen(st: MaglieStato, onTieni: () -> Unit, onScegli: (Int) -> Unit, 
                     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Proposta ${i + 1} · casa ${p.casa.stile.nome.lowercase()}, ${p.casa.colletto.nome.lowercase()}",
                             color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        TreMaglie(p, 56)
+                        TreMaglie(p, 56, sponsor = st.sponsor)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Bellezza ${Maglie.bellezza(p)}/100", color = AC.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Text("Bellezza ${Maglie.bellezzaEffettiva(p, st.qualita)}/100", color = AC.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
                             PcButton("Scegli", { onScegli(i) }, compatto = true, main = true)
                         }
                     }
@@ -128,11 +132,11 @@ fun MaglieScreen(st: MaglieStato, onTieni: () -> Unit, onScegli: (Int) -> Unit, 
 private fun pct(x: Double): String { val p = ((x - 1.0) * 100).toInt(); return if (p >= 0) "+$p%" else "$p%" }
 
 @Composable
-private fun TreMaglie(d: Maglie.Divisa, lato: Int, marchio: String? = d.marchio) {
+private fun TreMaglie(d: Maglie.Divisa, lato: Int, marchio: String? = d.marchio, sponsor: String? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         listOf("Casa" to d.casa, "Trasferta" to d.trasferta, "Terza" to d.terza).forEach { (n, k) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                MagliaKit(k, Modifier.size(lato.dp, (lato * 0.9f).dp), marchio)
+                MagliaKit(k, Modifier.size(lato.dp, (lato * 0.9f).dp), marchio, sponsor)
                 Text(n, color = AC.TextDim, fontSize = 11.sp)
             }
         }
@@ -141,12 +145,12 @@ private fun TreMaglie(d: Maglie.Divisa, lato: Int, marchio: String? = d.marchio)
 
 /** Disegna una maglia: corpo, motivo dello stile, colletto e bordino sulle maniche. */
 @Composable
-fun MagliaKit(k: Maglie.Kit, modifier: Modifier = Modifier, marchio: String? = null) {
-    Canvas(modifier) { disegnaMagliaKit(k, size.width, size.height, marchio) }
+fun MagliaKit(k: Maglie.Kit, modifier: Modifier = Modifier, marchio: String? = null, sponsor: String? = null) {
+    Canvas(modifier) { disegnaMagliaKit(k, size.width, size.height, marchio, sponsor) }
 }
 
 /** Disegna la maglia [k] in un rettangolo di [w] x [h] con l'angolo in alto a sinistra nell'origine (usata anche dal titolo dell'intro). */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k: Maglie.Kit, w: Float, h: Float, marchio: String? = null) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k: Maglie.Kit, w: Float, h: Float, marchio: String? = null, sponsor: String? = null) {
     val c1 = Color(k.c1); val c2 = Color(k.c2); val c3 = Color(k.c3)
     run {
         val corpo = Path().apply {
@@ -204,5 +208,20 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.disegnaMagliaKit(k
         drawPath(corpo, Color(0x66000000), style = Stroke(width = 1.5f))
         // Logo inventato del marchio tecnico sul petto (a sinistra, come sulle maglie vere)
         if (marchio != null && w >= 40f) disegnaLogo(marchio, w * 0.58f, h * 0.22f, w * 0.15f)
+        // 16/12: scritta dello sponsor principale al centro del petto, nel colore che si legge meglio sul fondo
+        if (!sponsor.isNullOrBlank() && w >= 40f) {
+            val chiaro = (c1.red * 0.3f + c1.green * 0.59f + c1.blue * 0.11f) > 0.55f
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
+                color = if (chiaro) android.graphics.Color.rgb(20, 20, 20) else android.graphics.Color.WHITE
+                textSize = w * 0.12f
+            }
+            val testo = sponsor.uppercase().take(14)
+            val maxL = w * 0.5f
+            val l = paint.measureText(testo)
+            if (l > maxL) paint.textSize *= maxL / l
+            drawContext.canvas.nativeCanvas.drawText(testo, w * 0.5f, h * 0.52f, paint)
+        }
     }
 }

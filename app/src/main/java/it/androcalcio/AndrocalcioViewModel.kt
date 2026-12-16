@@ -47,6 +47,7 @@ import it.androcalcio.engine.Personalita
 import it.androcalcio.engine.Pubblico
 import it.androcalcio.engine.Scambi
 import it.androcalcio.engine.MercatoMondo
+import it.androcalcio.engine.MemoriaTrofei
 import it.androcalcio.engine.FairPlay
 import it.androcalcio.engine.Storia
 import it.androcalcio.engine.Mutui
@@ -1128,7 +1129,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     data class MaglieStato(
         val marchio: Maglie.Marchio = Maglie.CLUB, val divisa: Maglie.Divisa? = null, val proposte: List<Maglie.Divisa> = emptyList(),
         val puoiCambiare: Boolean = false, val obbligo: Boolean = false, val novita: Boolean = false,
-        val prezzo: Int = 0, val prezzoStandard: Int = 90, val divisione: Int = 0, val vendite: Maglie.Vendite? = null
+        val prezzo: Int = 0, val prezzoStandard: Int = 90, val divisione: Int = 0, val vendite: Maglie.Vendite? = null,
+        /** 16/12: qualità della produzione (studio grafico + marchio + marketing) e sponsor principale scritto sulla maglia. */
+        val qualita: Int = 30, val sponsor: String? = null, val studio: Int = 0, val costoStudio: Long = 0L
     )
     private val _maglie = MutableStateFlow(MaglieStato())
     val maglie: StateFlow<MaglieStato> = _maglie
@@ -1152,8 +1155,57 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         return Maglie.vendite(
             t.stadiumCapacity, div, dao.statoInt(Maglie.KEY_PREZZO), dao.statoInt(StatoKeys.TIFOSI), frac,
             dao.playersOnce(t.id).count { it.overall >= 84 }, dao.stato(Maglie.KEY_NOVITA) == _season.value,
-            divisa?.let { Maglie.bellezza(it) } ?: 50, StadioPersonale.negozi(fatte), StadioPersonale.livelloSito(fatte)
+            divisa?.let { Maglie.bellezzaEffettiva(it, qualitaMaglie()) } ?: 30, StadioPersonale.negozi(fatte), StadioPersonale.livelloSito(fatte)
         )
+    }
+
+    /** Qualità delle maglie: studio grafico pagato, prestigio del marchio tecnico, addetto marketing. */
+    private suspend fun qualitaMaglie(): Int =
+        Maglie.qualita(dao.statoInt(Maglie.KEY_STUDIO), marchioAttuale(), dao.statoInt("marketing"))
+
+    /** Nome dello sponsor principale (scritta sul petto); null se non c'è. */
+    private suspend fun sponsorMaglia(): String? =
+        SponsorDeal.decode(dao.stato("sponsor")).let { l -> l.firstOrNull { it.tipo == "maglia" } ?: l.firstOrNull { it.tipo.isBlank() } }?.name
+
+    // ---- 16/12: editor delle maglie (Editor dati), tutte le squadre ----
+    data class MagliaEditor(val divisa: Maglie.Divisa, val mia: Boolean, val costo: Long, val sponsor: String?, val qualita: Int)
+
+    suspend fun magliaPerEditor(t: Team): MagliaEditor = withContext(Dispatchers.IO) {
+        val me = selectedTeam.value
+        if (me != null && t.id == me.id) {
+            val d = Maglie.Divisa.decode(dao.stato(Maglie.KEY))
+                ?: Maglie.genera(marchioAttuale(), t.colorPrimary, t.colorSecondary, kotlin.random.Random(Maglie.seme(t.id, "inizio", marchioAttuale().nome)))
+            MagliaEditor(d, true, Maglie.costoStudio(scalaDi(t), dao.statoInt(Maglie.KEY_STUDIO)), sponsorMaglia(), qualitaMaglie())
+        } else {
+            val d = Maglie.decodeClub(dao.stato(Maglie.KEY_CLUB))[t.id]
+                ?: Maglie.genera(Maglie.marchioDi(null), t.colorPrimary, t.colorSecondary, kotlin.random.Random(Maglie.seme(t.id, "club", "editor")))
+            MagliaEditor(d, false, 0L, t.sponsor.takeIf { it.isNotBlank() }, 40)
+        }
+    }
+
+    /** Salva le maglie modificate. La tua squadra in carriera paga lo studio grafico (e la qualità sale); le altre sono gratis. */
+    fun salvaMagliaEditor(t: Team, d: Maglie.Divisa) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val me = selectedTeam.value
+            if (me != null && t.id == me.id) {
+                val tt = dao.team(me.id)
+                val studio = dao.statoInt(Maglie.KEY_STUDIO)
+                val costo = Maglie.costoStudio(scalaDi(tt), studio)
+                if (tt.budget < costo) { _notice.value = "Servono ${money(costo)} per lo studio grafico."; return@launch }
+                dao.updateTeam(tt.copy(budget = tt.budget - costo))
+                registra(tt.id, "Studio grafico maglie", -costo, tt.budget - costo)
+                val nuovo = (studio + Maglie.STUDIO_PASSO).coerceAtMost(Maglie.STUDIO_MAX)
+                dao.setStato(Stato(Maglie.KEY_STUDIO, nuovo.toString()))
+                dao.setStato(Stato(Maglie.KEY, d.encode()))
+                caricaMaglie()
+                _notice.value = "Maglie aggiornate dallo studio grafico (${money(costo)}). Qualità produzione ${qualitaMaglie()}/100" +
+                    (if (nuovo == studio) " (lo studio ha già dato il massimo)." else ".")
+            } else {
+                val m = Maglie.decodeClub(dao.stato(Maglie.KEY_CLUB)) + (t.id to d)
+                dao.setStato(Stato(Maglie.KEY_CLUB, Maglie.encodeClub(m)))
+                _notice.value = "Maglie di ${t.name} salvate."
+            }
+        }
     }
 
     private suspend fun caricaMaglie() {
@@ -1176,8 +1228,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 .also { dao.setStato(Stato(Maglie.KEY_PROPOSTE, Maglie.encodeProposte(it))) }
         }
         val div = divisioneDi(t)
+        val studio = dao.statoInt(Maglie.KEY_STUDIO)
         _maglie.value = MaglieStato(m, divisa, proposte, puoi, obbligo, dao.stato(Maglie.KEY_NOVITA) == s,
-            dao.statoInt(Maglie.KEY_PREZZO), Maglie.prezzoStandard(div), div, venditeMaglie(t, 0.5))
+            dao.statoInt(Maglie.KEY_PREZZO), Maglie.prezzoStandard(div), div, venditeMaglie(t, 0.5),
+            qualitaMaglie(), sponsorMaglia(), studio, Maglie.costoStudio(scalaDi(t), studio))
     }
 
     fun aggiornaMaglie() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) { caricaMaglie() } }
@@ -5722,7 +5776,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun rinnovaStaff(s: Staff, anni: Int) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
             val me = selectedTeam.value
-            val nuovo = s.copy(contract = anni, salary = Annunci.nuovoIngaggio(s, anni, if (me != null) scalaDi(me) else 1.0))
+            // 16/12: la memoria dei trofei fa restare lo staff più volentieri (sconto fino al 15%)
+            val sconto = (dao.stato("trofei_sconto_staff")?.toIntOrNull() ?: 0).coerceIn(0, 15)
+            val base = Annunci.nuovoIngaggio(s, anni, if (me != null) scalaDi(me) else 1.0)
+            val nuovo = s.copy(contract = anni, salary = base * (100 - sconto) / 100)
             dao.updateStaffs(listOf(nuovo))
             _notice.value = "${s.name} rinnova per $anni ${if (anni == 1) "anno" else "anni"}: ${money(nuovo.salary)} l'anno."
         }
@@ -7704,6 +7761,27 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Condivide uno slot con il menu di Android (WhatsApp, email, Drive): file zip con nome chiaro. */
+    fun condividiSlot(n: Int) {
+        viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+            val info = SaveSlots.list(ctx).firstOrNull { it.n == n }
+            if (info == null || info.empty) { _notice.value = "Lo slot $n è vuoto."; return@launch }
+            val dir = java.io.File(ctx.cacheDir, "condivisi").apply { mkdirs() }
+            dir.listFiles()?.filter { it.name.startsWith("Androcalcio_") && it.name.endsWith(".zip") }?.forEach { it.delete() }
+            val f = java.io.File(dir, "Androcalcio_${it.androcalcio.ui.nomeFile(info)}.zip")
+            val ok = try { f.outputStream().use { SaveSlots.esporta(ctx, n, it) } } catch (e: Exception) { false }
+            if (!ok) { _notice.value = "Non riesco a preparare il file da condividere."; return@launch }
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+            val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/zip")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                .putExtra(android.content.Intent.EXTRA_TEXT, "Carriera Androcalcio: ${info.teamName}, stagione ${info.season}. Aprila con Salvataggi › Importa.")
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            withContext(Dispatchers.Main) {
+                ctx.startActivity(android.content.Intent.createChooser(i, "Condividi la carriera").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+
     /** Riepilogo della stagione in CSV: classifica, rosa, bilancio. */
     fun esportaCsv(uri: android.net.Uri) {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -8010,8 +8088,38 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A fine stagione: fair play finanziario, record, Hall of Fame. `vecchia` è il nome della stagione appena chiusa. */
+    /**
+     * 16/12 (Marco): i trofei della stagione entrano nella memoria del club; ogni fine stagione la memoria
+     * (100%, 66%, 33% nelle 3 stagioni) migliora dirigenza, tifosi, spogliatoio, morale dei giocatori e rinnovi dello staff.
+     */
+    private suspend fun memoriaTrofei(meId: Long, vecchia: String) {
+        val me = dao.team(meId)
+        val massima = dao.allTeams().filter { it.nazione == me.nazione }.groupBy { it.campionato }
+            .minByOrNull { e -> e.value.minOf { it.id } }?.key
+        val vinti = dao.albo().first().filter { it.season == vecchia && it.vincitore == me.name }
+        val nuovi = vinti.map { a ->
+            val massimaSerie = a.competizione == "Campionato $massima"
+            MemoriaTrofei.Trofeo(vecchia, MemoriaTrofei.punti(a.competizione, massimaSerie), a.competizione)
+        }
+        val mem = MemoriaTrofei.pulisci(MemoriaTrofei.decode(dao.stato(MemoriaTrofei.KEY)).filter { it.stagione != vecchia } + nuovi, vecchia)
+        dao.setStato(Stato(MemoriaTrofei.KEY, MemoriaTrofei.encode(mem)))
+        val e = MemoriaTrofei.effetti(MemoriaTrofei.bonus(mem, vecchia))
+        dao.setStato(Stato("trofei_sconto_staff", e.scontoStaffPct.toString()))
+        if (mem.isEmpty()) return
+        dao.setStatoInt(StatoKeys.FIDUCIA, dao.statoInt(StatoKeys.FIDUCIA) + e.fiducia)
+        dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + e.tifosi)
+        dao.setStatoInt(StatoKeys.CLIMA, dao.statoInt(StatoKeys.CLIMA) + e.clima)
+        if (e.morale > 0) dao.playersOnce(meId).forEach { p -> dao.updatePlayer(p.copy(morale = (p.morale + e.morale).coerceAtMost(100))) }
+        val elenco = mem.joinToString(", ") { "${it.nome} ${it.stagione}" }
+        salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.GIOCATORI,
+            (if (nuovi.isNotEmpty()) "Trofei vinti: ${nuovi.joinToString(", ") { it.nome }}. " else "Il ricordo dei trofei pesa ancora. ") +
+                "Memoria del club ($elenco): dirigenza +${e.fiducia}, tifosi +${e.tifosi}, spogliatoio +${e.clima}, morale giocatori +${e.morale}" +
+                (if (e.scontoStaffPct > 0) ", lo staff rinnova chiedendo il ${e.scontoStaffPct}% in meno." else "."), "DIRIGENZA")))
+    }
+
     private suspend fun chiudiStagioneSocieta(meId: Long, vecchia: String) {
         pagaMutui(meId)
+        runCatching { memoriaTrofei(meId, vecchia) }
         // Fair play: perdita operativa degli ultimi tre anni
         val t0 = dao.team(meId)
         val ops = (FairPlay.decode(dao.stato("ffp_perdite")).filter { it.first != vecchia } +

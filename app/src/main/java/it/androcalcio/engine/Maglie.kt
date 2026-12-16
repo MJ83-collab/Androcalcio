@@ -223,6 +223,32 @@ object Maglie {
         return (stile + contr + det).coerceIn(0, 100)
     }
 
+    // ---- 16/12 (Marco): bellezza che parte bassa e sale con studio grafico, sponsor tecnico e addetto marketing ----
+    const val KEY_STUDIO = "maglie_studio"         // punti dello studio grafico pagato nell'editor (0..60)
+    const val KEY_CLUB = "maglie_club"             // maglie modificate nell'Editor dati: teamId=divisa codificata, separate da '¦'
+    const val STUDIO_MAX = 60
+    const val STUDIO_PASSO = 8
+
+    /** Prestigio del marchio tecnico (0 senza sponsor, 8..25): i marchi più prestigiosi fanno maglie più belle. */
+    fun prestigio(m: Marchio): Int = if (m == CLUB) 0 else 8 + Math.floorMod(m.nome.hashCode(), 18)
+
+    /** Qualità della produzione 0..100: studio grafico + prestigio del marchio + addetto marketing (livello 0..3). */
+    fun qualita(studio: Int, marchio: Marchio, marketing: Int): Int =
+        (8 + studio.coerceIn(0, STUDIO_MAX) + prestigio(marchio) + marketing.coerceIn(0, 3) * 5).coerceIn(0, 100)
+
+    /** Bellezza vera: il disegno conta, ma con poca qualità (inizio carriera) resta sulle 1-2 stelle. */
+    fun bellezzaEffettiva(d: Divisa, qualita: Int): Int = (bellezza(d) * (0.35 + 0.65 * qualita.coerceIn(0, 100) / 100.0)).toInt().coerceIn(0, 100)
+
+    /** Costo di una commissione allo studio grafico: sale con la divisione e con i punti già raggiunti. */
+    fun costoStudio(scala: Double, studio: Int): Long = ((150_000L + studio * 10_000L) * scala).toLong() / 10_000L * 10_000L
+
+    fun decodeClub(s: String?): Map<Long, Divisa> = s.orEmpty().split("¦").mapNotNull { r ->
+        val i = r.indexOf('='); if (i <= 0) return@mapNotNull null
+        val id = r.substring(0, i).toLongOrNull() ?: return@mapNotNull null
+        Divisa.decode(r.substring(i + 1))?.let { id to it }
+    }.toMap()
+    fun encodeClub(m: Map<Long, Divisa>) = m.entries.joinToString("¦") { "${it.key}=${it.value.encode()}" }
+
     /** Bellezza della divisa: conta di più la maglia di casa. */
     fun bellezza(d: Divisa): Int = (bellezza(d.casa) * 0.5 + bellezza(d.trasferta) * 0.3 + bellezza(d.terza) * 0.2).toInt()
 
