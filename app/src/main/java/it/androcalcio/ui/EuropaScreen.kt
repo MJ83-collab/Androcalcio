@@ -102,7 +102,13 @@ fun EuropaScreen(st: EuropaStato, teams: List<Team>, miaId: Long, sud: Boolean =
                 SectionTitle(CoppeEuropee.nomeTurno(stage))
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ms.sortedBy { it.round }.forEach { m -> Riga(m, byId, miaId) }
+                        // Lavoro 0: etichette Andata / Ritorno (o Gara unica)
+                        val gare = ms.groupBy { it.round }.toSortedMap().values.toList()
+                        gare.forEachIndexed { k, g ->
+                            Text(when { gare.size == 1 -> "Gara unica"; k == 0 -> "Andata"; else -> "Ritorno" },
+                                color = AC.TextDim, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            g.forEach { m -> Riga(m, byId, miaId) }
+                        }
                     }
                 }
             }

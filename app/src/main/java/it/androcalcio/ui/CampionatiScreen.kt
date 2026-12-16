@@ -153,7 +153,12 @@ private fun TabelloneCoppa(partite: List<MatchResult>?, byId: Map<Long, Team>, m
             Text("${ms.count { it.played }}/${ms.size} giocate", color = AC.TextDim, fontSize = 11.sp)
         }
         PaperPanel(Modifier.fillMaxWidth()) {
-            ms.sortedBy { it.round }.forEachIndexed { i, m -> MatchLine(m, byId, miaId, i) }
+            val gare = ms.groupBy { it.round }.toSortedMap().values.toList()
+            gare.forEachIndexed { k, g ->
+                Text(when { gare.size == 1 -> "Gara unica"; k == 0 -> "Andata"; else -> "Ritorno" },
+                    color = AC.PaperText, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                g.forEachIndexed { i, m -> MatchLine(m, byId, miaId, i) }
+            }
         }
     }
 }

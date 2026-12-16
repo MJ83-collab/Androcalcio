@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import it.androcalcio.ui.components.Text
 import it.androcalcio.ui.components.maiuscolo
+import it.androcalcio.ui.components.dimAdattiva
+import it.androcalcio.ui.components.dimParola
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -334,7 +336,7 @@ private fun Targa(testo: String, colore: Color, modifier: Modifier, onClick: () 
     Text(maiuscolo(testo), modifier.clip(RoundedCornerShape(3.dp))
         .background(Brush.verticalGradient(listOf(colore, Color(colore.red * 0.55f, colore.green * 0.55f, colore.blue * 0.55f))))
         .border(1.dp, Color(0xFF0E1A33), RoundedCornerShape(3.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
-        color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+        color = Color.White, fontWeight = FontWeight.Black, fontSize = dimAdattiva(maiuscolo(testo), 11f, 16), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
 }
 
 @Composable

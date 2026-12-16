@@ -54,3 +54,16 @@ fun Text(
 
 /** Testo già tradotto e poi in MAIUSCOLO (pulsanti, menu, lettere in colonna): si traduce prima di cambiare le maiuscole. */
 fun maiuscolo(s: String): String = (if (Lingua.inglese) Traduzioni.en(s) else s).uppercase()
+
+
+/**
+ * Lavoro 0: dimensione del testo perché un titolo stia su una riga senza tagli ("COPPE SUDAMERICANE").
+ * [maxCaratteri] = quanti caratteri entrano alla dimensione [base]; mai sotto il 70%.
+ */
+fun dimAdattiva(testo: String, base: Float, maxCaratteri: Int): androidx.compose.ui.unit.TextUnit =
+    androidx.compose.ui.unit.TextUnit((base * minOf(1f, maxCaratteri.toFloat() / testo.length.coerceAtLeast(1))).coerceAtLeast(base * 0.7f),
+        androidx.compose.ui.unit.TextUnitType.Sp)
+
+/** Come [dimAdattiva], ma guarda la parola più lunga: per le voci su due righe (le parole non si spezzano a metà). */
+fun dimParola(testo: String, base: Float, maxCaratteri: Int): androidx.compose.ui.unit.TextUnit =
+    dimAdattiva(testo.split(' ').maxByOrNull { it.length } ?: testo, base, maxCaratteri)

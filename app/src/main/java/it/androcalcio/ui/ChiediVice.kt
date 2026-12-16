@@ -10,6 +10,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,5 +64,12 @@ fun ChiediVice(
 /** Piccolo tasto da mettere in un angolo della schermata. */
 @Composable
 fun TastoVice(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) { Text("🧠 Chiedi al vice", fontSize = 12.sp) }
+    // Lavoro 0: tondo piccolo e semitrasparente, in basso a destra, per non coprire i giocatori delle liste
+    androidx.compose.foundation.layout.Box(
+        modifier.padding(end = 8.dp, bottom = 8.dp).size(44.dp)
+            .background(androidx.compose.ui.graphics.Color(0xCC0A1A6B), androidx.compose.foundation.shape.CircleShape)
+            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) { Text("🧠", fontSize = 20.sp) }
 }
