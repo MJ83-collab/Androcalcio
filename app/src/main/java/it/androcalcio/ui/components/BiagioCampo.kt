@@ -15,8 +15,6 @@ import it.androcalcio.engine.Biagio
 import it.androcalcio.engine.BiagioScenette
 import it.androcalcio.engine.Falso3D
 import it.androcalcio.engine.Prospettiva
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.max
@@ -49,7 +47,7 @@ internal object BiagioFigure {
 /** Biagio adesso, in coordinate del campo (0..1). */
 /** Scenetta dopo l'intro (ui/ScenettaBiagio): Biagio lo muove la scenetta, non la partita. [pronto] = il motore 83Kfake disegna. */
 internal object BiagioScenetta {
-    var ora by androidx.compose.runtime.mutableStateOf<BiagioOra?>(null)
+    @Volatile var ora: BiagioOra? = null      // letto a ogni fotogramma dal disegno
     @Volatile var pronto = false
 }
 
