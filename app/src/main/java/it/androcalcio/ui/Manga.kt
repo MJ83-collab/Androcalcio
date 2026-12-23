@@ -176,6 +176,8 @@ fun MangaPitch(
     val bersagli = Array<Offset?>(22) { null }
     // Pezzo 1: ciclo di gioco (+1 ogni 2,2 s) per i tempi degli smarcamenti, e resistenza (RE) dei 22 da 0 a 1
     val cicloGioco = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Tecnica dei 22: decide finte e colpi difficili che si vedono (engine/Tecnica)
+    remember(homeXI, awayXI, hf, af) { it.androcalcio.engine.Tecnica.inCampo = (homeNums + awayNums).associate { n -> n.second.id to it.androcalcio.engine.Tecnica.di(n.second) }; 0 }
     val resistenzaGioc = remember(homeXI, awayXI, hf, af) {
         FloatArray(22) { i ->
             val pl = (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second

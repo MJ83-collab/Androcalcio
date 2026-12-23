@@ -1,0 +1,3 @@
+<!doctype html><body style="margin:0;background:#000"><script src="motore.js"></script><script src="scena.js"></script><script>
+async function avvia(W,H){const m=new Motore(W,H);for(const l of[0,1])m.corpo(l,await(await fetch(`corpo${l}.json`)).json(),await(await fetch(`corpo${l}.bin`)).arrayBuffer());const cj=await fetch('cane0.json');if(cj.ok)m.corpo('c',await cj.json(),await(await fetch('cane0.bin')).arrayBuffer());window.S=new Scena3(m,{data:new Uint8Array(await(await fetch('pieghe.bin')).arrayBuffer()),width:512,height:512});return true}
+</script></body>

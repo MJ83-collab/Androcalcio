@@ -12,7 +12,7 @@ object Scena83K {
     /** Stesso ordine di assets/k83/pose.json (lo controlla Scena83KTest). */
     val MOSSE = listOf("fermo", "cammina", "corre", "pronto", "tiro", "passa", "su", "salto", "corre_su", "corre_pugno", "aereo", "ginocchia",
         "capriola", "disteso", "culla", "robot", "gallina", "urlo", "deluso1", "deluso2", "tuffoS", "tuffoD", "scivolata", "caduta", "testa", "presa",
-        "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto",
+        "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto", "corsetta", "volee", "doppio_passo", "veronica",
         "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
@@ -34,7 +34,10 @@ object Scena83K {
         fun m(n: String, q: Float = k) = FigureHD.Companion.Mossa(n, q)
         return when (g) {
             Animazioni.Gesto.NESSUNO -> null
-            Animazioni.Gesto.CALCIO, Animazioni.Gesto.VOLEE -> m("tiro", FigureHD.puntoCalcio(k, forzato))
+            Animazioni.Gesto.CALCIO -> m("tiro", FigureHD.puntoCalcio(k, forzato))
+            Animazioni.Gesto.VOLEE -> m("volee", FigureHD.puntoCalcio(k, forzato))
+            Animazioni.Gesto.DOPPIO_PASSO -> m("doppio_passo")
+            Animazioni.Gesto.VERONICA -> m("veronica")
             Animazioni.Gesto.PASSAGGIO -> m("passa", FigureHD.puntoCalcio(k, forzato))
             Animazioni.Gesto.TUFFO -> puntoTuffo(if (forzato) t else t * g.durata)?.let { m(if (lato * cos(ang) >= 0f) "tuffoS" else "tuffoD", it) }
             Animazioni.Gesto.SCIVOLATA -> m("scivolata")
@@ -54,7 +57,10 @@ object Scena83K {
     // ---- Messaggi per il motore grafico ----
     /** Un uomo in campo adesso: posizione 0..1, [salto] metri, [ang] radianti (0 = verso la porta di destra). */
     class Uomo(val x: Float, val y: Float, val salto: Float, val ang: Float, val mossa: String, val k: Float)
-    class Cane(val x: Float, val y: Float, val versoX: Float, val mossa: String, val k: Float, val pallina: Triple<Float, Float, Float>?)
+    class Cane(val x: Float, val y: Float, val versoX: Float, val mossa: String, val k: Float, val pallina: Triple<Float, Float, Float>?,
+               /** Scenette (23/12): guinzaglio (x, y 0..1, metri da terra), cose (0 cappello, 1 panino, 2 pallina, 3 limone), fumetto e dove sta. */
+               val corda: List<Triple<Float, Float, Float>> = emptyList(), val cose: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList(),
+               val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
 
     private fun cx(x: Float) = (x * Falso3D.LUNGHEZZA * 100f).roundToInt()
     private fun cy(y: Float) = (y * Falso3D.LARGHEZZA * 100f).roundToInt()
@@ -69,12 +75,16 @@ object Scena83K {
             append(',').append(cx(u.x)).append(',').append(cy(u.y)).append(',').append((u.salto * 100f).roundToInt())
             append(',').append((u.ang * 1000f).roundToInt()).append(',').append(indice(u.mossa)).append(',').append((u.k * 1000f).roundToInt())
         }
-        if (cane == null) append(",0,0") else {
+        if (cane == null) append(",0,0,0,0,\"\",0,0,0") else {
             val yaw = if (cane.versoX == 0f) 0.25f else (PI / 2).toFloat() * (if (cane.versoX > 0f) 1f else -1f)
             append(",1,").append(cx(cane.x)).append(',').append(cy(cane.y)).append(',').append((yaw * 1000f).roundToInt())
             append(',').append(indice("c_" + cane.mossa)).append(',').append((cane.k * 1000f).roundToInt())
             val p = cane.pallina
             if (p == null) append(",0") else append(",1,").append(cx(p.first)).append(',').append(cy(p.second)).append(',').append((p.third * 100f).roundToInt())
+            fun punto(q: Triple<Float, Float, Float>) { append(',').append(cx(q.first)).append(',').append(cy(q.second)).append(',').append((q.third * 100f).roundToInt()) }
+            append(',').append(cane.corda.size); cane.corda.forEach { punto(it) }
+            append(',').append(cane.cose.size); cane.cose.forEach { append(',').append(it.first); punto(it.second) }
+            append(',').append(testo(cane.battuta ?: "")); punto(cane.parla ?: Triple(cane.x, cane.y, 1.05f))
         }
     }
 

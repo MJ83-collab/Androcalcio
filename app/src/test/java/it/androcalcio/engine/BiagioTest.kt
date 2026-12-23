@@ -70,7 +70,7 @@ class BiagioTest {
                 prima?.let { p -> a.uomini.forEachIndexed { i, u -> assertTrue("$s $t: l'uomo $i salta", kotlin.math.hypot(u.x - p.uomini[i].x, u.y - p.uomini[i].y) < 0.2f) } }
                 if (a.guinzaglio != null || a.oggetti.isNotEmpty()) guinzaglioOCosa = true
                 if (a.guinzaglio == BiagioScenette.Guinzaglio.TESO) assertTrue("$s $t: guinzaglio di gomma", kotlin.math.abs(a.x - a.uomini[0].x) < 9.5f)
-                prima?.let { p -> if (p.oggetti.size == a.oggetti.size) a.oggetti.forEachIndexed { i, o -> if (o.cosa == p.oggetti[i].cosa && a.verso == p.verso && a.mossa == p.mossa) assertTrue("$s $t: ${o.cosa} salta di ${kotlin.math.abs(o.x - p.oggetti[i].x)}", kotlin.math.abs(o.x - p.oggetti[i].x) < 1.3f) } }
+prima?.let { p -> if (p.oggetti.size == a.oggetti.size && a.verso == p.verso && a.mossa == p.mossa) for (o in a.oggetti) { val d = p.oggetti.filter { it.cosa == o.cosa }.minOfOrNull { kotlin.math.abs(it.x - o.x) } ?: 0f; assertTrue("$s $t: ${o.cosa} salta di $d", d < 1.3f) } }
                 for (c in BiagioScenette.corda(a, t)) assertTrue("$s $t: guinzaglio sotto terra", c.third >= 0f)
                 prima = a; t += 1 / 60f
             }

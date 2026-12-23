@@ -11,6 +11,7 @@ class App:
         s.p.on('console',lambda m:None if 'ReadPixels' in m.text else print('JS',m.text[:300]));s.p.on('pageerror',lambda e:print('ERR',str(e)[:400]))
         s.p.goto(f'http://127.0.0.1:{s.sv.server_port}/pagina.html?amano&q={q}');s.p.wait_for_function("K83.esito!='carico'",timeout=60000);print(s.p.evaluate('K83.misura()'))
     def prepara(s,d):s.p.evaluate('d=>K83.prepara(d)',d)
+    def schermo(s,nome):s.p.screenshot(path=nome)      # con il fumetto, che sta sopra al disegno
     def foto(s,st,nome,n=1):
         d=s.p.evaluate("""([a,n])=>{const s=K83.s;s.stato(a);s.stato(a);s.ts=-1e9;for(let i=0;i<20;i++)s.passo(.05);if(!s.disegna(.016))return '';const g=s.m.g,e=g.getError();if(e)console.log('GL',e);return s.m.c.toDataURL('image/jpeg',.92)}""",[st,n])
         open(nome,'wb').write(base64.b64decode(d.split(',')[1]))
@@ -27,13 +28,13 @@ def squadre(sera=False):
     for t,k in enumerate((CASA,OSP)):
         for i in range(11):g.append(dict(k=POR if i==0 else k,n=i+1,nome=NO[(i+t*3)%11],pelle=PEL[(i*3+t)%5],cap=CAP[(i+t)%4],tag=(i*2+t)%5,barba=[0,.6,.2][i%3],sc=SC[i%5]))
     g.append(dict(k=ARB,n=0,nome='',pelle=PEL[0],cap=CAP[0],tag=1,barba=0,sc='#111114'));return dict(cart=CART,tifo=['#c4182c','#f5f5f5'],sera=sera,g=g)
-def scena(bx,by,cam,mosse=None,bq=0,festa=0,fuoco=(5250,3400),verso=1,porta=9,cane=None,gialla=None):
+def scena(bx,by,cam,mosse=None,bq=0,festa=0,fuoco=(5250,3400),verso=1,porta=9,cane=None,gialla=None,extra=None):
     P=[(300,3400),(2200,900),(1900,2600),(1900,4300),(2300,5900),(4300,1500),(4000,3300),(4300,5000),(6300,1000),(bx-60,by+40),(6200,5600),(10250,3500),(7600,900),(7900,2700),(7800,4200),(7500,6000),(6100,1900),(5900,3600),(6100,5000),(4700,1600),(bx+190,by+70),(4500,5300),(bx-900,by+900)]
     a=[bx,by,bq,cam,festa,*fuoco,verso,porta,len(P)]
     for i,(x,y) in enumerate(P):
         an=math.atan2(by-y,bx-x)
         m,k=(mosse or {}).get(i,(['corre','cammina','fermo','pronto'][i%4],(i*137)%1000));a+=[int(x),int(y),0,int(an*1000),IDX[m],k]
-    a+=[1,*cane] if cane else [0];a+=[1,*gialla] if gialla else [0];return a
+    a+=[1,*cane] if cane else [0];a+=[1,*gialla] if gialla else [0];return a+(extra or [0,0,'',0,0,0])
 if __name__=='__main__':
     U=sys.argv[1] if len(sys.argv)>1 else '.';A=App();A.prepara(squadre())
     A.foto(scena(5400,3600,0),U+'/a0.jpg');A.foto(scena(5400,5600,1),U+'/a1.jpg');A.foto(scena(8300,3000,3),U+'/a2.jpg');A.foto(scena(9400,3900,5,{9:('tiro',620)}),U+'/a3.jpg')

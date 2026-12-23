@@ -126,13 +126,14 @@ internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva) {
 /** Fumetto a punti sopra la testa di Biagio; resta sempre dentro lo schermo. */
 private fun DrawScope.fumetto(testo: String, punta: Offset, u: Float) {
     if (punta.x < 0f || punta.x > size.width) return
-    val g = testo.map { PixelFont.glifo(it) }; val colonne = g.sumOf { it[0].length + 1 } - 1; val righe = g[0].size
+    val g = testo.map { PixelFont.glifo(it) }; val colonne = g.sumOf { it[0].length + 1 } - 1; val righe = g[0].size; val l0 = g[0][0].length
     val q = (u * 0.075f).coerceIn(2f, (size.width * 0.86f / colonne).coerceAtLeast(2f)); val w = colonne * q; val h = righe * q; val m = q * 3f
     val x = (punta.x - w / 2).coerceIn(m + q, (size.width - w - m - q).coerceAtLeast(m + q)); val y = (punta.y - h - m * 2.6f).coerceAtLeast(m + q)
     drawRect(Color(0xFF14161C), Offset(x - m - q, y - m - q), Size(w + 2 * m + 2 * q, h + 2 * m + 2 * q))
     drawRect(Color.White, Offset(x - m, y - m), Size(w + 2 * m, h + 2 * m))
     for (i in 0..3) drawRect(Color.White, Offset(punta.x - (3 - i) * q, y + h + m + i * q), Size((3 - i) * 2 * q + q, q))
     var cx = x
+    testo.forEachIndexed { i, ch -> if (ch in "ÀÈÉÌÒÙ") { val ax = x + i * (l0 + 1) * q; val su = ch == 'É'; drawRect(Color(0xFF14161C), Offset(ax + (if (su) 3 else 1) * q, y - 2.6f * q), Size(q, q)); drawRect(Color(0xFF14161C), Offset(ax + 2 * q, y - 1.8f * q), Size(q, q)) } }
     for (l in g) { l.forEachIndexed { r, riga -> riga.forEachIndexed { c, ch -> if (ch != '.' && ch != ' ') drawRect(Color(0xFF14161C), Offset(cx + c * q, y + r * q), Size(q + 0.5f, q + 0.5f)) } }; cx += (l[0].length + 1) * q }
 }
 

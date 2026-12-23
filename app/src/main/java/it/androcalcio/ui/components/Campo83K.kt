@@ -111,11 +111,14 @@ private class Regista83K {
         val quarto = cane?.quarto?.let { uomo(it.x, it.y, -890L, 0xFFE8B98F, Color(0xFF1A1D26)).copy(forza = it.gesto, forzaT = it.t) }
             ?: uomo(0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
         val elenco = q.omini + arb + uomo(q.guardalinee?.first ?: q.bx.coerceIn(0.52f, 0.97f), 1.02f, -801L, 0xFFE8B98F) +
-            uomo(q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto
+            uomo(q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto +
+            // due addetti alla sicurezza sempre a bordo campo; nelle scenette di Biagio si muovono loro
+            (0..1).map { i -> cane?.addetti()?.getOrNull(i) ?: uomo(if (i == 0) 0.30f else 0.70f, 1.05f, -891L - i, if (i == 0) 0xFFE8B98F else 0xFF9A6240, Color(0xFFE6F01E)) }
         fun chi(o: Omino3D, i: Int) = if (o.id != 0L) o.id else -(i + 1L)
         val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
+        animazioni.finte = q.festa == null && q.piazzato == null
         Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
-            Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L)
+            Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L, tecnica = it.androcalcio.engine.Tecnica.inCampo[o.id] ?: 0)
         }, q.bx * Falso3D.LUNGHEZZA, q.by * Falso3D.LARGHEZZA, dt, q.quota.coerceIn(0f, 1f) * QUOTA_MAX)
         animazioni.ultimoNs = ns
         if (animazioni.calci > 0) it.androcalcio.engine.Suoni.campo.suona(it.androcalcio.engine.Suoni.Effetto.TOCCO)
@@ -138,7 +141,7 @@ private class Regista83K {
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
         val stato = Scena83K.stato(q.bx, q.by, q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
             con?.takeIf { metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
-            cane?.let { Scena83K.Cane(it.x, it.y, it.versoX, it.mossa, it.k, it.pallina) })
+            cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { it.first.ordinal to it.second }, b.battuta, b.parla) })
 
         val nomi = CartelliCampo.nomi.ifEmpty { listOf("Androcalcio", "Sport TV") }
         val tifosi = q.tifo?.coloriCasa ?: (Color(q.hud.casa.colorPrimary) to Color(q.hud.casa.colorSecondary))
@@ -159,6 +162,7 @@ private class Regista83K {
             else Scena83K.gesto(gesto, if (o.forza != null) o.forzaT else s?.t ?: 0f, o.forza != null, if (o.forza != null) o.forzaLato else s?.lato ?: 1f, ang)
                 ?: FigureHD.mossa(o.pose, vel, (s?.fase ?: 0f) / (2f * PI.toFloat()), s?.tempo ?: 0f, abs(o.id), pronto, o.braccia)
                 ?: FigureHD.Companion.Mossa("pronto", 0f)
+        val nome = if (m.nome == "corre" && vel < 4.6f) "corsetta" else m.nome      // falcata giusta: i piedi non pattinano
         // in festa ci si gira verso la telecamera, che sta sul lato vicino (y = 0)
         val mira = if (m.viso) -(PI / 2).toFloat() + ((abs(o.id) % 5) - 2) * 0.28f else ang
         val giro2 = 2f * PI.toFloat()
@@ -168,7 +172,7 @@ private class Regista83K {
             if (!s.angFigura.isNaN()) { val d = corto(mira - s.angFigura); val p = 11f * dt.coerceIn(0f, 0.1f); a = s.angFigura + d.coerceIn(-p, p) }
             s.angFigura = a
         }
-        return Scena83K.Uomo(o.x, o.y, m.salto, corto(a + m.giro), m.nome, m.k)
+        return Scena83K.Uomo(o.x, o.y, m.salto, corto(a + m.giro), nome, m.k)
     }
 
     private fun aspetto(o: Omino3D, hud: Hud3D): Scena83K.Aspetto {

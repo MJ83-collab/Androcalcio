@@ -33,6 +33,7 @@ object GuidaGioco {
                 "Gol e occasioni hanno replay con cambio telecamera automatico e un pulsante 🎥 manuale, con pubblico, panchine e megaschermi. L'esultanza dura circa 8 secondi, si vede dal basso con le tribune alle spalle e si può saltare.",
                 "Giocatori nuovi in 3D: corsa, camminata, attesa, tiro, passaggio ed esultanze hanno figure disegnate una per una, con la maglia vera, il numero sulla schiena, i capelli e la barba della scheda del giocatore. Con la grafica leggera restano i giocatori di prima.",
                 "Due stili per la partita 3D, da Opzioni › Stile della partita 3D: retroHD (pixel art) e 83Kfake (3D moderno, in prova). La partita è la stessa, cambia solo il disegno. Se il telefono non regge 83Kfake si torna da soli a retroHD.",
+                "Nello stile 83Kfake i giocatori con tecnica alta provano doppi passi e giri su se stessi quando hanno un avversario addosso. Rovesciate, colpi di tacco e pallonetti li tenta più spesso chi ha piedi buoni. Cambia lo spettacolo, non il risultato.",
                 "Le maglie si vedono come sono davvero: strisce, bande e terzo colore scelti nell'editor o nel Marketing sono addosso ai giocatori nel 3D.",
                 "Arbitri più o meno capaci, VAR e meteo cambiano la partita. L'assistente ti dà consigli (livelli: Attivo, Discreto, Muto).",
                 "Allo stadio la curva fa spettacolo: fumogeni, bandieroni, coreografie coi cartoncini e due megaschermi con il risultato e gli spot dei tuoi sponsor. Dopo un gol la telecamera stacca sulla curva in festa.",

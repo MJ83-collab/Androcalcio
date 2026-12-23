@@ -57,7 +57,10 @@ object TipoGol {
         return d < 0.3f && (p.second < 0.27f || p.second > 0.73f)
     }
 
-    private fun Random.pesca(pesi: List<Pair<Tipo, Int>>): Tipo {
+    /** I pesi cambiano con la tecnica di chi calcia (engine/Tecnica), se è in campo. */
+    private var tecnicaOra: Int? = null
+    private fun Random.pesca(pesi0: List<Pair<Tipo, Int>>): Tipo {
+        val pesi = tecnicaOra?.let { t -> pesi0.map { (k, w) -> k to Tecnica.peso(k, w, t) }.filter { it.second > 0 }.ifEmpty { pesi0 } } ?: pesi0
         var r = nextInt(pesi.sumOf { it.second })
         for ((t, w) in pesi) { if (r < w) return t; r -= w }
         return pesi.last().first
@@ -68,6 +71,7 @@ object TipoGol {
         if (e.type != EventType.GOAL && e.type != EventType.SAVE && e.type != EventType.MISS) return null
         val gol = e.type == EventType.GOAL
         val r = Random(seme(e))
+        tecnicaOra = Tecnica.inCampo[e.playerId]
         return when {
             e.text.contains("Rigore") -> if (gol && r.nextInt(100) < 8) Tipo.CUCCHIAIO else Tipo.RIGORE
             // Schemi personali (miglioria 7): l'ultimo appoggio decide il colpo (al limite = al volo o da fuori; cross = di testa)

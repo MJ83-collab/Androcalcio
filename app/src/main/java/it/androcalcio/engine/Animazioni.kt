@@ -19,7 +19,9 @@ object Animazioni {
         /** Tipi di gol (07/12, video ISS di Marco): rovesciata, sforbiciata, tuffo di testa, tiro al volo, colpo di tacco. */
         ROVESCIATA(1.0f), SFORBICIATA(0.9f), TUFFO_TESTA(1.0f), VOLEE(0.5f), TACCO(0.45f),
         /** Protesta in barriera (08/12): braccia larghe verso l'arbitro. */
-        PROTESTA(1.2f) }
+        PROTESTA(1.2f),
+        /** Dribbling (23/12): piede che gira attorno alla palla; giro completo del corpo. Solo chi ha tecnica (engine/Tecnica), solo stile 83Kfake. */
+        DOPPIO_PASSO(1.1f), VERONICA(0.8f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f
@@ -76,13 +78,17 @@ object Animazioni {
         var ultimoNs = 0L
         /** Calci partiti in questo fotogramma (per il suono del tocco). */
         var calci = 0
+        /** Finte nel duello: solo dove le figure esistono (83Kfake). [pausa] secondi prima di un'altra finta. */
+        var finte = false
+        var pausa = 0f
+        var caso: kotlin.random.Random = kotlin.random.Random.Default
     }
 
     data class Giocatore(val chiave: Long, val xm: Float, val ym: Float, val casa: Boolean, val portiere: Boolean,
                          /** false = arbitro, guardalinee, fotografi, panchine: si muovono ma non toccano la palla (22/12). */
-                         val attivo: Boolean = true)
+                         val attivo: Boolean = true, val tecnica: Int = 0)
 
-    private fun avvia(s: Stato, g: Gesto, lato: Float = 1f) { if (s.gesto == Gesto.NESSUNO || s.t > 0.7f) { s.gesto = g; s.t = 0f; s.lato = lato } }
+    private fun avvia(s: Stato, g: Gesto, lato: Float = 1f) { if (s.gesto == Gesto.NESSUNO || s.t > 0.7f || s.gesto == Gesto.DOPPIO_PASSO || s.gesto == Gesto.VERONICA) { s.gesto = g; s.t = 0f; s.lato = lato } }
 
     /** Un passo di animazione: [gioc] e la palla ([bxm], [bym]) in metri, [dt] secondi dal fotogramma precedente. */
     fun aggiorna(m: Memoria, tutti: List<Giocatore>, bxm: Float, bym: Float, dt: Float, quotaM: Float = 0f) {
@@ -155,6 +161,9 @@ object Animazioni {
             val dif = gioc.filter { it.casa != porta.casa && !it.portiere }.minByOrNull { hypot(it.xm - porta.xm, it.ym - porta.ym) }
             if (dif != null && hypot(dif.xm - porta.xm, dif.ym - porta.ym) < 2.0f) {
                 m.st[porta.chiave]?.protegge = true
+                m.pausa -= dt
+                m.st[porta.chiave]?.let { s -> if (m.finte && m.pausa <= 0f && s.gesto == Gesto.NESSUNO && s.vel in 0.8f..6f && quotaM < 0.4f)
+                    Tecnica.finta(porta.tecnica, dt, m.caso)?.let { g -> avvia(s, g); m.pausa = 3f } }
                 m.st[dif.chiave]?.let { it.marca = true; it.verso = if (porta.xm >= dif.xm) 1f else -1f }
             }
         }

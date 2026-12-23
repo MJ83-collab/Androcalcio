@@ -9,7 +9,7 @@ def contatti(g,pal):
     r+=[float(pal[0]),float(pal[1]-RP),float(pal[2]),.12];return r[-256:]
 def fo(s,cam,mira,fov,vic,centro,raggio,**k):
     g=s.gente(vic);return quadro(cam,mira,fov,g,s.pal.p,centro,raggio,rot=s.pal.rot.tolist(),piedi=contatti(g,s.pal.p),rete=[float(x) for x in s.pal.rete],T=s.t,**k)
-TIT=dict(filtrante='FILTRANTE',pallonetto='PALLONETTO',arretrato='PASSAGGIO ARRETRATO',lungo='LANCIO TROPPO LUNGO E CROSS')
+TIT_=dict(filtrante='FILTRANTE',pallonetto='PALLONETTO',arretrato='PASSAGGIO ARRETRATO',lungo='LANCIO TROPPO LUNGO E CROSS')
 def tv(nome):
     s=SCENE[nome]();c=s.pal.p.copy();F=[];fine=None;c[1]=0;gol=None;vc=A(0,0,0)
     while fine is None or s.t<fine:
@@ -36,20 +36,20 @@ if __name__=='__main__':
         F=[];cap=[]
         def met(x,t):cap.append((len(F),len(F)+len(x),t));F.extend(x)
         info={}
-        for n in('filtrante','pallonetto','lungo','arretrato'):
-            f,s=tv(n);met(f,TIT[n]);info[n]=s.fatti
+        for n in('dribbling','pochi_piedi','testata','rovesciata','veronica','sombrero','lungo'):
+            f,s=tv(n);met(f,n);info[n]=s.fatti
         ev={n:{e[1]:e[0] for e in v} for n,v in info.items()}
-        t=ev['filtrante']['FILTRANTE'];met(replay('filtrante',t-.42,t+.34,0,(1.5,.55,3.3)),'RALLENTATORE: il tocco')
-        t=ev['lungo']['TIRO AL VOLO'];met(replay('lungo',t-.42,t+.42,2,(1.7,.55,3.5)),'RALLENTATORE: tiro al volo')
-        pickle.dump((F,cap,info),open('film4.pkl','wb'));print(len(F),cap)
+        for n,e,chi,cam,a,b in(('lungo','TIRO AL VOLO',2,(.7,.25,3.5),-.45,.55),('dribbling','DOPPIO PASSO',0,(1.7,.35,3.4),-1.0,.25),('testata','COLPO DI TESTA',1,(.8,.3,4.1),-.45,.45),('rovesciata','ROVESCIATA',1,(1.3,.3,4.5),-.62,.75)):
+            t=ev[n][e];met(replay(n,t+a,t+b,chi,cam,rit=2),'RALLENTATORE: '+e)
+        pickle.dump((F,cap,info),open('film5.pkl','wb'));print(len(F),cap)
     else:
-        F,cap,_=pickle.load(open('film4.pkl','rb'));k,n=int(sys.argv[2]),int(sys.argv[3]);os.makedirs('fot4',exist_ok=True)
+        F,cap,_=pickle.load(open('film5.pkl','rb'));k,n=int(sys.argv[2]),int(sys.argv[3]);os.makedirs('fot5',exist_ok=True)
         if sys.argv[1]=='prova':
             import cv2;m=Motore(960,540);L=[];
             for i in range(k,n,int(sys.argv[4])):
                 m.foto(F[i],'y.jpg');q=cv2.imread('y.jpg');cv2.putText(q,str(i),(8,34),0,1,(0,255,255),2);L.append(q)
-            L+=[L[-1]*0]*(-len(L)%4);cv2.imwrite('/home/claude/v/f4.jpg',cv2.vconcat([cv2.hconcat(L[a:a+4]) for a in range(0,len(L),4)]))
+            L+=[L[-1]*0]*(-len(L)%4);cv2.imwrite('/home/claude/v/f5.jpg',cv2.vconcat([cv2.hconcat(L[a:a+4]) for a in range(0,len(L),4)]))
         else:
             m=Motore(1280,720)
             for i in range(k,len(F),n):
-                if not os.path.exists(f'fot4/{i:04d}.jpg'):m.foto(F[i],f'fot4/{i:04d}.jpg')
+                if not os.path.exists(f'fot5/{i:04d}.jpg'):m.foto(F[i],f'fot5/{i:04d}.jpg')

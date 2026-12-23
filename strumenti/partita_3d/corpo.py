@@ -210,7 +210,7 @@ def tutto(liv):
     campi=[pe,ma,pa,ca,sc]
     V,N,T=estrai(collo(testa()),(-.17,1.44,-.15),(.17,1.86,.16),.0040*k,'testa');V,N,T=compatta(V,N,T,(ma(sym(V))>-.008)&(np.abs(V[:,0])<.12));R['testa']=(V,N,T)
     V,N,T=estrai(br,(-.64,.80,-.10),(.64,1.52,.10),.0062*k if liv else .0055,'pelle');V,N,T=compatta(V,N,T,(maglia()(sym(V))>.0005)&((V[:,1]<1.40)|(np.abs(V[:,0])>.27)),True);R['braccia']=(V,N,T)
-    V,N,T=estrai(ga,(-.24,.36,-.15),(.24,1.0,.15),.0085*k,'pelle');V,N,T=compatta(V,N,T,(pa(sym(V))>-.004)&(ca(sym(V))>-.003));R['gambe']=(V,N,T)
+    V,N,T=estrai(ga,(-.24,.36,-.15),(.24,1.0,.15),.0085*k,'pelle');V,N,T=compatta(V,N,T,(pa(sym(V))>-.004)&(ca(sym(V))>-.003)&(V[:,1]<.80));R['gambe']=(V,N,T)
     R['maglia']=estrai(ma,(-.44,.80,-.19),(.44,1.56,.19),.0170 if liv else .0062,'maglia')
     R['colletto']=estrai(colletto(),(-.09,1.47,-.10),(.09,1.54,.08),.0045*k*(.8 if liv else 1),'colletto')
     R['pantaloncini']=estrai(pa,(-.27,.54,-.19),(.27,1.06,.19),.0170 if liv else .0062,'pantaloncini')

@@ -121,6 +121,8 @@ internal val EN_REV22: Map<String, String> = mapOf(
         "Sponsors and billboards now include dog companies, all made up: look for the paw in the logo. In matches you see them on the touchline boards and the giant screens, each with its own slogan.",
     "Due stili per la partita 3D, da Opzioni › Stile della partita 3D: retroHD (pixel art) e 83Kfake (3D moderno, in prova). La partita è la stessa, cambia solo il disegno. Se il telefono non regge 83Kfake si torna da soli a retroHD." to
         "Two styles for the 3D match, in Options › 3D match style: retroHD (pixel art) and 83Kfake (modern 3D, on trial). The match is the same, only the drawing changes. If the phone can't handle 83Kfake, the game goes back to retroHD by itself.",
+    "Nello stile 83Kfake i giocatori con tecnica alta provano doppi passi e giri su se stessi quando hanno un avversario addosso. Rovesciate, colpi di tacco e pallonetti li tenta più spesso chi ha piedi buoni. Cambia lo spettacolo, non il risultato." to
+        "In the 83Kfake style, players with high technique try step-overs and roulettes when an opponent is on them. Bicycle kicks, backheels and lobs are tried more often by skilful players. It changes the show, not the result.",
     "Le maglie si vedono come sono davvero: strisce, bande e terzo colore scelti nell'editor o nel Marketing sono addosso ai giocatori nel 3D." to
         "Shirts look the way they really are: stripes, sashes and the third colour chosen in the editor or in Marketing are worn by the players in 3D.",
     "Stile della partita 3D" to

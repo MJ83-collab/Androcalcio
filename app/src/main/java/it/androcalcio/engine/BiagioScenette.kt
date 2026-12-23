@@ -208,7 +208,7 @@ object BiagioScenette {
             Uomo(posto(u, t, 0), posto(u, t, 1), g?.gesto, if (g == null) 0f else { val q = ((t - g.da) / g.gesto.durata).coerceIn(0f, 1f); if (g.fermo >= 0f) kotlin.math.min(q, g.fermo) else if (g.gesto == P) p((t - g.da) / g.gesto.durata) else q }, cappello = !cosa, veste = c.vesti.getOrElse(i) { Veste.SICUREZZA })
         }
         val versoUomo = if ((uomini.firstOrNull()?.x ?: (x + 1f)) >= x) 1 else -1
-        val verso = when { ferma == null -> if (dx >= 0f) 1 else -1; ferma.mossa == "gioca" -> versoUomo; ferma.mossa == "seduto" -> if (c.guarda == 1) versoUomo else 0; "specchio" -> if (((t - ferma.da) / 1.7f).toInt() % 2 == 0) 1 else -1; else -> 1 }
+        val verso = when { ferma == null -> if (dx >= 0f) 1 else -1; ferma.mossa == "gioca" -> versoUomo; ferma.mossa == "seduto" -> if (c.guarda == 1) versoUomo else 0; ferma.mossa == "specchio" -> if (((t - ferma.da) / 1.7f).toInt() % 2 == 0) 1 else -1; else -> 1 }
         val (mossa, k) = when {
             ferma != null -> (if (ferma.mossa == "specchio") "gioca" else ferma.mossa) to p((t - ferma.da) * when (ferma.mossa) { "gioca" -> 1.6f; "pipi" -> 0.5f; "seduto" -> 0.4f; else -> 1f })
             v > 4.2f -> "galoppa" to p(t * 2.5f); v > 0.3f -> "trotta" to p(t * 2f); else -> "fermo" to p(t * 0.5f)
