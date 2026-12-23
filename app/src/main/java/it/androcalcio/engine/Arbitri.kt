@@ -11,7 +11,10 @@ import kotlin.math.abs
  */
 object Arbitri {
     /** Gesto dell'arbitro: fischio col braccio alzato, cartellino giallo o rosso alzato, al monitor del VAR. */
-    enum class Gesto { NESSUNO, FISCHIO, GIALLO, ROSSO, VAR, PUNIZIONE }
+    enum class Gesto { NESSUNO, FISCHIO, GIALLO, ROSSO, VAR, PUNIZIONE, VANTAGGIO, CALMA }
+
+    /** Corsa massima (m/s) secondo il fiato 1..3. */
+    fun corsa(fiato: Int, contropiede: Boolean): Float = (if (contropiede) 8f else 7f) + (fiato - 2) * 1.1f
 
     /** Dal testo del gioco fermo (sim.fermo) al gesto dell'arbitro. */
     fun gesto(fermo: String?): Gesto = when {
@@ -40,7 +43,7 @@ object Arbitri {
      * [compagni] del portatore. In [contropiede] resta quasi alla pari con la palla, verso l'area.
      */
     fun miraDiagonale(bx: Float, by: Float, casaAttacca: Boolean?, compagni: List<Pair<Float, Float>> = emptyList(),
-                      contropiede: Boolean = false): Pair<Float, Float> {
+                      contropiede: Boolean = false, fiato: Int = 2): Pair<Float, Float> {
         val L = Falso3D.LUNGHEZZA; val W = Falso3D.LARGHEZZA
         val dir = when (casaAttacca) { true -> 1f; false -> -1f; null -> 0f }
         val rx = (bx - dir * (if (contropiede) 0.04f else 0.10f)).coerceIn(0.12f, 0.88f)
@@ -50,7 +53,7 @@ object Arbitri {
         var dx = (px - bx) * L; var dy = (py - by) * W
         var d = kotlin.math.hypot(dx, dy)
         if (d < 0.5f) { dx = -(if (dir == 0f) 1f else dir); dy = if (by > 0.5f) -1f else 1f; d = kotlin.math.hypot(dx, dy) }
-        val voluta = d.coerceIn(15f, 20f)
+        val voluta = d.coerceIn(15f, 20f) + (2 - fiato) * 3.5f      // chi ha poco fiato resta lontano dall'azione
         px = bx + dx / d * voluta / L; py = by + dy / d * voluta / W
         // fuori dalle linee di passaggio: almeno 4 m dal segmento palla-compagno
         for ((cx, cy) in compagni) {

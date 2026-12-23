@@ -20,7 +20,9 @@ object ScenaTiro {
         /** Palla alta: il portiere salta e devia sopra la traversa invece di tuffarsi basso. */
         val alto: Boolean = false,
         /** Tipo di conclusione (rovesciata, testa, ecc.): sceglie il gesto del tiratore. */
-        val tipo: TipoGol.Tipo = TipoGol.Tipo.RASOTERRA
+        val tipo: TipoGol.Tipo = TipoGol.Tipo.RASOTERRA,
+        /** Portiere al momento del tiro: dov'è e quanto vale (parata, riflessi). Vedi [Portieri]. */
+        val gkX: Float = if (casa) 0.955f else 0.045f, val gkY: Float = 0.5f, val portiere: Portieri.Dati = Portieri.Dati()
     ) {
         /** Gesto acrobatico del tiratore (rovesciata, tuffo, ecc.); null = calcio normale. */
         val gestoTipo: Animazioni.Gesto? get() = when (tipo) {
@@ -71,12 +73,8 @@ object ScenaTiro {
         return (if (casa) x else 1f - x) to y
     }
 
-    /** Tipo di parata (22/12), fisso per lo stesso tiro: 0 a due mani, 1 a una mano, 2 di pugno, 3 di piede (solo palle basse). */
-    fun stileParata(t: Tiro): Int {
-        if (t.esito != Esito.PARATA) return if (t.esito == Esito.GOL && Math.floorMod(t.tiratoreId, 3L) == 0L) 1 else 0
-        val k = Math.floorMod(t.tiratoreId * 31L + (t.daY * 1000f).toLong() * 7L, 4L).toInt()
-        return if (t.alto && k == 3) 1 else k
-    }
+    /** Tipo di parata (22/12), fisso per lo stesso tiro: 0 a due mani, 1 a una mano, 2 di pugno, 3 di riflesso, 4 presa in piedi. Lo decide [Portieri.mossa]. */
+    fun stileParata(t: Tiro): Int = Portieri.mossa(t).stile
 
     fun esitoDi(tipo: EventType): Esito = when (tipo) {
         EventType.GOAL -> Esito.GOL

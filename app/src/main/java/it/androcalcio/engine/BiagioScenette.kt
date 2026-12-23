@@ -18,7 +18,9 @@ object BiagioScenette {
     /** Chi è l'uomo della scenetta: cambia solo il vestito. */
     enum class Veste { SICUREZZA, QUARTO_UOMO, MISTER, RACCATTAPALLE, FOTOGRAFO }
     /** [bocca]: la cosa ce l'ha Biagio; altrimenti l'uomo, oppure per terra se [aTerra]. */
-    data class Oggetto(val cosa: Cosa, val x: Float, val y: Float, val z: Float)
+    data class Oggetto(val cosa: Cosa, val x: Float, val y: Float, val z: Float,
+                       /** Uomo che ce l'ha in mano (-1 = nessuno): chi disegna la mette nella mano vera, che si muove col passo. */
+                       val mano: Int = -1)
     data class Uomo(val x: Float, val y: Float, val gesto: Animazioni.Gesto? = null, val t: Float = 0f, val cappello: Boolean = true, val veste: Veste = Veste.SICUREZZA)
     data class Attimo(val x: Float, val y: Float, val mossa: String, val k: Float, val verso: Int, val uomini: List<Uomo>,
                       val guinzaglio: Guinzaglio?, val oggetti: List<Oggetto>, val battuta: String?, val parla: Int = 0)
@@ -61,6 +63,7 @@ object BiagioScenette {
         return out
     }
 
+    private const val PASSA = 0.25f
     private val S = Animazioni.Gesto.SCIVOLATA
     private val P = Animazioni.Gesto.PROTESTA
     private val C = Animazioni.Gesto.INCIAMPO
@@ -213,11 +216,19 @@ object BiagioScenette {
             ferma != null -> (if (ferma.mossa == "specchio") "gioca" else ferma.mossa) to p((t - ferma.da) * when (ferma.mossa) { "gioca" -> 1.6f; "pipi" -> 0.5f; "seduto" -> 0.4f; else -> 1f })
             v > 4.2f -> "galoppa" to p(t * 2.5f); v > 0.3f -> "trotta" to p(t * 2f); else -> "fermo" to p(t * 0.5f)
         }
-        val og = c.roba.filter { t >= it.da && t < it.a }.map { r -> when (r.dove) {
+        val og0 = c.roba.filter { t >= it.da && t < it.a }.map { r -> when (r.dove) {
             -1 -> Oggetto(r.cosa, x + (if (verso == 0) 0.12f else verso * 0.42f), y, if (ferma?.mossa == "seduto") 0.56f else 0.52f)
-            0 -> Oggetto(r.cosa, uomini[0].x + (if (x < uomini[0].x) -0.45f else 0.45f), uomini[0].y, 0.95f)
+            0 -> Oggetto(r.cosa, uomini[0].x + (if (x < uomini[0].x) -0.22f else 0.22f), uomini[0].y, 0.93f, 0)
             else -> Oggetto(r.cosa, posto(c.cane, r.da, 0), posto(c.cane, r.da, 1), 0.06f) } } +
             c.vie.filter { t >= it.da && t < it.a }.map { v -> Oggetto(v.cosa, lungo(v.strada, t, 0), lungo(v.strada, t, 1), lungo(v.strada, t, 2).coerceAtLeast(0.06f)) }
+        // Passaggio di mano: dalla mano alla bocca (o al volo) ci mette un quarto di secondo, non sparisce da una parte per comparire dall'altra
+        val og = og0.map { o ->
+            val r = c.roba.firstOrNull { it.cosa == o.cosa && t >= it.da && t < it.a } ?: return@map o
+            if (r.dove == 0 || t - r.da >= PASSA) return@map o
+            val p = c.roba.firstOrNull { it.cosa == o.cosa && it.dove == 0 && abs(it.a - r.da) < 0.05f && uomini.isNotEmpty() } ?: return@map o
+            val q = (t - r.da) / PASSA; val lx = uomini[0].x + (if (x < uomini[0].x) -0.22f else 0.22f)
+            Oggetto(p.cosa, lx + (o.x - lx) * q, uomini[0].y + (o.y - uomini[0].y) * q, 0.93f + (o.z - 0.93f) * q)
+        }
         val voce = c.voci.firstOrNull { t >= it.da && t < it.a }
         return Attimo(x, y, mossa, k, verso, uomini, c.lacci.firstOrNull { t >= it.da && t < it.a }?.come, og, voce?.testo, voce?.chi ?: 0)
     }

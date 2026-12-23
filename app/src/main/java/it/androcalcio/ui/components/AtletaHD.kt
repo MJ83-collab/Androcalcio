@@ -80,13 +80,24 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
                     braccioS = 2.95f; braccioD = 2.95f; gomitoS = 0.05f; gomitoD = 0.05f; apriBr = 0.12f
                     cosciaS = 0.1f; cosciaD = -0.15f; ginS = 0.25f; ginD = 0.5f; piega = 0f
                 }
-                tt < it.androcalcio.engine.ScenaTiro.REAZIONE -> if (o.forzaAlto) {
+                tt < 1.35f -> if (o.forzaAlto && o.forzaStile != 0) {
                     cosciaS = 0.2f; cosciaD = 0.2f; ginS = 0.5f; ginD = 0.5f; braccioS = 0.9f; braccioD = 0.8f
                 } else {
                     rollio = 1.45f * verso; piega = 0f
                     if (o.forzaEsito == 1) { braccioS = 1.3f; braccioD = 1.3f; gomitoS = 1.7f; gomitoD = 1.7f }   // palla al petto
                     else { braccioS = 2.9f; braccioD = 2.8f; gomitoS = 0.1f; gomitoD = 0.1f }
                     cosciaS = 0.1f; cosciaD = -0.1f; ginS = 0.3f; ginD = 0.6f
+                }
+                tt < 2.15f -> {   // si rialza davvero: gomito a terra, un ginocchio, in piedi (prima scattava su in un fotogramma)
+                    val u = ((tt - 1.35f) / 0.8f).coerceIn(0f, 1f); val q = u * u * (3f - 2f * u); val inGin = sin(PI.toFloat() * u)
+                    if (o.forzaEsito == 0) {   // gol subito: si tira su a sedere e resta lì, mani in testa
+                        rollio = 1.45f * verso * (1f - q); bassa = 0.45f * q; piega = 0.45f * q; cosciaS = 0.1f + 1.2f * q; cosciaD = -0.1f + 1.3f * q
+                        ginS = 0.3f + 1.9f * q; ginD = 0.6f + 1.5f * q; braccioS = 2.9f - 0.3f * q; braccioD = 2.8f - 0.2f * q; gomitoS = 0.1f + 2f * q; gomitoD = gomitoS; apriBr = 0.12f + 0.06f * q
+                    } else {
+                    rollio = 1.45f * verso * (1f - q); piega = 0.55f * inGin; bassa = 0.42f * inGin
+                    cosciaS = 0.1f + 1.2f * inGin; ginS = 0.3f + 1.4f * inGin; cosciaD = -0.1f + 0.2f * inGin; ginD = 0.6f + 1.1f * inGin
+                    braccioS = 1.3f - 0.8f * q; braccioD = 1.3f - 0.8f * q; gomitoS = 1.7f - 1.2f * q; gomitoD = 1.7f - 1.2f * q; apriBr = 0.1f + 0.1f * inGin
+                    }
                 }
                 o.forzaEsito == 0 -> {   // gol: seduto, mani in testa
                     bassa = 0.45f; piega = 0.45f; cosciaS = 1.3f; cosciaD = 1.2f; ginS = 2.2f; ginD = 2.1f
@@ -101,6 +112,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
                 when (o.forzaStile) {
                     1 -> { if (verso > 0f) { braccioD = 0.7f; gomitoD = 1.2f } else { braccioS = 0.7f; gomitoS = 1.2f }; salto += 0.18f * arco; cosciaS = 0.55f; ginS = 1.2f }
                     2 -> { rollio *= 0.35f; salto = max(salto, 0.55f * arco); braccioS = 2.3f; braccioD = 2.3f; gomitoS = 0.15f; gomitoD = 0.15f; apriBr = -0.06f; cosciaS = 0.7f; ginS = 1.3f; ginD = 0.7f }
+                    4 -> { rollio = 0f; salto = 0f; bassa = 0.1f * arco; piega = 0.3f; braccioS = 1.25f; braccioD = 1.25f; gomitoS = 0.4f + 1.1f * f; gomitoD = gomitoS; apriBr = 0.03f; cosciaS = 0.25f; cosciaD = 0.25f; ginS = 0.7f; ginD = 0.7f }
                     3 -> { rollio = 0.35f * verso; salto = 0f; bassa = 0.38f * arco; apriG = 0.42f * arco; piega = 0.3f; braccioS = 1.2f; braccioD = 1.2f; apriBr = 0.34f; ginS = 0.4f; ginD = 0.4f }
                 }
             }
@@ -123,6 +135,8 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             braccioS = 1.2f * busta; braccioD = 1.0f * busta; gomitoS = 0.6f; gomitoD = 0.6f; apriBr = 0.2f
         }
         Animazioni.Gesto.SCIVOLATA -> {
+            // giù in un attimo, resta a terra mentre striscia, poi si rialza (prima andava su e giù come un'altalena)
+            val busta = if (t < 0.24f) sin(t / 0.24f * PI.toFloat() / 2f) else if (t < 0.58f) 1f else cos(((t - 0.58f) / 0.42f).coerceIn(0f, 1f) * PI.toFloat() / 2f)
             bassa = 0.55f * busta; piega = -0.9f * busta
             cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 0.5f * busta; ginS = 1.5f * busta
             braccioS = -0.6f * busta; braccioD = 0.4f; apriBr = 0.3f * busta + 0.05f
@@ -203,6 +217,16 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             // Colpo di tacco: la gamba va indietro piegata e il tallone colpisce la palla
             cosciaD = -1.0f * busta; ginD = 0.2f + 1.5f * busta; cosciaS = 0.1f; ginS = 0.35f
             piega = 0.3f * busta; braccioS = 0.6f; braccioD = 0.4f; apriBr = 0.18f
+        }
+        Animazioni.Gesto.AFFONDO -> {   // allunga la gamba sulla palla, l'altra piegata, braccia larghe
+            bassa = 0.34f * busta; piega = 0.15f + 0.35f * busta
+            cosciaD = 1.25f * busta; ginD = 0.12f; cosciaS = 0.15f * busta; ginS = 0.4f + 1.3f * busta
+            braccioS = 1.1f * busta; braccioD = -0.7f * busta; gomitoS = 0.35f; gomitoD = 0.35f; apriBr = 0.1f + 0.3f * busta
+        }
+        Animazioni.Gesto.MURO -> {   // di fianco, gamba alta, braccia dietro la schiena
+            salto = 0.10f * busta; piega = -0.12f * busta; rollio = 0.16f * busta
+            cosciaD = 1.0f * busta; ginD = 0.35f; cosciaS = -0.05f; ginS = 0.25f; apriG = 0.10f * busta
+            braccioS = -0.55f * busta; braccioD = -0.55f * busta; gomitoS = 0.9f; gomitoD = 0.9f; apriBr = 0.02f
         }
         Animazioni.Gesto.PROTESTA -> {
             // Protesta in barriera (08/12): petto in fuori, braccia larghe a palmi aperti, piccoli scatti verso l'arbitro
@@ -291,6 +315,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     fun mondo(p: P) = Triple(wx + p.u * fx + rv(p) * lx, wy + p.u * fy + rv(p) * ly, rz(p) + alza)
     fun sc(p: P): Offset { val (a, b, c) = mondo(p); val q = cam.metri(a, b, c); return Offset(q.x, q.y) }
     fun pr(p: P): Float { val (a, b, c) = mondo(p); return cam.prof(a, b, c) }
+    s?.let { q -> val (a, b, c) = mondo(bD[2]); val h = q.mano ?: FloatArray(3).also { n -> q.mano = n }; h[0] = a; h[1] = b; h[2] = c }
     val base = cam.metri(wx, wy, 0f)
     val m = base.pxMetro
     val piedi = Offset(base.x, base.y)

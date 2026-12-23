@@ -86,6 +86,12 @@ data class Omino3D(
     val seduto: Boolean = false, val braccia: Boolean = false, val sporco: Float = 0f,
     // Difende vicino alla palla: posizione d'attesa (gambe larghe, ginocchia piegate)
     val attesa: Boolean = false,
+    /** 83Kfake (23/12 sera): mossa intera scelta dalla scena e suo punto 0..1; [mossaLati] = ha un verso (S o D). Vince su tutto il resto. */
+    val mossa: String? = null, val mossaK: Float = 0f, val mossaLati: Boolean = false,
+    /** Direzione imposta al corpo (radianti): il portiere in tuffo guarda il tiro. */
+    val verso: Float? = null,
+    /** Sta marcando il portatore: si muove di lato guardando la palla. */
+    val marca: Boolean = false,
     // 09/12: divisa del gioco (stile, secondo colore, colletto); null = maglia a tinta unita
     val kit: it.androcalcio.engine.Maglie.Kit? = null,
 )
@@ -179,7 +185,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             telecamera: it.androcalcio.ui.Telecamera.Tipo? = null) {
     // Stile 83Kfake (23/12): stessa partita, altro motore grafico; se non parte si torna da soli a retroHD
     if (it.androcalcio.ui.StilePartita.in83K && hud != null && !hud.stemmi && !allenamento) {
-        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera), meteo, modifier, riempi)
+        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro), meteo, modifier, riempi)
         return
     }
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
@@ -373,7 +379,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
         if (ns != animazioni.ultimoNs) {
             Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
-                Animazioni.Giocatore(chiave(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o !== arb && (o.id == 0L || o.id > -800L))
+                Animazioni.Giocatore(chiave(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o !== arb && (o.id == 0L || o.id > -800L), verso = o.verso, guarda = o.marca)
             }, bx * Falso3D.LUNGHEZZA, by * Falso3D.LARGHEZZA, dt, quota.coerceIn(0f, 1f) * QUOTA_MAX)
             animazioni.ultimoNs = ns
             // Fango (22/12): col campo pesante ci si sporca correndo, molto di più scivolando o tuffandosi
@@ -430,7 +436,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 // Arbitro (07/12): braccio alzato col fischio, cartellino giallo o rosso mostrato in alto, braccio teso per la punizione
                 val u = metro(o.x, o.y)
                 val spalla = s(o.x + 0.003f, o.y, 1.45f)
+                if (gestoArbitro == it.androcalcio.engine.Arbitri.Gesto.VANTAGGIO || gestoArbitro == it.androcalcio.engine.Arbitri.Gesto.CALMA) {   // due braccia avanti: si gioca! / state calmi
+                    val z2 = if (gestoArbitro == it.androcalcio.engine.Arbitri.Gesto.CALMA) 1.15f + 0.1f * sin(ns / 1e8f) else 1.4f
+                    val m2 = s(o.x + 0.009f, o.y, z2)
+                    drawLine(Color(0xFF111111), spalla, m2, (0.13f * u).coerceAtLeast(1.5f)); drawCircle(Color(0xFFF1C9A0), (0.07f * u).coerceAtLeast(1f), m2)
+                }
                 val mano = when (gestoArbitro) {
+                    it.androcalcio.engine.Arbitri.Gesto.VANTAGGIO, it.androcalcio.engine.Arbitri.Gesto.CALMA -> s(o.x - 0.009f, o.y, 1.3f)
                     it.androcalcio.engine.Arbitri.Gesto.PUNIZIONE -> s(o.x + 0.012f, o.y, 2.0f)
                     else -> s(o.x + 0.004f, o.y, 2.25f)
                 }
@@ -474,7 +486,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (t >= e1) scrittaEsultanza(tipo.scritta, t - e1, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         if (biagio != null && biagio.y <= 0.5f) biagioInCampo(biagio, cam)
-        if (biagio != null) biagioSopra(biagio, cam)
+        if (biagio != null) biagioSopra(biagio, cam) { i -> animazioni.st[-891L - i]?.mano }
         tifo?.spettacolo?.let { sp -> if (cam.yaw == 0f && !allenamento) fumoInCampo(cam, sp, tifo, System.nanoTime(), it.androcalcio.ui.Grafica.livello) }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by, size.width / largoK)

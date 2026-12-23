@@ -423,6 +423,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
                 esultanza = esultanza,
+                live = m,
                 sera = cond?.sera == true,
                 usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
                 pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
@@ -546,7 +547,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     PcChip(selected = false, onClick = { apriInter { parlaAperto = true } }, label = { Text("🗣️ Parla a un giocatore") })
                 }
             }
-            item { Text("Arbitro: ${m.arbitro.nome} · ${m.arbitro.profilo}" + (if (m.varAttivo) " · VAR" else "") +
+            item { Text("Arbitro: ${m.arbitro.nome} · ${m.arbitro.scheda}" + (if (m.varAttivo) " · VAR" else "") +
                 (if (info.atmosfera.isNotEmpty()) " · Stadio ${info.atmosfera}" else ""),
                 color = AC.NavyText, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             if (lastGoal != null && m.minute - lastGoal.minute <= 3) {

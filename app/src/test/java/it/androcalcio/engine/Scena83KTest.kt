@@ -28,7 +28,7 @@ class Scena83KTest {
         // portiere della porta di sinistra: guarda a destra, la sua sinistra è verso y più grandi
         assertEquals("tuffoS", Scena83K.gesto(Animazioni.Gesto.TUFFO, 0.3f, true, 1f, 0f)!!.nome)
         assertEquals("tuffoD", Scena83K.gesto(Animazioni.Gesto.TUFFO, 0.3f, true, 1f, Math.PI.toFloat())!!.nome)
-        assertNull(Scena83K.gesto(Animazioni.Gesto.TUFFO, 2.5f, true, 1f, 0f))   // si è rialzato
+        assertNull(Scena83K.gesto(Animazioni.Gesto.TUFFO, 2.8f, true, 1f, 0f))   // si è rialzato
         var prima = -1f; for (i in 0..16) { val k = Scena83K.puntoTuffo(i / 10f)!!; assertTrue(k >= prima); prima = k }
     }
 

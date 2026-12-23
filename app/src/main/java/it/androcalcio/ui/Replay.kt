@@ -44,7 +44,7 @@ import kotlin.math.sin
 class FotoReplay(
     val t: Float, val pos: List<Offset>, val x: Float, val y: Float, val z: Float,
     val attacco: Boolean?, val scia: List<Offset>, val inVolo: Boolean,
-    val tiro: ScenaTiro.Tiro?, val fermo: String?
+    val tiro: ScenaTiro.Tiro?, val fermo: String?, val difensori: List<it.androcalcio.engine.Difesa.Reazione> = emptyList()
 )
 
 /** Cerca il fotogramma al tempo t (ricerca binaria). */
@@ -103,7 +103,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
         val s = pallaOra.value.sim ?: return@registra
         val p = pallaOra.value
         tReg += dt
-        registro.add(FotoReplay(tReg, pos.toList(), s.x + s.dx, s.y + s.dy, s.z, p.attacco, p.scia.toList(), p.inVolo, s.scenaTiro, s.fermo))
+        registro.add(FotoReplay(tReg, pos.toList(), s.x + s.dx, s.y + s.dy, s.z, p.attacco, p.scia.toList(), p.inVolo, s.scenaTiro, s.fermo, s.reazioni))
         if (s.scenaTiro != null) { visto = true; if (inizioTiro == null) inizioTiro = tReg }
         // fine: finita la scena del tiro (tuffo, rete, reazione), o 40 s di sicurezza
         if ((visto && s.scenaTiro == null) || tReg > 40f) registrato = true
@@ -121,7 +121,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
         while (true) androidx.compose.runtime.withFrameNanos { ns ->
             if (ultimo != 0L && !pausaOra.value) t = (t + (ns - ultimo) / 1e9f * velOra.value).coerceIn(0f, tReg)
             ultimo = ns
-            fotoAl(registro, t)?.let { f -> vetrina.ripristina(f.x, f.y, f.z, f.tiro, f.fermo); foto = f }
+            fotoAl(registro, t)?.let { f -> vetrina.ripristina(f.x, f.y, f.z, f.tiro, f.fermo, f.difensori); foto = f }
         }
     }
     val f = if (registrato) (foto ?: registro.lastOrNull()) else null

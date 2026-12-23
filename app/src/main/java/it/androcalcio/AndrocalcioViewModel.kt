@@ -2100,7 +2100,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             awayIntesa = if (league != null) intesaOggi(away.id, oggiEpoch()) else emptyMap(),
             homeIstr = if (userHome) istruzioniDi(home.id) else Istruzioni.Dati(),
             awayIstr = if (userHome) Istruzioni.Dati() else istruzioniDi(away.id),
-            meteo = cond
+            meteo = cond,
+            mente = Mente.decode(dao.stato(Mente.KEY)),
+            panchinaH = panchinaDi(staffBy, home.id), panchinaA = panchinaDi(staffBy, away.id)
         )
         m.rigoriMiei = userHome   // rigori giocabili (lavoro 11)
         m.analistaMio = staffBy[if (userHome) home.id else away.id]?.firstOrNull { it.role == Staffing.ANALISTA }?.skill?.let { (it + IdeeStaff.attuale.analisi).coerceAtMost(99) } ?: -1   // lavoro 96
@@ -2119,6 +2121,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             tempo = cond.tempo, prato = cond.campo, condizioni = cond,
             pre = PrePartita(allenatore(home), allenatore(away), stileDi(home), stileDi(away), stadio, home.stadiumCapacity))
     }
+
+    /** Abilità di allenatore e vice (50 = neutro se manca): quanto sanno scuotere la squadra dopo un gol subito. */
+    private fun panchinaDi(staffBy: Map<Long, List<it.androcalcio.data.Staff>>, id: Long): Pair<Int, Int> =
+        Staffing.skill(staffBy, id, Staffing.ALLENATORE) to Staffing.skill(staffBy, id, Staffing.ASSISTENTE)
 
     // Assistente dell'allenatore in partita: consiglio corrente, livello scelto (0 attivo, 1 discreto, 2 muto)
     private val _assistLiv = MutableStateFlow(prefs.getInt("assistente_livello", 0).coerceIn(0, 2))

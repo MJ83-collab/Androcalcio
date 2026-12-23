@@ -105,7 +105,9 @@ object Esultanza {
     /** Trasformazione dell'omino in un istante: [dy] salto in altezze d'omino, [rot] gradi attorno ai piedi, [sx]/[sy] scala. */
     data class Pose(val dy: Float = 0f, val rot: Float = 0f, val sx: Float = 1f, val sy: Float = 1f,
                     /** Giocatori nuovi (23/12): gesto vero da disegnare, secondi dall'inizio, braccia ad ali d'aereo. */
-                    val gesto: Gesto = Gesto.NESSUNO, val t: Float = 0f, val aereo: Boolean = false) {
+                    val gesto: Gesto = Gesto.NESSUNO, val t: Float = 0f, val aereo: Boolean = false,
+                    /** Chi ha subito il gol (23/12 sera): come reagisce. null = nessuna reazione. */
+                    val reazione: ReazioneGol.Modo? = null) {
         companion object { val FERMA = Pose() }
     }
 

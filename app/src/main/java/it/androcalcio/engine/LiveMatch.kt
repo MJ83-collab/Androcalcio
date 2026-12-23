@@ -64,8 +64,34 @@ class LiveMatch(
     private val homeIstr: Istruzioni.Dati = Istruzioni.Dati(),
     private val awayIstr: Istruzioni.Dati = Istruzioni.Dati(),
     /** Meteo della partita (null = nessun effetto oltre a [meteoGol]): pesa su gioco, portieri, fatica e infortuni. */
-    val meteo: Meteo.Condizioni? = null
+    val meteo: Meteo.Condizioni? = null,
+    /** Reazione al gol subito (23/12 sera): mentalità dei giocatori (differenze salvate) e abilità di allenatore e vice, casa e ospiti. */
+    private val mente: Map<Long, IntArray> = emptyMap(),
+    private val panchinaH: Pair<Int, Int> = 50 to 50, private val panchinaA: Pair<Int, Int> = 50 to 50
 ) {
+    // ---- Reazione al gol subito (engine/ReazioneGol): solo partita dal vivo, nessun numero casuale in più ----
+    fun menteDi(p: Player): IntArray = Mente.valori(p, mente)
+    private var scossaH = 0.0; private var scossaA = 0.0
+    private var minutoSubitoH = -100; private var minutoSubitoA = -100
+    private var vistiH = 0; private var vistiA = 0
+    /** Scossa della squadra dopo l'ultimo gol subito (-1 smarrita, +1 furiosa); 0 se è passato. */
+    fun scossa(casa: Boolean): Double = if (casa) (if (minute - minutoSubitoH in 0..ReazioneGol.MINUTI) scossaH else 0.0) else (if (minute - minutoSubitoA in 0..ReazioneGol.MINUTI) scossaA else 0.0)
+    private fun controllaGol() {
+        if (!immersivo) return
+        fun subito(casa: Boolean) {
+            val xi = if (casa) xiH else xiA; val sotto = if (casa) ag - hg else hg - ag; val (all, vice) = if (casa) panchinaH else panchinaA
+            val s = ReazioneGol.scossa(xi, ::menteDi, sotto, all, vice)
+            if (casa) { scossaH = s; minutoSubitoH = minute } else { scossaA = s; minutoSubitoA = minute }
+            val sq = if (casa) home.name else away.name
+            val t = ReazioneGol.trascinatore(xi, ::menteDi)?.name?.trim()?.split(" ")?.lastOrNull()
+            events += MatchEvent(minute, EventType.COMMENTO, casa, ReazioneGol.frase(sq, s, t), 0.5f, 0.5f)
+            if (s < 0.12) events += MatchEvent(minute, EventType.COMMENTO, casa, ReazioneGol.fraseVice(sq, vice), 0.5f, 0.5f)
+        }
+        if (ag > vistiA) subito(true)
+        if (hg > vistiH) subito(false)
+        vistiH = hg; vistiA = ag
+    }
+
     private val campo = if (immersivo) Atmosfera.fattore(atmosfera) else 1.0
     val extraH = StatExtra()
     val extraA = StatExtra()
@@ -150,6 +176,10 @@ class LiveMatch(
     fun urloAttivo(homeSide: Boolean): Urli.Urlo? = if (homeSide) urloH?.takeIf { minute <= urloFinoH } else urloA?.takeIf { minute <= urloFinoA }
     fun urla(homeSide: Boolean, u: Urli.Urlo): Boolean {
         if (finished || attesaUrlo(homeSide) > 0) return false
+        if (u == Urli.Urlo.REAGITE) {
+            if (homeSide && scossa(true) != 0.0) scossaH = ReazioneGol.sprono(scossaH, panchinaH.first)
+            if (!homeSide && scossa(false) != 0.0) scossaA = ReazioneGol.sprono(scossaA, panchinaA.first)
+        }
         if (homeSide) { urloH = u; urloFinoH = minute + Urli.DURATA; ultimoUrloH = minute }
         else { urloA = u; urloFinoA = minute + Urli.DURATA; ultimoUrloA = minute }
         events += MatchEvent(minute, EventType.TACTIC, homeSide, "${(if (homeSide) home else away).shortName}, dalla panchina: \"${u.grido}\"", 0.5f, 0.5f)
@@ -641,6 +671,7 @@ class LiveMatch(
     fun step() {
         if (finished) return
         if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null || piazzatoInAttesa != null) return   // si aspetta la tua scelta
+        controllaGol()   // gol arrivati da rigori, piazzati e azioni giocate da te
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
         val nuovoMinuto = !(minute == 45 && oltre45 < recuperoPrimo)
@@ -697,6 +728,9 @@ class LiveMatch(
             // Urla dalla panchina (lavoro 12): occasioni create da chi attacca e concesse da chi difende
             urloAttivo(homeAtt)?.let { ratio *= it.attacco }
             urloAttivo(!homeAtt)?.let { ratio *= it.subito }
+            // Gol subito da poco: chi attacca furioso o smarrito, chi difende scosso o concentrato
+            ratio *= ReazioneGol.attacco(if (homeAtt) scossaH else scossaA, minute - (if (homeAtt) minutoSubitoH else minutoSubitoA)) *
+                ReazioneGol.subito(if (homeAtt) scossaA else scossaH, minute - (if (homeAtt) minutoSubitoA else minutoSubitoH))
             ratio *= IdeeStaff.fattoreAzione(team.id, (if (homeAtt) away else home).id, !homeAtt, minute)   // idee dello staff
             // Trappola del fuorigioco: spesso ferma l'azione, ma se salta l'attaccante va in porta da solo
             val trappola = (if (homeAtt) trapA else trapH) && lDef == DefLine.ALTA
@@ -794,6 +828,7 @@ class LiveMatch(
             events += MatchEvent(90, EventType.COMMENTO, true, "Recupero: $rec ${if (rec == 1) "minuto" else "minuti"}", 0.5f, 0.5f)
         }
         if (minute == fine) fischioFinale()
+        controllaGol()
         if (immersivo) { statisticheMinuto(); registraCalore(); telecronaca(prima) }
     }
 

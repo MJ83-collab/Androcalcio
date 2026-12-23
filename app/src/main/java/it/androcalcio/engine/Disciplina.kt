@@ -12,7 +12,13 @@ object Disciplina {
     const val GIALLI_SQUALIFICA = 5
 
     /** severita: 1 = tollerante, 2 = nella norma, 3 = severo. */
-    data class Arbitro(val nome: String, val severita: Int, val capacita: Int = 2) {
+    data class Arbitro(val nome: String, val severita: Int, val capacita: Int = 2,
+                       /** Qualità da 1 a 3 (23/12 sera): fiato (sta vicino all'azione), dialogo (calma i giocatori), vantaggio (lascia giocare). */
+                       val fiato: Int = 2, val dialogo: Int = 2, val vantaggio: Int = 2, val carattere: String = "") {
+        private fun voto(v: Int) = when (v) { 1 -> "basso"; 3 -> "alto"; else -> "medio" }
+        /** Scheda completa, per il prepartita. */
+        val scheda get() = "$profilo · fiato ${voto(fiato)} · dialogo ${voto(dialogo)} · vantaggio ${voto(vantaggio)}" + (if (carattere.isEmpty()) "" else " · $carattere")
+
         val descrizione get() = when (severita) { 1 -> "tollerante"; 3 -> "severo"; else -> "nella norma" }
 
         /** Tipo di arbitro: dalla combinazione di severità e capacità (1 = scarso, 3 = ottimo). */
@@ -45,10 +51,17 @@ object Disciplina {
     /** L'arbitro di una giornata: fisso per stagione e giornata (stesso risultato a ogni chiamata). */
     fun arbitro(round: Int, seed: Long): Arbitro {
         val r = Random(seed * 131 + round)
-        val nome = NOMI[r.nextInt(NOMI.size)]
-        val severita = r.nextInt(1, 4)
-        return Arbitro(nome, severita, r.nextInt(1, 4))
+        return ARBITRI[r.nextInt(ARBITRI.size)]
     }
+
+    /** Ogni arbitro è sempre lo stesso (prima cambiava carattere a ogni partita). Le medie di severità e capacità restano 2. */
+    val ARBITRI: List<Arbitro> = listOf(
+        Arbitro(NOMI[0], 2, 3, 3, 3, 2, "parla con tutti, anche col quarto uomo"), Arbitro(NOMI[1], 3, 1, 1, 1, 1, "fischia prima di guardare"),
+        Arbitro(NOMI[2], 1, 2, 2, 3, 3, "per lui è sempre spalla contro spalla"), Arbitro(NOMI[3], 3, 3, 2, 1, 1, "un sopracciglio e tutti zitti"),
+        Arbitro(NOMI[4], 1, 1, 1, 2, 3, "vicino all'azione ci arriva col replay"), Arbitro(NOMI[5], 2, 2, 3, 2, 2, "corre più dell'ala destra"),
+        Arbitro(NOMI[6], 1, 3, 3, 2, 3, "il migliore: non te lo ricordi mai"), Arbitro(NOMI[7], 3, 2, 2, 1, 1, "cartellino facile, sorriso mai"),
+        Arbitro(NOMI[8], 2, 1, 1, 3, 2, "simpaticissimo, purtroppo"), Arbitro(NOMI[9], 2, 2, 2, 1, 2, "preciso come un orario ferroviario svizzero"),
+        Arbitro(NOMI[10], 3, 1, 2, 2, 1, "ama il fischietto più del calcio"), Arbitro(NOMI[11], 1, 3, 2, 3, 2, "spiega ogni decisione, a lungo"))
 
     data class Esito(val gialli: List<Long>, val rossi: List<Long>)
 

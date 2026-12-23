@@ -24,7 +24,7 @@ import it.androcalcio.data.Player
 import it.androcalcio.engine.Urli
 import it.androcalcio.ui.components.Text
 
-/** Urla dalla panchina (lavoro 12): 5 scelte, una ogni [Urli.PAUSA] minuti, effetto per [Urli.DURATA] minuti. */
+/** Urla dalla panchina (lavoro 12): 6 scelte, una ogni [Urli.PAUSA] minuti, effetto per [Urli.DURATA] minuti. */
 @Composable
 fun UrliDialog(attesa: Int, attivo: Urli.Urlo?, onUrla: (Urli.Urlo) -> Unit, onChiudi: () -> Unit) {
     AlertDialog(

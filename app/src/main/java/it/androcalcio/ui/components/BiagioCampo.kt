@@ -45,8 +45,10 @@ internal object BiagioFigure {
 }
 
 /** Biagio adesso, in coordinate del campo (0..1). */
+/** Una cosa della scenetta; [mano] = indice dell'uomo che la tiene, -1 nessuno. */
+internal class CosaOra(val first: BiagioScenette.Cosa, val second: Triple<Float, Float, Float>, val mano: Int)
 internal class BiagioOra(val x: Float, val y: Float, val mossa: String, val k: Float, val versoX: Float, val pallina: Triple<Float, Float, Float>?, val quarto: QuartoOra?,
-    val uomini: List<UomoOra> = emptyList(), val corda: List<Triple<Float, Float, Float>> = emptyList(), val oggetti: List<Pair<BiagioScenette.Cosa, Triple<Float, Float, Float>>> = emptyList(), val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
+    val uomini: List<UomoOra> = emptyList(), val corda: List<Triple<Float, Float, Float>> = emptyList(), val oggetti: List<CosaOra> = emptyList(), val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
 internal class UomoOra(val x: Float, val y: Float, val gesto: it.androcalcio.engine.Animazioni.Gesto?, val t: Float, val cappello: Boolean, val veste: BiagioScenette.Veste)
 internal class QuartoOra(val x: Float, val y: Float, val gesto: it.androcalcio.engine.Animazioni.Gesto?, val t: Float)
 
@@ -78,7 +80,7 @@ internal class BiagioRegia(seme: Long = System.nanoTime()) {
         return BiagioOra(px(a.x), py(a.y), a.mossa, a.k, (a.verso * verso).toFloat(), a.pallina?.let { Triple(px(it.first), py(it.second), it.third) },
             a.quarto?.let { QuartoOra(px(it.x), py(it.y), it.gesto, it.t) },
             sk?.uomini?.map { UomoOra(px(it.x), py(it.y), it.gesto, it.t, it.cappello, it.veste) } ?: emptyList(), sk?.let { q -> BiagioScenette.corda(q, t).map { Triple(px(it.first), py(it.second), it.third) } } ?: emptyList(),
-            sk?.oggetti?.map { it.cosa to Triple(px(it.x), py(it.y), it.z) } ?: emptyList(), sk?.battuta,
+            sk?.oggetti?.map { CosaOra(it.cosa, Triple(px(it.x), py(it.y), it.z), it.mano) } ?: emptyList(), sk?.battuta,
             sk?.let { q -> when { q.parla == 1 && q.uomini.isNotEmpty() -> Triple(px(q.uomini[0].x), py(q.uomini[0].y), 1.9f)
                 q.parla == 2 -> q.oggetti.firstOrNull()?.let { o -> Triple(px(o.x), py(o.y), o.z + 0.3f) }; else -> null } })
     }
@@ -97,7 +99,7 @@ private val ARANCIO = Color(0xFFFF7A12)
 private val ARANCIO_SCURO = Color(0xFF8A3400)
 
 /** Guinzaglio, cappellini, panino e fumetto: sopra i giocatori, così non spariscono dietro le gambe. */
-internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva) {
+internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva, mano: (Int) -> FloatArray? = { null }) {
     fun p(q: Triple<Float, Float, Float>): Offset { val m = cam.metri((q.first - 0.5f) * Falso3D.LUNGHEZZA, (q.second - 0.5f) * Falso3D.LARGHEZZA, 0f); return Offset(m.x, m.y - q.third * 1.25f * m.pxMetro) }
     val u = cam.metri((b.x - 0.5f) * Falso3D.LUNGHEZZA, (b.y - 0.5f) * Falso3D.LARGHEZZA, 0f).pxMetro
     if (u < 1f) return
@@ -106,10 +108,14 @@ internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva) {
         for (i in 1 until b.corda.size) drawLine(ARANCIO_SCURO, p(b.corda[i - 1]), p(b.corda[i]), w * 1.9f)
         for (i in 1 until b.corda.size) drawLine(ARANCIO, p(b.corda[i - 1]), p(b.corda[i]), w)
     }
-    for ((cosa, dove) in b.oggetti) {
-        val o = p(dove); val r = 0.17f * u
+    for (ob in b.oggetti) {
+        val cosa = ob.first
+        // In mano a qualcuno: la cosa sta nella mano disegnata in questo fotogramma e si muove col braccio
+        val h = if (ob.mano >= 0) mano(ob.mano) else null
+        val dove = if (h == null) ob.second else Triple(0.5f + h[0] / Falso3D.LUNGHEZZA, 0.5f + h[1] / Falso3D.LARGHEZZA, h[2])
+        val o = if (h == null) p(dove) else cam.metri(h[0], h[1], h[2] - 0.05f).let { m -> Offset(m.x, m.y) }; val r = 0.17f * u
         if (cosa == BiagioScenette.Cosa.PALLINA || cosa == BiagioScenette.Cosa.LIMONE) {
-            val q = (0.115f * u).coerceAtLeast(3f); val lim = cosa == BiagioScenette.Cosa.LIMONE
+            val q = (if (h != null) (0.085f * u).coerceAtLeast(2.4f) else (0.115f * u).coerceAtLeast(3f)); val lim = cosa == BiagioScenette.Cosa.LIMONE
             drawOval(Color(0x55000000), cam.metri((dove.first - 0.5f) * Falso3D.LUNGHEZZA, (dove.second - 0.5f) * Falso3D.LARGHEZZA, 0f).let { m -> Offset(m.x - q, m.y - q * 0.3f) }, Size(q * 2f, q * 0.6f))
             drawOval(Color(0xFF3E4A08), Offset(o.x - q * 1.22f, o.y - q * 1.22f), Size(q * 2.44f, q * 2.44f)); drawOval(if (lim) Color(0xFFFFE030) else Color(0xFFD8F020), Offset(o.x - q * (if (lim) 1.15f else 1f), o.y - q * (if (lim) 0.85f else 1f)), Size(q * (if (lim) 2.3f else 2f), q * (if (lim) 1.7f else 2f)))
             if (!lim) drawLine(Color.White, Offset(o.x - q * 0.7f, o.y - q * 0.5f), Offset(o.x + q * 0.7f, o.y + q * 0.25f), q * 0.28f)

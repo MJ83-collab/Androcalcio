@@ -11,9 +11,9 @@ import kotlin.math.hypot
  * Misure in metri, tempi in secondi.
  */
 object Animazioni {
-    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(0.8f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f),
+    enum class Gesto(val durata: Float) { NESSUNO(0f), CALCIO(0.45f), SCIVOLATA(1.6f), TUFFO(0.9f), PASSAGGIO(0.35f), TESTA(0.6f), PRESA(0.8f),
         /** Duelli (lavoro B): contrasto col piede da davanti, spallata, attaccante che inciampa dopo l'entrata. */
-        CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.0f),
+        CONTRASTO(0.55f), SPALLATA(0.9f), INCIAMPO(1.9f),
         /** Controllo del pallone in arrivo (lavoro C): col piede (lato +1) o col petto sulla palla alta (lato -1). */
         CONTROLLO(0.45f),
         /** Tipi di gol (07/12, video ISS di Marco): rovesciata, sforbiciata, tuffo di testa, tiro al volo, colpo di tacco. */
@@ -21,7 +21,9 @@ object Animazioni {
         /** Protesta in barriera (08/12): braccia larghe verso l'arbitro. */
         PROTESTA(1.2f),
         /** Dribbling (23/12): piede che gira attorno alla palla; giro completo del corpo. Solo chi ha tecnica (engine/Tecnica), solo stile 83Kfake. */
-        DOPPIO_PASSO(1.1f), VERONICA(0.8f) }
+        DOPPIO_PASSO(1.1f), VERONICA(0.8f),
+        /** Difensori svegli (23/12 sera): gamba allungata sulla palla, muro sul tiro con le braccia dietro la schiena. */
+        AFFONDO(0.8f), MURO(0.75f) }
 
     /** Sopra questa velocità (m/s) il calcio è un tiro, sotto è un passaggio. */
     const val PALLA_TIRO = 19f
@@ -59,6 +61,8 @@ object Animazioni {
         var tempoFigura = 0f
         var dirFigura = -1
         var ultimaFigura: Any? = null
+        /** Mano destra disegnata adesso (metri dal centro del campo, altezza): chi tiene la pallina la tiene davvero. */
+        var mano: FloatArray? = null
     }
 
     private fun giraVerso(s: Stato, dt: Float, rapido: Float) {
@@ -86,7 +90,11 @@ object Animazioni {
 
     data class Giocatore(val chiave: Long, val xm: Float, val ym: Float, val casa: Boolean, val portiere: Boolean,
                          /** false = arbitro, guardalinee, fotografi, panchine: si muovono ma non toccano la palla (22/12). */
-                         val attivo: Boolean = true, val tecnica: Int = 0)
+                         val attivo: Boolean = true, val tecnica: Int = 0,
+                         /** Direzione imposta (radianti): il portiere in tuffo guarda il tiro, non dove vola. */
+                         val verso: Float? = null,
+                         /** Marca o temporeggia: si muove di lato e all'indietro guardando la palla. */
+                         val guarda: Boolean = false)
 
     private fun avvia(s: Stato, g: Gesto, lato: Float = 1f) { if (s.gesto == Gesto.NESSUNO || s.t > 0.7f || s.gesto == Gesto.DOPPIO_PASSO || s.gesto == Gesto.VERONICA) { s.gesto = g; s.t = 0f; s.lato = lato } }
 
@@ -109,7 +117,9 @@ object Animazioni {
             s.fase = ((s.fase + d / Andatura.ciclo(s.vel) * 2f * PI.toFloat()) % (2f * PI.toFloat()))
             s.tempo += dt
             // Direzione del corpo: dove corre; da fermo guarda la palla
-            if (d / dt > 1.0f) s.angMira = kotlin.math.atan2(dy, dx)
+            if (g.verso != null) s.angMira = g.verso
+            else if (g.guarda && s.vel < 5f && hypot(bxm - g.xm, bym - g.ym) > 0.6f) s.angMira = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
+            else if (d / dt > 1.0f) s.angMira = kotlin.math.atan2(dy, dx)
             else if (hypot(bxm - g.xm, bym - g.ym) > 0.8f) s.angMira = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
             giraVerso(s, dt, if (s.gesto != Gesto.NESSUNO) 14f else 7f)
             if (abs(dx) > 0.01f && d / dt > 1.2f) s.verso = if (dx > 0) 1f else -1f

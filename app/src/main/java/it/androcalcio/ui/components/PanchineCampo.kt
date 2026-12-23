@@ -90,11 +90,15 @@ internal fun genteInPanchina(sp: SpettacoloVista, tifo: TifoVista, ora: Long, li
         // L'allenatore di casa è il Mister dell'intro: tuta blu, ricci grigi
         val umore = Panchina.umore(t, casa, dalGol, suo, sotto, sp.minuto)
         val tuta = if (casa) Color(0xFF2448B8) else Color(0xFF2B2B33)
-        val gesto = when (umore) { Panchina.Umore.URLA, Panchina.Umore.DISPERATO -> Animazioni.Gesto.PROTESTA; else -> null }
+        val gesto = when (umore) { Panchina.Umore.URLA, Panchina.Umore.DISPERATO, Panchina.Umore.SPRONA -> Animazioni.Gesto.PROTESTA; else -> null }
         l += Omino3D(x(centro + if (umore == Panchina.Umore.CAMMINA) Panchina.passo(t, casa) else Panchina.passo(((t / 4.5f).toInt() * 4.5f), casa)), y(1.0f),
             tuta, Color.White, tuta, Color(0xFFEFB58E), if (casa) Color(0xFFB4B6C0) else Color(0xFF3A2A1A), casa, id = id0,
             scarpe = Color.White, forza = gesto, forzaT = (t * 0.6f) % 1f, braccia = umore == Panchina.Umore.ESULTA,
+            mossa = when (umore) { Panchina.Umore.URLA, Panchina.Umore.SPRONA -> "incita"; Panchina.Umore.DISPERATO -> "capelli"; Panchina.Umore.BRACCIA_CONSERTE -> "fianchi"; else -> null }, mossaK = (t * 0.7f) % 1f,
             pose = if (umore == Panchina.Umore.ESULTA) Esultanza.Pose(dy = Panchina.saltello(t, 0) * 1.4f) else Esultanza.Pose.FERMA)
+        // Il vice (23/12 sera): dopo un gol subito si alza e batte le mani accanto all'allenatore
+        if (Panchina.viceInPiedi(dalGol, suo)) l += Omino3D(x(centro + 2.6f), y(1.25f), tuta, Color.White, Color(0xFF1C2238), Color(0xFFC68B5E), Color(0xFF2A1F14), casa, id = id0 - 15,
+            scarpe = Color.White, braccia = (t * 2f).toInt() % 3 != 0, mossa = "applauso", mossaK = (t * 0.9f) % 1f)
         if (livello >= 2) for (k in 0 until Panchina.SEDUTI) {
             val su = Panchina.inPiedi(k, dalGol, suo)
             l += Omino3D(x(centro - 2.6f + k * 1.3f), y(if (su) 1.7f else FUORI_CAMPO), colori.first, Color.White, Color(0xFF1C2238),

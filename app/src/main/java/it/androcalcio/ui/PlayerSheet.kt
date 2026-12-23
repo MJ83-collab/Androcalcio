@@ -311,7 +311,7 @@ private fun coloreAttributo(v: Int): Color = when {
 /** Attributi in tre colonne (tecnici, fisici, mentali) con il valore in un riquadro colorato, come FM. */
 @Composable
 private fun AttributiFm(p: Player) {
-    val tecnici = listOf("Portiere" to p.gm, "Passaggio" to p.pa, "Dribbling" to p.dr, "Finalizz." to p.fi,
+    val tecnici = (if (p.role == "P") listOf("Parata" to it.androcalcio.engine.Portieri.parata(p), "Riflessi" to it.androcalcio.engine.Portieri.riflessi(p)) else listOf("Portiere" to p.gm)) + listOf("Passaggio" to p.pa, "Dribbling" to p.dr, "Finalizz." to p.fi,
         "Entrate" to p.en, "Tiro" to p.ti, "Rigori" to p.ri)
     val fisici = listOf("Velocità" to p.ve, "Resistenza" to p.re, "Aggressiv." to p.ag, "Forma" to p.fo)
     val mentali = listOf("Qualità" to p.qu, "Morale" to p.morale, "Carisma" to it.androcalcio.engine.Leadership.carisma(p))

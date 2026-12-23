@@ -5,6 +5,8 @@ sys.path.insert(1,os.path.join(os.path.dirname(os.path.abspath(__file__)),'film'
 from articola import *;import fisica as FI
 src=open('/home/claude/androcalcio/strumenti/intro_hd/filmato.py').read();a=src.index('def tuffo');exec(src[a:src.index('def linee_area')])
 lisc=liscio;B=PO._B;cor=PO.corri
+import difesa as DF
+def clip(c,sp=1):return lambda k:c(k*c.fine,sp)      # gesti di difesa.py: la mossa intera, dall'inizio a quando e' di nuovo in piedi
 def mano(p,s,d,gs=(1,-.3,-.4)):p.update(manoS=s,manoD=d,gomitoS=list(gs),gomitoD=[-gs[0],gs[1],gs[2]]);return p
 def tuffo_(k,v):
     """0..0,16 molleggio, volo fino a 0,55, poi a terra sul fianco"""
@@ -118,8 +120,11 @@ def da_fermo(f,w0=.12,w1=0.,gira=0.):
 C,U=1,0
 M={'fermo':(16,PO.fermo,C),'cammina':(20,_passi(1.5,20),C),'corre':(20,_passi(6.2,20),C),'pronto':(12,PO.pronto,C),'tiro':(30,_calcio('tiro',30,-.36,.42),U),'passa':(24,_calcio('passa',24,-.32,.32),U),
  'su':(10,PO.su,C),'salto':(12,PO.salto,C),'corre_su':(16,PO.corre_su,C),'corre_pugno':(16,PO.corre_pugno,C),'aereo':(16,PO.aereo,C),'ginocchia':(10,PO.ginocchia,C),'capriola':(20,PO.capriola,C),'disteso':(10,PO.disteso,C),'culla':(12,PO.culla,C),'robot':(4,PO.robot,C),'gallina':(12,PO.gallina,C),'urlo':(8,PO.urlo,C),'deluso1':(6,PO.deluso1,C),'deluso2':(6,PO.deluso2,C),
- 'tuffoS':(28,lambda k:tuffo_(k,1),U),'tuffoD':(28,lambda k:tuffo_(k,-1),U),'scivolata':(20,scivola,U),'caduta':(24,cade,U),'testa':(24,da_fermo(_t,.10,.16),U),'presa':(12,presa_,U),'contrasto':(12,contrasta,U),'spallata':(14,spalla,U),'protesta':(12,protesta,C),'rovesciata':(32,da_fermo(_r,.10,0.,180.),U),'tuffo_testa':(20,testa_tuffo,U),'tacco':(14,tacco,U),'controllo':(12,controlla,U),'petto':(12,petto,U),
- 'corsetta':(20,_passi(3.4,20),C),'volee':(30,_calcio('tiro',30,-.36,.42,.8),U),'doppio_passo':(34,_finta(34),U),'veronica':(26,_veronica(26),U)}
+ 'tuffoS':(54,clip(DF.TUFFO),U),'tuffoD':(54,clip(DF.TUFFO,-1),U),'scivolata':(36,clip(DF.SCIVOLATA),U),'caduta':(42,clip(DF.CADUTA),U),'testa':(24,da_fermo(_t,.10,.16),U),'presa':(22,clip(DF.PRESA),U),'contrasto':(16,clip(DF.CONTRASTO),U),'spallata':(18,clip(DF.SPALLATA),U),'protesta':(12,protesta,C),'rovesciata':(32,da_fermo(_r,.10,0.,180.),U),'tuffo_testa':(20,testa_tuffo,U),'tacco':(14,tacco,U),'controllo':(12,controlla,U),'petto':(12,petto,U),
+ 'corsetta':(20,_passi(3.4,20),C),'volee':(30,_calcio('tiro',30,-.36,.42,.8),U),'doppio_passo':(34,_finta(34),U),'veronica':(26,_veronica(26),U),
+ 'tuffoaS':(54,clip(DF.TUFFO_ALTO),U),'tuffoaD':(54,clip(DF.TUFFO_ALTO,-1),U),'unamanoS':(54,clip(DF.UNA_MANO),U),'unamanoD':(54,clip(DF.UNA_MANO,-1),U),'riflessoS':(22,clip(DF.RIFLESSO),U),'riflessoD':(22,clip(DF.RIFLESSO,-1),U),'pugni':(24,clip(DF.PUGNI),U),
+ 'guardia':(20,DF.GUARDIA,C),'addosso':(8,DF.ADDOSSO,C),'affondo':(18,clip(DF.AFFONDO),U),'muro':(18,clip(DF.MURO),U),
+ **{n:(q,getattr(DF,n.upper()),C) for n,q in(('fischio',6),('punizione',6),('cartellino',8),('vantaggio',8),('calma',10),('capelli',10),('fianchi',10),('piegato',8),('rabbia',14),('applauso',16),('incita',14),('indica',8),('consola',8),('seduto_gol',8))}}
 def matrice(f,k):
     p=dict(f(k));x=p.pop('_x',0.);return ossa(p,(x,0,0),p.pop('_giro',0.))
 def tutte():
@@ -135,7 +140,7 @@ def tutte():
 if __name__=='__main__':
     D='/home/claude/androcalcio/app/src/main/assets/k83/';O,J=tutte()
     fuori={}
-    for n in('corre','corsetta','cammina','tiro','passa','volee','doppio_passo','veronica'):
+    for n in('corre','corsetta','cammina','tiro','passa','volee','doppio_passo','veronica','tuffoS','tuffoaS','unamanoS','riflessoS','pugni','presa','scivolata','contrasto','affondo','muro','spallata','caduta','guardia'):
         N,f,c=M[n]
         for i in range(N):
             for q in rotture(f(i/N if c else i/(N-1))):fuori.setdefault(n,[]).append(q)

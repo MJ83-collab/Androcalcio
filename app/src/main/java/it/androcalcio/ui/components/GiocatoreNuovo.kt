@@ -129,6 +129,9 @@ internal fun DrawScope.giocatoreNuovo(o: Omino3D, wx: Float, wy: Float, cam: Pro
     val pr = FigureVista.prendi(fig, voce, f, d, FigureHD.taglio(o.aspetto?.taglio, abs(o.id)), tintaDi(o), meta, ultima == null) ?: ultima ?: return false
     s?.ultimaFigura = pr
 
+    // Mano destra di questa figura: chi tiene la pallina la tiene davvero (engine/Mani)
+    s?.let { q -> val h = it.androcalcio.engine.Mani.destra(mo.nome, (f + 0.5f) / voce.n); val o1 = q.mano ?: FloatArray(3).also { n -> q.mano = n }
+        o1[0] = wx + fx * h[2] - fy * h[0]; o1[1] = wy + fy * h[2] + fx * h[0]; o1[2] = h[1] + mo.salto }
     ombraNuova(m.x, m.y, m.pxMetro, mo, wx, wy, cam, sera)
     if (gesto == Animazioni.Gesto.CALCIO && tc in 0.35f..0.9f) zolle(Offset(m.x, m.y), m.pxMetro, (tc - 0.35f) / 0.55f, o.id)
     val k = m.pxMetro / pr.scala * (if (voce.elev > 40) 1.10f else 1f)   // dall'alto un po' più grandi, come in ISS

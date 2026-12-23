@@ -55,7 +55,8 @@ import kotlin.math.sin
 internal class Quadro83K(
     val omini: List<Omino3D>, val arbitro: Offset, val bx: Float, val by: Float, val quota: Float, val hud: Hud3D, val sera: Boolean,
     val tifo: TifoVista?, val festa: Triple<Esultanza.Tipo, Offset, Float>?, val piazzato: Boolean?, val guardalinee: Pair<Float, Float>?,
-    val attaccoCasa: Boolean?, val telecamera: Telecamera.Tipo?)
+    val attaccoCasa: Boolean?, val telecamera: Telecamera.Tipo?,
+    val gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO)
 
 /**
  * Vista del motore grafico: una pagina dell'app (assets/k83), mai internet. Risponde solo ai file della cartella e non prende i tocchi.
@@ -107,18 +108,21 @@ private class Regista83K {
     fun passo(q: Quadro83K, ns: Long): Pair<String?, String> {
         val cane = if (Grafica.livello >= 1 && q.tifo?.spettacolo != null) biagio.aggiorna(ns, q.bx, q.by) else null
         fun uomo(x: Float, y: Float, id: Long, pelle: Long, m: Color = giallo) = Omino3D(x, y, m, nero, nero, Color(pelle), Color(0xFF3A2A1A), casa = false, id = id)
-        val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0)
+        val tempoScena = (ns / 1_000_000L % 600_000L) / 1000f
+        val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0).copy(mossa = Scena83K.arbitro(q.gestoArbitro), mossaK = (tempoScena * 0.8f) % 1f)
         val quarto = cane?.quarto?.let { uomo(it.x, it.y, -890L, 0xFFE8B98F, Color(0xFF1A1D26)).copy(forza = it.gesto, forzaT = it.t) }
             ?: uomo(0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
         val elenco = q.omini + arb + uomo(q.guardalinee?.first ?: q.bx.coerceIn(0.52f, 0.97f), 1.02f, -801L, 0xFFE8B98F) +
             uomo(q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto +
             // due addetti alla sicurezza sempre a bordo campo; nelle scenette di Biagio si muovono loro
-            (0..1).map { i -> cane?.addetti()?.getOrNull(i) ?: uomo(if (i == 0) 0.30f else 0.70f, 1.05f, -891L - i, if (i == 0) 0xFFE8B98F else 0xFF9A6240, Color(0xFFE6F01E)) }
+            (0..1).map { i -> cane?.addetti()?.getOrNull(i) ?: uomo(if (i == 0) 0.30f else 0.70f, 1.05f, -891L - i, if (i == 0) 0xFFE8B98F else 0xFF9A6240, Color(0xFFE6F01E)) } +
+            // allenatori nell'area tecnica; dopo un gol subito si alza anche il vice (sempre quattro posti: la formazione non cambia)
+            allenatori(q, ns)
         fun chi(o: Omino3D, i: Int) = if (o.id != 0L) o.id else -(i + 1L)
         val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
         animazioni.finte = q.festa == null && q.piazzato == null
         Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
-            Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L, tecnica = it.androcalcio.engine.Tecnica.inCampo[o.id] ?: 0)
+            Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L, verso = o.verso, guarda = o.marca, tecnica = it.androcalcio.engine.Tecnica.inCampo[o.id] ?: 0)
         }, q.bx * Falso3D.LUNGHEZZA, q.by * Falso3D.LARGHEZZA, dt, q.quota.coerceIn(0f, 1f) * QUOTA_MAX)
         animazioni.ultimoNs = ns
         if (animazioni.calci > 0) it.androcalcio.engine.Suoni.campo.suona(it.androcalcio.engine.Suoni.Effetto.TOCCO)
@@ -141,7 +145,7 @@ private class Regista83K {
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
         val stato = Scena83K.stato(q.bx, q.by, q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
             con?.takeIf { metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
-            cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { it.first.ordinal to it.second }, b.battuta, b.parla) })
+            carta = carta(q), cane = cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { (it.first.ordinal + (if (it.mano >= 0) 10 * (q.omini.size + 5 + it.mano) else 0)) to it.second } + carta(q), b.battuta, b.parla) })
 
         val nomi = CartelliCampo.nomi.ifEmpty { listOf("Androcalcio", "Sport TV") }
         val tifosi = q.tifo?.coloriCasa ?: (Color(q.hud.casa.colorPrimary) to Color(q.hud.casa.colorSecondary))
@@ -153,12 +157,34 @@ private class Regista83K {
         return formazione to stato
     }
 
+    /** Cartellino in mano all'arbitro (4 giallo, 5 rosso), come cosa tenuta dall'uomo numero [omini.size]. */
+    private fun carta(q: Quadro83K): List<Pair<Int, Triple<Float, Float, Float>>> = when (q.gestoArbitro) {
+        it.androcalcio.engine.Arbitri.Gesto.GIALLO -> listOf(4 + 10 * (q.omini.size + 1) to Triple(q.arbitro.x, q.arbitro.y, 2.2f))
+        it.androcalcio.engine.Arbitri.Gesto.ROSSO -> listOf(5 + 10 * (q.omini.size + 1) to Triple(q.arbitro.x, q.arbitro.y, 2.2f)); else -> emptyList() }
+
+    private fun allenatori(q: Quadro83K, ns: Long): List<Omino3D> {
+        val tifo = q.tifo ?: return emptyList(); val sp = tifo.spettacolo ?: return emptyList()
+        if (Grafica.livello < 1) return emptyList()
+        val g = genteInPanchina(sp, tifo, ns, 1)
+        return listOf(-1000L, -1020L).flatMap { id ->
+            val all = g.firstOrNull { it.id == id } ?: return@flatMap emptyList<Omino3D>()
+            val vice = g.firstOrNull { it.id == id - 15 } ?: all.copy(id = id - 15, x = 0.5f + (it.androcalcio.engine.Panchina.centro(id == -1000L) + 2.6f) / Falso3D.LUNGHEZZA, y = 1f + 1.9f / Falso3D.LARGHEZZA, mossa = "fianchi", mossaK = 0.2f, forza = null, braccia = false, pose = Esultanza.Pose.FERMA, maglia = Color(0xFF23262E), calzoncini = Color(0xFF1C2238))
+            listOf(all, vice.copy(maglia = Color(0xFF23262E)))
+        }
+    }
+
     private fun posa(o: Omino3D, s: Animazioni.Stato?, dt: Float, difende: Boolean): Scena83K.Uomo {
         val ang = s?.ang ?: 0f; val vel = s?.vel ?: 0f
         val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
         val pronto = o.ruolo == "P" || o.attesa || difende || s?.marca == true
         val aTerra = abs(o.pose.rot) in 80f..100f && o.pose.gesto == Esultanza.Gesto.NESSUNO   // ferito: disteso sul prato o sulla barella
-        val m = if (aTerra) FigureHD.Companion.Mossa("disteso", 0f, o.pose.dy * 1.83f)
+        val libera = gesto == Animazioni.Gesto.NESSUNO && o.mossa == null
+        val m = if (o.mossa != null) FigureHD.Companion.Mossa(if (o.mossaLati && o.mossa != "seduto_gol" && o.mossa != "pronto") Scena83K.conLato(o.mossa, o.forzaLato, ang) else o.mossa, o.mossaK.coerceIn(0f, 1f), if (o.id <= -1000L) o.pose.dy * 1.83f else 0f)
+            else if (o.pose.reazione != null && vel < 0.8f) FigureHD.Companion.Mossa(o.pose.reazione!!.mossa, (o.pose.t * 0.5f + (abs(o.id) % 7) * 0.13f) % 1f)
+            // marca: passi di lato e all'indietro guardando la palla; a contatto gli mette la mano sul fianco
+            else if (libera && o.marca && vel in 0.7f..4.2f) FigureHD.Companion.Mossa("guardia", ((s?.fase ?: 0f) / (2f * PI.toFloat()) * 1.5f) % 1f)
+            else if (libera && s?.marca == true && vel < 0.9f && !aTerra) FigureHD.Companion.Mossa("addosso", ((s.tempo) * 0.8f) % 1f)
+            else if (aTerra) FigureHD.Companion.Mossa("disteso", 0f, o.pose.dy * 1.83f)
             else Scena83K.gesto(gesto, if (o.forza != null) o.forzaT else s?.t ?: 0f, o.forza != null, if (o.forza != null) o.forzaLato else s?.lato ?: 1f, ang)
                 ?: FigureHD.mossa(o.pose, vel, (s?.fase ?: 0f) / (2f * PI.toFloat()), s?.tempo ?: 0f, abs(o.id), pronto, o.braccia)
                 ?: FigureHD.Companion.Mossa("pronto", 0f)

@@ -210,6 +210,14 @@ class FigureHD(private val dati: ByteArray) {
             fun inFesta() = Mossa("su", parte(tempo * 1.2f + sfasa), alza, viso = true)
             return when (pose.gesto) {
                 Esultanza.Gesto.NESSUNO -> when {
+                    // Gol subito: ognuno a modo suo (le figure retroHD hanno meno gesti di 83Kfake)
+                    pose.reazione != null -> if (vel > 0.8f) passo() else when (pose.reazione) {
+                        ReazioneGol.Modo.CAPELLI, ReazioneGol.Modo.PIEGATO -> Mossa("deluso1", parte(tempo * 0.3f + sfasa))
+                        ReazioneGol.Modo.FIANCHI, ReazioneGol.Modo.CONSOLA -> Mossa("deluso2", parte(tempo * 0.3f + sfasa))
+                        ReazioneGol.Modo.GINOCCHIA, ReazioneGol.Modo.SEDUTO -> Mossa("ginocchia", 0.05f)
+                        ReazioneGol.Modo.RABBIA, ReazioneGol.Modo.PROTESTA -> Mossa("urlo", parte(tempo * 1.4f + sfasa))
+                        ReazioneGol.Modo.APPLAUSO, ReazioneGol.Modo.INCITA, ReazioneGol.Modo.INDICA -> Mossa("su", parte(tempo * 0.9f + sfasa))
+                    }
                     pose == Esultanza.DELUSO -> if (vel > 0.8f) passo() else Mossa(if (pari) "deluso1" else "deluso2", parte(tempo * 0.3f + sfasa))
                     braccia || (pose.dy > 0.02f && pose.rot == 0f) -> inFesta()
                     pose != Esultanza.Pose.FERMA -> null

@@ -1,0 +1,116 @@
+package it.androcalcio.engine
+
+import it.androcalcio.data.Player
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.pow
+
+/**
+ * Portieri (23/12 sera, richiesta di Marco): parata e riflessi decidono COME para, il motore decide sempre SE para.
+ * Un tuffo dura quasi tre secondi: legge il tiro, spinge col piede vicino, vola, cade sul fianco, striscia, si rialza passando dal ginocchio.
+ * Il corpo si sposta una volta sola (prima si spostava due volte e alla fine tornava indietro di scatto).
+ */
+object Portieri {
+    /** Parata = gioco di mani. */
+    fun parata(p: Player): Int = p.gm
+    /** Riflessi 1..99: mani, qualità e scatto. */
+    fun riflessi(p: Player): Int = ((p.gm * 50 + p.qu * 25 + p.ve * 25) / 100).coerceIn(1, 99)
+
+    data class Dati(val parata: Int = 55, val riflessi: Int = 55)
+    fun dati(p: Player) = Dati(parata(p), riflessi(p))
+
+    /** [reach]: metri fra il centro del corpo e le mani, di lato, nell'istante della parata. [lati]: la mossa ha un verso. */
+    enum class Mossa(val nome: String, val reach: Float, val durata: Float, val tocco: Float, val lati: Boolean, val stile: Int) {
+        TUFFO("tuffo", 0.95f, 2.65f, 0.36f, true, 0), TUFFO_ALTO("tuffoa", 0.72f, 2.65f, 0.34f, true, 0), UNA_MANO("unamano", 0.90f, 2.65f, 0.35f, true, 1),
+        RIFLESSO("riflesso", 0.55f, 0.95f, 0.24f, true, 3), PUGNI("pugni", 0f, 1.05f, 0.36f, false, 2), PRESA("presa", 0f, 1.05f, 0.30f, false, 4)
+    }
+
+    /** Secondi prima di muoversi: da 0,20 (riflessi scarsi) a 0,07 (fulmine). */
+    fun ritardo(riflessi: Int): Float = 0.20f - 0.13f * (riflessi.coerceIn(1, 99) / 99f)
+
+    private fun caso(t: ScenaTiro.Tiro, k: Int): Int = Math.floorMod(t.tiratoreId * 31L + (t.daY * 1000f).toLong() * 7L + k * 53L, 100L).toInt()
+
+    /** Metri di lato fra il portiere e il punto d'arrivo. */
+    fun lontano(t: ScenaTiro.Tiro): Float = abs(t.aY - t.gkY) * Falso3D.LARGHEZZA
+
+    /** Che parata tenta: dipende da distanza, altezza, tempo e qualità del portiere. Sempre la stessa per lo stesso tiro. */
+    fun mossa(t: ScenaTiro.Tiro): Mossa {
+        val d = lontano(t); val r = caso(t, 1); val sicuro = t.portiere.parata
+        return when {
+            d < 0.75f && t.alto -> if (r < 30 + sicuro / 2) Mossa.PRESA else Mossa.PUGNI
+            d < 0.75f -> if (t.volo < 0.30f || r > 35 + sicuro / 2) Mossa.RIFLESSO else Mossa.PRESA
+            d < 1.5f && t.volo < 0.34f -> Mossa.RIFLESSO
+            t.alto -> if (r < sicuro - 20) Mossa.TUFFO_ALTO else Mossa.UNA_MANO
+            r < 20 + sicuro * 7 / 10 -> Mossa.TUFFO
+            else -> Mossa.UNA_MANO
+        }
+    }
+
+    /** La palla resta fra le mani (altrimenti è respinta). */
+    fun trattiene(t: ScenaTiro.Tiro): Boolean = t.esito == ScenaTiro.Esito.PARATA && t.tiratoreId != 0L && when (mossa(t)) {
+        Mossa.TUFFO, Mossa.PRESA -> true
+        Mossa.TUFFO_ALTO -> caso(t, 2) < t.portiere.parata
+        else -> false
+    }
+
+    /**
+     * Secondi della mossa ai secondi [t] dal tiro. Sulla parata le mani arrivano sulla palla nell'istante giusto;
+     * sul gol parte col suo ritardo e non ci arriva. null = finita, è di nuovo in piedi.
+     */
+    fun secondi(t: ScenaTiro.Tiro): Float? {
+        if (t.t < 0f) return null
+        val m = mossa(t); val rit = ritardo(t.portiere.riflessi)
+        val s = if (t.esito == ScenaTiro.Esito.PARATA) {
+            val parte = (t.volo - m.tocco / 1.9f).coerceIn(0f, rit)
+            val tocco = t.volo.coerceAtLeast(parte + 0.05f)
+            if (t.t <= parte) 0f else if (t.t < tocco) (t.t - parte) / (tocco - parte) * m.tocco else m.tocco + t.t - tocco
+        } else (t.t - rit).coerceAtLeast(0f)
+        return if (s >= m.durata) null else s
+    }
+
+    /** Quanta strada di lato ha fatto il corpo (0..1) ai secondi [s] della mossa: spinta, volo, poi l'erba lo frena. */
+    fun strada(s: Float, tocco: Float): Float {
+        val via = 0.08f
+        if (s <= via) return 0f
+        if (s < tocco) return AL_TOCCO * ((s - via) / (tocco - via)).pow(1.3f)
+        val v = AL_TOCCO * 1.3f / (tocco - via)                      // stessa velocità del volo, poi attrito
+        return 1f - (1f - AL_TOCCO) * exp(-(s - tocco) * v / (1f - AL_TOCCO))
+    }
+    private const val AL_TOCCO = 0.62f
+
+    /** Da che parte: +1 verso y più grandi. */
+    fun lato(t: ScenaTiro.Tiro): Float = if (t.aY >= t.gkY) 1f else -1f
+
+    /** Dove sta il corpo (0..1 del campo). Un movimento solo, continuo, e alla fine resta dov'è caduto. */
+    fun posizione(t: ScenaTiro.Tiro): Pair<Float, Float> {
+        val m = mossa(t); val s = secondi(t) ?: m.durata
+        val l = lato(t); val d = lontano(t)
+        val alTocco = if (t.esito == ScenaTiro.Esito.PARATA) (d - m.reach).coerceAtLeast(0f)
+            else (d - m.reach - 0.45f - 0.6f * (1f - t.portiere.riflessi / 99f)).coerceIn(0f, 2.6f)          // non ci arriva
+        val fine = if (m.lati) (alTocco / AL_TOCCO).coerceAtLeast(if (m == Mossa.RIFLESSO) 0f else 0.5f) else d
+        val f = strada(s, m.tocco)
+        val x = t.gkX + (t.portiereX - t.gkX) * (f * 0.8f)
+        return x to t.gkY + l * fine * f / Falso3D.LARGHEZZA
+    }
+
+    /** Palla fra le mani: (x, y, altezza in metri). Segue il corpo mentre striscia, poi la stringe al petto. */
+    fun pallaInMano(t: ScenaTiro.Tiro): Triple<Float, Float, Float> {
+        val m = mossa(t); val s = secondi(t) ?: m.durata; val (x, y) = posizione(t)
+        fun passa(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)
+        val stringe = (s - 0.8f) / 0.5f; val su = (s - 1.45f) / 0.8f
+        val di = if (m.lati) passa(passa(m.reach, 0.42f, stringe), 0.10f, su) else 0f
+        val z = if (m.lati) passa(0.16f, 1.05f, su) else passa(0.9f, 1.15f, s / 0.4f)
+        val dentro = (if (t.casa) -1f else 1f) * (if (m.lati) passa(0.06f, 0.32f, su) else 0.34f) / Falso3D.LUNGHEZZA
+        return Triple(x + dentro, y + lato(t) * di / Falso3D.LARGHEZZA, z)
+    }
+
+    /** Palla respinta: rimbalza via di lato e verso il fondo per 0,9 secondi. ([x], [y], metri da terra). */
+    fun pallaRespinta(t: ScenaTiro.Tiro): Triple<Float, Float, Float> {
+        val s = (t.t - t.volo).coerceIn(0f, 0.9f); val f = 1f - exp(-s * 2.2f)
+        val fuori = if (t.casa) 1f else -1f
+        return Triple(t.aX + fuori * (0.004f + 0.030f * f) - fuori * 0.004f, t.aY + lato(t) * 0.17f * f, abs(kotlin.math.sin(s * 5.2f)) * 1.3f * (1f - s * 0.8f))
+    }
+
+    /** Punto di arrivo di una parata: non sempre nello stesso angolo (prima erano tutte uguali). [seme] fisso per il tiro. */
+    fun variaParata(aY: Float, seme: Long): Float = 0.5f + (aY - 0.5f) * (0.12f + 0.98f * Math.floorMod(seme * 37L + 11L, 100L) / 100f)
+}

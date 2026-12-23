@@ -13,16 +13,22 @@ object Scena83K {
     val MOSSE = listOf("fermo", "cammina", "corre", "pronto", "tiro", "passa", "su", "salto", "corre_su", "corre_pugno", "aereo", "ginocchia",
         "capriola", "disteso", "culla", "robot", "gallina", "urlo", "deluso1", "deluso2", "tuffoS", "tuffoD", "scivolata", "caduta", "testa", "presa",
         "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto", "corsetta", "volee", "doppio_passo", "veronica",
+        "tuffoaS", "tuffoaD", "unamanoS", "unamanoD", "riflessoS", "riflessoD", "pugni", "guardia", "addosso", "affondo", "muro",
+        "fischio", "punizione", "cartellino", "vantaggio", "calma", "capelli", "fianchi", "piegato", "rabbia", "applauso", "incita", "indica", "consola", "seduto_gol",
         "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
 
-    /** Punto (0..1) del tuffo ai secondi [t] dal tiro: molleggio, volo, a terra; dopo un secondo e mezzo si rialza (null). */
-    fun puntoTuffo(t: Float): Float? = when {
-        t < ScenaTiro.STACCO -> 0.16f * (t / ScenaTiro.STACCO).coerceAtLeast(0f)
-        t < ScenaTiro.ATTERRA -> 0.16f + 0.39f * (t - ScenaTiro.STACCO) / (ScenaTiro.ATTERRA - ScenaTiro.STACCO)
-        t < 1.7f -> (0.55f + 0.45f * (t - ScenaTiro.ATTERRA) / 0.5f).coerceAtMost(1f)
-        else -> null
+    /** Punto (0..1) del tuffo intero ai secondi [t]: spinta, volo, caduta, scivolata, in ginocchio, in piedi (null = finito). */
+    fun puntoTuffo(t: Float): Float? = (t / Portieri.Mossa.TUFFO.durata).coerceAtLeast(0f).takeIf { it < 1f }
+
+    /** Nome della mossa con il lato giusto (S o D) per chi guarda verso [ang] e si butta verso [lato] (+1 = y più grandi). */
+    fun conLato(nome: String, lato: Float, ang: Float): String = nome + if (lato * cos(ang) >= 0f) "S" else "D"
+
+    /** Gesto dell'arbitro come mossa. */
+    fun arbitro(g: Arbitri.Gesto): String? = when (g) {
+        Arbitri.Gesto.NESSUNO, Arbitri.Gesto.VAR -> null; Arbitri.Gesto.FISCHIO -> "fischio"; Arbitri.Gesto.PUNIZIONE -> "punizione"
+        Arbitri.Gesto.GIALLO, Arbitri.Gesto.ROSSO -> "cartellino"; Arbitri.Gesto.VANTAGGIO -> "vantaggio"; Arbitri.Gesto.CALMA -> "calma"
     }
 
     /**
@@ -51,6 +57,8 @@ object Scena83K {
             Animazioni.Gesto.TUFFO_TESTA -> m("tuffo_testa")
             Animazioni.Gesto.TACCO -> m("tacco")
             Animazioni.Gesto.PROTESTA -> m("protesta")
+            Animazioni.Gesto.AFFONDO -> m("affondo")
+            Animazioni.Gesto.MURO -> m("muro")
         }
     }
 
@@ -67,7 +75,7 @@ object Scena83K {
 
     /** Fotogramma: solo numeri interi (centimetri, millesimi). [camera] 0 ISS, 1 TV, 2 alta, 3 dietro, 4 vicina, 5 piazzato, 6 esultanza, 7 curva. */
     fun stato(bx: Float, by: Float, quotaM: Float, camera: Int, festa: Boolean, fuoco: Pair<Float, Float>, versoDestra: Boolean,
-              portatore: Int, uomini: List<Uomo>, cane: Cane?): String = buildString(uomini.size * 28 + 80) {
+              portatore: Int, uomini: List<Uomo>, cane: Cane?, carta: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList()): String = buildString(uomini.size * 28 + 80) {
         append(cx(bx)).append(',').append(cy(by)).append(',').append((quotaM * 100f).roundToInt()).append(',').append(camera).append(',').append(if (festa) 1 else 0)
         append(',').append(cx(fuoco.first)).append(',').append(cy(fuoco.second)).append(',').append(if (versoDestra) 1 else -1).append(',').append(portatore)
         append(',').append(uomini.size)
@@ -75,7 +83,7 @@ object Scena83K {
             append(',').append(cx(u.x)).append(',').append(cy(u.y)).append(',').append((u.salto * 100f).roundToInt())
             append(',').append((u.ang * 1000f).roundToInt()).append(',').append(indice(u.mossa)).append(',').append((u.k * 1000f).roundToInt())
         }
-        if (cane == null) append(",0,0,0,0,\"\",0,0,0") else {
+        if (cane == null) { append(",0,0,0,").append(carta.size); carta.forEach { append(',').append(it.first).append(',').append(cx(it.second.first)).append(',').append(cy(it.second.second)).append(',').append((it.second.third * 100f).roundToInt()) }; append(",\"\",0,0,0") } else {
             val yaw = if (cane.versoX == 0f) 0.25f else (PI / 2).toFloat() * (if (cane.versoX > 0f) 1f else -1f)
             append(",1,").append(cx(cane.x)).append(',').append(cy(cane.y)).append(',').append((yaw * 1000f).roundToInt())
             append(',').append(indice("c_" + cane.mossa)).append(',').append((cane.k * 1000f).roundToInt())

@@ -49,13 +49,13 @@ object Contrasto {
 
     /**
      * L'arbitro: fischia con probabilità che sale con la severità e con l'urto, scende se è scarso (capacità 1);
-     * se non fischia, nel 65% dei casi lascia il vantaggio, altrimenti non vede niente. [r1], [r2] in 0..1.
+     * se non fischia, nel 65% dei casi lascia il vantaggio, altrimenti non vede niente (più o meno secondo quanto ama il [vantaggio], 1..3). Lontano dall'azione ([distanza] in metri) vede peggio. [r1], [r2] in 0..1.
      */
-    fun verdetto(severita: Int, capacita: Int, impatto: Float, r1: Float, r2: Float): Verdetto {
-        val p = (0.55f + 0.12f * (severita - 2) + 0.12f * (impatto - 1f) + (capacita - 2) * 0.06f).coerceIn(0.2f, 0.95f)
+    fun verdetto(severita: Int, capacita: Int, impatto: Float, r1: Float, r2: Float, vantaggio: Int = 2, distanza: Float = 17f): Verdetto {
+        val p = (0.55f + 0.12f * (severita - 2) + 0.12f * (impatto - 1f) + (capacita - 2) * 0.06f - (distanza - 20f).coerceIn(0f, 20f) * 0.012f).coerceIn(0.2f, 0.95f)
         return when {
             r1 < p -> Verdetto.FISCHIA
-            r2 < 0.65f -> Verdetto.VANTAGGIO
+            r2 < 0.25f + vantaggio * 0.20f -> Verdetto.VANTAGGIO
             else -> Verdetto.CORRE
         }
     }

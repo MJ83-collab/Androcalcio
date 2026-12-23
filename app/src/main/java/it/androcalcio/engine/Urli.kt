@@ -24,7 +24,8 @@ object Urli {
         DIFENDETE("Tutti dietro!", "Stringete, tutti dietro!", "Concediamo meno, ma attacchiamo meno.", 0.90, 0.88, 0.97, 1.0),
         PALLA("Teniamo palla", "Calma, fate girare la palla!", "Più possesso e meno fatica, un po' meno pericolosi.", 0.97, 0.96, 1.10, 0.95),
         PRESSATE("Pressate!", "Pressate, aggrediteli!", "Più palloni recuperati, ma si stancano di più.", 1.04, 0.97, 1.08, 1.20),
-        CONCENTRATI("Concentrazione!", "Concentrati, non regaliamo niente!", "Meno occasioni concesse, il resto uguale.", 1.0, 0.93, 1.0, 1.0)
+        CONCENTRATI("Concentrazione!", "Concentrati, non regaliamo niente!", "Meno occasioni concesse, il resto uguale.", 1.0, 0.93, 1.0, 1.0),
+        REAGITE("Su la testa, reagite!", "Su la testa! Non è finita!", "Dopo un gol subito scuote la squadra: più era abbattuta, più serve. Altrimenti una piccola carica.", 1.03, 1.0, 1.01, 1.03)
     }
 
     enum class Parola(val nome: String, val spiega: String) {
