@@ -1,4 +1,5 @@
 # TRASLOCO E CHIAVE NUOVA (23/12) - VALE QUESTO per firma e repository
+- 23/12 ore 18: v0.9.173 pubblicata, prova su emulatore Android 14 superata (dati conservati, vecchia chiave rifiutata). Da provare sul telefono di Marco.
 - Repository nuova e pulita. La vecchia è Androcalcio-vecchia (privata): eliminarla solo dopo un paio di aggiornamenti riusciti.
 - Chiavi solo nei Secrets (NUOVA_/VECCHIA_CHIAVE_BASE64 e _PASSWORD). Mai nel repository.
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
