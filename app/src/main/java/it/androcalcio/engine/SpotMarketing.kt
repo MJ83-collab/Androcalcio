@@ -11,7 +11,7 @@ object SpotMarketing {
 
     data class Scelta(val slogan: Int, val stile: Stile)
 
-    fun predefinita(sponsor: String) = Scelta(Math.floorMod(sponsor.hashCode(), Spettacolo.SLOGAN.size), Stile.SALTELLO)
+    fun predefinita(sponsor: String) = Scelta(Spettacolo.indiceSlogan(sponsor), Stile.SALTELLO)
 
     fun decode(s: String?): Map<String, Scelta> = s.orEmpty().split(";").mapNotNull { v ->
         val p = v.split("|")

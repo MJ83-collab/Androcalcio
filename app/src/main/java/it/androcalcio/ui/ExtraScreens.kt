@@ -176,6 +176,7 @@ fun CommercialeScreen(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(d.name, color = AC.Text, fontWeight = FontWeight.Bold)
+                        it.androcalcio.engine.SponsorCane.di(d.name)?.let { m -> Text(m.vende, color = AC.Accent, fontSize = 11.sp) }
                         Text("${Sponsors.nomeTipo(d.tipo.ifEmpty { "maglia" })} · ${money(d.annual)} l'anno · ${d.years} anni", color = AC.TextDim, fontSize = 11.sp)
                     }
                     PcButton("Firma", { onFirma(d) }, compatto = true, main = true)

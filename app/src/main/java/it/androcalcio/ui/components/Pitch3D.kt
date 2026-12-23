@@ -111,7 +111,7 @@ data class Hud3D(
 private const val VISTA_METRI = 40f   // era 52: omini più grandi (lavoro 13)
 private const val RAPPORTO = 256f / 224f   // schermo SNES di ISS Deluxe (foto di Marco 07/12)
 /** Altezza massima della palla in metri (quota 1). */
-private const val QUOTA_MAX = 6f
+internal const val QUOTA_MAX = 6f
 /** Lavoro 98: scritte e bandiere a metà grandezza; radar largo 15% del riquadro ISS (era 30%). */
 private const val META = 0.5f
 private const val QUOTA_RADAR = 0.15f
@@ -177,6 +177,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             largo: Boolean = false,
             /** Replay (lavoro 107): telecamera imposta da fuori (null = quella scelta nelle opzioni). */
             telecamera: it.androcalcio.ui.Telecamera.Tipo? = null) {
+    // Stile 83Kfake (23/12): stessa partita, altro motore grafico; se non parte si torna da soli a retroHD
+    if (it.androcalcio.ui.StilePartita.in83K && hud != null && !hud.stemmi && !allenamento) {
+        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera), meteo, modifier, riempi)
+        return
+    }
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -477,11 +482,19 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     }
     if (hud != null) Scritte3D(hud, quotaRadar, omini.filter { it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) },
         omini.filter { !it.casa }.minByOrNull { hypot(it.x - bx, it.y - by) })
+    if (hud != null) ScritteGol(hud, festa)
+    }
+    }
+}
+
+/** Scritta GOAL e risultato dopo il gol: uguali nei due stili di partita. */
+@Composable
+internal fun BoxScope.ScritteGol(hud: Hud3D, festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>?) {
     // Scritta GOAL come nel video di ISS Deluxe (07/12): fascia azzurra trasparente, lettere che cambiano colore,
     // sotto il nome del marcatore e i suoi gol nella partita; poi il risultato grande
     // Lavoro 99: fasce piccole in alto, sotto il tabellone, così chi esulta si vede tutto
-    val sottoTabellone = (30f * (hud?.scala ?: 1f)).dp
-    if (hud != null && festa != null && festa.third < 2.8f) {
+    val sottoTabellone = (30f * hud.scala).dp
+    if (festa != null && festa.third < 2.8f) {
         val t = festa.third
         val entra = (t / 0.25f).coerceIn(0f, 1f)
         Box(Modifier.align(Alignment.TopCenter).padding(top = sottoTabellone).fillMaxWidth(0.62f).offset(x = (260f * (1f - entra)).dp)
@@ -496,13 +509,11 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 }
             }
         }
-    } else if (hud != null && festa != null && festa.third < 4.6f)
+    } else if (festa != null && festa.third < 4.6f)
         Box(Modifier.align(Alignment.TopCenter).padding(top = sottoTabellone).fillMaxWidth(0.4f).background(Color(0xFF8DB4D8).copy(alpha = 0.6f))
             .padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
             TestoIss("${hud.golCasa} - ${hud.golOspiti}", 18f)
         }
-    }
-    }
 }
 
 /** Colori della scritta GOAL che cambia colore (video di ISS Deluxe). */
@@ -541,7 +552,7 @@ private fun sigla(r: String) = when (r) { "P" -> "POR"; "D" -> "DIF"; "C" -> "CE
  * in basso due fasce azzurre con il giocatore più vicino alla palla di ogni squadra (il radar sta in mezzo, nel Canvas).
  */
 @Composable
-private fun BoxScope.Scritte3D(hud0: Hud3D, quotaRadar: Float, vicinoCasa: Omino3D?, vicinoOspiti: Omino3D?) {
+internal fun BoxScope.Scritte3D(hud0: Hud3D, quotaRadar: Float, vicinoCasa: Omino3D?, vicinoOspiti: Omino3D?) {
     // Lavoro 98 (foto ISS di Marco): scritte, bandiere e radar a metà grandezza
     val hud = hud0.copy(scala = hud0.scala * META)
     Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp),
@@ -675,7 +686,7 @@ private fun DrawScope.tribuna(cam: it.androcalcio.engine.Prospettiva, ns: Long, 
 }
 
 /** Radar stile ISS in basso al centro: riquadro azzurro trasparente, linee a puntini, quadratini blu e rossi. */
-private fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float, larghezzaIss: Float) {
+internal fun DrawScope.radar(omini: List<Omino3D>, bx: Float, by: Float, larghezzaIss: Float) {
     val rw = larghezzaIss * QUOTA_RADAR   // lavoro 98: metà di prima (era 0,30)
     val rh = rw * Falso3D.LARGHEZZA / Falso3D.LUNGHEZZA
     val o = Offset((size.width - rw) / 2, size.height - rh - size.height * 0.012f)
@@ -825,7 +836,7 @@ private fun DrawScope.luciSera3D() {
 }
 
 /** Il tempo sopra il campo: pioggia, neve, nebbia, vento, caldo. [ns] = tempo del fotogramma, per il movimento. */
-private fun DrawScope.cielo3D(meteo: Meteo.Tempo?, ns: Long, scala: Float) {
+internal fun DrawScope.cielo3D(meteo: Meteo.Tempo?, ns: Long, scala: Float) {
     val w = size.width; val h = size.height
     fun fase(millis: Long) = (ns / 1_000_000L % millis) / millis.toFloat()
     when (meteo) {

@@ -1,6 +1,7 @@
 """Biagio: barboncino marrone, mascotte del gioco. Scheletro di 17 ossa, pose e maglia 3D. Usato da tutti e due gli stili."""
 from corpo import *
 from corpo import _a
+from cappello import cappello
 import scheletro as SK
 from scheletro import nz,rx,ry,rz,rot,ik,tela
 liscio=SK.liscio;sin=lambda x:float(np.sin(2*np.pi*x));cos=lambda x:float(np.cos(2*np.pi*x))
@@ -51,14 +52,13 @@ def maglia_cane(passo=.0085):
     for i in range(n):
         a,b=[2*np.pi*(i+j)/n for j in(0,1)];q=lambda u:A(np.sin(u)*.121,.410+np.cos(u)*.130,.128+.055*np.cos(u));pe.c(q(a),q(b),.0150,.0150,.003)
     pe.l(A(0,.295,.198),A(0,.470,.268),[(0,.030,.012),(.6,.056,.015),(1,.050,.012)],.01);R['pettorina']=estrai(pe,(-.16,.25,.0),(.16,.58,.32),.0058,'petto')
-    ca=Forma().e(t+A(0,.058,-.012),(.0935,.090,.0985),0).e(t+A(0,-.020,.0),(.16,.062,.16),.003,-1).e(t+A(0,.055,-.012),(.0845,.080,.0890),.003,-1).e(t+A(0,.068,.082),(.034,.026,.05),.006,-1)
-    ca.l(t+A(0,.050,-.085),t+A(0,.030,-.165),[(0,.072,.006),(.5,.064,.006,0,.008),(1,.034,.006,0,.012)],.006);R['cappello']=estrai(ca,(-.13,.62,.08),(.13,.83,.41),.0052,'cappello')
+    V,N,T,OC=cappello(t);R['cappello']=(V,N,T)
     B=b'';J=[]
     pzz=dict(naso='duro',lingua='duro',pettorina='petto')
     for n,(V,N,T) in R.items():
         if n in('testa','orecchie','naso','lingua','cappello'):V=t+(V-t)*1.16
         W=pesi_cane(V,pzz.get(n,n));o=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,o,1);w/=w.sum(1,keepdims=True);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1)
-        occ=np.clip(.55+.45*ss(.02,.30,V[:,1])+(.0),0,1);z=np.zeros(len(V),np.dtype([('p','<f4',3),('n','i1',4),('b','u1',4),('w','u1',4)]));z['p']=V;z['n'][:,:3]=np.round(N*127);z['n'][:,3]=np.round(occ*127);z['b']=o;z['w']=w8.astype(np.uint8)
+        occ=np.clip(.55+.45*ss(.02,.30,V[:,1])+(.0),0,1);occ=OC if n=='cappello' else occ;z=np.zeros(len(V),np.dtype([('p','<f4',3),('n','i1',4),('b','u1',4),('w','u1',4)]));z['p']=V;z['n'][:,:3]=np.round(N*127);z['n'][:,3]=np.round(occ*127);z['b']=o;z['w']=w8.astype(np.uint8)
         J.append(dict(nome=n,v=len(V),t=len(T),ov=len(B)));B+=z.tobytes();J[-1]['oi']=len(B);B+=T.astype('<u4').tobytes();print('cane',n,len(V),len(T))
     open('cane0.bin','wb').write(B);json.dump(J,open('cane0.json','w'))
 # ---- pose

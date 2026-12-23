@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Dp
+import it.androcalcio.engine.SponsorCane
 
 private val PALETTE_LOGHI = listOf(
     Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFFB8C00), Color(0xFF8E24AA),
@@ -48,13 +49,22 @@ internal fun DrawScope.disegnaLogo(nome: String, x: Float, y: Float, lato: Float
             else -> { val p = Path().apply { moveTo(w / 2, 0f); lineTo(w, w / 2); lineTo(w / 2, w); lineTo(0f, w / 2); close() }
                 drawPath(p, c1); drawPath(p, c2, style = Stroke(w * 0.07f)) }
         }
-        drawLine(c2, Offset(w * 0.2f, w * 0.78f), Offset(w * 0.8f, w * 0.78f), w * 0.05f)
+        if (SponsorCane.di(nome) == null) drawLine(c2, Offset(w * 0.2f, w * 0.78f), Offset(w * 0.8f, w * 0.78f), w * 0.05f)
+        if (SponsorCane.di(nome) != null) { zampa(w); return@translate }   // aziende per cani: un'impronta al posto delle iniziali
         val sigla = inizialiLogo(nome)
         if (sigla.isNotEmpty() && w >= 8f) {
             val penna = PennaLoghi.apply { textSize = w * 0.32f }
             drawContext.canvas.nativeCanvas.drawText(sigla, w / 2, w / 2 + penna.textSize * 0.35f, penna)
         }
     }
+}
+
+/** Impronta di zampa bianca al centro di un logo di lato [w]: cuscinetto e quattro dita. */
+private fun DrawScope.zampa(w: Float) {
+    val b = Color.White
+    drawOval(b, Offset(w * 0.34f, w * 0.47f), androidx.compose.ui.geometry.Size(w * 0.32f, w * 0.25f))
+    drawCircle(b, w * 0.062f, Offset(w * 0.29f, w * 0.44f)); drawCircle(b, w * 0.072f, Offset(w * 0.42f, w * 0.33f))
+    drawCircle(b, w * 0.072f, Offset(w * 0.58f, w * 0.33f)); drawCircle(b, w * 0.062f, Offset(w * 0.71f, w * 0.44f))
 }
 
 /** Logo inventato di un marchio o sponsor (Marco: "loghi inventati"), sempre uguale per lo stesso nome. */

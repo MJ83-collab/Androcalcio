@@ -1,0 +1,102 @@
+package it.androcalcio.engine
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+
+/**
+ * Stile di partita "83Kfake" (23/12): 3D moderno. Qui solo i conti: quale mossa mostrare e i messaggi da mandare al
+ * motore grafico (assets/k83/partita.js), che disegna. Il gioco non cambia: posizioni e gesti sono quelli di sempre.
+ */
+object Scena83K {
+    /** Stesso ordine di assets/k83/pose.json (lo controlla Scena83KTest). */
+    val MOSSE = listOf("fermo", "cammina", "corre", "pronto", "tiro", "passa", "su", "salto", "corre_su", "corre_pugno", "aereo", "ginocchia",
+        "capriola", "disteso", "culla", "robot", "gallina", "urlo", "deluso1", "deluso2", "tuffoS", "tuffoD", "scivolata", "caduta", "testa", "presa",
+        "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto",
+        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa")
+    private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
+    fun indice(nome: String): Int = INDICE[nome] ?: 0
+
+    /** Punto (0..1) del tuffo ai secondi [t] dal tiro: molleggio, volo, a terra; dopo un secondo e mezzo si rialza (null). */
+    fun puntoTuffo(t: Float): Float? = when {
+        t < ScenaTiro.STACCO -> 0.16f * (t / ScenaTiro.STACCO).coerceAtLeast(0f)
+        t < ScenaTiro.ATTERRA -> 0.16f + 0.39f * (t - ScenaTiro.STACCO) / (ScenaTiro.ATTERRA - ScenaTiro.STACCO)
+        t < 1.7f -> (0.55f + 0.45f * (t - ScenaTiro.ATTERRA) / 0.5f).coerceAtMost(1f)
+        else -> null
+    }
+
+    /**
+     * Mossa di un gesto. [t] = avanzamento 0..1 (nel tuffo: secondi), [forzato] = deciso dalla scena, [lato] = verso del gesto
+     * lungo la larghezza del campo, [ang] = direzione del corpo. null = nessun gesto: decide [FigureHD.mossa].
+     */
+    fun gesto(g: Animazioni.Gesto, t: Float, forzato: Boolean, lato: Float, ang: Float): FigureHD.Companion.Mossa? {
+        val k = t.coerceIn(0f, 1f)
+        fun m(n: String, q: Float = k) = FigureHD.Companion.Mossa(n, q)
+        return when (g) {
+            Animazioni.Gesto.NESSUNO -> null
+            Animazioni.Gesto.CALCIO, Animazioni.Gesto.VOLEE -> m("tiro", FigureHD.puntoCalcio(k, forzato))
+            Animazioni.Gesto.PASSAGGIO -> m("passa", FigureHD.puntoCalcio(k, forzato))
+            Animazioni.Gesto.TUFFO -> puntoTuffo(if (forzato) t else t * g.durata)?.let { m(if (lato * cos(ang) >= 0f) "tuffoS" else "tuffoD", it) }
+            Animazioni.Gesto.SCIVOLATA -> m("scivolata")
+            Animazioni.Gesto.INCIAMPO -> m("caduta")
+            Animazioni.Gesto.TESTA -> m("testa")
+            Animazioni.Gesto.PRESA -> m("presa")
+            Animazioni.Gesto.CONTRASTO -> m("contrasto")
+            Animazioni.Gesto.SPALLATA -> m("spallata")
+            Animazioni.Gesto.CONTROLLO -> m(if (!forzato && lato < 0f) "petto" else "controllo")
+            Animazioni.Gesto.ROVESCIATA, Animazioni.Gesto.SFORBICIATA -> m("rovesciata")
+            Animazioni.Gesto.TUFFO_TESTA -> m("tuffo_testa")
+            Animazioni.Gesto.TACCO -> m("tacco")
+            Animazioni.Gesto.PROTESTA -> m("protesta")
+        }
+    }
+
+    // ---- Messaggi per il motore grafico ----
+    /** Un uomo in campo adesso: posizione 0..1, [salto] metri, [ang] radianti (0 = verso la porta di destra). */
+    class Uomo(val x: Float, val y: Float, val salto: Float, val ang: Float, val mossa: String, val k: Float)
+    class Cane(val x: Float, val y: Float, val versoX: Float, val mossa: String, val k: Float, val pallina: Triple<Float, Float, Float>?)
+
+    private fun cx(x: Float) = (x * Falso3D.LUNGHEZZA * 100f).roundToInt()
+    private fun cy(y: Float) = (y * Falso3D.LARGHEZZA * 100f).roundToInt()
+
+    /** Fotogramma: solo numeri interi (centimetri, millesimi). [camera] 0 ISS, 1 TV, 2 alta, 3 dietro, 4 vicina, 5 piazzato, 6 esultanza, 7 curva. */
+    fun stato(bx: Float, by: Float, quotaM: Float, camera: Int, festa: Boolean, fuoco: Pair<Float, Float>, versoDestra: Boolean,
+              portatore: Int, uomini: List<Uomo>, cane: Cane?): String = buildString(uomini.size * 28 + 80) {
+        append(cx(bx)).append(',').append(cy(by)).append(',').append((quotaM * 100f).roundToInt()).append(',').append(camera).append(',').append(if (festa) 1 else 0)
+        append(',').append(cx(fuoco.first)).append(',').append(cy(fuoco.second)).append(',').append(if (versoDestra) 1 else -1).append(',').append(portatore)
+        append(',').append(uomini.size)
+        for (u in uomini) {
+            append(',').append(cx(u.x)).append(',').append(cy(u.y)).append(',').append((u.salto * 100f).roundToInt())
+            append(',').append((u.ang * 1000f).roundToInt()).append(',').append(indice(u.mossa)).append(',').append((u.k * 1000f).roundToInt())
+        }
+        if (cane == null) append(",0,0") else {
+            val yaw = if (cane.versoX == 0f) 0.25f else (PI / 2).toFloat() * (if (cane.versoX > 0f) 1f else -1f)
+            append(",1,").append(cx(cane.x)).append(',').append(cy(cane.y)).append(',').append((yaw * 1000f).roundToInt())
+            append(',').append(indice("c_" + cane.mossa)).append(',').append((cane.k * 1000f).roundToInt())
+            val p = cane.pallina
+            if (p == null) append(",0") else append(",1,").append(cx(p.first)).append(',').append(cy(p.second)).append(',').append((p.third * 100f).roundToInt())
+        }
+    }
+
+    /** Come è vestito e com'è fatto un uomo: colori 0xRRGGBB, [taglio] come [FigureHD.taglio]. */
+    data class Aspetto(val c1: Int, val c2: Int, val c3: Int, val stile: Maglie.Stile, val colNum: Int, val calzoncini: Int, val num: Int, val nome: String,
+                       val sponsor: String, val pelle: Int, val capelli: Int, val taglio: Int, val barba: Float, val scarpe: Int)
+
+    private fun esa(c: Int) = "\"#" + (c and 0xFFFFFF).toString(16).padStart(6, '0') + "\""
+    /** Testo tra virgolette per JavaScript: niente caratteri che possano chiudere la stringa. */
+    fun testo(s: String): String = "\"" + s.filter { it.code >= 32 && it != '\u2028' && it != '\u2029' }.replace("\\", "\\\\").replace("\"", "\\\"").replace("<", "\\u003c") + "\""
+
+    /** Tutto ciò che cambia di rado: uomini, sponsor sui cartelloni (con la zampa per le aziende per cani), colori dei tifosi, sera. */
+    fun formazione(uomini: List<Aspetto>, cartelli: List<String>, tifo: Pair<Int, Int>, sera: Boolean): String = buildString {
+        append("{\"cart\":[").append(cartelli.take(10).joinToString(",") { "[" + testo(it) + "," + (if (SponsorCane.di(it) != null) 1 else 0) + "]" })
+        append("],\"tifo\":[").append(esa(tifo.first)).append(',').append(esa(tifo.second)).append("],\"sera\":").append(sera).append(",\"g\":[")
+        append(uomini.joinToString(",") { u ->
+            val forme = Maglie.motivo(u.stile).joinToString(",") { f -> "[" + f.colore + ",[" + f.uv.joinToString(",") + "]]" }
+            val manica = if (u.stile == Maglie.Stile.MANICHE || u.stile == Maglie.Stile.SPALLE) esa(u.c2) else "\"\""
+            "{\"k\":{\"c1\":" + esa(u.c1) + ",\"c2\":" + esa(u.c2) + ",\"c3\":" + esa(u.c3) + ",\"num\":" + esa(u.colNum) + ",\"pan\":" + esa(u.calzoncini) + ",\"cal\":" + esa(u.c1) +
+                ",\"man\":" + manica + ",\"sf\":" + (if (u.stile == Maglie.Stile.SFUMATO) 1 else 0) + ",\"sp\":" + testo(u.sponsor.take(16)) + ",\"f\":[" + forme + "]}" +
+                ",\"n\":" + u.num + ",\"nome\":" + testo(u.nome) + ",\"pelle\":" + esa(u.pelle) + ",\"cap\":" + esa(u.capelli) + ",\"tag\":" + u.taglio +
+                ",\"barba\":" + u.barba + ",\"sc\":" + esa(u.scarpe) + "}"
+        }).append("]}")
+    }
+}

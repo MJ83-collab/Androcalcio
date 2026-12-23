@@ -134,6 +134,7 @@ fun StadioScreen(
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(o.societa, color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                it.androcalcio.engine.SponsorCane.di(o.societa)?.let { m -> Text(m.vende, color = AC.Accent, fontSize = 11.sp) }
                                 Text("${money(o.annuo)} l'anno · ${o.anni} ${if (o.anni == 1) "anno" else "anni"}", color = AC.TextDim, fontSize = 12.sp)
                             }
                             PcButton("Accetta", { onAccetta(o) }, compatto = true, main = true)

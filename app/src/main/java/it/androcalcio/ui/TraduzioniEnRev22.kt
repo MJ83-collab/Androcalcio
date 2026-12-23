@@ -80,5 +80,59 @@ internal val EN_REV22: Map<String, String> = mapOf(
         "Biagio remembers how you treat him. With friendship at 65 or more, bad consequences are halved; below 30 they get worse.",
     "In partita 3D compare a bordo campo: insegue la pallina, scappa dal quarto uomo o visita la bandierina. Non cambia il risultato." to
         "In 3D matches he shows up on the touchline: he chases his ball, runs from the fourth official or visits the corner flag. He never changes the result.",
-    "BIAGIO DICE" to "BIAGIO SAYS"
+    "BIAGIO DICE" to "BIAGIO SAYS",
+    "Ne mangia uno anche il Mister" to
+        "Even the coach eats them",
+    "Più tosto del nostro stopper" to
+        "Tougher than our centre-back",
+    "Meglio della panchina" to
+        "Better than the bench",
+    "L'odore passa, forse" to
+        "The smell goes away, maybe",
+    "Lui la riporta, il bomber no" to
+        "He brings it back, the striker doesn't",
+    "Ricci perfetti fino al 90'" to
+        "Perfect curls until the 90th",
+    "Troviamo anche il regista" to
+        "We can even find the playmaker",
+    "Scodinzola pure la curva" to
+        "Even the home end wags its tail",
+    "Obbedisce più dell'ala destra" to
+        "Obeys more than the right winger",
+    "Zero pulci, zero alibi" to
+        "Zero fleas, zero excuses",
+    "Raccogli, campione" to
+        "Pick it up, champ",
+    "Marcatura a uomo garantita" to
+        "Man-marking guaranteed",
+    "Biscotti per cani" to "Dog biscuits",
+    "Ossi da masticare" to "Chew bones",
+    "Cucce di lusso" to "Luxury kennels",
+    "Shampoo per cani" to "Dog shampoo",
+    "Palline da tennis" to "Tennis balls",
+    "Toelettatura" to "Dog grooming",
+    "Cani da ricerca" to "Search dogs",
+    "Giochi per cani" to "Dog toys",
+    "Scuola per cani" to "Dog school",
+    "Antipulci" to "Flea treatment",
+    "Sacchetti igienici" to "Poo bags",
+    "Guinzagli" to "Leashes",
+    "Tra gli sponsor e i cartelloni arrivano anche aziende per cani, tutte inventate: le riconosci dalla zampa nel logo. In partita le vedi a bordo campo e sui megaschermi, ognuna con il suo slogan." to
+        "Sponsors and billboards now include dog companies, all made up: look for the paw in the logo. In matches you see them on the touchline boards and the giant screens, each with its own slogan.",
+    "Due stili per la partita 3D, da Opzioni › Stile della partita 3D: retroHD (pixel art) e 83Kfake (3D moderno, in prova). La partita è la stessa, cambia solo il disegno. Se il telefono non regge 83Kfake si torna da soli a retroHD." to
+        "Two styles for the 3D match, in Options › 3D match style: retroHD (pixel art) and 83Kfake (modern 3D, on trial). The match is the same, only the drawing changes. If the phone can't handle 83Kfake, the game goes back to retroHD by itself.",
+    "Le maglie si vedono come sono davvero: strisce, bande e terzo colore scelti nell'editor o nel Marketing sono addosso ai giocatori nel 3D." to
+        "Shirts look the way they really are: stripes, sashes and the third colour chosen in the editor or in Marketing are worn by the players in 3D.",
+    "Stile della partita 3D" to
+        "3D match style",
+    "3D moderno, in prova. Si vede scegliendo la vista 3D in partita." to
+        "Modern 3D, on trial. You see it by choosing the 3D view in a match.",
+    "Pixel art, come sempre." to
+        "Pixel art, as always.",
+    "Ultima velocità misurata:" to
+        "Last measured speed:",
+    "83Kfake non va su questo telefono, si gioca in retroHD:" to
+        "83Kfake doesn't work on this phone, the game uses retroHD:",
+    "Preparo lo stadio…" to
+        "Getting the stadium ready…"
 )

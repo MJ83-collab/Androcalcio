@@ -1,16 +1,23 @@
-# TRASLOCO E CHIAVE NUOVA (23/12) - VALE QUESTO per firma e repository
-- Repository nuova e pulita. La vecchia è Androcalcio-vecchia (privata): eliminarla solo dopo un paio di aggiornamenti riusciti.
-- Chiavi solo nei Secrets (NUOVA_/VECCHIA_CHIAVE_BASE64 e _PASSWORD). Mai nel repository.
-- La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
-- Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
-- Ramo feat/83kfake copiato; prima di unirlo alzare la versione oltre 0.9.173.
+Androcalcio — report (aggiornato 23/12/2026: 0.9.171 / 180 PUBBLICATA; 0.9.172 / 181 sul ramo feat/83kfake, da approvare). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-Androcalcio — report (aggiornato 23/12/2026: versione 0.9.171 / 180 PUBBLICATA; Biagio). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+## COMANDO PER RIPARTIRE (23/12 ore 11, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.172" e "Due stili". La 0.9.172 sta sul ramo `feat/83kfake` e NON è pubblicata finché Marco non dice sì: controlla se è già su `main`. Chiedi a Marco: prova di 83Kfake sul telefono (parte? quanti fps in alto al centro?), cappellino di Biagio, MakeHuman sì o no. Chiedi prima di pubblicare.
 
-## COMANDO PER RIPARTIRE (23/12 ore 10, VALE QUESTO)
+## 0.9.172 / 181 (23/12, Opus): 83Kfake nell'app, sponsor per cani, cappellino
+- **Stile 83Kfake**: Opzioni › Stile della partita 3D (retroHD / 83Kfake, si parte da retroHD). Vale in partita e nei replay, vista 3D. Motore in `assets/k83` dentro una WebView (solo file dell'app, niente internet); `ui/components/Campo83K.kt` manda posizioni e mosse, `engine/Scena83K.kt` (+test) prepara i messaggi. Tabellone, radar, meteo e scritta GOAL sono quelli di prima.
+- Se il motore dà errore o non parte in 20 secondi si torna da soli a retroHD; il motivo si legge in Opzioni. La risoluzione cala da sola se il telefono rallenta. Velocità scritta in alto al centro e in Opzioni.
+- 41 mosse, comprese quelle che a retroHD mancano: tuffo, scivolata, caduta, testa, presa, contrasto, spallata, rovesciata, tuffo di testa, tacco, controllo, petto.
+- **83Kfake: MANCA** panchine, fotografi, megaschermi, fumogeni e bandieroni, cartellino e bandierina in mano, barella, pozzanghere, neve e prato rovinato, volti veri, inquadratura lunga dei gol dal vivo da rifinire.
+- **Sponsor per cani** (`engine/SponsorCane.kt`, +test): 12 marchi inventati, zampa nel logo, uno slogan ciascuno. Arrivano in contratti e cartelloni; si vedono a bordo campo in tutti e due gli stili, sui megaschermi (retroHD), sulla maglia (83Kfake e Marketing).
+- **Bug corretto**: nel 3D i giocatori avevano la maglia a tinta unita; ora strisce, bande e terzo colore dell'editor/divisa sono addosso (`Maglie.kitInCampo`, `MaglieInCampo`), in tutti e due gli stili. Le squadre senza maglia salvata restano a tinta unita.
+- **Cappellino di Biagio** (`strumenti/partita_3d/cappello.py`): stoffa a sei spicchi, pieghe, laccetto davanti, visiera dietro. Tolti i due cerchi bianchi e la fascia a quadretti. Rifatti `biagio.bin` e il ritratto.bin` e il ritratto.
+- Provato: test del motore, provini dei due stili sul banco (`strumenti/partita_3d/prova_app.py`). NON provato sul telefono: avvio della WebView, velocità, memoria.
+- **MakeHuman, controllo fatto**: modello base e forme CC0 (uso libero, anche modificati); il programma è AGPL e non entra nell'app. Progetto circa 140 MB; servirebbero il modello base (1,7 MB) e poche forme del viso. Nell'app stima 1-3 MB. In attesa del sì di Marco per usarlo.
+
+## COMANDO PER RIPARTIRE (23/12 ore 10, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "Richieste del 23/12 ore 10", "0.9.171" e "Due stili". Con Opus. Controlla che l'ultima build di `main` sia verde. Procedi con i punti delle richieste e chiedi prima di pubblicare.
 
-## Richieste del 23/12 ore 10 (Marco ha detto sì, da fare)
+## Richieste del 23/12 ore 10 (2, 4 e 5 fatte nella 0.9.172; 3 controllata)
 1. FATTO: 0.9.171 pubblicata, build verdi. Da provare sul telefono.
 2. Motore 83Kfake nell'app con lo switch: sì, con Opus.
 3. MakeHuman: si può scaricare. PRIMA controllare licenza e peso e dirglieli.

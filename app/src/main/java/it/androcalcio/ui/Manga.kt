@@ -390,9 +390,11 @@ fun MangaPitch(
             val portiere = pl.role == "P"
             val m = if (portiere) (if (casa) portieri.first else portieri.second) else maglia.first
             val volto = volti[pl.id] ?: AvatarGen.specDi(pl.name, mappa)
+            // disegno vero della maglia (23/12), solo se in campo c'è davvero il suo primo colore
+            val kit = if (portiere) null else MaglieInCampo.kit[(if (casa) home else away).id]?.takeIf { k -> Color(k.c1) == maglia.first }
             it.androcalcio.ui.components.Omino3D(n.x, n.y, m, if (portiere) Inchiostro else maglia.second, maglia.second,
                 pelle, capelli, casa, mio = mioCasa == casa,
-                id = pl.id, nome = pl.name.substringAfterLast(' '), ruolo = pl.role, num = if (pl.numero > 0) pl.numero else pos,
+                kit = kit, id = pl.id, nome = pl.name.substringAfterLast(' '), ruolo = pl.role, num = if (pl.numero > 0) pl.numero else pos,
                 aspetto = OminiVolto.aspetto(volto, Fisico.corporatura(pl), portiere),
                 barba = coloreBarba(volto), fascia = coloreFascia(volto),
                 scarpe = Color(OminiVolto.coloreScarpini(volto[AvatarGen.SCARPINI])),

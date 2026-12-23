@@ -55,7 +55,7 @@ object Cartelloni {
         "Agenzia Viaggi Orizzonte", "Tipografia Gutenberg", "Vivaio Primavera", "Concessionaria Stella", "Banca del Borgo",
         "Officina Saetta", "Salumificio Cime", "Libreria Faro", "Idraulica Marea", "Fioreria Girasole", "Oleificio Colle",
         "Cartoleria Arcobaleno", "Lavanderia Nuvola"
-    )
+    ) + SponsorCane.NOMI   // 23/12: aziende per cani
 
     fun encode(d: Dati): String = (d.contratti + d.offerte).joinToString(";") {
         listOf(if (it.contratto) "C" else "O", it.settore, it.societa, it.annuo, it.anni, it.anno).joinToString("|")

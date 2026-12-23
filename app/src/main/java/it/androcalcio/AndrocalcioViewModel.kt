@@ -2064,7 +2064,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val mia = selectedTeam.value?.id
             val club = Maglie.decodeClub(dao.stato(Maglie.KEY_CLUB))
             suspend fun divisa(t: Team) = if (t.id == mia) Maglie.Divisa.decode(dao.stato(Maglie.KEY)) else club[t.id]
-            val (ch, ca) = Maglie.coloriInCampo(divisa(home), divisa(away), home.colorPrimary)
+            val dh = divisa(home); val da = divisa(away)
+            val (kh, ka) = Maglie.kitInCampo(dh, da, home.colorPrimary)
+            it.androcalcio.ui.MaglieInCampo.kit = listOfNotNull(kh?.let { home.id to it }, ka?.let { away.id to it }).toMap()
+            val (ch, ca) = Maglie.coloriInCampo(dh, da, home.colorPrimary)
             (ch?.let { home.copy(colorPrimary = it.first, colorSecondary = it.second) } ?: home) to
                 (ca?.let { away.copy(colorPrimary = it.first, colorSecondary = it.second) } ?: away)
         }.getOrDefault(home to away)

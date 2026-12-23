@@ -58,7 +58,7 @@ object Sponsors {
         "Pneumatici Rombo", "Caffè Valdora", "Assicurazioni Leone d'Oro", "Pasta Granfiore", "Energia Solaris",
         "Moto Fulmine", "Birra Ghiacciaio", "Elettro Brivio", "Gelati Polare", "Volo Azzurro",
         "Orologi Meridiana", "Supermercati Ortolano", "Sportivo Kappaflex", "Costruzioni Granito", "Web Aquilone"
-    )
+    ) + SponsorCane.NOMI   // 23/12: aziende per cani
 
     /** Fama 0,6..1,4: tifosi e reputazione alti alzano le offerte. */
     fun fama(tifosi: Int, reputazione: Int) = 0.6 + tifosi / 250.0 + reputazione / 250.0

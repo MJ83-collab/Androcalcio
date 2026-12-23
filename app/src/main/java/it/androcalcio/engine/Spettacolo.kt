@@ -63,10 +63,14 @@ object Spettacolo {
     private val FUMI = floatArrayOf(-43f, -15f, -3f, 11f, 37f)
 
     /** Slogan inventati e scherzosi per gli spot; lo stesso sponsor ha sempre lo stesso. */
-    val SLOGAN = listOf(
+    private val SLOGAN_BASE = listOf(
         "Meglio del rigore al 90'", "Garantito fino ai supplementari", "Approvato dal magazziniere",
         "Più affidabile della difesa", "Provaci, il VAR conferma", "Il Mister ne vuole due",
         "Zero fuorigioco, tanta qualità", "Sconti fino al triplice fischio", "Consigliato da chi sta in panchina",
         "La scelta di chi non passa mai la palla")
-    fun slogan(sponsor: String): String = SLOGAN[Math.floorMod(sponsor.hashCode(), SLOGAN.size)]
+    /** Prima gli slogan di tutti (posti fissi: le scelte salvate usano il numero), poi quelli delle aziende per cani. */
+    val SLOGAN = SLOGAN_BASE + SponsorCane.MARCHE.map { it.slogan }
+    fun indiceSlogan(sponsor: String): Int = SponsorCane.MARCHE.indexOfFirst { it.nome == sponsor }
+        .let { if (it >= 0) SLOGAN_BASE.size + it else Math.floorMod(sponsor.hashCode(), SLOGAN_BASE.size) }
+    fun slogan(sponsor: String): String = SLOGAN[indiceSlogan(sponsor)]
 }

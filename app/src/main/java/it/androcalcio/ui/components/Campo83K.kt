@@ -1,0 +1,228 @@
+package it.androcalcio.ui.components
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import it.androcalcio.engine.Animazioni
+import it.androcalcio.engine.Esultanza
+import it.androcalcio.engine.Falso3D
+import it.androcalcio.engine.FigureHD
+import it.androcalcio.engine.Maglie
+import it.androcalcio.engine.Meteo
+import it.androcalcio.engine.Scena83K
+import it.androcalcio.ui.CartelliCampo
+import it.androcalcio.ui.Grafica
+import it.androcalcio.ui.StilePartita
+import it.androcalcio.ui.Telecamera
+import java.io.ByteArrayInputStream
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** Tutto ciò che serve per un fotogramma dello stile 83Kfake (gli stessi dati di [Campo3D]). */
+internal class Quadro83K(
+    val omini: List<Omino3D>, val arbitro: Offset, val bx: Float, val by: Float, val quota: Float, val hud: Hud3D, val sera: Boolean,
+    val tifo: TifoVista?, val festa: Triple<Esultanza.Tipo, Offset, Float>?, val piazzato: Boolean?, val guardalinee: Pair<Float, Float>?,
+    val attaccoCasa: Boolean?, val telecamera: Telecamera.Tipo?)
+
+/**
+ * Vista del motore grafico: una pagina dell'app (assets/k83), mai internet. Risponde solo ai file della cartella e non prende i tocchi.
+ */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+private class Motore83K(ctx: Context, qualita: Int) : WebView(ctx) {
+    init {
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        settings.javaScriptEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false
+        setBackgroundColor(android.graphics.Color.rgb(10, 16, 32))
+        webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse {
+                val nome = req.url.lastPathSegment.orEmpty()
+                val tipo = if (req.url.host == SITO) TIPI[nome.substringAfterLast('.')] else null
+                val dati = if (tipo == null || !nome.matches(Regex("[a-z0-9]+\\.[a-z]+"))) null else runCatching { ctx.assets.open("k83/$nome") }.getOrNull()
+                return if (dati != null) WebResourceResponse(tipo, if (tipo!!.startsWith("text")) "utf-8" else null, dati)
+                    else WebResourceResponse("text/plain", "utf-8", 404, "Non trovato", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest) = true
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { StilePartita.guasto = "il motore 3D si è chiuso"; return true }
+        }
+        loadUrl("https://$SITO/pagina.html?q=$qualita")
+    }
+
+    /** I tocchi passano a chi sta sotto (scorrimento della schermata, comandi del replay). */
+    override fun dispatchTouchEvent(e: MotionEvent) = false
+
+    companion object {
+        private const val SITO = "k83.androcalcio.invalid"
+        private val TIPI = mapOf("html" to "text/html", "js" to "text/javascript", "json" to "application/json", "bin" to "application/octet-stream")
+    }
+}
+
+private fun rgb(c: Color) = ((c.red * 255f).roundToInt() shl 16) or ((c.green * 255f).roundToInt() shl 8) or (c.blue * 255f).roundToInt()
+
+/** Traduce i dati della partita in messaggi per il motore grafico; tiene la memoria di corsa, gesti e direzioni. */
+private class Regista83K {
+    private val animazioni = Animazioni.Memoria()
+    private val biagio = BiagioRegia()
+    private var chiave = 0
+    private val giallo = Color(0xFFFFE23D); private val nero = Color(0xFF111111)
+
+    fun azzera() { chiave = 0 }
+
+    /** (formazione se è cambiata, stato del fotogramma). */
+    fun passo(q: Quadro83K, ns: Long): Pair<String?, String> {
+        val cane = if (Grafica.livello >= 1 && q.tifo?.spettacolo != null) biagio.aggiorna(ns, q.bx, q.by) else null
+        fun uomo(x: Float, y: Float, id: Long, pelle: Long, m: Color = giallo) = Omino3D(x, y, m, nero, nero, Color(pelle), Color(0xFF3A2A1A), casa = false, id = id)
+        val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0)
+        val quarto = cane?.quarto?.let { uomo(it.x, it.y, -890L, 0xFFE8B98F, Color(0xFF1A1D26)).copy(forza = it.gesto, forzaT = it.t) }
+            ?: uomo(0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
+        val elenco = q.omini + arb + uomo(q.guardalinee?.first ?: q.bx.coerceIn(0.52f, 0.97f), 1.02f, -801L, 0xFFE8B98F) +
+            uomo(q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto
+        fun chi(o: Omino3D, i: Int) = if (o.id != 0L) o.id else -(i + 1L)
+        val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
+        Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
+            Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L)
+        }, q.bx * Falso3D.LUNGHEZZA, q.by * Falso3D.LARGHEZZA, dt, q.quota.coerceIn(0f, 1f) * QUOTA_MAX)
+        animazioni.ultimoNs = ns
+        if (animazioni.calci > 0) it.androcalcio.engine.Suoni.campo.suona(it.androcalcio.engine.Suoni.Effetto.TOCCO)
+
+        fun metri(o: Omino3D, x: Float, y: Float) = hypot((o.x - x) * Falso3D.LUNGHEZZA, (o.y - y) * Falso3D.LARGHEZZA)
+        val con = q.omini.withIndex().filter { it.value.id != 0L }.minByOrNull { metri(it.value, q.bx, q.by) }
+        val uomini = elenco.mapIndexed { i, o ->
+            val s = animazioni.st[chi(o, i)]
+            val difende = con != null && o.id > 0L && o.casa != con.value.casa && metri(o, q.bx, q.by) < 14f
+            posa(o, s, dt, difende)
+        }
+        val camera = when {
+            q.festa != null && q.tifo?.spettacolo != null && it.androcalcio.engine.Spettacolo.staccoCurva(q.festa.third) -> 7
+            q.festa != null -> 6
+            q.piazzato != null -> 5
+            else -> when (q.telecamera ?: Telecamera.tipo) {
+                Telecamera.Tipo.ISS -> 0; Telecamera.Tipo.TV -> 1; Telecamera.Tipo.ALTA -> 2; Telecamera.Tipo.DIETRO -> 3; Telecamera.Tipo.VICINA -> 4
+            }
+        }
+        val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
+        val stato = Scena83K.stato(q.bx, q.by, q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
+            con?.takeIf { metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
+            cane?.let { Scena83K.Cane(it.x, it.y, it.versoX, it.mossa, it.k, it.pallina) })
+
+        val nomi = CartelliCampo.nomi.ifEmpty { listOf("Androcalcio", "Sport TV") }
+        val tifosi = q.tifo?.coloriCasa ?: (Color(q.hud.casa.colorPrimary) to Color(q.hud.casa.colorSecondary))
+        var k = nomi.hashCode() * 31 + tifosi.hashCode() * 7 + (if (q.sera) 1 else 0)
+        for (o in elenco) k = k * 31 + (((o.id.hashCode() * 31 + o.num) * 31 + o.maglia.hashCode()) * 31 + (o.kit?.hashCode() ?: 0))
+        if (k == 0) k = 1
+        val formazione = if (k == chiave) null else Scena83K.formazione(elenco.map { aspetto(it, q.hud) }, nomi, rgb(tifosi.first) to rgb(tifosi.second), q.sera)
+        chiave = k
+        return formazione to stato
+    }
+
+    private fun posa(o: Omino3D, s: Animazioni.Stato?, dt: Float, difende: Boolean): Scena83K.Uomo {
+        val ang = s?.ang ?: 0f; val vel = s?.vel ?: 0f
+        val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
+        val pronto = o.ruolo == "P" || o.attesa || difende || s?.marca == true
+        val aTerra = abs(o.pose.rot) in 80f..100f && o.pose.gesto == Esultanza.Gesto.NESSUNO   // ferito: disteso sul prato o sulla barella
+        val m = if (aTerra) FigureHD.Companion.Mossa("disteso", 0f, o.pose.dy * 1.83f)
+            else Scena83K.gesto(gesto, if (o.forza != null) o.forzaT else s?.t ?: 0f, o.forza != null, if (o.forza != null) o.forzaLato else s?.lato ?: 1f, ang)
+                ?: FigureHD.mossa(o.pose, vel, (s?.fase ?: 0f) / (2f * PI.toFloat()), s?.tempo ?: 0f, abs(o.id), pronto, o.braccia)
+                ?: FigureHD.Companion.Mossa("pronto", 0f)
+        // in festa ci si gira verso la telecamera, che sta sul lato vicino (y = 0)
+        val mira = if (m.viso) -(PI / 2).toFloat() + ((abs(o.id) % 5) - 2) * 0.28f else ang
+        val giro2 = 2f * PI.toFloat()
+        fun corto(a: Float): Float { var d = a % giro2; if (d > PI) d -= giro2; if (d < -PI) d += giro2; return d }
+        var a = mira
+        if (s != null) {
+            if (!s.angFigura.isNaN()) { val d = corto(mira - s.angFigura); val p = 11f * dt.coerceIn(0f, 0.1f); a = s.angFigura + d.coerceIn(-p, p) }
+            s.angFigura = a
+        }
+        return Scena83K.Uomo(o.x, o.y, m.salto, corto(a + m.giro), m.nome, m.k)
+    }
+
+    private fun aspetto(o: Omino3D, hud: Hud3D): Scena83K.Aspetto {
+        val k = o.kit; val c1 = rgb(o.maglia); val pelato = o.aspetto?.taglio == 3; val squadra = o.id > 0L
+        val c3 = if (k != null) rgb(Color(k.c3)) else if (squadra) rgb(o.numero) else c1
+        return Scena83K.Aspetto(c1, if (k != null) rgb(Color(k.c2)) else c1, c3, k?.stile ?: Maglie.Stile.TINTA, rgb(o.numero), rgb(o.calzoncini),
+            if (squadra) o.num else 0, if (squadra) o.nome else "", if (squadra) (if (o.casa) hud.casa else hud.ospiti).sponsor else "",
+            rgb(o.pelle), rgb(if (pelato) o.pelle else o.capelli), FigureHD.taglio(o.aspetto?.taglio, abs(o.id)),
+            if ((o.aspetto?.barba ?: 0) > 0) 0.65f else 0f, rgb(o.scarpe))
+    }
+}
+
+/** Campo nello stile 83Kfake: motore 3D sotto, tabellone, radar e meteo del gioco sopra. */
+@Composable
+internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, riempi: Boolean) {
+    val quadro = rememberUpdatedState(q)
+    val vista = remember { arrayOfNulls<Motore83K>(1) }
+    val regista = remember { Regista83K() }
+    var pronto by remember { mutableStateOf(false) }
+    var misura by remember { mutableStateOf("") }
+    val orologio = remember { mutableLongStateOf(0L) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        var inizio = 0L; var controllo = 0L
+        while (true) withFrameNanos { ns ->
+            if (inizio == 0L) inizio = ns
+            orologio.longValue = ns
+            val v = vista[0] ?: return@withFrameNanos
+            if (ns - controllo > 1_000_000_000L || (!pronto && ns - controllo > 150_000_000L)) {
+                controllo = ns
+                v.evaluateJavascript("window.K83?K83.misura():''") { r ->
+                    val p = r.orEmpty().trim('"').split('|')
+                    if (p[0].startsWith("errore")) StilePartita.guasto = p[0].removePrefix("errore ")
+                    if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true }
+                    val fps = p.getOrNull(1)?.toIntOrNull() ?: 0
+                    if (fps > 0) { misura = "83Kfake · $fps fps · ${p.getOrNull(2)}p"; StilePartita.segna(ctx, fps, p.getOrNull(2)?.toIntOrNull() ?: 0) }
+                }
+            }
+            if (!pronto && ns - inizio > 20_000_000_000L) StilePartita.guasto = "il motore 3D non è partito in 20 secondi"
+            val (formazione, stato) = regista.passo(quadro.value, ns)
+            if (pronto) v.evaluateJavascript((if (formazione != null) "K83.prepara($formazione);" else "") + "K83.stato([$stato])", null)
+        }
+    }
+    Box((if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(256f / 224f)).background(Color(0xFF0A1020)).clipToBounds(),
+        contentAlignment = Alignment.Center) {
+        AndroidView(factory = { c -> Motore83K(c, Grafica.livello).also { vista[0] = it } }, modifier = Modifier.fillMaxSize(),
+            onRelease = { vista[0] = null; it.stopLoading(); it.destroy() })
+        Canvas(Modifier.fillMaxSize()) {
+            cielo3D(meteo, orologio.longValue, size.height / 26f)
+            radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))
+        }
+        Scritte3D(q.hud, 1f, q.omini.filter { it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) }, q.omini.filter { !it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) })
+        ScritteGol(q.hud, q.festa)
+        if (!pronto) Text("Preparo lo stadio…", color = Color.White, fontSize = 13.sp, modifier = Modifier.background(Color(0x99000000)).padding(8.dp))
+        else if (misura.isNotEmpty()) androidx.compose.material3.Text(misura, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
+    }
+}

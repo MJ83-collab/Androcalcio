@@ -165,10 +165,14 @@ object Maglie {
      * gli ospiti la prima tra casa, trasferta e terza che si distingue dalla maglia di casa. Null = colori del club.
      */
     fun coloriInCampo(casa: Divisa?, ospiti: Divisa?, colCasa: Long): Pair<Pair<Long, Long>?, Pair<Long, Long>?> {
-        val h = casa?.casa?.let { it.c1 to it.c2 }
-        val riferimento = h?.first ?: colCasa
-        val a = ospiti?.kit?.firstOrNull { siDistinguono(it.c1, riferimento) }?.let { it.c1 to it.c2 }
-        return h to a
+        val (h, a) = kitInCampo(casa, ospiti, colCasa)
+        return h?.let { it.c1 to it.c2 } to a?.let { it.c1 to it.c2 }
+    }
+
+    /** Come [coloriInCampo], ma con tutta la maglia: strisce, bande e terzo colore si vedono addosso ai giocatori (23/12). */
+    fun kitInCampo(casa: Divisa?, ospiti: Divisa?, colCasa: Long): Pair<Kit?, Kit?> {
+        val riferimento = casa?.casa?.c1 ?: colCasa
+        return casa?.casa to ospiti?.kit?.firstOrNull { siDistinguono(it.c1, riferimento) }
     }
 
     private fun diversi(a: Long, b: Long) = abs(lum(a) - lum(b)) > 0.18 || tinta(a) != tinta(b)

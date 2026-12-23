@@ -46,3 +46,35 @@ object Telecamera {
         ctx.getSharedPreferences("androcalcio", 0).edit().putInt("telecamera", tipo.ordinal).apply()
     }
 }
+
+/**
+ * Stile grafico della partita 3D (Marco, 23/12): retroHD (pixel) oppure 83Kfake (3D moderno). Si ricorda.
+ * [guasto] = perché il motore moderno non va su questo telefono: finché l'app resta aperta si gioca in retroHD.
+ */
+object StilePartita {
+    var moderno by mutableStateOf(false)
+        private set
+    var guasto by mutableStateOf<String?>(null)
+    /** Ultima velocità misurata in partita: immagini al secondo e righe dell'immagine. */
+    var misura by mutableStateOf("")
+        private set
+    val in83K get() = moderno && guasto == null
+
+    fun carica(ctx: Context) {
+        val p = ctx.getSharedPreferences("androcalcio", 0)
+        moderno = p.getBoolean("stile_83k", false); misura = p.getString("k83_misura", "").orEmpty()
+    }
+    fun imposta(ctx: Context, v: Boolean) {
+        moderno = v; guasto = null
+        ctx.getSharedPreferences("androcalcio", 0).edit().putBoolean("stile_83k", v).apply()
+    }
+    fun segna(ctx: Context, fps: Int, righe: Int) {
+        val m = "$fps fps, ${righe}p"
+        if (m != misura) { misura = m; ctx.getSharedPreferences("androcalcio", 0).edit().putString("k83_misura", m).apply() }
+    }
+}
+
+/** Disegno vero delle maglie in campo (editor e divisa della tua squadra), per squadra: lo usano i due stili 3D. */
+object MaglieInCampo {
+    var kit: Map<Long, it.androcalcio.engine.Maglie.Kit> = emptyMap()
+}
