@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,6 +120,7 @@ fun ProssimaPartitaCard(me: Team, avversario: Team, m: MatchResult, onGioca: () 
 }
 
 /** Opzioni come in PC Calcio 7: difficoltà (vale per la prossima carriera) e velocità della partita dal vivo. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit, onVelocita: (Int) -> Unit,
                   profilo: Difficolta.Profilo = Difficolta.PROFILI[Difficolta.NORMALE], onProfilo: (Difficolta.Profilo) -> Unit = {},
@@ -154,7 +156,7 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
         if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
         StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
         SectionTitle("Difficoltà")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Difficolta.NOMI.forEachIndexed { i, nome ->
                 PcChip(selected = op.difficolta == i, onClick = { onDifficolta(i) }, label = { Text(nome) })
             }
@@ -224,7 +226,7 @@ private fun DifficoltaBarra(livello: Int) {
         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (i in 0 until tacche) {
             val col = if (i < tacche / 2) AC.Ok else if (i < tacche * 5 / 6) AC.Warn else AC.Danger
-            Text("█", color = if (i < accese) col else col.copy(alpha = 0.2f), fontSize = 12.sp)
+            Box(Modifier.weight(1f).height(16.dp).background(if (i < accese) col else col.copy(alpha = 0.2f)))
         }
     }
 }

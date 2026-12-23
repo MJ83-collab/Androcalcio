@@ -16,6 +16,13 @@ class Scena83KTest {
         assertEquals(quante * 204L * 4L, File(cartella, "pose.bin").length())
     }
 
+    /** 23/12: il motore era pronto ma il gioco non lo sapeva (const non sta in window) e dopo 20 secondi tornava a retroHD. */
+    @Test fun ilMotoreRispondeAlGioco() {
+        val js = File(cartella, "partita.js").readText()
+        assertTrue(Scena83K.DOMANDA.startsWith("window.K83") && "window.K83=K83" in js)
+        for (f in listOf("motore.js", "scena.js", "partita.js")) assertTrue(f, "??=" !in File(cartella, f).readText())   // WebView vecchie
+    }
+
     @Test fun ogniGestoHaLaSuaMossa() {
         for (g in Animazioni.Gesto.values()) for (t in listOf(0f, 0.3f, 0.99f)) {
             val m = Scena83K.gesto(g, t, true, 1f, 0f)

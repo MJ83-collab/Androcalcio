@@ -99,7 +99,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val ventoOra = m.vento()
     val ritmoAnim = when (info.speed) { 0 -> 0.5f; 1 -> 1f; 2 -> 2f; 4 -> 4f; else -> 1f }
     val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f,
-        terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), vento = ventoOra, arbitro = m.arbitro, inPausa = info.paused,
+        terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), vento = ventoOra, arbitro = m.arbitro, inPausa = info.paused || StilePartita.prepara,
         scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it })
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
@@ -401,7 +401,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Orologio con i secondi (Marco 07/12: col minuto fermo sembrava bloccato): i secondi scorrono sempre;
     // se il minuto aspetta la fine dell'azione, gli ultimi secondi rallentano invece di fermarsi.
     var secondi by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val pausaOrologio = androidx.compose.runtime.rememberUpdatedState(info.paused)
+    val pausaOrologio = androidx.compose.runtime.rememberUpdatedState(info.paused || StilePartita.prepara)
     val velOrologio = androidx.compose.runtime.rememberUpdatedState(info.speed)
     androidx.compose.runtime.LaunchedEffect(m.etichetta) {
         secondi = 0

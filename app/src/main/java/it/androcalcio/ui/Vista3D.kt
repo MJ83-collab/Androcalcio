@@ -59,6 +59,9 @@ object StilePartita {
     var misura by mutableStateOf("")
         private set
     val in83K get() = moderno && guasto == null
+    /** Campi 83Kfake a schermo che stanno ancora caricando: finché ce n'è uno, la partita dal vivo aspetta. */
+    var inPreparazione by mutableStateOf(0)
+    val prepara get() = inPreparazione > 0
 
     fun carica(ctx: Context) {
         val p = ctx.getSharedPreferences("androcalcio", 0)

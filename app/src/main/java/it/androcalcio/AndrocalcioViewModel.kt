@@ -2174,6 +2174,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 // L'orologio aspetta la fine dell'azione animata (Marco 07/12), al massimo 8 secondi (i secondi dell'orologio rallentano, non si fermano)
                 var attesa = 0
                 while (azioneInCorso && attesa < 80 && (_live.value?.let { !it.paused && it.speed < 20 } == true)) { kotlinx.coroutines.delay(100); attesa++ }
+                while (it.androcalcio.ui.StilePartita.prepara && (_live.value?.let { v -> v.speed < 20 && !v.testo } == true)) kotlinx.coroutines.delay(100)   // 83Kfake: si aspetta lo stadio
                 if (!i.paused) {
                     i.m.step()
                     aggiornaAssistente(i)

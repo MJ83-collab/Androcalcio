@@ -9,6 +9,9 @@ import kotlin.math.roundToInt
  * motore grafico (assets/k83/partita.js), che disegna. Il gioco non cambia: posizioni e gesti sono quelli di sempre.
  */
 object Scena83K {
+    /** Domanda che il gioco fa al motore: "stato|fps|righe". Provata anche nel browser da strumenti/partita_3d/prova_avvio.py. */
+    const val DOMANDA = "window.K83?K83.misura():''"
+
     /** Stesso ordine di assets/k83/pose.json (lo controlla Scena83KTest). */
     val MOSSE = listOf("fermo", "cammina", "corre", "pronto", "tiro", "passa", "su", "salto", "corre_su", "corre_pugno", "aereo", "ginocchia",
         "capriola", "disteso", "culla", "robot", "gallina", "urlo", "deluso1", "deluso2", "tuffoS", "tuffoD", "scivolata", "caduta", "testa", "presa",

@@ -231,19 +231,21 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
             val v = vista[0] ?: return@withFrameNanos
             if (ns - controllo > 1_000_000_000L || (!pronto && ns - controllo > 150_000_000L)) {
                 controllo = ns
-                v.evaluateJavascript("window.K83?K83.misura():''") { r ->
+                v.evaluateJavascript(Scena83K.DOMANDA) { r ->
                     val p = r.orEmpty().trim('"').split('|')
-                    if (p[0].startsWith("errore")) StilePartita.guasto = p[0].removePrefix("errore ")
-                    if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true; BiagioScenetta.pronto = true }
+                    if (p[0].startsWith("errore")) { StilePartita.guasto = p[0].removePrefix("errore "); android.util.Log.w("K83", p[0]) }
+                    if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true; BiagioScenetta.pronto = true; android.util.Log.i("K83", "pronto") }
                     val fps = p.getOrNull(1)?.toIntOrNull() ?: 0
                     if (fps > 0) { misura = "83Kfake · $fps fps · ${p.getOrNull(2)}p"; StilePartita.segna(ctx, fps, p.getOrNull(2)?.toIntOrNull() ?: 0) }
                 }
             }
-            if (!pronto && ns - inizio > 20_000_000_000L) StilePartita.guasto = "il motore 3D non è partito in 20 secondi"
+            if (!pronto && ns - inizio > 20_000_000_000L) { StilePartita.guasto = "il motore 3D non è partito in 20 secondi"; android.util.Log.w("K83", "tempo scaduto") }
             val (formazione, stato) = regista.passo(quadro.value, ns)
             if (pronto) v.evaluateJavascript((if (formazione != null) "K83.prepara($formazione);" else "") + "K83.stato([$stato])", null)
         }
     }
+    // finché lo stadio si prepara la partita aspetta (LiveMatchScreen e il ticker leggono StilePartita.prepara)
+    androidx.compose.runtime.DisposableEffect(pronto) { val conta = !pronto; if (conta) StilePartita.inPreparazione++; onDispose { if (conta) StilePartita.inPreparazione-- } }
     Box((if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(256f / 224f)).background(Color(0xFF0A1020)).clipToBounds(),
         contentAlignment = Alignment.Center) {
         AndroidView(factory = { c -> Motore83K(c, Grafica.livello).also { vista[0] = it } }, modifier = Modifier.fillMaxSize(),

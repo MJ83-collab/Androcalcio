@@ -26,7 +26,7 @@ class Partita extends Scena3{
   this.rot=[[1,0,0],[0,1,0],[0,0,1]];this.cam=null;this.L=LUCI.giorno;this.festa=0;this.ora=0}
  /** formazione, colori, sponsor, luce: una volta e a ogni cambio */
  prepara(d){this.dati=d;this.L=d.sera?LUCI.sera:LUCI.giorno;this.tifo=d.tifo.map(q=>hx(q.slice(1)));const g=this.m.g,k=JSON.stringify(d.cart);if(k!=this.kc){this.kc=k;g.deleteTexture(this.cart);this.cart=this.m.tex(texSponsor(d.cart))}
-  const usate=new Set();this.vesti=d.g.map(q=>{const c=JSON.stringify([q.k,q.n,q.nome]);usate.add(c);return{t:this.kit[c]??=this.m.tex(texDivisa(q.k,q.n,q.nome),true,false),pelle:hx(q.pelle.slice(1)),cap:hx(q.cap.slice(1)),tag:TAGLI[q.tag]||'corto',barba:q.barba,sc:hx(q.sc.slice(1)),c3:hx(q.k.c3.slice(1)),pan:hx(q.k.pan.slice(1)),cal:hx(q.k.cal.slice(1)),c1:hx(q.k.c1.slice(1))}});
+  const usate=new Set();this.vesti=d.g.map(q=>{const c=JSON.stringify([q.k,q.n,q.nome]);usate.add(c);return{t:(this.kit[c]||(this.kit[c]=this.m.tex(texDivisa(q.k,q.n,q.nome),true,false))),pelle:hx(q.pelle.slice(1)),cap:hx(q.cap.slice(1)),tag:TAGLI[q.tag]||'corto',barba:q.barba,sc:hx(q.sc.slice(1)),c3:hx(q.k.c3.slice(1)),pan:hx(q.k.pan.slice(1)),cal:hx(q.k.cal.slice(1)),c1:hx(q.k.c1.slice(1))}});
   for(const c in this.kit)if(!usate.has(c)){g.deleteTexture(this.kit[c]);delete this.kit[c]}
   if(this.g.length!=d.g.length)this.g=d.g.map(()=>({o:new Float32Array(204),l:new Float32Array(204),da:null,m:-1,w:1}))}
  /** a: palla(cm) x,y,z | telecamera, festa, fuoco x,y, verso, portatore | quanti, poi x,y,salto,angolo(mrad),mossa,k(millesimi) | cane 0/1 x,y,yaw,mossa,k | pallina 0/1 x,y,z */
@@ -42,14 +42,14 @@ class Partita extends Scena3{
    if(e.m!=q[4]){if(e.m>=0){e.da=Float32Array.from(e.l);e.w=0}e.m=q[4]}this.osso(q[4],k,e.l);
    if(e.w<1){e.w=Math.min(1,e.w+dt/.14);const s=lis(e.w);for(let j=0;j<204;j++)e.l[j]=e.da[j]+(e.l[j]-e.da[j])*s}
    e.x=X(L(h[0],q[0],w));e.z=Z(L(h[1],q[1],w));const A=an/1000;this.posa(e.l,e.o,e.x,mix(h[2],q[2],w)/100,e.z,Math.atan2(Math.cos(A),-Math.sin(A)))});
-  if(u.cane){const q=u.cane,e=this.ca??={l:new Float32Array(204),o:new Float32Array(204)};this.osso(q[3],q[4]/1000,e.l);this.posa(e.l,e.o,X(q[0]),0,Z(q[1]),q[2]/1000,1.35)}
+  if(u.cane){const q=u.cane,e=(this.ca||(this.ca={l:new Float32Array(204),o:new Float32Array(204)}));this.osso(q[3],q[4]/1000,e.l);this.posa(e.l,e.o,X(q[0]),0,Z(q[1]),q[2]/1000,1.35)}
   this.regia(u,b,dt)}
  /** guinzaglio: un nastro tondo fra i punti; cose di Biagio: cappello, panino, pallina, limone */
  scenetta(m){const u=this.ult,X=q=>[q[0]/100-52.5,Math.max(.03,q[2]/100),34-q[1]/100];if(!u.corda)return;
   if(u.corda.length>1){const p=u.corda.map(X),o=[],r=.017,n=5;for(let i=0;i+1<p.length;i++){const d=V.nz(V.sub(p[i+1],p[i])),a=V.nz(V.cr(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),b=V.cr(d,a);for(let k=0;k<n;k++){const N=[k,k+1].map(t=>t/n*6.2832).map(t=>[0,1,2].map(j=>a[j]*Math.cos(t)+b[j]*Math.sin(t))),e=(q,t)=>p[q].map((v,j)=>v+N[t][j]*r);for(const[q,t]of[[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])o.push(...e(i+q,t),...N[t],1.0,.30,.02,0,0,3)}}
    const g=m.g;if(this.laccio)g.deleteVertexArray(this.laccio.v);this.laccio=m.geo($(o),[3,3,3,3]);m.usa(m.P.s);m.dis(this.laccio)}
   const I=[[1,0,0],[0,1,0],[0,0,1]],F=(c,s)=>{const o=[],N=12,pt=(i,j)=>{const a=i/N*Math.PI,b=j/N*6.2832;return[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)]};for(const[q,k,dy]of s)for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(const z of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const e=pt(i+z[0],j+z[1]);o.push(e[0]*q[0],e[1]*q[1]+dy,e[2]*q[2],...e,...k,0,0,3)}return m.geo($(o),[3,3,3,3])};
-  this.forme??=[F(0,[[[.13,.075,.13],[.03,.04,.10],.03],[[.19,.012,.19],[.02,.02,.05],0]]),F(0,[[[.13,.045,.06],[.62,.36,.12],.03],[[.125,.02,.065],[.75,.12,.15],.005],[[.13,.03,.06],[.52,.28,.08],-.02]]),this.gialla,F(0,[[[.062,.045,.045],[.95,.78,.03],0]])];
+  (this.forme||(this.forme=[F(0,[[[.13,.075,.13],[.03,.04,.10],.03],[[.19,.012,.19],[.02,.02,.05],0]]),F(0,[[[.13,.045,.06],[.62,.36,.12],.03],[[.125,.02,.065],[.75,.12,.15],.005],[[.13,.03,.06],[.52,.28,.08],-.02]]),this.gialla,F(0,[[[.062,.045,.045],[.95,.78,.03],0]])]));
   if(!this.forme[4]){const q=(k)=>{const o=[],s=[.047,.066,.005];for(let a=0;a<3;a++)for(const g of[-1,1]){const b=(a+1)%3,d=(a+2)%3,v=(i,j)=>{const p=[0,0,0];p[a]=g*s[a];p[b]=i*s[b];p[d]=j*s[d];return p},n=[0,0,0];n[a]=g;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])o.push(...v(i,j),...n,...k,0,0,3)}return m.geo($(o),[3,3,3,3])};this.forme.push(q([1.1,.86,.02]),q([.95,.02,.02]))}
   for(const q0 of u.cose){let q=q0,c=X(q.slice(1));
    if(q0[0]>=10){const e=this.g[(q0[0]/10|0)-1],o=e&&e.o;q=[q0[0]%10,...q0.slice(1)];if(o&&e.x!==undefined){const su=q[0]>3,p=su?[-.60,.83,.03]:[-.575,.90,.035];c=[0,4,8].map(r=>o[120+r]*p[0]+o[121+r]*p[1]+o[122+r]*p[2]+o[123+r])}}   // in mano: segue l'osso della mano destra
@@ -98,3 +98,4 @@ const K83={esito:'carico',ferma:false,coda:null,
   try{if(!this.s.disegna(dt))return}catch(e){this.esito='errore '+e.message;this.ferma=true;return}
   if(ms<200){this.n++;this.somma+=ms}if(this.somma>1500){this.fps=Math.round(1000*this.n/this.somma);const med=this.somma/this.n;if(med>21&&this.alto>360)this.alto=Math.max(360,Math.round(this.alto*.85));else if(med<14&&this.alto<this.tetto&&!this.calato)this.alto=Math.min(this.tetto,Math.round(this.alto*1.1));if(med>21)this.calato=true;this.n=0;this.somma=0}},
  misura(){return this.esito+'|'+(this.fps||0)+'|'+(this.s?this.s.m.H:0)}};
+window.K83=K83;   // un const non diventa da solo window.K83: senza questa riga il gioco non sa mai che il motore e' pronto

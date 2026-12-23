@@ -70,6 +70,22 @@ jobs:
           disable-animations: true
           script: bash .github/smoke.sh
 
+      - name: Prova dello stile 83Kfake (il motore 3D deve partire davvero)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/prova_83k.sh
+
+      - name: Schermate dello stile 83Kfake
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-83k
+          path: prova83k/
+          if-no-files-found: ignore
+
       - name: Registro della prova (solo se c'è un crash)
         if: failure()
         uses: actions/upload-artifact@v4
