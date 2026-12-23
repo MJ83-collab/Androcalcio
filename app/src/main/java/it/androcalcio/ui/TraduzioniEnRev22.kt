@@ -78,8 +78,8 @@ internal val EN_REV22: Map<String, String> = mapOf(
         "Now and then he gets into trouble and you have to choose. Choices change fame, fans, dressing room, popularity, money or fitness. Many effects are temporary: the second part comes after a few days.",
     "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano." to
         "Biagio remembers how you treat him. With friendship at 65 or more, bad consequences are halved; below 30 they get worse.",
-    "In partita 3D compare a bordo campo: insegue la pallina, scappa dal quarto uomo o visita la bandierina. Non cambia il risultato." to
-        "In 3D matches he shows up on the touchline: he chases his ball, runs from the fourth official or visits the corner flag. He never changes the result.",
+    "In partita 3D compare a bordo campo in 33 scenette: scappa dall'addetto col guinzaglio arancione, visita la bandierina e soprattutto difende la sua pallina da tennis, il suo unico punto debole. Non cambia il risultato." to
+        "In 3D matches he shows up on the touchline in 33 sketches: he runs from the steward with the orange leash, visits the corner flag and above all guards his tennis ball, his one weakness. He never changes the result.",
     "BIAGIO DICE" to "BIAGIO SAYS",
     "Ne mangia uno anche il Mister" to
         "Even the coach eats them",

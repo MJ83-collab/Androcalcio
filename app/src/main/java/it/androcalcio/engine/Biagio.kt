@@ -171,7 +171,12 @@ object Biagio {
     }
 
     // ---- Comparsate a bordo campo ----
-    enum class Scena(val durata: Float) { PALLINA(11f), PIPI(10.5f), CURIOSO(9f) }
+    enum class Scena(val durata: Float) { PALLINA(11f), PIPI(10.5f), CURIOSO(9f),
+        /** Le dieci scenette col guinzaglio arancione: copioni in [BiagioScenette]. */
+        GUINZAGLIO_IN_MANO(11f), GUINZAGLIO_AL_COLLO(10.5f), ADESSO_SCAPPI_TU(11f), TIRO_ALLA_FUNE(10f), PACCO_REGALO(10f),
+        LADRO_DI_CAPPELLI(11f), IL_PANINO(10f), FINTO_BRAVO(11.5f), TENAGLIA(9.5f), LA_SCARPA(11f),
+        /** Venti con la pallina da tennis, il suo unico punto debole. */
+        RIPORTARLA_MAI(10f), FINTO_LANCIO(10f), DUE_PALLINE(10.5f), GUARDIA_AL_TESORO(10f), DICHIARAZIONE(11f), NASCONDIGLIO_PERFETTO(11f), IL_BARATTO(10.5f), L_ESCA(11f), VIENI_DA_PAPA(10f), IPNOSI(10f), RACCATTAPALLE_DELL_ANNO(10f), TI_VEDO_MISTER(11f), FURTO_CON_DESTREZZA(10f), LE_DUE_VOCI(11f), IL_LIMONE(10f), TU_SEI_LIBERO(10f), RIGORE_DI_NASO(10f), SERVIZIO_FOTOGRAFICO(10.5f), LA_SCORTA(11f), NON_CI_PROVARE(11f) }
 
     /** Un attimo della scena, in metri lungo la linea laterale ([x]) e verso fuori ([y]); [verso] +1/-1 lungo x, 0 = guarda il campo. */
     data class Attimo(val x: Float, val y: Float, val mossa: String, val k: Float, val verso: Int, val pallina: Triple<Float, Float, Float>? = null, val quarto: Quarto? = null)
@@ -186,6 +191,7 @@ object Biagio {
         if (t < 0f || t >= s.durata) return null
         fun gal(x: Float, y: Float, verso: Int, pal: Triple<Float, Float, Float>?, q: Quarto?) = Attimo(x, y, "galoppa", p(t * PASSO_GALOPPO), verso, pal, q)
         fun rimbalza(x: Float, u: Float) = Triple(x, 0f, 0.05f + 0.45f * abs(sin(u * 5.2f)))
+        BiagioScenette.attimo(s, t)?.let { return Attimo(it.x, it.y, it.mossa, it.k, it.verso) }
         return when (s) {
             // la pallina scappa, Biagio dietro, il quarto uomo dietro a lui; finta, tuffo a vuoto, e via dall'altra parte
             Scena.PALLINA -> when {
@@ -210,13 +216,18 @@ object Biagio {
                 t < 6.8f -> Attimo(6f, 0f, "gioca", p((t - 5.4f)), 0)
                 else -> gal(6f + V * (t - 6.8f), 0f, 1, null, null)
             }
+            else -> null
         }
     }
     private fun min(a: Float, b: Float) = if (a < b) a else b
     private fun max0(a: Float) = if (a > 0f) a else 0f
 
-    /** Quale scena: vicino al fondo campo va alla bandierina, altrimenti a sorte. */
-    fun scena(bx: Float, rng: Random): Scena = if ((bx < 0.16f || bx > 0.84f) && rng.nextInt(3) > 0) Scena.PIPI else if (rng.nextInt(3) > 0) Scena.PALLINA else Scena.CURIOSO
+    /** Quale scena: vicino al fondo campo spesso va alla bandierina, altrimenti a sorte fra quelle non ancora viste ([viste]). */
+    fun scena(bx: Float, rng: Random, viste: Set<Scena> = emptySet()): Scena {
+        if ((bx < 0.16f || bx > 0.84f) && Scena.PIPI !in viste && rng.nextInt(3) > 0) return Scena.PIPI
+        val altre = Scena.values().filter { it != Scena.PIPI }
+        return altre.filter { it !in viste }.ifEmpty { altre }.random(rng)
+    }
 
     // ---- Figure retroHD (assets/biagio.bin, da strumenti/partita_3d/biagio_figure.py) ----
     class Figure(private val dati: ByteArray) {

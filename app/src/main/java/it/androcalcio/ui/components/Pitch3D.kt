@@ -362,6 +362,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             extra += Omino3D(q.x, q.y, Color(0xFF1A1D26), Color(0xFFE8E8E8), Color(0xFF14161C), Color(0xFFE8B98F), Color(0xFF6B6B72), casa = false, id = -890L,
                 forza = q.gesto, forzaT = q.t)
         }
+        if (biagio != null) extra += biagio.addetti()
         // Coni del campo di allenamento
         for (c in coni) {
             val p = s(c.x, c.y); val r = metro(c.x, c.y) * 0.18f
@@ -473,6 +474,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (t >= e1) scrittaEsultanza(tipo.scritta, t - e1, tipo.extra == it.androcalcio.engine.Esultanza.Extra.RETRO)
         }
         if (biagio != null && biagio.y <= 0.5f) biagioInCampo(biagio, cam)
+        if (biagio != null) biagioSopra(biagio, cam)
         tifo?.spettacolo?.let { sp -> if (cam.yaw == 0f && !allenamento) fumoInCampo(cam, sp, tifo, System.nanoTime(), it.androcalcio.ui.Grafica.livello) }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by, size.width / largoK)

@@ -58,6 +58,33 @@ class BiagioTest {
         }
     }
 
+    @Test fun trentaScenette() {
+        assertEquals(30, BiagioScenette.TUTTE.size)
+        for (s in BiagioScenette.TUTTE) {
+            assertEquals("$s", s.durata, BiagioScenette.durata(s)!!, 0.001f)
+            assertTrue("$s: battuta troppo lunga", BiagioScenette.battute(s).let { b -> b.isNotEmpty() && b.all { it.length in 3..27 && it.none { c -> c !in "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÈÉÌÒÙ0123456789 .!?':" } } })
+            var prima: BiagioScenette.Attimo? = null; var t = 0f; var guinzaglioOCosa = false
+            while (t < s.durata) {
+                val a = BiagioScenette.attimo(s, t)!!
+                assertTrue(a.k in 0f..1f)
+                prima?.let { p -> a.uomini.forEachIndexed { i, u -> assertTrue("$s $t: l'uomo $i salta", kotlin.math.hypot(u.x - p.uomini[i].x, u.y - p.uomini[i].y) < 0.2f) } }
+                if (a.guinzaglio != null || a.oggetti.isNotEmpty()) guinzaglioOCosa = true
+                if (a.guinzaglio == BiagioScenette.Guinzaglio.TESO) assertTrue("$s $t: guinzaglio di gomma", kotlin.math.abs(a.x - a.uomini[0].x) < 9.5f)
+                prima?.let { p -> if (p.oggetti.size == a.oggetti.size) a.oggetti.forEachIndexed { i, o -> if (o.cosa == p.oggetti[i].cosa && a.verso == p.verso && a.mossa == p.mossa) assertTrue("$s $t: ${o.cosa} salta di ${kotlin.math.abs(o.x - p.oggetti[i].x)}", kotlin.math.abs(o.x - p.oggetti[i].x) < 1.3f) } }
+                for (c in BiagioScenette.corda(a, t)) assertTrue("$s $t: guinzaglio sotto terra", c.third >= 0f)
+                prima = a; t += 1 / 60f
+            }
+            assertTrue("$s", guinzaglioOCosa)
+        }
+    }
+
+    @Test fun scenetteTutteDiverse() {
+        val r = Random(3); val viste = mutableSetOf<Biagio.Scena>()
+        repeat(Biagio.Scena.values().size - 1) { viste += Biagio.scena(0.5f, r, viste) }
+        assertEquals(Biagio.Scena.values().size - 1, viste.size)
+        assertTrue(Biagio.Scena.PIPI !in viste)
+    }
+
     @Test fun figure() {
         val f = Biagio.Figure(File("src/main/assets/biagio.bin").readBytes())
         for (m in listOf("galoppa", "trotta", "pipi", "seduto", "gioca", "annusa", "fermo")) for (e in listOf(48f, 28f)) for (k in listOf(0f, 0.5f, 0.99f)) for (d in 0..7) {

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import it.androcalcio.engine.Biagio
+import it.androcalcio.engine.BiagioScenette
 import it.androcalcio.engine.Falso3D
 import it.androcalcio.engine.Prospettiva
 import kotlin.math.PI
@@ -44,7 +45,9 @@ internal object BiagioFigure {
 }
 
 /** Biagio adesso, in coordinate del campo (0..1). */
-internal class BiagioOra(val x: Float, val y: Float, val mossa: String, val k: Float, val versoX: Float, val pallina: Triple<Float, Float, Float>?, val quarto: QuartoOra?)
+internal class BiagioOra(val x: Float, val y: Float, val mossa: String, val k: Float, val versoX: Float, val pallina: Triple<Float, Float, Float>?, val quarto: QuartoOra?,
+    val uomini: List<UomoOra> = emptyList(), val corda: List<Triple<Float, Float, Float>> = emptyList(), val oggetti: List<Pair<BiagioScenette.Cosa, Triple<Float, Float, Float>>> = emptyList(), val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
+internal class UomoOra(val x: Float, val y: Float, val gesto: it.androcalcio.engine.Animazioni.Gesto?, val t: Float, val cappello: Boolean, val veste: BiagioScenette.Veste)
 internal class QuartoOra(val x: Float, val y: Float, val gesto: it.androcalcio.engine.Animazioni.Gesto?, val t: Float)
 
 /** Decide quando Biagio entra in scena: la prima volta dopo una ventina di secondi, poi ogni minuto o due. */
@@ -53,6 +56,7 @@ internal class BiagioRegia(seme: Long = System.nanoTime()) {
     private var ultimo = 0L
     private var attesa = 16f + rng.nextFloat() * 14f
     private var scena: Biagio.Scena? = null
+    private val viste = HashSet<Biagio.Scena>()
     private var t = 0f; private var x0 = 0f; private var verso = 1; private var alto = true
 
     fun forza(s: Biagio.Scena, bx: Float, by: Float) { scena = s; t = 0f; prepara(bx, by) }
@@ -65,14 +69,71 @@ internal class BiagioRegia(seme: Long = System.nanoTime()) {
 
     fun aggiorna(ns: Long, bx: Float, by: Float): BiagioOra? {
         val dt = if (ultimo == 0L) 0f else ((ns - ultimo) / 1e9f).coerceIn(0f, 0.1f); ultimo = ns
-        if (scena == null) { attesa -= dt; if (attesa > 0f) return null; scena = Biagio.scena(bx, rng); t = 0f; prepara(bx, by) } else t += dt
+        if (scena == null) { attesa -= dt; if (attesa > 0f) return null; scena = Biagio.scena(bx, rng, viste).also { if (viste.size >= Biagio.Scena.values().size - 2) viste.clear(); viste += it }; t = 0f; prepara(bx, by) } else t += dt
+        val sk = BiagioScenette.attimo(scena!!, t)
         val a = Biagio.attimo(scena!!, t) ?: run { scena = null; attesa = 55f + rng.nextFloat() * 60f; return null }
         val pipi = scena == Biagio.Scena.PIPI
         fun px(m: Float) = (x0 + verso * m) / Falso3D.LUNGHEZZA
         fun py(m: Float): Float { val f = (if (pipi) m else m + 1.0f) / Falso3D.LARGHEZZA; return if (alto) 1f + f else -f }
         return BiagioOra(px(a.x), py(a.y), a.mossa, a.k, (a.verso * verso).toFloat(), a.pallina?.let { Triple(px(it.first), py(it.second), it.third) },
-            a.quarto?.let { QuartoOra(px(it.x), py(it.y), it.gesto, it.t) })
+            a.quarto?.let { QuartoOra(px(it.x), py(it.y), it.gesto, it.t) },
+            sk?.uomini?.map { UomoOra(px(it.x), py(it.y), it.gesto, it.t, it.cappello, it.veste) } ?: emptyList(), sk?.let { q -> BiagioScenette.corda(q, t).map { Triple(px(it.first), py(it.second), it.third) } } ?: emptyList(),
+            sk?.oggetti?.map { it.cosa to Triple(px(it.x), py(it.y), it.z) } ?: emptyList(), sk?.battuta,
+            sk?.let { q -> when { q.parla == 1 && q.uomini.isNotEmpty() -> Triple(px(q.uomini[0].x), py(q.uomini[0].y), 1.9f)
+                q.parla == 2 -> q.oggetti.firstOrNull()?.let { o -> Triple(px(o.x), py(o.y), o.z + 0.3f) }; else -> null } })
     }
+}
+
+/** Gli addetti alla sicurezza: pettorina gialla, pantaloni scuri. */
+internal fun BiagioOra.addetti(): List<Omino3D> = uomini.mapIndexed { i, u ->
+    val (m, n, c) = when (u.veste) {      // maglia, numero, calzoncini
+        BiagioScenette.Veste.SICUREZZA -> Triple(Color(0xFFE6F01E), Color(0xFF1A1D26), Color(0xFF20242E)); BiagioScenette.Veste.QUARTO_UOMO -> Triple(Color(0xFF1A1D26), Color(0xFFE8E8E8), Color(0xFF14161C))
+        BiagioScenette.Veste.MISTER -> Triple(Color(0xFF1C3E8C), Color(0xFFD8202A), Color(0xFF1C3E8C)); BiagioScenette.Veste.RACCATTAPALLE -> Triple(Color(0xFFFF8A1E), Color.White, Color(0xFF2050A0)); BiagioScenette.Veste.FOTOGRAFO -> Triple(Color(0xFF6A7078), Color.White, Color(0xFF3A3024)) }
+    val mister = u.veste == BiagioScenette.Veste.MISTER
+    Omino3D(u.x, u.y, m, n, c, if (i == 0) Color(0xFFE8B98F) else Color(0xFF9A6240), if (mister) Color(0xFF8A8A8E) else if (i == 0) Color(0xFF3A2A1A) else Color(0xFF15100C),
+        casa = false, id = -891L - i, scarpe = Color(0xFF15161A), forza = u.gesto, forzaT = u.t) }
+
+private val ARANCIO = Color(0xFFFF7A12)
+private val ARANCIO_SCURO = Color(0xFF8A3400)
+
+/** Guinzaglio, cappellini, panino e fumetto: sopra i giocatori, così non spariscono dietro le gambe. */
+internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva) {
+    fun p(q: Triple<Float, Float, Float>): Offset { val m = cam.metri((q.first - 0.5f) * Falso3D.LUNGHEZZA, (q.second - 0.5f) * Falso3D.LARGHEZZA, 0f); return Offset(m.x, m.y - q.third * 1.25f * m.pxMetro) }
+    val u = cam.metri((b.x - 0.5f) * Falso3D.LUNGHEZZA, (b.y - 0.5f) * Falso3D.LARGHEZZA, 0f).pxMetro
+    if (u < 1f) return
+    if (b.corda.size > 1) {
+        val w = (0.075f * u).coerceAtLeast(2f)
+        for (i in 1 until b.corda.size) drawLine(ARANCIO_SCURO, p(b.corda[i - 1]), p(b.corda[i]), w * 1.9f)
+        for (i in 1 until b.corda.size) drawLine(ARANCIO, p(b.corda[i - 1]), p(b.corda[i]), w)
+    }
+    for ((cosa, dove) in b.oggetti) {
+        val o = p(dove); val r = 0.17f * u
+        if (cosa == BiagioScenette.Cosa.PALLINA || cosa == BiagioScenette.Cosa.LIMONE) {
+            val q = (0.115f * u).coerceAtLeast(3f); val lim = cosa == BiagioScenette.Cosa.LIMONE
+            drawOval(Color(0x55000000), cam.metri((dove.first - 0.5f) * Falso3D.LUNGHEZZA, (dove.second - 0.5f) * Falso3D.LARGHEZZA, 0f).let { m -> Offset(m.x - q, m.y - q * 0.3f) }, Size(q * 2f, q * 0.6f))
+            drawOval(Color(0xFF3E4A08), Offset(o.x - q * 1.22f, o.y - q * 1.22f), Size(q * 2.44f, q * 2.44f)); drawOval(if (lim) Color(0xFFFFE030) else Color(0xFFD8F020), Offset(o.x - q * (if (lim) 1.15f else 1f), o.y - q * (if (lim) 0.85f else 1f)), Size(q * (if (lim) 2.3f else 2f), q * (if (lim) 1.7f else 2f)))
+            if (!lim) drawLine(Color.White, Offset(o.x - q * 0.7f, o.y - q * 0.5f), Offset(o.x + q * 0.7f, o.y + q * 0.25f), q * 0.28f)
+        } else if (cosa == BiagioScenette.Cosa.CAPPELLO) {
+            drawOval(Color(0xFF10131A), Offset(o.x - r * 1.9f, o.y - r * 0.35f), Size(r * 3.8f, r * 0.8f)); drawOval(Color(0xFF2A3350), Offset(o.x - r * 1.1f, o.y - r * 1.2f), Size(r * 2.2f, r * 1.7f))
+        } else {
+            drawOval(Color(0xFF6B3A10), Offset(o.x - r * 1.5f, o.y - r * 0.8f), Size(r * 3f, r * 1.6f)); drawOval(Color(0xFFE8A848), Offset(o.x - r * 1.35f, o.y - r * 0.7f), Size(r * 2.7f, r * 0.8f))
+            drawRect(Color(0xFFE05A6A), Offset(o.x - r * 1.35f, o.y - r * 0.05f), Size(r * 2.7f, r * 0.3f))
+        }
+    }
+    b.battuta?.let { fumetto(it, p(b.parla ?: Triple(b.x, b.y, 1.05f)), u) }
+}
+
+/** Fumetto a punti sopra la testa di Biagio; resta sempre dentro lo schermo. */
+private fun DrawScope.fumetto(testo: String, punta: Offset, u: Float) {
+    if (punta.x < 0f || punta.x > size.width) return
+    val g = testo.map { PixelFont.glifo(it) }; val colonne = g.sumOf { it[0].length + 1 } - 1; val righe = g[0].size
+    val q = (u * 0.075f).coerceIn(2f, (size.width * 0.86f / colonne).coerceAtLeast(2f)); val w = colonne * q; val h = righe * q; val m = q * 3f
+    val x = (punta.x - w / 2).coerceIn(m + q, (size.width - w - m - q).coerceAtLeast(m + q)); val y = (punta.y - h - m * 2.6f).coerceAtLeast(m + q)
+    drawRect(Color(0xFF14161C), Offset(x - m - q, y - m - q), Size(w + 2 * m + 2 * q, h + 2 * m + 2 * q))
+    drawRect(Color.White, Offset(x - m, y - m), Size(w + 2 * m, h + 2 * m))
+    for (i in 0..3) drawRect(Color.White, Offset(punta.x - (3 - i) * q, y + h + m + i * q), Size((3 - i) * 2 * q + q, q))
+    var cx = x
+    for (l in g) { l.forEachIndexed { r, riga -> riga.forEachIndexed { c, ch -> if (ch != '.' && ch != ' ') drawRect(Color(0xFF14161C), Offset(cx + c * q, y + r * q), Size(q + 0.5f, q + 0.5f)) } }; cx += (l[0].length + 1) * q }
 }
 
 /** Disegna Biagio (e la pallina da tennis) nel campo 3D. */

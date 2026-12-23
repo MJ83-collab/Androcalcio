@@ -8,3 +8,4 @@ Copiare la cartella in `/home/claude/prova3d`, più `motore.js` e `scena.js` da 
 - `prova_app.py`: provini dello stile come nell'app, senza telefono (circa 10 secondi). Guardarli a ogni modifica.
 - `cappello.py`: cappellino di Biagio in stoffa, a sei spicchi, visiera dietro. In `assets/k83/cane.bin` c'è una versione con meno punti (`maglia_cane(.0135)` e griglie ridotte in `cappello.py`).
 - `cane.py`: Biagio (scheletro, pose, pelo a strati). `t3.py` provini, `ritratto.py` ritratto, `biagio_figure.py` figure retroHD (circa 25 minuti), `film2.py` la sua scenetta.
+- **Movimento con contatti veri (23/12, richiesta di Marco):** `fisica.py` (passi con piede piantato, inerzia del busto, palla che striscia, rotola, rimbalza e gira), `gioco.py` (palla libera: il copione dice chi e che tocco, la fisica decide dove e quando; `python3 gioco.py` stampa contatti e scivolamento), `film4.py` (`fai`, poi `rendi 0 2` e `rendi 1 2`). Sostituisce il movimento di `film.py`.

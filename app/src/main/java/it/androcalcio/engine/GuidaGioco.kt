@@ -136,7 +136,7 @@ object GuidaGioco {
                 "In Home Biagio ti dà un consiglio al giorno. Se c'è qualcosa di urgente (cassa, infortuni, spogliatoio, dirigenza) parla prima di quello.",
                 "Ogni tanto combina un guaio e tocca a te scegliere. Le scelte cambiano fama, tifosi, spogliatoio, popolarità, soldi o condizione. Molti effetti sono temporanei: dopo qualche giorno arriva la seconda parte.",
                 "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano.",
-                "In partita 3D compare a bordo campo: insegue la pallina, scappa dal quarto uomo o visita la bandierina. Non cambia il risultato."),
+                "In partita 3D compare a bordo campo in 33 scenette: scappa dall'addetto col guinzaglio arancione, visita la bandierina e soprattutto difende la sua pallina da tennis, il suo unico punto debole. Non cambia il risultato."),
             "23/12/2026"),
         Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
             listOf(
