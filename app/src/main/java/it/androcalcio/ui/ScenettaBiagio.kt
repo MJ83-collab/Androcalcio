@@ -104,9 +104,9 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
             val i = Leccata.figura(t)
             Canvas(Modifier.fillMaxSize().alpha(Leccata.visibile(t))) {
                 val s = f.width / Leccata.COLONNE
-                val lato = if (size.width > size.height) size.height * 1.04f else size.width * 1.5f
+                val lato = maxOf(size.height * 1.04f, size.width * 0.9f)      // sempre alta quanto lo schermo: il cappellino esce dal bordo del telefono, mai tagliato a meta' schermo (telefono dritto)
                 drawImage(f, IntOffset(i % Leccata.COLONNE * s, i / Leccata.COLONNE * s), IntSize(s, s),
-                    IntOffset(((size.width - lato) / 2f).toInt(), (size.height - lato).toInt()), IntSize(lato.toInt(), lato.toInt()),
+                    IntOffset(((size.width - lato) / 2f).toInt(), (size.height - lato * 0.99f).toInt()), IntSize(lato.toInt(), lato.toInt()),
                     filterQuality = if (moderno) FilterQuality.Medium else FilterQuality.None)
             }
             if (t in Leccata.TOCCO..(Leccata.TOCCO + 1.5f)) {
