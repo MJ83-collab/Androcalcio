@@ -20,7 +20,7 @@ def lingua(im,cx,y0,y1,w):
     giu=y1>y0;yv=yy if not giu else 2*y0-yy;y1=y1 if not giu else 2*y0-y1
     tondo=y0-y1<S*.20
     if tondo:y0=y1+S*.20
-    L=max(1.,y0-y1);v=(y0-yv)/L;c=cx+10*np.sin(v*2.2);lar=w*(.60+.40*(lambda q:q*q*(3-2*q))(ponte(v,.10,.66)))*np.sqrt(np.clip(1-(ponte(v,.80,1.0))**2.6,0,1))*(np.sqrt(np.clip(1-(1-ponte(v,0,.45))**2.4,0,1)) if tondo else 1.);u=(xx-c)/np.maximum(lar,1)
+    L=max(1.,y0-y1);v=(y0-yv)/L;c=cx+10*np.sin(v*2.2);lar=w*(.60+.40*(lambda q:q*q*(3-2*q))(ponte(v,.10,.66)))*np.sqrt(np.clip(1-(ponte(v,.80,1.0))**2.6,0,1))*np.sqrt(np.clip(1-(1-ponte(v,0,.45 if tondo else .30))**2.4,0,1));u=(xx-c)/np.maximum(lar,1)
     al=np.clip((1-np.abs(u))*np.maximum(lar,1)/2.2,0,1)*np.clip((v+.02)*L/2,0,1)*(v<=1)
     solco=np.exp(-((u-.02)/.045)**2)*ponte(1-v,.05,.30);fianco=np.exp(-((np.abs(u)-.22)/.16)**2);bordo=np.abs(u)**5;om=.74+.26*ponte(v,0,.30);pu=ponte(v,.25,1.)
     col=np.stack([214+16*pu-46*solco+8*fianco-26*bordo+4*fib,146-22*pu-52*solco+10*fianco-36*bordo+6*fib,160-16*pu-44*solco+10*fianco-32*bordo+6*fib],-1)*om[...,None]

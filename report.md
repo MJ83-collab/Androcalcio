@@ -5,10 +5,27 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 23/12/2026 sera: 0.9.173 / 182 PUBBLICATA; 0.9.174 / 183 sul ramo feat/83k-gesti, da approvare). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICATA, contiene anche la 0.9.174). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (23/12 ore 20, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio, ramo `feat/83k-gesti`: leggi "0.9.174" e "0.9.172". Con Opus. NON è pubblicata finché Marco non dice sì. Chiedi a Marco: giudizio sui due video, sì alla pubblicazione, prova di 83Kfake sul telefono (parte? quanti fps?). Chiedi prima di pubblicare.
+## COMANDO PER RIPARTIRE (23/12 ore 20:30, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.175" e "0.9.174". Con Opus. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco: prova sul telefono dei due stili (difensori, portieri, scenetta dopo il titolo, fps di 83Kfake), poi quale dei punti di "Manca" fare. Chiedi prima di pubblicare.
+
+## 0.9.175 / 184 (23/12 sera, Opus): difensori, portieri, arbitri, reazioni al gol, leccata
+- Marco ha detto "Correggi e poi pubblica tutto quello fatto": pubblicate insieme 0.9.172 (83Kfake), 0.9.174 e 0.9.175.
+- **Difensori** (`engine/Difesa.kt`, `Contrasto`): pressano, coprono, affondano, scivolano, fanno muro, spallata, stacco di testa. Contano tecnica, entrate, aggressività, velocità. Prima, nelle azioni da tiro, `contrasti=false` li spegneva: ora `recita` (entrano, ma l'azione decisa dal motore va avanti).
+- **Portieri** (`engine/Portieri.kt`): parata e riflessi scelgono tuffo, tuffo alto, una mano, riflesso, pugni o presa, e i tempi. Il movimento innaturale: era spostato due volte (posizione + posa), girava verso la corsa e si rialzava di scatto. Ora vola, cade sul fianco, si raccoglie e si rialza. Parata e Riflessi si leggono nella scheda. Il motore dei risultati usava già la bravura del portiere: non è cambiato.
+- **Arbitri** (`Disciplina.ARBITRI`, 12 fissi): severità, fiato, dialogo, vantaggio, carattere. Corrono, lasciano il vantaggio, mostrano il cartellino.
+- **Gol subito** (`engine/ReazioneGol.kt`): carattere, determinazione e morale scelgono la reazione. Per 12 minuti la squadra cambia: attacco fino a ±9%, difesa fino a ±6%. QUESTO TOCCA I RISULTATI, poco. Mister e vice spronano; pulsante/urlo `REAGITE`.
+- **Scenette di Biagio** (`engine/Mani.kt`, `BiagioScenette`): la pallina sta nella mano vera e segue il braccio fino al lancio, in tutti e due gli stili.
+- **Dopo intro e titolo** (`ui/ScenettaBiagio.kt`): scenetta a caso (mai la stessa due volte di fila), nello stile scelto in Opzioni (retroHD o 83Kfake), poi leccata allo schermo (`engine/Leccata.kt`, `leccata_hd.webp`, `leccata_px.webp`, fatte da `strumenti/partita_3d/leccata.py`, 2-3 minuti). Un tocco salta.
+- 25 mosse nuove in `pose.bin` (`strumenti/partita_3d/difesa.py`). Video di prova: `film/film6.py`. Nel video il copione è del video, le mosse sono quelle dell'app.
+- La foto vera di Biagio NON sta nel repository: si legge parte di un numero di telefono. Usata solo per la forma della lingua.
+- Provato: test del motore, provini dei due stili, build. NON visto girare: `ScenettaBiagio`, cartellino in mano in 83Kfake. NON provato sul telefono: tutto.
+- Manca: Mister rifatto; intro nuova nell'app; fumetti in inglese; panchine complete in 83Kfake; palla con attrito e rimbalzi del video dentro `Simulazione`; MakeHuman.
+- Decisioni aperte: effetto del gol subito (±9% va bene?); scenetta a ogni avvio o solo ogni tanto.
+
+## COMANDO PER RIPARTIRE (23/12 ore 20, sostituito)
+> Riparti dal ramo `feat/83k-gesti`: 0.9.174 da approvare (poi pubblicata dentro la 0.9.175).
 
 ## 0.9.174 / 183 (23/12 sera, Opus): articolazioni, dribbling, tecnica, trenta scenette di Biagio
 - Il ramo contiene tutto feat/83kfake (0.9.172) e main (0.9.173). `feat/fisica-biagio` è superato.
