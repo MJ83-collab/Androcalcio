@@ -1,3 +1,10 @@
+# TRASLOCO E CHIAVE NUOVA (23/12) - VALE QUESTO per firma e repository
+- Repository nuova e pulita. La vecchia è Androcalcio-vecchia (privata): eliminarla solo dopo un paio di aggiornamenti riusciti.
+- Chiavi solo nei Secrets (NUOVA_/VECCHIA_CHIAVE_BASE64 e _PASSWORD). Mai nel repository.
+- La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
+- Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
+- Ramo feat/83kfake copiato; prima di unirlo alzare la versione oltre 0.9.173.
+
 Androcalcio — report (aggiornato 23/12/2026: versione 0.9.171 / 180 PUBBLICATA; Biagio). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (23/12 ore 10, VALE QUESTO)
