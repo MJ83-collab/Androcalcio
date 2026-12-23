@@ -9,8 +9,22 @@ export VP="$(printf %s "$VECCHIA_CHIAVE_PASSWORD" | tr -d '\r\n')"
 export NP="$(printf %s "$NUOVA_CHIAVE_PASSWORD" | tr -d '\r\n')"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
-printf %s "$VECCHIA_CHIAVE_BASE64" | tr -d ' \r\n' | base64 -d > "$T/vecchia"
-printf %s "$NUOVA_CHIAVE_BASE64" | tr -d ' \r\n' | base64 -d > "$T/nuova"
+# Legge le due chiavi; se una è incollata male dice quale, senza mostrarne il contenuto.
+leggi() {
+  local testo
+  testo="$(printf %s "${!1}" | sed 's/^\xEF\xBB\xBF//' | tr -d '[:space:]"')"
+  if ! printf %s "$testo" | base64 -d > "$2" 2>/dev/null; then
+    local estranei
+    estranei=$(printf %s "$testo" | tr -d 'A-Za-z0-9+/=' | wc -c)
+    echo "::error::Il Secret $1 non e' valido: lunghezza ${#testo}, caratteri estranei $estranei"
+    return 1
+  fi
+  echo "$1 letto: lunghezza ${#testo}"
+}
+ok=1
+leggi VECCHIA_CHIAVE_BASE64 "$T/vecchia" || ok=0
+leggi NUOVA_CHIAVE_BASE64 "$T/nuova" || ok=0
+[ "$ok" = 1 ] || exit 1
 AS="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
 DIR=app/build/outputs/apk/release
 IN="$DIR/app-release-unsigned.apk"

@@ -1,6 +1,27 @@
-Androcalcio — report (aggiornato 23/12/2026: 0.9.171 / 180 PUBBLICATA; 0.9.172 / 181 sul ramo feat/83kfake, da approvare). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+# TRASLOCO E CHIAVE NUOVA (23/12) - VALE QUESTO per firma e repository
+- 23/12 ore 18: v0.9.173 pubblicata, prova su emulatore Android 14 superata (dati conservati, vecchia chiave rifiutata). Da provare sul telefono di Marco.
+- Repository nuova e pulita. La vecchia è Androcalcio-vecchia (privata): eliminarla solo dopo un paio di aggiornamenti riusciti.
+- Chiavi solo nei Secrets (NUOVA_/VECCHIA_CHIAVE_BASE64 e _PASSWORD). Mai nel repository.
+- La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
+- Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-## COMANDO PER RIPARTIRE (23/12 ore 11, VALE QUESTO)
+Androcalcio — report (aggiornato 23/12/2026 sera: 0.9.173 / 182 PUBBLICATA; 0.9.174 / 183 sul ramo feat/83k-gesti, da approvare). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+
+## COMANDO PER RIPARTIRE (23/12 ore 20, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio, ramo `feat/83k-gesti`: leggi "0.9.174" e "0.9.172". Con Opus. NON è pubblicata finché Marco non dice sì. Chiedi a Marco: giudizio sui due video, sì alla pubblicazione, prova di 83Kfake sul telefono (parte? quanti fps?). Chiedi prima di pubblicare.
+
+## 0.9.174 / 183 (23/12 sera, Opus): articolazioni, dribbling, tecnica, trenta scenette di Biagio
+- Il ramo contiene tutto feat/83kfake (0.9.172) e main (0.9.173). `feat/fisica-biagio` è superato.
+- **Articolazioni** (`strumenti/partita_3d/articola.py`): i gesti sono tabelle di angoli con limiti umani; `rotture()` conta le pose impossibili (ora zero nelle mosse nuove). Prima mani e piedi erano trascinati come punti: da lì i calci innaturali.
+- **Mosse dell'app rifatte** (`pose_app.py` -> `assets/k83/pose.bin`): camminata, corsa, corsetta (nuova), tiro, passaggio, al volo (nuova), testa, rovesciata, doppio passo (nuovo), veronica (nuova). Non rifatte: tuffo, scivolata, caduta, contrasto, spallata, controllo, petto, tacco, tuffo di testa, esultanze.
+- **Tecnica** (`engine/Tecnica.kt`, +test): dribbling 40%, qualità 30%, passaggio 15%, finalizzare 15%. Da 62 in su finte nell'uno contro uno, da 80 anche la veronica (solo 83Kfake). Rovesciate, tacchi, pallonetti e simili pesano secondo la tecnica (`TipoGol`). Cambia ciò che si vede, non i risultati.
+- **Biagio** (`engine/BiagioScenette.kt`, +test): 10 scenette col guinzaglio arancione e 20 con la pallina da tennis, fumetti, vestiti diversi. In tutti e due gli stili; in 83Kfake guinzaglio, cose e fumetto li disegna `partita.js`.
+- 83Kfake: ombra di contatto sotto le scarpe (solo da 500 righe in su), due addetti alla sicurezza a bordo campo, tolto il lembo di pelle tra maglia e pantaloncini.
+- **Solo nel video** (`strumenti/partita_3d/film`): palla libera con attrito e rimbalzi, rincorsa, inerzia, urti, sombrero, filtranti e lanci imprecisi. NON sono nel motore della partita (`Simulazione`): è il prossimo passo.
+- Provato: test del motore, provini dei due stili. NON provato sul telefono: fluidità, fumetti, finte.
+- Manca: fumetti in inglese; intro nuova nell'app; Mister rifatto; MakeHuman (in attesa del sì).
+
+## COMANDO PER RIPARTIRE (23/12 ore 11, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.172" e "Due stili". La 0.9.172 sta sul ramo `feat/83kfake` e NON è pubblicata finché Marco non dice sì: controlla se è già su `main`. Chiedi a Marco: prova di 83Kfake sul telefono (parte? quanti fps in alto al centro?), cappellino di Biagio, MakeHuman sì o no. Chiedi prima di pubblicare.
 
 ## 0.9.172 / 181 (23/12, Opus): 83Kfake nell'app, sponsor per cani, cappellino
