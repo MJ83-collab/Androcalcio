@@ -35,7 +35,11 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then echo "esiste=1" >> "$GITHUB_OUTPUT"; else echo "esiste=0" >> "$GITHUB_OUTPUT"; fi
       - name: Test e build
         if: steps.ver.outputs.esiste == '0'
-        run: gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
+        # uno alla volta: insieme il compilatore finiva la memoria (23/12)
+        run: |
+          gradle testDebugUnitTest --no-daemon
+          gradle assembleDebug --no-daemon
+          gradle assembleRelease --no-daemon
       - name: Firma (vecchia e nuova chiave)
         if: steps.ver.outputs.esiste == '0'
         env:

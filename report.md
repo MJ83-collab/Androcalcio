@@ -21,6 +21,7 @@ Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICAT
 - 25 mosse nuove in `pose.bin` (`strumenti/partita_3d/difesa.py`). Video di prova: `film/film6.py`. Nel video il copione è del video, le mosse sono quelle dell'app.
 - La foto vera di Biagio NON sta nel repository: si legge parte di un numero di telefono. Usata solo per la forma della lingua.
 - Provato: test del motore, provini dei due stili, build. NON visto girare: `ScenettaBiagio`, cartellino in mano in 83Kfake. NON provato sul telefono: tutto.
+- Release: il primo tentativo si è fermato perché il compilatore finiva la memoria (non un errore del codice). Ora `release.yml` fa test, debug e release uno alla volta. Stessi controlli di prima, chiavi comprese.
 - Manca: Mister rifatto; intro nuova nell'app; fumetti in inglese; panchine complete in 83Kfake; palla con attrito e rimbalzi del video dentro `Simulazione`; MakeHuman.
 - Decisioni aperte: effetto del gol subito (±9% va bene?); scenetta a ogni avvio o solo ogni tanto.
 
