@@ -219,6 +219,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
     val quadro = rememberUpdatedState(q)
     val vista = remember { arrayOfNulls<Motore83K>(1) }
     val regista = remember { Regista83K() }
+    val nota = remember { arrayOf("") }
     var pronto by remember { mutableStateOf(false) }
     var misura by remember { mutableStateOf("") }
     val orologio = remember { mutableLongStateOf(0L) }
@@ -235,6 +236,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
                     val p = r.orEmpty().trim('"').split('|')
                     if (p[0].startsWith("errore")) { StilePartita.guasto = p[0].removePrefix("errore "); android.util.Log.w("K83", p[0]) }
                     if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true; BiagioScenetta.pronto = true; android.util.Log.i("K83", "pronto") }
+                    p.getOrNull(3)?.takeIf { it.isNotEmpty() && it != nota[0] }?.let { nota[0] = it; android.util.Log.i("K83", it) }
                     val fps = p.getOrNull(1)?.toIntOrNull() ?: 0
                     if (fps > 0) { misura = "83Kfake · $fps fps · ${p.getOrNull(2)}p"; StilePartita.segna(ctx, fps, p.getOrNull(2)?.toIntOrNull() ?: 0) }
                 }

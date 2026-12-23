@@ -6,7 +6,7 @@ mkdir -p prova83k
 # le schermate finiscono anche nel registro (base64): si leggono senza scaricare l'allegato
 mostra() { echo "SCHERMATA $1"; base64 -w 4000 "$1"; echo "FINE SCHERMATA"; }
 adb root; sleep 5; adb wait-for-device
-adb install -r "$(ls app/build/outputs/apk/release/*.apk | head -1)" || exit 1
+adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)" || exit 1
 adb shell am start -W -n it.androcalcio/.MainActivity; sleep 8
 adb shell am force-stop it.androcalcio
 U=$(adb shell stat -c %u /data/data/it.androcalcio | tr -d '\r')
@@ -17,8 +17,8 @@ for i in $(seq 1 90); do
   sleep 3
   adb logcat -d -s K83 chromium > prova83k/registro.txt
   if [ $((i % 4)) = 0 ]; then adb exec-out screencap -p > "prova83k/$i.png"; fi
-  if grep -q "K83 *: *pronto" prova83k/registro.txt; then
-    echo "MOTORE PRONTO dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
+  if grep -qE "K83 *: *luce ([3-9]|[0-9]{2,3})\." prova83k/registro.txt; then
+    echo "MOTORE PRONTO E IMMAGINE VISIBILE dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
   if grep -qE "W K83|K83 *: *(errore|tempo)" prova83k/registro.txt; then break; fi
 done
 cat prova83k/registro.txt; adb exec-out screencap -p > prova83k/fine.png; mostra prova83k/fine.png; echo "PROVA FALLITA: 83Kfake non parte"; exit 1

@@ -95,7 +95,8 @@ const K83={esito:'carico',ferma:false,coda:null,
  giusta(h){const a=Math.max(.5,Math.min(3,innerWidth/Math.max(1,innerHeight)));let H=Math.min(h,Math.round(innerHeight*(devicePixelRatio||1))),W=Math.round(H*a);if(W*H>h*h*2.3){const k=Math.sqrt(h*h*2.3/(W*H));W*=k;H*=k}return[Math.max(64,W&~3),Math.max(64,H&~3)]},
  prepara(d){this.coda=d;if(this.s)this.s.prepara(d)},stato(a){if(this.s)this.s.stato(a)},
  giro(t){if(this.ferma)return;requestAnimationFrame(q=>this.giro(q));const ms=this.t0?t-this.t0:16;this.t0=t;const dt=Math.min(.05,ms/1000);const m=this.s.m,[W,H]=this.giusta(this.alto);if(Math.abs(W-m.W)>4||Math.abs(H-m.H)>4)m.misura(W,H);
-  try{if(!this.s.disegna(dt))return}catch(e){this.esito='errore '+e.message;this.ferma=true;return}
+  try{if(!this.s.disegna(dt))return;
+   if(!this.visto&&(this.fatti=(this.fatti||0)+1)%6==0){const l=m.luce(),e=m.g.getError();this.nota='luce '+l.toFixed(1)+' livello '+m.liv+' errore '+e;if(l>2)this.visto=true;else if(!m.scendi(m.W,m.H)){this.esito='errore schermo nero ('+e+')';this.ferma=true;return}}}catch(e){this.esito='errore '+e.message;this.ferma=true;return}
   if(ms<200){this.n++;this.somma+=ms}if(this.somma>1500){this.fps=Math.round(1000*this.n/this.somma);const med=this.somma/this.n;if(med>21&&this.alto>360)this.alto=Math.max(360,Math.round(this.alto*.85));else if(med<14&&this.alto<this.tetto&&!this.calato)this.alto=Math.min(this.tetto,Math.round(this.alto*1.1));if(med>21)this.calato=true;this.n=0;this.somma=0}},
- misura(){return this.esito+'|'+(this.fps||0)+'|'+(this.s?this.s.m.H:0)}};
+ misura(){return this.esito+'|'+(this.fps||0)+'|'+(this.s?this.s.m.H:0)+'|'+(this.nota||'')}};
 window.K83=K83;   // un const non diventa da solo window.K83: senza questa riga il gioco non sa mai che il motore e' pronto
