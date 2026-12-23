@@ -58,6 +58,13 @@ class DifesaPortieriTest {
         assertEquals(setOf(Difesa.Azione.STACCO), Difesa.sulTiro(pos, 11..21, { Duelli.Atleta() }, 0.84f, 0.5f, 0.99f, 0.5f, 0.4f, true).map { it.azione }.toSet())
     }
 
+    @Test fun leccataDopoLIntro() {
+        val r = kotlin.random.Random(4); var u = -1; val viste = mutableSetOf<Int>()
+        repeat(400) { val k = Leccata.scegli(u, r); assertTrue(k != u && k in BiagioScenette.TUTTE.indices); u = k; viste += k }
+        assertEquals(BiagioScenette.TUTTE.size, viste.size)
+        assertEquals(0, Leccata.figura(0f)); assertEquals(Leccata.FIGURE - 1, Leccata.figura(Leccata.DURATA)); assertEquals(0f, Leccata.visibile(Leccata.DURATA), 0f)
+    }
+
     @Test fun cadutaIntera() {
         for (d in listOf(1.6f, 2.8f)) { var p = -1f; var t = 0f; while (t < d) { val k = Difesa.puntoCaduta(t, d); assertTrue(k in 0f..1f); assertTrue("$d $t", k > p - 0.06f); p = k; t += 1 / 60f }; assertTrue(p > 0.9f) }
     }

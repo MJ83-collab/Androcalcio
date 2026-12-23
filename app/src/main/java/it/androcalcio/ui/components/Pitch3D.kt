@@ -155,6 +155,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             reteCasaAttacca: Boolean = true, rete: Float = 0f,
             festa: Triple<it.androcalcio.engine.Esultanza.Tipo, Offset, Float>? = null,
             focus: Offset? = null, zoom: Float? = null,
+            /** Scenetta di Biagio dopo l'intro: campo vuoto, niente tabellone (vedi [BiagioScenetta]). */
+            scenetta: Boolean = false,
             /** Migliorie dello stadio da disegnare (null = stadio normale) e cantieri aperti (gru gialle). */
             strutture: Set<String>? = null, cantieri: Set<String> = emptySet(),
             /** Campo di allenamento: niente tribune, guardalinee e fotografi; siepe e coni. */
@@ -185,7 +187,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             telecamera: it.androcalcio.ui.Telecamera.Tipo? = null) {
     // Stile 83Kfake (23/12): stessa partita, altro motore grafico; se non parte si torna da soli a retroHD
     if (it.androcalcio.ui.StilePartita.in83K && hud != null && !hud.stemmi && !allenamento) {
-        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro), meteo, modifier, riempi)
+        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro, scenetta), meteo, modifier, riempi)
         return
     }
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
@@ -363,7 +365,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             extra += genteInPanchina(sp0, tifo, System.nanoTime(), it.androcalcio.ui.Grafica.livello)
         }
         // Biagio (23/12): comparsata a bordo campo, col quarto uomo che lo rincorre
-        val biagio = if (!allenamento && hud != null && tifo?.spettacolo != null && it.androcalcio.ui.Grafica.livello >= 1) biagioRegia.aggiorna(ns, bx, by) else null
+        val biagio = if (scenetta) BiagioScenetta.ora else if (!allenamento && hud != null && tifo?.spettacolo != null && it.androcalcio.ui.Grafica.livello >= 1) biagioRegia.aggiorna(ns, bx, by) else null
         biagio?.quarto?.let { q ->
             extra += Omino3D(q.x, q.y, Color(0xFF1A1D26), Color(0xFFE8E8E8), Color(0xFF14161C), Color(0xFFE8B98F), Color(0xFF6B6B72), casa = false, id = -890L,
                 forza = q.gesto, forzaT = q.t)

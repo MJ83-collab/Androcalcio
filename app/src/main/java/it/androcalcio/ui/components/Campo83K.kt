@@ -56,7 +56,8 @@ internal class Quadro83K(
     val omini: List<Omino3D>, val arbitro: Offset, val bx: Float, val by: Float, val quota: Float, val hud: Hud3D, val sera: Boolean,
     val tifo: TifoVista?, val festa: Triple<Esultanza.Tipo, Offset, Float>?, val piazzato: Boolean?, val guardalinee: Pair<Float, Float>?,
     val attaccoCasa: Boolean?, val telecamera: Telecamera.Tipo?,
-    val gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO)
+    val gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
+    val scenetta: Boolean = false)
 
 /**
  * Vista del motore grafico: una pagina dell'app (assets/k83), mai internet. Risponde solo ai file della cartella e non prende i tocchi.
@@ -106,7 +107,7 @@ private class Regista83K {
 
     /** (formazione se è cambiata, stato del fotogramma). */
     fun passo(q: Quadro83K, ns: Long): Pair<String?, String> {
-        val cane = if (Grafica.livello >= 1 && q.tifo?.spettacolo != null) biagio.aggiorna(ns, q.bx, q.by) else null
+        val cane = if (q.scenetta) BiagioScenetta.ora else if (Grafica.livello >= 1 && q.tifo?.spettacolo != null) biagio.aggiorna(ns, q.bx, q.by) else null
         fun uomo(x: Float, y: Float, id: Long, pelle: Long, m: Color = giallo) = Omino3D(x, y, m, nero, nero, Color(pelle), Color(0xFF3A2A1A), casa = false, id = id)
         val tempoScena = (ns / 1_000_000L % 600_000L) / 1000f
         val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0).copy(mossa = Scena83K.arbitro(q.gestoArbitro), mossaK = (tempoScena * 0.8f) % 1f)
@@ -135,6 +136,7 @@ private class Regista83K {
             posa(o, s, dt, difende)
         }
         val camera = when {
+            q.scenetta -> 4
             q.festa != null && q.tifo?.spettacolo != null && it.androcalcio.engine.Spettacolo.staccoCurva(q.festa.third) -> 7
             q.festa != null -> 6
             q.piazzato != null -> 5
@@ -143,7 +145,7 @@ private class Regista83K {
             }
         }
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
-        val stato = Scena83K.stato(q.bx, q.by, q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
+        val stato = Scena83K.stato(q.bx, q.by, if (q.scenetta) -3f else q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
             con?.takeIf { metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
             carta = carta(q), cane = cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { (it.first.ordinal + (if (it.mano >= 0) 10 * (q.omini.size + 5 + it.mano) else 0)) to it.second } + carta(q), b.battuta, b.parla) })
 
@@ -232,7 +234,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
                 v.evaluateJavascript("window.K83?K83.misura():''") { r ->
                     val p = r.orEmpty().trim('"').split('|')
                     if (p[0].startsWith("errore")) StilePartita.guasto = p[0].removePrefix("errore ")
-                    if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true }
+                    if (p[0] == "pronto" && !pronto) { regista.azzera(); pronto = true; BiagioScenetta.pronto = true }
                     val fps = p.getOrNull(1)?.toIntOrNull() ?: 0
                     if (fps > 0) { misura = "83Kfake · $fps fps · ${p.getOrNull(2)}p"; StilePartita.segna(ctx, fps, p.getOrNull(2)?.toIntOrNull() ?: 0) }
                 }
@@ -248,11 +250,11 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
             onRelease = { vista[0] = null; it.stopLoading(); it.destroy() })
         Canvas(Modifier.fillMaxSize()) {
             cielo3D(meteo, orologio.longValue, size.height / 26f)
-            radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))
+            if (!q.scenetta) radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))
         }
-        Scritte3D(q.hud, 1f, q.omini.filter { it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) }, q.omini.filter { !it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) })
+        if (!q.scenetta) Scritte3D(q.hud, 1f, q.omini.filter { it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) }, q.omini.filter { !it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) })
         ScritteGol(q.hud, q.festa)
         if (!pronto) Text("Preparo lo stadio…", color = Color.White, fontSize = 13.sp, modifier = Modifier.background(Color(0x99000000)).padding(8.dp))
-        else if (misura.isNotEmpty()) androidx.compose.material3.Text(misura, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
+        else if (misura.isNotEmpty() && !q.scenetta) androidx.compose.material3.Text(misura, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
     }
 }

@@ -115,6 +115,8 @@ fun IntroScena(onFine: () -> Unit) {
     val recupero = remember { (1..6).random() }
     val minuto = "90'+$recupero"
     val fine by rememberUpdatedState(onFine)
+    // 23/12 sera: dopo il titolo (al tocco, o da sola dopo 12 secondi) una scenetta di Biagio a caso
+    var scenetta by remember { androidx.compose.runtime.mutableStateOf(false) }
     var t by remember { mutableFloatStateOf(0f) }
     val suoni = remember { c.getSharedPreferences("androcalcio", 0).getBoolean("suoni_on", true) }
 
@@ -185,6 +187,7 @@ fun IntroScena(onFine: () -> Unit) {
                 val passo = (ns - prima) / 1e9f
                 prima = ns
                 if (passo < 0.5f) t += passo
+                if (t > Rig.TITOLO + 12f && !scenetta) scenetta = true
             }
             // volume dello stadio: basso nell'attesa, al massimo al gol e sui cori del titolo
             val vol = when {
@@ -208,9 +211,13 @@ fun IntroScena(onFine: () -> Unit) {
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fine() },
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (t >= Rig.TITOLO && !scenetta) scenetta = true else fine() },
         contentAlignment = Alignment.Center
     ) {
+        if (scenetta) {
+            ScenettaBiagio(squadre, onLeccata = { tts[0]?.speak("Sluuurp!", TextToSpeech.QUEUE_FLUSH, null, "slurp") }) { fine() }
+            return@Box
+        }
         // Scossa della telecamera al gol
         val scossa = ((0.6f - (t - Rig.FLASH)) / 0.6f).coerceIn(0f, 1f) * (if (t >= Rig.FLASH && gol) 1f else 0f)
         val vScena = Rig.sezione(t, 0f, Rig.FOLLA + 0.3f)

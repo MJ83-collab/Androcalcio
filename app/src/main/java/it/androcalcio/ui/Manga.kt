@@ -295,8 +295,8 @@ fun MangaPitch(
         sim.schieramentoCasa = it.androcalcio.engine.CalcioInizio.schieramento(cc, co, true).map { (x, y) -> Offset(x, y) }
         sim.schieramentoOspiti = it.androcalcio.engine.CalcioInizio.schieramento(cc, co, false).map { (x, y) -> Offset(x, y) }
     }
-    if (sim != null) { sim.portieri = (homeXI.firstOrNull { it.role == "P" }?.let { it.androcalcio.engine.Portieri.dati(it) } ?: it.androcalcio.engine.Portieri.Dati()) to
-        (awayXI.firstOrNull { it.role == "P" }?.let { it.androcalcio.engine.Portieri.dati(it) } ?: it.androcalcio.engine.Portieri.Dati()) }
+    if (sim != null) { sim.portieri = (homeXI.firstOrNull { p -> p.role == "P" }?.let { p -> it.androcalcio.engine.Portieri.dati(p) } ?: it.androcalcio.engine.Portieri.Dati()) to
+        (awayXI.firstOrNull { p -> p.role == "P" }?.let { p -> it.androcalcio.engine.Portieri.dati(p) } ?: it.androcalcio.engine.Portieri.Dati()) }
     if (sim != null) { sim.atleti = atletiDuello; sim.pressingCasa = tatticaCasa.pressing; sim.pressingOspiti = tatticaOspiti.pressing }
     val velocita = remember { FloatArray(44) }
     val partiti = remember { BooleanArray(22) }

@@ -53,7 +53,7 @@ object ReazioneGol {
         if (xi.isEmpty()) return 0.0
         val media = xi.map { animo(it, mente(it)) }.average()
         val leader = xi.maxOf { mente(it)[Mente.Attr.LEA.ordinal] }
-        val v = (media - 56) / 22.0 + (leader - 82) / 90.0 + (allenatore - 50) / 160.0 + (vice - 50) / 220.0 - (sotto - 1).coerceIn(0, 4) * 0.18
+        val v = (media - 60) / 22.0 + (leader - 82) / 90.0 + (allenatore - 50) / 160.0 + (vice - 50) / 220.0 - (sotto - 1).coerceIn(0, 4) * 0.18
         return v.coerceIn(-1.0, 1.0)
     }
 

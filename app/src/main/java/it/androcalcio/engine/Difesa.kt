@@ -108,6 +108,7 @@ object Difesa {
     fun puntoCaduta(t: Float, durata: Float): Float {
         val giu = 0.95f; val su = 0.95f; val tutta = 2.10f
         val attesa = (durata - giu - su).coerceAtLeast(0f)
+        @Suppress("NAME_SHADOWING") val t = if (durata < giu + su) t * (giu + su) / durata else t      // cade e si rialza più in fretta
         return when {
             t < giu -> t
             t < giu + attesa -> giu + 0.10f * (1f - kotlin.math.cos((t - giu) * 3f)) / 2f * (if (abs(attesa) > 0.3f) 1f else 0f)
