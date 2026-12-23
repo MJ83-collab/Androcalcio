@@ -5,10 +5,10 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: PUBBLICATA la 0.9.175 / 184; 0.9.176 e 0.9.177 pronte sul ramo `feat/83k-avvio`). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12: PUBBLICATA la 0.9.177 / 186, comprende la 0.9.176; build e prova Android verdi). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (24/12, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.177" e "0.9.176". Stanno sul ramo `feat/83k-avvio`: controlla se sono gia' su `main`; si pubblicano solo col si' di Marco. Chiedi a Marco: 83Kfake parte? quanti fps? la palla e' naturale? Chiedi prima di pubblicare.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.177". E' pubblicata su `main`. Chiedi a Marco la prova sul telefono: 83Kfake parte? quanti fps? i passaggi sono lenti o veloci? sbagliano troppo? Chiedi prima di modificare.
 
 ## 0.9.177 / 186 (23/12 notte, Opus): palla libera
 - `engine/PallaVera.kt` (+test): palla in metri con peso, aria, giro, attrito (striscia e poi rotola), rimbalzi, rete, cartelloni, vento. `Lancio`: tempi, mira, errore del passaggio (qualita' `qu`), incontro, altezze dei tiri.
