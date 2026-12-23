@@ -5,10 +5,21 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICATA, contiene anche la 0.9.174). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: PUBBLICATA la 0.9.175 / 184; 0.9.176 e 0.9.177 pronte sul ramo `feat/83k-avvio`). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (23/12 ore 21:30, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.176" e "Lingue: LIS e inglese". La 0.9.176 sta sul ramo `feat/83k-avvio`: controlla se è già su `main`; si pubblica solo col sì di Marco. Chiedi a Marco: 83Kfake parte? quanti fps? e le decisioni sulla LIS. Chiedi prima di pubblicare.
+## COMANDO PER RIPARTIRE (24/12, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.177" e "0.9.176". Stanno sul ramo `feat/83k-avvio`: controlla se sono gia' su `main`; si pubblicano solo col si' di Marco. Chiedi a Marco: 83Kfake parte? quanti fps? la palla e' naturale? Chiedi prima di pubblicare.
+
+## 0.9.177 / 186 (23/12 notte, Opus): palla libera
+- `engine/PallaVera.kt` (+test): palla in metri con peso, aria, giro, attrito (striscia e poi rotola), rimbalzi, rete, cartelloni, vento. `Lancio`: tempi, mira, errore del passaggio (qualita' `qu`), incontro, altezze dei tiri.
+- Prima la palla seguiva una formula e inseguiva il ricevitore. Ora parte e basta: chi riceve corre dove gliela danno, poi dove passera' davvero (`PallonePista.avanzaVera`). Vale nei due stili 3D e nel 2D (stessa palla).
+- Tiri: arrivano ad altezze diverse; la rete li ferma, i tiri fuori rotolano fino ai cartelloni, le respinte del portiere sono palla vera. Punizioni, pallonetti e cucchiai hanno il tempo di salire e scendere. Angoli e cross arrivano all'altezza della testa o del piede.
+- Chi segna e chi para lo decide sempre il motore: risultati invariati (test di taratura verdi).
+- A x20 resta il tragitto semplice di `PallaFisica`.
+- Conduzione: tolti gli scatti (la palla si ribaltava quando chi la prendeva correva al contrario); ora e' uguale a 60 e 120 Hz.
+- Prova nuova: `strumenti/banco_prova/palla/fai.sh` fa girare il codice vero con 22 giocatori. Esito: 2081 azioni, zero blocchi, scatto peggiore 6 cm. LANCIARLA a ogni modifica di `PallonePista`.
+- NON provato sul telefono: naturalezza, ritmo dei passaggi (un po' piu' lenti di prima, circa 12-23 m/s).
+- Da valutare dopo la prova: precisione dei passaggi, forza dei rimbalzi, velocita'.
 
 ## 0.9.176 / 185 (23/12 sera, Opus): 83Kfake parte davvero
 - **Causa** (foto di Marco): `K83` era un `const` in `partita.js` e non sta in `window`; il gioco chiedeva `window.K83` e riceveva sempre vuoto. Dopo 20 secondi tornava a retroHD. Quindi 83Kfake non è MAI partito sul telefono nelle 0.9.172-0.9.175, e le foto con qualità bassa sono retroHD. Ora `window.K83=K83`, la domanda è `Scena83K.DOMANDA`, test `ilMotoreRispondeAlGioco`.
@@ -21,10 +32,9 @@ Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICAT
 - Lezione: `prova_app.py` chiamava `K83` direttamente e non passava dalla strada del gioco. Usare sempre anche `prova_avvio.py`.
 - Visti nelle foto, NON corretti: la telecronaca copre i nomi in basso nel campo 3D; "Pressione del Alessandria" (articoli in `CronacaViva`); in retroHD il portiere in tuffo usa ancora la figura vecchia.
 
-## Lingue: LIS e inglese (richiesta di Marco, 23/12 21:23)
-- "Il gioco anche in LIS e in inglese, scelta con le bandiere; la LIS deve essere adatta alle persone sorde."
-- Inglese: la scelta con le bandiere c'è già (`ui/Lingua.kt`). Restano da tradurre fumetti, guai e consigli di Biagio.
-- LIS: non ha una forma scritta di uso comune, servono video di segnanti (Marco ne conosce, vedi lis-app). Proposta: 1) ogni suono anche visibile; 2) finestra video LIS per guida, tutorial e momenti chiave, con filmati di segnanti veri; niente segni inventati al computer. In attesa delle decisioni di Marco.
+## Lingue
+- LIS: chiesta e poi TOLTA da Marco (23/12 23:05). Non riproporla. Nell'app non era stato aggiunto nulla.
+- Inglese: la scelta con le bandiere c'e' gia' (`ui/Lingua.kt`). Restano da tradurre fumetti, guai e consigli di Biagio.
 
 ## Riferimenti grafici di Marco (23/12 21:25)
 - Il video di prova di 83Kfake (tecnica, cross, rovesciata, rallentatori) e' la qualita' che si aspetta in partita. Mandate anche foto di EA FC Mobile e un video sulle novita' di FC 27.
@@ -46,7 +56,7 @@ Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICAT
 - La foto vera di Biagio NON sta nel repository: si legge parte di un numero di telefono. Usata solo per la forma della lingua.
 - Provato: test del motore, provini dei due stili, build. NON visto girare: `ScenettaBiagio`, cartellino in mano in 83Kfake. NON provato sul telefono: tutto.
 - Release: il primo tentativo si è fermato perché il compilatore finiva la memoria (non un errore del codice). Ora `release.yml` fa test, debug e release uno alla volta. Stessi controlli di prima, chiavi comprese.
-- Manca: Mister rifatto; intro nuova nell'app; fumetti in inglese; panchine complete in 83Kfake; palla con attrito e rimbalzi del video dentro `Simulazione`; MakeHuman.
+- Manca: Mister rifatto; intro nuova nell'app; fumetti in inglese; panchine complete in 83Kfake; MakeHuman.
 - Decisioni aperte: effetto del gol subito (±9% va bene?); scenetta a ogni avvio o solo ogni tanto.
 
 ## COMANDO PER RIPARTIRE (23/12 ore 20, sostituito)
