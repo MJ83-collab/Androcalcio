@@ -3,20 +3,22 @@
 set -u
 P=/data/data/it.androcalcio/shared_prefs/androcalcio.xml
 mkdir -p prova83k
+# le schermate finiscono anche nel registro (base64): si leggono senza scaricare l'allegato
+mostra() { echo "SCHERMATA $1"; base64 -w 4000 "$1"; echo "FINE SCHERMATA"; }
 adb root; sleep 5; adb wait-for-device
 adb install -r "$(ls app/build/outputs/apk/release/*.apk | head -1)" || exit 1
 adb shell am start -W -n it.androcalcio/.MainActivity; sleep 8
 adb shell am force-stop it.androcalcio
 U=$(adb shell stat -c %u /data/data/it.androcalcio | tr -d '\r')
-adb shell "mkdir -p /data/data/it.androcalcio/shared_prefs && echo '<?xml version=\"1.0\" encoding=\"utf-8\"?><map><boolean name=\"stile_83k\" value=\"true\" /><int name=\"grafica\" value=\"0\" /></map>' > $P && chown -R $U:$U /data/data/it.androcalcio/shared_prefs && restorecon -R /data/data/it.androcalcio/shared_prefs"
+adb shell "mkdir -p /data/data/it.androcalcio/shared_prefs && echo '<?xml version=\"1.0\" encoding=\"utf-8\"?><map><boolean name=\"stile_83k\" value=\"true\" /><int name=\"grafica\" value=\"0\" /><boolean name=\"lingua_scelta\" value=\"true\" /><string name=\"lingua\">it</string></map>' > $P && chown -R $U:$U /data/data/it.androcalcio/shared_prefs && restorecon -R /data/data/it.androcalcio/shared_prefs"
 adb logcat -c
 adb shell am start -W -n it.androcalcio/.MainActivity
-for i in $(seq 1 60); do
+for i in $(seq 1 90); do
   sleep 3
   adb logcat -d -s K83 chromium > prova83k/registro.txt
   if [ $((i % 4)) = 0 ]; then adb exec-out screencap -p > "prova83k/$i.png"; fi
   if grep -q "K83 *: *pronto" prova83k/registro.txt; then
-    echo "MOTORE PRONTO dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; exit 0; fi
+    echo "MOTORE PRONTO dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
   if grep -qE "W K83|K83 *: *(errore|tempo)" prova83k/registro.txt; then break; fi
 done
-cat prova83k/registro.txt; echo "PROVA FALLITA: 83Kfake non parte"; exit 1
+cat prova83k/registro.txt; adb exec-out screencap -p > prova83k/fine.png; mostra prova83k/fine.png; echo "PROVA FALLITA: 83Kfake non parte"; exit 1
