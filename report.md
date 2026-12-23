@@ -7,7 +7,24 @@
 
 Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICATA, contiene anche la 0.9.174). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (23/12 ore 20:30, VALE QUESTO)
+## COMANDO PER RIPARTIRE (23/12 ore 21:30, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.176" e "Lingue: LIS e inglese". La 0.9.176 sta sul ramo `feat/83k-avvio`: controlla se è già su `main`; si pubblica solo col sì di Marco. Chiedi a Marco: 83Kfake parte? quanti fps? e le decisioni sulla LIS. Chiedi prima di pubblicare.
+
+## 0.9.176 / 185 (23/12 sera, Opus): 83Kfake parte davvero
+- **Causa** (foto di Marco): `K83` era un `const` in `partita.js` e non sta in `window`; il gioco chiedeva `window.K83` e riceveva sempre vuoto. Dopo 20 secondi tornava a retroHD. Quindi 83Kfake non è MAI partito sul telefono nelle 0.9.172-0.9.175, e le foto con qualità bassa sono retroHD. Ora `window.K83=K83`, la domanda è `Scena83K.DOMANDA`, test `ilMotoreRispondeAlGioco`.
+- Tolto `??=` dai file del motore (WebView vecchie).
+- La partita, l'orologio e la palla aspettano finché lo stadio carica (`StilePartita.prepara`); non a x20 e non in Simula partita.
+- Opzioni: le sei difficoltà vanno a capo (prima Leggenda e Personalizzata uscivano dallo schermo e lasciavano un vuoto); barra a tacche larga tutta la riga.
+- Prove nuove: `strumenti/partita_3d/prova_avvio.py` (browser) e `.github/prova_83k.sh` (Android 14 in Build APK: fallisce se il motore non dice "pronto"; schermate nell'allegato `prova-83k`).
+- Lezione: `prova_app.py` chiamava `K83` direttamente e non passava dalla strada del gioco. Usare sempre anche `prova_avvio.py`.
+- Visti nelle foto, NON corretti: la telecronaca copre i nomi in basso nel campo 3D; "Pressione del Alessandria" (articoli in `CronacaViva`); in retroHD il portiere in tuffo usa ancora la figura vecchia.
+
+## Lingue: LIS e inglese (richiesta di Marco, 23/12 21:23)
+- "Il gioco anche in LIS e in inglese, scelta con le bandiere; la LIS deve essere adatta alle persone sorde."
+- Inglese: la scelta con le bandiere c'è già (`ui/Lingua.kt`). Restano da tradurre fumetti, guai e consigli di Biagio.
+- LIS: non ha una forma scritta di uso comune, servono video di segnanti. Proposta: 1) ogni suono anche visibile; 2) finestra video LIS per guida, tutorial e momenti chiave, con filmati di segnanti veri; niente segni inventati al computer. In attesa delle decisioni di Marco.
+
+## COMANDO PER RIPARTIRE (23/12 ore 20:30, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.175" e "0.9.174". Con Opus. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco: prova sul telefono dei due stili (difensori, portieri, scenetta dopo il titolo, fps di 83Kfake), poi quale dei punti di "Manca" fare. Chiedi prima di pubblicare.
 
 ## 0.9.175 / 184 (23/12 sera, Opus): difensori, portieri, arbitri, reazioni al gol, leccata
