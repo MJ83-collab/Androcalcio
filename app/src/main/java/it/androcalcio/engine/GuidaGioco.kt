@@ -40,7 +40,11 @@ object GuidaGioco {
                 "Con la palla sulla fascia lontana la telecamera ISS alza lo sguardo e mostra gli spalti. Se il telefono è lento, abbassa la qualità della grafica: fumo e bandiere diminuiscono o si spengono.",
                 "Parate a due mani, a una mano, di pugno e di piede; chi subisce un contrasto rotola, cade seduto o si salva. Con la pioggia le maglie si sporcano di fango; di sera ogni giocatore ha quattro ombre.",
                 "Le panchine sono vive: il Mister cammina, urla ed esulta, le riserve saltano in piedi al gol. Durante l'esultanza il megaschermo fa rivedere l'azione.",
-                "Derby e finali hanno coreografie proprie, e cantano anche i tifosi ospiti. Prima delle partite in 3D le squadre entrano in campo (si salta con un tocco)."),
+                "Derby e finali hanno coreografie proprie, e cantano anche i tifosi ospiti. Prima delle partite in 3D le squadre entrano in campo (si salta con un tocco).",
+                "I difensori sono svegli: chi pressa sta fra il portatore e la tua porta, poi entra col piede, scivola, allunga la gamba, fa muro sul tiro o salta. Entrate alte e aggressività li fanno stare più addosso ed entrare più spesso; troppa aggressività porta più falli.",
+                "I portieri hanno Parata e Riflessi nella scheda del giocatore. I riflessi decidono quanto in fretta partono, la parata se trattengono il pallone o lo respingono. Dopo il tuffo cadono, strisciano e si rialzano passando dal ginocchio.",
+                "Dodici arbitri, sempre gli stessi: severità, capacità, fiato, dialogo e vantaggio. Chi ha poco fiato resta lontano dall'azione e vede peggio; chi ama il vantaggio lascia giocare. La scheda è nel riquadro della partita.",
+                "Gol subito: ogni giocatore reagisce secondo carattere, determinazione, freddezza e morale. Per circa 12 minuti la squadra può essere furiosa (attacca meglio) o smarrita (concede di più). Contano anche l'allenatore e il vice. Dalle urla in panchina scegli «Su la testa, reagite!» per scuoterla."),
             "23/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
@@ -137,7 +141,8 @@ object GuidaGioco {
                 "In Home Biagio ti dà un consiglio al giorno. Se c'è qualcosa di urgente (cassa, infortuni, spogliatoio, dirigenza) parla prima di quello.",
                 "Ogni tanto combina un guaio e tocca a te scegliere. Le scelte cambiano fama, tifosi, spogliatoio, popolarità, soldi o condizione. Molti effetti sono temporanei: dopo qualche giorno arriva la seconda parte.",
                 "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano.",
-                "In partita 3D compare a bordo campo in 33 scenette: scappa dall'addetto col guinzaglio arancione, visita la bandierina e soprattutto difende la sua pallina da tennis, il suo unico punto debole. Non cambia il risultato."),
+                "In partita 3D compare a bordo campo in 33 scenette: scappa dall'addetto col guinzaglio arancione, visita la bandierina e soprattutto difende la sua pallina da tennis, il suo unico punto debole. Non cambia il risultato.",
+                "Dopo l'intro e il titolo parte una scenetta di Biagio a caso, nello stile scelto in Opzioni. Alla fine corre verso lo schermo e gli dà una leccata. Un tocco la salta."),
             "23/12/2026"),
         Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
             listOf(

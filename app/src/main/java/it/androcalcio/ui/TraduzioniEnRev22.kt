@@ -136,5 +136,23 @@ internal val EN_REV22: Map<String, String> = mapOf(
     "83Kfake non va su questo telefono, si gioca in retroHD:" to
         "83Kfake doesn't work on this phone, the game uses retroHD:",
     "Preparo lo stadio…" to
-        "Getting the stadium ready…"
+        "Getting the stadium ready…",
+    "I difensori sono svegli: chi pressa sta fra il portatore e la tua porta, poi entra col piede, scivola, allunga la gamba, fa muro sul tiro o salta. Entrate alte e aggressività li fanno stare più addosso ed entrare più spesso; troppa aggressività porta più falli." to
+        "Defenders are alert: the presser stays between the ball carrier and the goal, then tackles, slides, stretches a leg, blocks the shot or jumps. High tackling and aggression keep them tighter and make them challenge more often; too much aggression means more fouls.",
+    "I portieri hanno Parata e Riflessi nella scheda del giocatore. I riflessi decidono quanto in fretta partono, la parata se trattengono il pallone o lo respingono. Dopo il tuffo cadono, strisciano e si rialzano passando dal ginocchio." to
+        "Goalkeepers have Saving and Reflexes on their player card. Reflexes decide how quickly they move, saving whether they hold the ball or parry it. After a dive they land, slide and get up through one knee.",
+    "Dodici arbitri, sempre gli stessi: severità, capacità, fiato, dialogo e vantaggio. Chi ha poco fiato resta lontano dall'azione e vede peggio; chi ama il vantaggio lascia giocare. La scheda è nel riquadro della partita." to
+        "Twelve referees, always the same: strictness, ability, stamina, dialogue and advantage. A referee short of breath stays far from the play and sees less; one who likes the advantage lets the game flow. Their card is in the match panel.",
+    "Gol subito: ogni giocatore reagisce secondo carattere, determinazione, freddezza e morale. Per circa 12 minuti la squadra può essere furiosa (attacca meglio) o smarrita (concede di più). Contano anche l'allenatore e il vice. Dalle urla in panchina scegli «Su la testa, reagite!» per scuoterla." to
+        "Goal conceded: each player reacts according to character, determination, composure and morale. For about 12 minutes the team can be furious (attacks better) or lost (concedes more). The coach and the assistant matter too. From the touchline shouts choose “Heads up, react!” to shake them.",
+    "Dopo l'intro e il titolo parte una scenetta di Biagio a caso, nello stile scelto in Opzioni. Alla fine corre verso lo schermo e gli dà una leccata. Un tocco la salta." to
+        "After the intro and the title a random Biagio skit plays, in the style chosen in Options. At the end he runs to the screen and licks it. Tap to skip.",
+    "Parata" to
+        "Saving",
+    "Riflessi" to
+        "Reflexes",
+    "Su la testa, reagite!" to
+        "Heads up, react!",
+    "Dopo un gol subito scuote la squadra: più era abbattuta, più serve. Altrimenti una piccola carica." to
+        "After conceding it shakes the team: the lower they were, the more it helps. Otherwise a small lift."
 )

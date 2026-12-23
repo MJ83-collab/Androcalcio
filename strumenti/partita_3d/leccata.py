@@ -13,18 +13,18 @@ def schermo(q):
 def sopra(b,c,al):
     """c (colore) con trasparenza al sopra b (RGBA non premoltiplicato)"""
     b=b.astype(np.float32);ab=b[...,3:]/255;al=al[...,None];o=al+ab*(1-al);rgb=(c*al+b[...,:3]*ab*(1-al))/np.maximum(o,1e-4);return np.concatenate([rgb,o*255],2).clip(0,255).astype(np.uint8)
-yy,xx=np.mgrid[0:S,0:S].astype(np.float32);rng=np.random.default_rng(4);gr=cv2.GaussianBlur(rng.normal(0,1,(S,S)).astype(np.float32),(0,0),1.6);gr/=gr.std()
+yy,xx=np.mgrid[0:S,0:S].astype(np.float32);rng=np.random.default_rng(4);gr=cv2.GaussianBlur(rng.normal(0,1,(S,S)).astype(np.float32),(0,0),1.6);gr/=gr.std();fib=cv2.GaussianBlur(rng.normal(0,1,(S,S)).astype(np.float32),(0,0),sigmaX=1.0,sigmaY=9.);fib/=fib.std()      # fibre per il lungo, come nella foto di Biagio
 def ponte(x,a,b):return np.clip((x-a)/(b-a),0,1)
 def lingua(im,cx,y0,y1,w):
     """lingua schiacciata sul vetro: dalla bocca (y0) alla punta (y1, piu' in alto), larga w"""
     giu=y1>y0;yv=yy if not giu else 2*y0-yy;y1=y1 if not giu else 2*y0-y1
     tondo=y0-y1<S*.20
     if tondo:y0=y1+S*.20
-    L=max(1.,y0-y1);v=(y0-yv)/L;c=cx+10*np.sin(v*2.2);lar=w*(.62+.38*ponte(v,0,.45))*np.sqrt(np.clip(1-(ponte(v,.72,1.0))**2.2,0,1))*(np.sqrt(np.clip(1-(1-ponte(v,0,.45))**2.4,0,1)) if tondo else 1.);u=(xx-c)/np.maximum(lar,1)
+    L=max(1.,y0-y1);v=(y0-yv)/L;c=cx+10*np.sin(v*2.2);lar=w*(.60+.40*(lambda q:q*q*(3-2*q))(ponte(v,.10,.66)))*np.sqrt(np.clip(1-(ponte(v,.80,1.0))**2.6,0,1))*(np.sqrt(np.clip(1-(1-ponte(v,0,.45))**2.4,0,1)) if tondo else 1.);u=(xx-c)/np.maximum(lar,1)
     al=np.clip((1-np.abs(u))*np.maximum(lar,1)/2.2,0,1)*np.clip((v+.02)*L/2,0,1)*(v<=1)
-    solco=np.exp(-(u/.10)**2)*ponte(1-v,.10,.35);bordo=np.abs(u)**4;om=.80+.20*ponte(v,0,.35)
-    col=np.stack([238-34*solco-40*bordo+5*gr,112-34*solco-38*bordo+6*gr,128-28*solco-34*bordo+6*gr],-1)*om[...,None]
-    luce=np.exp(-((u+.42)/.13)**2-((v-.62)/.22)**2)*.75+np.exp(-((u-.40)/.10)**2-((v-.70)/.13)**2)*.5;col=col+(255-col)*luce[...,None]
+    solco=np.exp(-((u-.02)/.045)**2)*ponte(1-v,.05,.30);fianco=np.exp(-((np.abs(u)-.22)/.16)**2);bordo=np.abs(u)**5;om=.74+.26*ponte(v,0,.30);pu=ponte(v,.25,1.)
+    col=np.stack([214+16*pu-46*solco+8*fianco-26*bordo+4*fib,146-22*pu-52*solco+10*fianco-36*bordo+6*fib,160-16*pu-44*solco+10*fianco-32*bordo+6*fib],-1)*om[...,None]
+    luce=np.exp(-((u+.42)/.13)**2-((v-.62)/.22)**2)*.75+np.exp(-((u-.40)/.10)**2-((v-.70)/.13)**2)*.5;col=col+(255-col)*(luce*.55)[...,None]
     im=sopra(im,np.zeros(3)+A(70,14,26),cv2.GaussianBlur(al,(0,0),5)*.45);return sopra(im,col,al)
 def striscia(im,cx,y0,y1,w,cola):
     """bava sul vetro: scia lucida con righe, bordi chiari e gocce che colano"""

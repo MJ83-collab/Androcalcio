@@ -138,9 +138,9 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
             // giù in un attimo, resta a terra mentre striscia, poi si rialza (prima andava su e giù come un'altalena)
             val busta = if (t < 0.24f) sin(t / 0.24f * PI.toFloat() / 2f) else if (t < 0.58f) 1f else cos(((t - 0.58f) / 0.42f).coerceIn(0f, 1f) * PI.toFloat() / 2f)
             bassa = 0.55f * busta; piega = -0.9f * busta
-            cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 0.5f * busta; ginS = 1.5f * busta
+            cosciaD = 1.45f * busta; ginD = 0.05f; cosciaS = 1.32f * busta; ginS = 2.45f * busta      // la gamba sotto è piegata davvero: il bacino arriva a terra
             braccioS = -0.6f * busta; braccioD = 0.4f; apriBr = 0.3f * busta + 0.05f
-            if (o.forzaStile == 1) { rollio = 0.45f * busta; cosciaS = 0.9f * busta; ginS = 2.0f * busta; braccioD = 1.3f * busta }   // scivolata sul fianco
+            if (o.forzaStile == 1) { rollio = 0.45f * busta; cosciaS = 1.2f * busta; ginS = 2.4f * busta; braccioD = 1.3f * busta }   // scivolata sul fianco
         }
         Animazioni.Gesto.CONTROLLO -> {
             val lato = if (o.forza != null) o.forzaLato else s?.lato ?: 1f
