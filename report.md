@@ -15,14 +15,20 @@ Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICAT
 - Tolto `??=` dai file del motore (WebView vecchie).
 - La partita, l'orologio e la palla aspettano finché lo stadio carica (`StilePartita.prepara`); non a x20 e non in Simula partita.
 - Opzioni: le sei difficoltà vanno a capo (prima Leggenda e Personalizzata uscivano dallo schermo e lasciavano un vuoto); barra a tacche larga tutta la riga.
-- Prove nuove: `strumenti/partita_3d/prova_avvio.py` (browser) e `.github/prova_83k.sh` (Android 14 in Build APK: fallisce se il motore non dice "pronto"; schermate nell'allegato `prova-83k`).
+- Difesa dallo schermo nero (`motore.js` `scendi`/`luce`): se la scheda grafica non regge il formato migliore, o se l'immagine esce nera, si passa a formati piu' semplici; solo alla fine si torna a retroHD col motivo in Opzioni. Registro Android: etichetta `K83`.
+- Prove nuove: `strumenti/partita_3d/prova_avvio.py` (browser) e `.github/prova_83k.sh` (lavoro `prova-83k`, Android 14, schermate anche nel registro). Su Android il motore risponde "pronto". L'emulatore non ha scheda grafica ed e' lentissimo: nella prima schermata il campo era nero, e la causa non e' certa. La conferma vera e' il telefono di Marco.
 - Lezione: `prova_app.py` chiamava `K83` direttamente e non passava dalla strada del gioco. Usare sempre anche `prova_avvio.py`.
 - Visti nelle foto, NON corretti: la telecronaca copre i nomi in basso nel campo 3D; "Pressione del Alessandria" (articoli in `CronacaViva`); in retroHD il portiere in tuffo usa ancora la figura vecchia.
 
 ## Lingue: LIS e inglese (richiesta di Marco, 23/12 21:23)
 - "Il gioco anche in LIS e in inglese, scelta con le bandiere; la LIS deve essere adatta alle persone sorde."
 - Inglese: la scelta con le bandiere c'è già (`ui/Lingua.kt`). Restano da tradurre fumetti, guai e consigli di Biagio.
-- LIS: non ha una forma scritta di uso comune, servono video di segnanti. Proposta: 1) ogni suono anche visibile; 2) finestra video LIS per guida, tutorial e momenti chiave, con filmati di segnanti veri; niente segni inventati al computer. In attesa delle decisioni di Marco.
+- LIS: non ha una forma scritta di uso comune, servono video di segnanti (Marco ne conosce, vedi lis-app). Proposta: 1) ogni suono anche visibile; 2) finestra video LIS per guida, tutorial e momenti chiave, con filmati di segnanti veri; niente segni inventati al computer. In attesa delle decisioni di Marco.
+
+## Riferimenti grafici di Marco (23/12 21:25)
+- Il video di prova di 83Kfake (tecnica, cross, rovesciata, rallentatori) e' la qualita' che si aspetta in partita. Mandate anche foto di EA FC Mobile e un video sulle novita' di FC 27.
+- Spunti fattibili dal video: replay con angoli nuovi e per i rigori, proteste durante le ammonizioni, espressioni di delusione, scenette del Mister, piu' esultanze con scheda del marcatore, foto di squadra, premiazione con la coppa, fumogeni. Niente volti, marchi o stemmi veri.
+- Unity: chiesto da Marco. Risposta: per ora no (app pesante, campo da rifare, non usabile da qui; volti e movimenti dipendono dai modelli). Se gli fps sono bassi valutare Filament.
 
 ## COMANDO PER RIPARTIRE (23/12 ore 20:30, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.175" e "0.9.174". Con Opus. Controlla che l'ultima build di `main` sia verde. Chiedi a Marco: prova sul telefono dei due stili (difensori, portieri, scenetta dopo il titolo, fps di 83Kfake), poi quale dei punti di "Manca" fare. Chiedi prima di pubblicare.
