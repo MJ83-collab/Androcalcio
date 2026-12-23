@@ -1,0 +1,31 @@
+package it.androcalcio.ui
+
+/** Revisione traduzioni (08/12), blocco 4: Home (anteprima meteo, campionati), menu, pezzi di testi composti. */
+internal val EN_REV9: Map<String, String> = mapOf(
+    "contro {}" to "vs {}",
+    "in casa contro {}" to "at home vs {}",
+    "in trasferta contro {}" to "away at {}",
+    "di sera, luci accese" to "evening, floodlights on",
+    "di giorno" to "daytime",
+    "Effetti" to "Effects",
+    "Passaggi −{}%" to "Passes −{}%", "Passaggi +{}%" to "Passes +{}%",
+    "Dribbling −{}%" to "Dribbling −{}%", "Dribbling +{}%" to "Dribbling +{}%",
+    "Tiri da lontano −{}%" to "Long shots −{}%", "Tiri da lontano +{}%" to "Long shots +{}%",
+    "Cross −{}%" to "Crosses −{}%", "Cross +{}%" to "Crosses +{}%",
+    "Portieri −{}%" to "Goalkeepers −{}%", "Portieri +{}%" to "Goalkeepers +{}%",
+    "Fatica −{}%" to "Fatigue −{}%", "Fatica +{}%" to "Fatigue +{}%",
+    "Infortuni −{}%" to "Injuries −{}%", "Infortuni +{}%" to "Injuries +{}%",
+    "Serie C Girone {}" to "Serie C Group {}",
+    "Serie D Girone {}" to "Serie D Group {}",
+    "Fisioterapia" to "Physiotherapy",
+    "FISIOTERAPIA" to "PHYSIOTHERAPY",
+    "Campionato" to "League",
+    "Allenatore" to "Manager",
+    "Mercato" to "Market",
+    "Finanze" to "Finances",
+    "Precampionato" to "Pre-season",
+    "Coppa nazionale" to "National cup",
+    "Coppa europea" to "European cup",
+    "Turno di coppa" to "Cup round",
+    "Fine stagione" to "End of season",
+)

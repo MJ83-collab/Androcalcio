@@ -1,0 +1,84 @@
+package it.androcalcio.ui
+
+/** Traduzioni del 22/12 (spettacolo sugli spalti, megaschermi e slogan degli spot). */
+internal val EN_REV22: Map<String, String> = mapOf(
+    "Allo stadio la curva fa spettacolo: fumogeni, bandieroni, coreografie coi cartoncini e due megaschermi con il risultato e gli spot dei tuoi sponsor. Dopo un gol la telecamera stacca sulla curva in festa." to
+        "At the stadium the home end puts on a show: flares, giant flags, card displays and two big screens with the score and your sponsors' ads. After a goal the camera cuts to the celebrating fans.",
+    "Con la palla sulla fascia lontana la telecamera ISS alza lo sguardo e mostra gli spalti. Se il telefono è lento, abbassa la qualità della grafica: fumo e bandiere diminuiscono o si spengono." to
+        "With the ball on the far wing the ISS camera looks up and shows the stands. If your phone is slow, lower the graphics quality: smoke and flags are reduced or turned off.",
+    "Meglio del rigore al 90'" to
+        "Better than a 90th-minute penalty",
+    "Garantito fino ai supplementari" to
+        "Guaranteed until extra time",
+    "Approvato dal magazziniere" to
+        "Approved by the kit man",
+    "Più affidabile della difesa" to
+        "More reliable than our defence",
+    "Provaci, il VAR conferma" to
+        "Try it, VAR confirms",
+    "Il Mister ne vuole due" to
+        "The gaffer wants two",
+    "Zero fuorigioco, tanta qualità" to
+        "Zero offside, all quality",
+    "Sconti fino al triplice fischio" to
+        "Discounts until full time",
+    "Consigliato da chi sta in panchina" to
+        "Recommended by the bench",
+    "La scelta di chi non passa mai la palla" to
+        "The choice of those who never pass",
+    "Parate a due mani, a una mano, di pugno e di piede; chi subisce un contrasto rotola, cade seduto o si salva. Con la pioggia le maglie si sporcano di fango; di sera ogni giocatore ha quattro ombre." to
+        "Two-handed, one-handed, punched and foot saves; a tackled player rolls, sits down or keeps his balance. In the rain shirts get muddy; at night every player casts four shadows.",
+    "Le panchine sono vive: il Mister cammina, urla ed esulta, le riserve saltano in piedi al gol. Durante l'esultanza il megaschermo fa rivedere l'azione." to
+        "The benches are alive: the gaffer walks, shouts and celebrates, substitutes jump up at a goal. During the celebration the big screen replays the move.",
+    "Derby e finali hanno coreografie proprie, e cantano anche i tifosi ospiti. Prima delle partite in 3D le squadre entrano in campo (si salta con un tocco)." to
+        "Derbies and finals have their own displays, and away fans sing too. Before 3D matches the teams walk out (tap to skip).",
+    "Spot sui megaschermi: per ogni sponsor scegli slogan e animazione, con l'anteprima." to
+        "Big screen ads: choose slogan and animation for each sponsor, with a preview.",
+    "Se vinci la massima serie, a fine stagione la squadra fa il giro di campo sotto la curva." to
+        "If you win the top division, at the end of the season the team does a lap of honour under the stands.",
+    "Musica nei menu: tre brani originali. Si spegne da Opzioni › Musica nei menu; in partita tace sempre." to
+        "Menu music: three original tracks. Turn it off in Options › Menu music; it is always silent during matches.",
+    "Spot sui megaschermi" to
+        "Big screen ads",
+    "Firma uno sponsor o un cartellone: il suo spot passerà sui megaschermi dello stadio." to
+        "Sign a sponsor or an advertising board: its ad will run on the stadium's big screens.",
+    "Animazione" to
+        "Animation",
+    "Logo che salta" to
+        "Bouncing logo",
+    "Scritta che scorre" to
+        "Scrolling text",
+    "Zoom lampeggiante" to
+        "Flashing zoom",
+    "CAMPIONI!" to
+        "CHAMPIONS!",
+    "LE SQUADRE IN CAMPO" to
+        "THE TEAMS WALK OUT",
+    "Tocca per saltare" to
+        "Tap to skip",
+    "Musica nei menu" to
+        "Menu music",
+    "Accesa" to
+        "On",
+    "Mosaico: DERBY" to
+        "Card display: DERBY",
+    "Mosaico: FINALE" to
+        "Card display: FINAL",
+    "OSPITI: NOI CI CREDIAMO!" to
+        "AWAY FANS: WE BELIEVE!",
+    "Gol e occasioni hanno replay con cambio telecamera automatico e un pulsante 🎥 manuale, con pubblico, panchine e megaschermi. L'esultanza dura circa 8 secondi, si vede dal basso con le tribune alle spalle e si può saltare." to
+        "Goals and chances have replays with automatic camera changes and a manual 🎥 button, with crowd, benches and giant screens. The celebration lasts about 8 seconds, is shown from a low angle with the stands behind, and can be skipped.",
+    "Giocatori nuovi in 3D: corsa, camminata, attesa, tiro, passaggio ed esultanze hanno figure disegnate una per una, con la maglia vera, il numero sulla schiena, i capelli e la barba della scheda del giocatore. Con la grafica leggera restano i giocatori di prima." to
+        "New players in 3D: running, walking, waiting, shots, passes and celebrations use hand-posed figures with the real shirt, the number on the back, and the hair and beard from the player's profile. With light graphics the previous players remain.",
+    "Il barboncino del club: mezza guida, mezzo guaio." to
+        "The club poodle: half guide, half trouble.",
+    "In Home Biagio ti dà un consiglio al giorno. Se c'è qualcosa di urgente (cassa, infortuni, spogliatoio, dirigenza) parla prima di quello." to
+        "On the Home screen Biagio gives you one tip a day. If something is urgent (cash, injuries, dressing room, board) he talks about that first.",
+    "Ogni tanto combina un guaio e tocca a te scegliere. Le scelte cambiano fama, tifosi, spogliatoio, popolarità, soldi o condizione. Molti effetti sono temporanei: dopo qualche giorno arriva la seconda parte." to
+        "Now and then he gets into trouble and you have to choose. Choices change fame, fans, dressing room, popularity, money or fitness. Many effects are temporary: the second part comes after a few days.",
+    "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano." to
+        "Biagio remembers how you treat him. With friendship at 65 or more, bad consequences are halved; below 30 they get worse.",
+    "In partita 3D compare a bordo campo: insegue la pallina, scappa dal quarto uomo o visita la bandierina. Non cambia il risultato." to
+        "In 3D matches he shows up on the touchline: he chases his ball, runs from the fourth official or visits the corner flag. He never changes the result.",
+    "BIAGIO DICE" to "BIAGIO SAYS"
+)

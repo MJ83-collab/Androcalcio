@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'tools/**']
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Versione e release già esistente?
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "esiste=1" >> "$GITHUB_OUTPUT"; else echo "esiste=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Test e build
+        if: steps.ver.outputs.esiste == '0'
+        run: gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
+      - name: Firma (vecchia e nuova chiave)
+        if: steps.ver.outputs.esiste == '0'
+        env:
+          VECCHIA_CHIAVE_BASE64: ${{ secrets.VECCHIA_CHIAVE_BASE64 }}
+          VECCHIA_CHIAVE_PASSWORD: ${{ secrets.VECCHIA_CHIAVE_PASSWORD }}
+          NUOVA_CHIAVE_BASE64: ${{ secrets.NUOVA_CHIAVE_BASE64 }}
+          NUOVA_CHIAVE_PASSWORD: ${{ secrets.NUOVA_CHIAVE_PASSWORD }}
+        run: |
+          bash .github/firma.sh vecchia
+          bash .github/firma.sh
+      - name: Abilita KVM
+        if: steps.ver.outputs.esiste == '0'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prova del cambio chiave (aggiornare conserva i dati)
+        if: steps.ver.outputs.esiste == '0'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/prova_chiave.sh
+
+      - name: Crea la release
+        if: steps.ver.outputs.esiste == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          cp app/build/outputs/apk/release/*.apk "Androcalcio-$TAG.apk"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Androcalcio $TAG" \
+            --notes "Un solo file da installare: Androcalcio-$TAG.apk (dati e rose già dentro). Provato in avvio su emulatore. Dettagli in report.md." \
+            "Androcalcio-$TAG.apk"

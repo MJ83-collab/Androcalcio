@@ -1,0 +1,3 @@
+package org.json
+class JSONArray(s:String){fun length()=0;fun getJSONObject(i:Int)=JSONObject();fun getString(i:Int)="";fun getJSONArray(i:Int)=JSONArray("");fun getInt(i:Int)=0}
+class JSONObject{fun getString(s:String)="";fun getInt(s:String)=0;fun getJSONArray(s:String)=JSONArray("");fun optString(s:String)="";fun optString(s:String,d:String)=d;fun optInt(s:String)=0;fun optInt(s:String,d:Int)=d;fun optJSONArray(s:String):JSONArray?=null;fun has(s:String)=false;fun getLong(s:String)=0L;fun optJSONObject(s:String):JSONObject?=null;fun optLong(s:String,d:Long)=d;fun getJSONObject(s:String)=this}

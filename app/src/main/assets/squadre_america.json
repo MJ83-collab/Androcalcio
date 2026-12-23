@@ -1,0 +1,1154 @@
+[
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Sole",
+  "sigla": "MSO",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Sole Energia"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Tricolore",
+  "sigla": "MOT",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Tricolore Farmacia"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Rambla",
+  "sigla": "MRA",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Rambla Birra"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Viola",
+  "sigla": "MOV",
+  "colore1": "#003566",
+  "colore2": "#FFFFFF",
+  "sponsor": "Viola Motori"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Maldonado Gabbiano",
+  "sigla": "MAG",
+  "colore1": "#1D3557",
+  "colore2": "#111111",
+  "sponsor": "Gabbiano Alimenti"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Porto",
+  "sigla": "MOP",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Porto Farmacia"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Montevideo Collina",
+  "sigla": "MOC",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Collina Logistica"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Colonia Faro",
+  "sigla": "COF",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Faro Viaggi"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Paysandu Fiume",
+  "sigla": "PAF",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Fiume Farmacia"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Salto Cascata",
+  "sigla": "SCA",
+  "colore1": "#FFD60A",
+  "colore2": "#FFFFFF",
+  "sponsor": "Cascata Elettrica"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Rivera Confine",
+  "sigla": "RCO",
+  "colore1": "#C1121F",
+  "colore2": "#111111",
+  "sponsor": "Confine Birra"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Florida Prato",
+  "sigla": "FLP",
+  "colore1": "#C1121F",
+  "colore2": "#111111",
+  "sponsor": "Prato Farmacia"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Durazno Toro",
+  "sigla": "DTO",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Toro Telecom"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Melo Gaucho",
+  "sigla": "MEG",
+  "colore1": "#9D0208",
+  "colore2": "#111111",
+  "sponsor": "Gaucho Logistica"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Canelones Vigna",
+  "sigla": "CAV",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Vigna Gas"
+ },
+ {
+  "nazione": "Uruguay",
+  "campionato": "Liga AUF",
+  "squadra": "Las Piedras Pietra",
+  "sigla": "LPI",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Pietra Energia"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Santiago Cacicco",
+  "sigla": "SCB",
+  "colore1": "#1D3557",
+  "colore2": "#111111",
+  "sponsor": "Cacicco Energia"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Santiago Gufo",
+  "sigla": "SAG",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Gufo Digital"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Santiago Croce",
+  "sigla": "SCR",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Croce Tessile"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Coquimbo Pirata",
+  "sigla": "COP",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Pirata Telecom"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Valparaiso Porto",
+  "sigla": "VAP",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Porto Viaggi"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Concepcion Acciaio",
+  "sigla": "COA",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Acciaio Banca"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Antofagasta Rame",
+  "sigla": "ANR",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Rame Trasporti"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Calama Miniera",
+  "sigla": "CAM",
+  "colore1": "#9D0208",
+  "colore2": "#111111",
+  "sponsor": "Miniera Banca"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Rancagua Capo",
+  "sigla": "RAC",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Capo Banca"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Talca Vigna",
+  "sigla": "TAV",
+  "colore1": "#9D0208",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vigna Motori"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "La Serena Faro",
+  "sigla": "LAF",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Faro Elettrica"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Temuco Araucaria",
+  "sigla": "TEA",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Araucaria Costruzioni"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Iquique Dragone",
+  "sigla": "IQD",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Dragone Birra"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Puerto Montt Vela",
+  "sigla": "PUV",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Vela Acciai"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Limache Collina",
+  "sigla": "LCO",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Collina Logistica"
+ },
+ {
+  "nazione": "Cile",
+  "campionato": "Liga de Primera",
+  "squadra": "Chillan Gallo",
+  "sigla": "CHG",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Gallo Motori"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Medellin Verde",
+  "sigla": "MEV",
+  "colore1": "#6A0DAD",
+  "colore2": "#FFFFFF",
+  "sponsor": "Verde Energia"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Bogota Blu",
+  "sigla": "BOB",
+  "colore1": "#2B9348",
+  "colore2": "#111111",
+  "sponsor": "Blu Gas"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Barranquilla Carnevale",
+  "sigla": "BAC",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Carnevale Logistica"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Bogota Leone",
+  "sigla": "BOL",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Leone Trasporti"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Cali Zucchero",
+  "sigla": "CAZ",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Zucchero Gas"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Medellin Rosso",
+  "sigla": "MER",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Rosso Acciai"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Cali Salsa",
+  "sigla": "CAS",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Salsa Viaggi"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Bucaramanga Formica",
+  "sigla": "BUF",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Formica Costruzioni"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Ibague Musica",
+  "sigla": "IBM",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Musica Alimenti"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Pereira Matto",
+  "sigla": "PEM",
+  "colore1": "#1D3557",
+  "colore2": "#FFFFFF",
+  "sponsor": "Matto Elettrica"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Manizales Bianco",
+  "sigla": "MAB",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Bianco Logistica"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Pasto Vulcano",
+  "sigla": "PAV",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vulcano Costruzioni"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Tunja Scacchi",
+  "sigla": "TUS",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Scacchi Alimenti"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Rionegro Orchidea",
+  "sigla": "RIO",
+  "colore1": "#FF7F11",
+  "colore2": "#FFFFFF",
+  "sponsor": "Orchidea Assicura"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Monteria Giaguaro",
+  "sigla": "MOG",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Giaguaro Logistica"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Cucuta Confine",
+  "sigla": "CCO",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Confine Banca"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Envigado Arancio",
+  "sigla": "ENA",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Arancio Trasporti"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Santa Marta Banana",
+  "sigla": "SBA",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Banana Costruzioni"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Villavicencio Pianura",
+  "sigla": "VPI",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Pianura Logistica"
+ },
+ {
+  "nazione": "Colombia",
+  "campionato": "Liga BetPlay",
+  "squadra": "Bogota Fortezza",
+  "sigla": "BOF",
+  "colore1": "#003566",
+  "colore2": "#FFFFFF",
+  "sponsor": "Fortezza Energia"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Asuncion Arpa",
+  "sigla": "ASA",
+  "colore1": "#8D99AE",
+  "colore2": "#111111",
+  "sponsor": "Arpa Energia"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Asuncion Tempesta",
+  "sigla": "AST",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Tempesta Viaggi"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Luque Fortino",
+  "sigla": "LUF",
+  "colore1": "#9D0208",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fortino Costruzioni"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Itaugua Pizzo",
+  "sigla": "ITP",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Pizzo Birra"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Capiata Tramonto",
+  "sigla": "CAT",
+  "colore1": "#9D0208",
+  "colore2": "#111111",
+  "sponsor": "Tramonto Elettrica"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Ciudad del Este Diga",
+  "sigla": "CID",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Diga Telecom"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Encarnacion Fiume",
+  "sigla": "ENF",
+  "colore1": "#1D3557",
+  "colore2": "#FFFFFF",
+  "sponsor": "Fiume Cantieri"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Villarrica Torre",
+  "sigla": "VIT",
+  "colore1": "#9D0208",
+  "colore2": "#FFFFFF",
+  "sponsor": "Torre Birra"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Pedro Juan Frontiera",
+  "sigla": "PEF",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Frontiera Costruzioni"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Fernando Mora Rana",
+  "sigla": "FER",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Rana Acciai"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Lambare Collina",
+  "sigla": "LCB",
+  "colore1": "#D62828",
+  "colore2": "#111111",
+  "sponsor": "Collina Costruzioni"
+ },
+ {
+  "nazione": "Paraguay",
+  "campionato": "Division de Honor",
+  "squadra": "Concepcion Vapore",
+  "sigla": "COV",
+  "colore1": "#F9C74F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Vapore Tessile"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Lima Ateneo",
+  "sigla": "LAB",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Ateneo Viaggi"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Lima Barrio",
+  "sigla": "LIB",
+  "colore1": "#00B4D8",
+  "colore2": "#111111",
+  "sponsor": "Barrio Energia"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Lima Celeste",
+  "sigla": "LCC",
+  "colore1": "#003566",
+  "colore2": "#FFFFFF",
+  "sponsor": "Celeste Viaggi"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Cusco Inca",
+  "sigla": "CUI",
+  "colore1": "#0B3D91",
+  "colore2": "#111111",
+  "sponsor": "Inca Trasporti"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Arequipa Vulcano",
+  "sigla": "ARV",
+  "colore1": "#1D3557",
+  "colore2": "#111111",
+  "sponsor": "Vulcano Tessile"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Trujillo Marinera",
+  "sigla": "TMA",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Marinera Energia"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Huancayo Ande",
+  "sigla": "HUA",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Ande Alimenti"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Cajamarca Torre",
+  "sigla": "CTO",
+  "colore1": "#D62828",
+  "colore2": "#FFFFFF",
+  "sponsor": "Torre Costruzioni"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Chiclayo Sole",
+  "sigla": "CHS",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Sole Birra"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Piura Deserto",
+  "sigla": "PID",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Deserto Alimenti"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Andahuaylas Condor",
+  "sigla": "ANC",
+  "colore1": "#C1121F",
+  "colore2": "#FFFFFF",
+  "sponsor": "Condor Costruzioni"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Moquegua Vigna",
+  "sigla": "MVI",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vigna Birra"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Callao Porto",
+  "sigla": "CPO",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Porto Energia"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Juliaca Altopiano",
+  "sigla": "JUA",
+  "colore1": "#FF7F11",
+  "colore2": "#FFFFFF",
+  "sponsor": "Altopiano Gas"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Tarma Fiore",
+  "sigla": "TAF",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fiore Logistica"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Chimbote Acciaio",
+  "sigla": "CHA",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Acciaio Tessile"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Huanuco Ponte",
+  "sigla": "HUP",
+  "colore1": "#2B9348",
+  "colore2": "#FFFFFF",
+  "sponsor": "Ponte Birra"
+ },
+ {
+  "nazione": "Perù",
+  "campionato": "Liga 1",
+  "squadra": "Iquitos Giungla",
+  "sigla": "IQG",
+  "colore1": "#00B4D8",
+  "colore2": "#F1FAEE",
+  "sponsor": "Giungla Banca"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Quito Bianco",
+  "sigla": "QUB",
+  "colore1": "#0B3D91",
+  "colore2": "#FFFFFF",
+  "sponsor": "Bianco Birra"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Sangolqui Valle",
+  "sigla": "SAV",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Valle Trasporti"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Guayaquil Malecon",
+  "sigla": "GUM",
+  "colore1": "#FF7F11",
+  "colore2": "#111111",
+  "sponsor": "Malecon Birra"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Guayaquil Faro",
+  "sigla": "GUF",
+  "colore1": "#4895EF",
+  "colore2": "#111111",
+  "sponsor": "Faro Costruzioni"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Quito Aquila",
+  "sigla": "QUA",
+  "colore1": "#9D0208",
+  "colore2": "#F1FAEE",
+  "sponsor": "Aquila Birra"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Cuenca Fiume",
+  "sigla": "CUF",
+  "colore1": "#2B9348",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fiume Cantieri"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Machala Banana",
+  "sigla": "MBA",
+  "colore1": "#FFD60A",
+  "colore2": "#FFFFFF",
+  "sponsor": "Banana Energia"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Manta Tonno",
+  "sigla": "MAT",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Tonno Cantieri"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Portoviejo Sole",
+  "sigla": "PSO",
+  "colore1": "#C1121F",
+  "colore2": "#111111",
+  "sponsor": "Sole Telecom"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Ambato Fiore",
+  "sigla": "AMF",
+  "colore1": "#9D0208",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fiore Birra"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Loja Collina",
+  "sigla": "LOC",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Collina Costruzioni"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Riobamba Vulcano",
+  "sigla": "RIV",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Vulcano Gas"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Ibarra Lago",
+  "sigla": "IBL",
+  "colore1": "#FFD60A",
+  "colore2": "#111111",
+  "sponsor": "Lago Cantieri"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Esmeraldas Smeraldo",
+  "sigla": "ESS",
+  "colore1": "#FF7F11",
+  "colore2": "#F1FAEE",
+  "sponsor": "Smeraldo Motori"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Latacunga Cotopaxi",
+  "sigla": "LCD",
+  "colore1": "#9D0208",
+  "colore2": "#F1FAEE",
+  "sponsor": "Cotopaxi Assicura"
+ },
+ {
+  "nazione": "Ecuador",
+  "campionato": "LigaPro",
+  "squadra": "Quito Leone",
+  "sigla": "QUL",
+  "colore1": "#D62828",
+  "colore2": "#FFFFFF",
+  "sponsor": "Leone Energia"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Miami Fenicottero",
+  "sigla": "MIF",
+  "colore1": "#F9C74F",
+  "colore2": "#111111",
+  "sponsor": "Fenicottero Cantieri"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Nashville Chitarra",
+  "sigla": "NAC",
+  "colore1": "#D62828",
+  "colore2": "#F1FAEE",
+  "sponsor": "Chitarra Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Cincinnati Fiume",
+  "sigla": "CIF",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Fiume Tessile"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Columbus Pioniere",
+  "sigla": "CPI",
+  "colore1": "#E63946",
+  "colore2": "#FFFFFF",
+  "sponsor": "Pioniere Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Filadelfia Campana",
+  "sigla": "FIC",
+  "colore1": "#1D3557",
+  "colore2": "#111111",
+  "sponsor": "Campana Logistica"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "New York Ponte",
+  "sigla": "NEP",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Ponte Alimenti"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Charlotte Corona",
+  "sigla": "CHC",
+  "colore1": "#003566",
+  "colore2": "#FFFFFF",
+  "sponsor": "Corona Motori"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Orlando Agrume",
+  "sigla": "ORA",
+  "colore1": "#8D99AE",
+  "colore2": "#111111",
+  "sponsor": "Agrume Elettrica"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Toronto Acero",
+  "sigla": "TOA",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Acero Logistica"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "New England Faro",
+  "sigla": "NEF",
+  "colore1": "#0B3D91",
+  "colore2": "#FFFFFF",
+  "sponsor": "Faro Tessile"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Atlanta Fenice",
+  "sigla": "ATF",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Fenice Energia"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Washington Aquila",
+  "sigla": "WAA",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Aquila Banca"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Chicago Vento",
+  "sigla": "CHV",
+  "colore1": "#8D99AE",
+  "colore2": "#FFFFFF",
+  "sponsor": "Vento Banca"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "Montreal Monte",
+  "sigla": "MOM",
+  "colore1": "#F9C74F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Monte Assicura"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Est",
+  "squadra": "New Jersey Toro",
+  "sigla": "NET",
+  "colore1": "#00B4D8",
+  "colore2": "#FFFFFF",
+  "sponsor": "Toro Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Los Angeles Stella",
+  "sigla": "LOS",
+  "colore1": "#6A0DAD",
+  "colore2": "#111111",
+  "sponsor": "Stella Assicura"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Vancouver Orca",
+  "sigla": "VAO",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Orca Assicura"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "San Diego Onda",
+  "sigla": "SAO",
+  "colore1": "#FFD60A",
+  "colore2": "#F1FAEE",
+  "sponsor": "Onda Banca"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Seattle Pioggia",
+  "sigla": "SEP",
+  "colore1": "#003566",
+  "colore2": "#F1FAEE",
+  "sponsor": "Pioggia Banca"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "San Jose Valle",
+  "sigla": "SVA",
+  "colore1": "#4895EF",
+  "colore2": "#FFFFFF",
+  "sponsor": "Valle Motori"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Minneapolis Lago",
+  "sigla": "MIL",
+  "colore1": "#C1121F",
+  "colore2": "#111111",
+  "sponsor": "Lago Trasporti"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Salt Lake Sale",
+  "sigla": "SAS",
+  "colore1": "#4895EF",
+  "colore2": "#F1FAEE",
+  "sponsor": "Sale Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Portland Rosa",
+  "sigla": "POR",
+  "colore1": "#2A9D8F",
+  "colore2": "#111111",
+  "sponsor": "Rosa Birra"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Austin Quercia",
+  "sigla": "AUQ",
+  "colore1": "#8D99AE",
+  "colore2": "#F1FAEE",
+  "sponsor": "Quercia Assicura"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Houston Razzo",
+  "sigla": "HOR",
+  "colore1": "#E63946",
+  "colore2": "#111111",
+  "sponsor": "Razzo Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Denver Montagna",
+  "sigla": "DEM",
+  "colore1": "#C1121F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Montagna Viaggi"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Dallas Ranch",
+  "sigla": "DAR",
+  "colore1": "#2A9D8F",
+  "colore2": "#F1FAEE",
+  "sponsor": "Ranch Elettrica"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Kansas City Prateria",
+  "sigla": "KAP",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Prateria Tessile"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Saint Louis Arco",
+  "sigla": "SAR",
+  "colore1": "#003566",
+  "colore2": "#111111",
+  "sponsor": "Arco Farmacia"
+ },
+ {
+  "nazione": "Stati Uniti",
+  "campionato": "MLS Ovest",
+  "squadra": "Los Angeles Oceano",
+  "sigla": "LOO",
+  "colore1": "#E63946",
+  "colore2": "#F1FAEE",
+  "sponsor": "Oceano Telecom"
+ }
+]

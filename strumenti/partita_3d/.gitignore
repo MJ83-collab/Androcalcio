@@ -1,0 +1,6 @@
+*.bin
+*.json
+*.jpg
+*.mp4
+fot/
+__pycache__/
