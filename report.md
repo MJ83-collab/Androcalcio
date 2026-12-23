@@ -16,7 +16,8 @@ Androcalcio — report (aggiornato 23/12/2026 ore 20:30: 0.9.175 / 184 PUBBLICAT
 - La partita, l'orologio e la palla aspettano finché lo stadio carica (`StilePartita.prepara`); non a x20 e non in Simula partita.
 - Opzioni: le sei difficoltà vanno a capo (prima Leggenda e Personalizzata uscivano dallo schermo e lasciavano un vuoto); barra a tacche larga tutta la riga.
 - Difesa dallo schermo nero (`motore.js` `scendi`/`luce`): se la scheda grafica non regge il formato migliore, o se l'immagine esce nera, si passa a formati piu' semplici; solo alla fine si torna a retroHD col motivo in Opzioni. Registro Android: etichetta `K83`.
-- Prove nuove: `strumenti/partita_3d/prova_avvio.py` (browser) e `.github/prova_83k.sh` (lavoro `prova-83k`, Android 14, schermate anche nel registro). Su Android il motore risponde "pronto". L'emulatore non ha scheda grafica ed e' lentissimo: nella prima schermata il campo era nero, e la causa non e' certa. La conferma vera e' il telefono di Marco.
+- Prove nuove: `strumenti/partita_3d/prova_avvio.py` (browser) e `.github/prova_83k.sh` (lavoro `prova-83k`, Android 14, schermate anche nel registro). Su Android 14 (emulatore) il motore parte e l'immagine si vede.
+- **Secondo difetto, trovato con questa prova**: su Android l'immagine usciva nera senza errori. Si perdeva in `blitFramebuffer` (copia colore + profondita' da `ms` a `t1`). Ora si copia solo il colore, e c'e' un ultimo livello (4) che disegna diretto, senza copia e con bordi meno morbidi. `Motore.diagnosi()` scrive nel registro dove si perde l'immagine.
 - Lezione: `prova_app.py` chiamava `K83` direttamente e non passava dalla strada del gioco. Usare sempre anche `prova_avvio.py`.
 - Visti nelle foto, NON corretti: la telecronaca copre i nomi in basso nel campo 3D; "Pressione del Alessandria" (articoli in `CronacaViva`); in retroHD il portiere in tuffo usa ancora la figura vecchia.
 
