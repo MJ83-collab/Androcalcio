@@ -118,6 +118,7 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
+          ram-size: 4096M   # con 2 GB l'emulatore cadeva durante l'intro 83Kfake (24/12)
           script: bash .github/prova_83k.sh
       - name: Schermate
         if: always()

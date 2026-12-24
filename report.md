@@ -5,9 +5,26 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: 0.9.179 / 188). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: 0.9.182 / 191). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12 ore 12, VALE QUESTO)
+## COMANDO PER RIPARTIRE (24/12 ore 13:30, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.182". Sta sul ramo `feat/passi-intro`, build verde: controlla se e' gia' su `main`. Si pubblica solo col si' di Marco (poi `main` e `feat/psicologo` allineati). Con Opus per la grafica 3D.
+
+## 0.9.182 / 191 (24/12, Opus): intro 83Kfake, piedi piantati, foto, premio
+- **Stile unico**: 83Kfake e' lo stile di partenza (chi ha scelto in Opzioni tiene la sua scelta). Intro, titolo, scenetta di Biagio, ingresso in campo e festa scudetto seguono lo stile. Intro 83Kfake dal vivo: copione in `engine/Intro83K.kt`, disegno in `ui/Intro83KScena.kt`, musica in `intro_*_audio.m4a`. In retroHD resta il filmato pixel art, fermo sul suo titolo.
+- **Rettangoli volanti**: erano le panchine, disegnate con la rotazione della palla (`partita.js`). Corretto.
+- **Giocatori che galleggiavano**: il ciclo del passo copriva meno metri di quelli fatti in campo. Ora l'andatura la decide `partita.js` coi metri veri (`CICLO`), e il piede d'appoggio resta piantato (`piedi`, `gamba`). Prova: `strumenti/partita_3d/prova_passi.py`. `Vivacita` rallentata a un passo d'uomo.
+- **Contatti**: `engine/Corpi.kt` sposta chi si sovrappone (due stili); busto che si piega in scatto, frenata e urto (`piega`, `urti`). Il motore della partita non cambia.
+- **Biagio**: mai in partita. Il guardalinee non gli finisce piu' addosso, la pallina sta nel muso o rimbalza dalla mano (`bocca`, `palleggio`).
+- **Stadio gia' pronto**: `Officina83K` tiene da parte il motore e lo riusa; disegna solo la scena davanti.
+- **Nuovo**: foto di squadra prima del fischio e migliore in campo a fine partita (`ui/Scene83K.kt`, `engine/Migliore.kt`, pose in `strumenti/partita_3d/pose_foto.py`).
+- Provato: banco 790 test (fallisce solo quello noto), build GitHub verde, Android 14 in emulatore dall'intro al menu senza perdite di memoria. Con 2 GB l'emulatore cadeva: ora ne ha 4.
+- NON provato: telefono; foto, premio, ingresso e contatti dentro una partita vera (visti solo nei provini).
+- Non fatto: azione giocabile e scene di allenamento restano retroHD; foto di squadra solo in 83Kfake.
+- Il ramo `feat/diagnosi` e' una prova temporanea: si puo' cancellare da GitHub.
+- Decisioni aperte: pubblicare la 0.9.182? gol subito +-9% va bene?
+
+## COMANDO PER RIPARTIRE (24/12 ore 12, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.181". E' pubblicata se la build e' verde. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
 
 ## 0.9.181 / 190 e 0.9.180 / 189 (24/12 mattina, Sonnet)
