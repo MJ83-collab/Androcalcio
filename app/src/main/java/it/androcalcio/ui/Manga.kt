@@ -467,6 +467,9 @@ fun MangaPitch(
         // Calcio del tiratore e tuffo del portiere (gesti forzati sull'omino)
         val t0 = tiro
         fun conGesto(o: it.androcalcio.ui.components.Omino3D): it.androcalcio.ui.components.Omino3D {
+            if (sim != null && sim.rinvioChi >= 0 && o.id != 0L && o.id == idPerIndice.getOrNull(sim.rinvioChi))
+                return o.copy(forza = if (sim.rinvioCorto) it.androcalcio.engine.Animazioni.Gesto.PASSAGGIO else it.androcalcio.engine.Animazioni.Gesto.CALCIO,
+                    forzaT = sim.rinvioT, verso = sim.rinvioVerso)
             // Chi ha subito un fallo: cade, si tiene la caviglia, si rialza
             if (sim != null && sim.aTerraId == o.id && sim.aTerraId != 0L && sim.soccorso?.id != o.id && sim.aTerraT < minOf(3f, sim.aTerraFine))
                 return o.copy(mossa = "caduta", mossaK = it.androcalcio.engine.Difesa.puntoCaduta(sim.aTerraT, minOf(3f, sim.aTerraFine)))
@@ -1648,10 +1651,24 @@ class PallonePista {
     /** Dove si batte la rimessa dal fondo: nell'area piccola, dal lato in cui è uscita la palla. */
     fun puntoFondo(casa: Boolean) = Offset(if (casa) 0.055f else 0.945f, if (y < 0.5f) 0.44f else 0.56f)
 
+    /** Portiere che sta rinviando (-1 nessuno), avanzamento del gesto 0..1 e direzione del corpo. */
+    var rinvioChi = -1; private set
+    var rinvioT = 0f; private set
+    var rinvioCorto = false; private set
+    var rinvioVerso = 0f; private set
+
     /** Rinvio del portiere: lungo e alto verso centrocampo, oppure corto con le mani verso un difensore laterale. */
     suspend fun rinvio(casa: Boolean, corto: Boolean, velocita: Float) {
         val tx = if (corto) (if (casa) 0.17f else 0.83f) else if (casa) 0.52f + caso.nextFloat() * 0.18f else 0.48f - caso.nextFloat() * 0.18f
         val ty = if (corto) (if (caso.nextBoolean()) 0.22f else 0.78f) else 0.25f + caso.nextFloat() * 0.5f
+        // 24/12: prima il gesto (il portiere tiene palla e carica), la palla parte al momento del contatto
+        if (possessore >= 0) {
+            rinvioCorto = corto
+            rinvioVerso = kotlin.math.atan2((ty - y) * it.androcalcio.engine.Falso3D.LARGHEZZA, (tx - x) * it.androcalcio.engine.Falso3D.LUNGHEZZA)
+            rinvioT = 0f; rinvioChi = possessore
+            while (rinvioChi >= 0 && rinvioT < CONTATTO_RINVIO) kotlinx.coroutines.delay(16)
+            z = 0f
+        }
         passa(if (casa) 0..10 else 11..21, Offset(tx, ty), velocita * (if (corto) 0.9f else 1.3f), if (corto) 0.25f else 1.4f)
     }
 
@@ -1675,6 +1692,7 @@ class PallonePista {
             if (schiumaDopo > it.androcalcio.engine.Barriera.VITA_SCHIUMA) { barrieraSpot = null; schiumaDopo = -1f; protestaChi = -1 }
         }
         if (vantaggioT > 0f) vantaggioT -= dt
+        if (rinvioChi >= 0) { rinvioT += dt / 1.1f; if (rinvioT >= 1f) rinvioChi = -1 }
         if (recupero != null) { recuperoT += dt; if (recuperoT > 1.3f) recupero = null }
         if (aTerraId != 0L) { aTerraT += dt; if (aTerraT > aTerraFine) aTerraId = 0L }
         if (spintaIdx >= 0) { spintaT += dt; if (spintaT > 0.45f) spintaIdx = -1 }
@@ -1894,6 +1912,8 @@ class PallonePista {
         chiudi()
     }
 }
+
+private const val CONTATTO_RINVIO = 0.55f
 
 private typealias TG = it.androcalcio.engine.TipoGol.Tipo
 

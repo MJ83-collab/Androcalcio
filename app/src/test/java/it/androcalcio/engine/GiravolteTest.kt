@@ -8,6 +8,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class GiravolteTest {
+    @Test fun biagioNonAttraversaLePersone() {
+        for (s in Biagio.Scena.values()) if (s != Biagio.Scena.LA_SCARPA) {
+            var t = 0f
+            while (true) {
+                val a = BiagioScenette.attimo(s, t) ?: break
+                if (a.uomini.size == 1) assertTrue("$s a $t", abs(a.x - a.uomini[0].x) >= 0.4f || abs(a.y - a.uomini[0].y) >= 0.3f)
+                t += 0.05f
+            }
+        }
+    }
+
     /** Un uomo che va avanti a scatti intorno a 1 m/s, con la palla alle spalle: non deve girarsi su se stesso. */
     @Test fun nienteGiravolteSuSeStesso() {
         val m = Animazioni.Memoria(); var x = 50f; var prima = 0f; var girato = 0f
