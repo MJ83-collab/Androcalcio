@@ -31,4 +31,7 @@ fun main(a:Array<String>){ val out=StringBuilder("[")
    val k=(t/t0.volo).coerceIn(0f,if(es==ScenaTiro.Esito.PARATA)1f else 1.4f);val z=(if(al)1.9f else .5f)*sin(k*PI.toFloat()*.5f)
    Scena83K.stato(t0.daX+(t0.aX-t0.daX)*k,t0.daY+(t0.aY-t0.daY)*k,if(t<0)0f else z,8,false,.5f to .5f,false,-1,listOf(Scena83K.Uomo(pp.first,pp.second,0f,an,nome,if(s==null)(t*.3f+3)%1f else (s/mo.durata).coerceIn(0f,.999f)),Scena83K.Uomo(.103f,.806f,0f,atan2((t0.aY-t0.daY)*68,(t0.aX-t0.daX)*105),if(t<-.3f)"vigile" else if(t<.4f)"tiro" else "fermo",if(t in -.3f.. .4f)FigureHD.puntoCalcio((t+.3f)/.7f,true) else (t*.3f+3)%1f)),null,cine=floatArrayOf(-43.0f,1.7f,-3.5f,-49.2f,.7f,-1.2f,48f),tiene=if(tenuta)0 else -1,come=if(tenuta)1 else 0)}
   scena(nn,listOf(asp(0,true,true,1,"Selva"),asp(1,false,false,10,"Colella")),st)} }
+ run{ for(dr in listOf(true,false)){val st=(0 until 60).map{f->val t=f/30f;val L=(0..10).map{Intro83K.postoFoto(it)}
+   Scena83K.stato(px(.02f),py(-11.45f),0f,8,false,.5f to .5f,true,-1,L.mapIndexed{i,s->Scena83K.Uomo(px(s.x),py(s.z),0f,-PI.toFloat()/2,s.mossa,(t*.22f+i*.13f)%1f)},null,cine=Intro83K.cineFoto(t,dr),occhi=false)}
+  scena(if(dr)"foto" else "fotol",(0..10).map{asp(it,false,it==10,intArrayOf(10,4,7,8,5,11,1,3,6,9,2)[it],"Santoro")},st)} }
  java.io.File(a[0]).writeText(out.append(']').toString()) }

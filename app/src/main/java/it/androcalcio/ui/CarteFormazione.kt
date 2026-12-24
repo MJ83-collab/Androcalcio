@@ -58,20 +58,25 @@ internal fun FormazioneACarte(squadra: Team, xi: List<Player>, f: Formation, mod
         val piu = (f.lines.maxOrNull() ?: 4).coerceAtLeast(4)
         // la carta più grande che ci sta: in larghezza (la riga più piena) e in altezza (le righe del modulo)
         val largo = min(min(w / (piu + 0.35f), h / (righe * 1.42f)), 92.dp)
+        androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalMagliaSquadra provides (Color(squadra.colorPrimary) to Color(squadra.colorSecondary))) {
         Canvas(Modifier.fillMaxSize()) { stadio(Color(squadra.colorPrimary), Color(squadra.colorSecondary)) }
         posti.forEachIndexed { i, (n, p) ->
-            val c = coords.getOrNull(i) ?: return@forEachIndexed
             // riga del modulo (0 portiere): righe a distanza uguale, così le carte non si coprono
-            var riga = 0; if (i > 0) { var k = i - 1; riga = 1; for (q in f.lines) { if (k < q) break; k -= q; riga++ } }
+            var riga = 0; var inizio = 0; var quanti = 1
+            if (i > 0) { var k = i - 1; riga = 1; inizio = 1; for (q in f.lines) { quanti = q; if (k < q) break; k -= q; riga++; inizio += q } }
+            // da sinistra a destra come nel modulo, a distanza uguale: le carte non si toccano mai
+            val ordine = (inizio until inizio + quanti).sortedBy { j -> coords.getOrNull(j)?.second ?: 0.5f }.indexOf(i)
             val su = riga / (righe - 1f)
             val scala = 1f - 0.12f * su
-            val cx = 0.5f + (c.second - 0.5f) * (1.06f - 0.12f * su)
+            val passo = min(w / (quanti + 0.12f), largo * (if (quanti <= 2) 1.75f else 1.30f))
+            val cx = w * 0.5f + passo * (ordine - (quanti - 1) / 2f)
             val alto = largo * 1.36f
             val cy = h - alto * 0.52f - (h - alto * 1.06f) * su
             val k by animateFloatAsState(if (via) 1f else 0f, tween(380, delayMillis = 60 * i, easing = FastOutSlowInEasing), label = "carta")
             Carta(n, p, squadra, largo, Modifier
-                .offset((w * cx - largo / 2).coerceIn(0.dp, (w - largo).coerceAtLeast(0.dp)), cy - alto / 2)
+                .offset((cx - largo / 2).coerceIn(0.dp, (w - largo).coerceAtLeast(0.dp)), cy - alto / 2)
                 .graphicsLayer { alpha = k; scaleX = scala * (0.7f + 0.3f * k); scaleY = scala * (0.7f + 0.3f * k); translationY = (1f - k) * 60f })
+        }
         }
     }
 }

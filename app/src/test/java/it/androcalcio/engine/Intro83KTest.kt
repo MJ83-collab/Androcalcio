@@ -58,4 +58,20 @@ class FotoEPremioTest {
         val m = Migliore.di(r)!!
         assertEquals(2L, m.giocatore.id); assertEquals(1, m.gol); assertTrue(m.casa)
     }
+
+    @Test fun ilMisterNonRipeteSempreLoStessoGesto() {
+        for (gol in listOf(true, false)) {
+            val v = (0 until 1200).map { Intro83K.mister(it / 20f, gol) }; val fila = ArrayList<String>()
+            v.forEach { assertTrue(it.second in 0f..1f && it.first in Scena83K.MOSSE); if (fila.lastOrNull() != it.first) fila += it.first }
+            assertTrue("$fila", fila.toSet().size >= 6); val g = fila.filterIndexed { i, _ -> i % 2 == 0 }
+            assertTrue("$g", g.zipWithNext().all { it.first != it.second })
+            assertTrue("quasi sempre calmo", v.count { it.first in listOf("conserte", "fianchi", "vigile") } > v.size * 0.6)
+        }
+    }
+
+    @Test fun nellaFotoSiAbbracciano() {
+        val p = (0..10).map { Intro83K.postoFoto(it) }
+        assertEquals("foto_giuD", p[0].mossa); assertEquals("foto_giuS", p[4].mossa); assertTrue(p.subList(1, 4).all { it.mossa == "foto_giu" })
+        assertTrue(p.subList(0, 5).zipWithNext().all { it.second.x - it.first.x in 0.55f..0.70f })
+    }
 }
