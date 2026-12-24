@@ -8,7 +8,7 @@
 Androcalcio — report (aggiornato 24/12/2026: 0.9.179 / 188). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (24/12 ore 04, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.179". Controlla che sia pubblicata. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.179". E' pubblicata (build verdi). Chiedi a Marco l'esito della prova sul telefono e se unire il commit 4bf5233. Con Opus per la grafica 3D. Chiedi prima di modificare.
 
 ## 0.9.179 / 188 (24/12 notte, Sonnet, in autonomia)
 - 83Kfake: volti diversi, capelli lisciati (`strumenti/partita_3d/liscia.py`), maglie con colletto; Mister con pancia, baffoni e tuta con riga rossa; panchine coperte con riserve sedute (posa `panchina`).
@@ -18,6 +18,7 @@ Androcalcio — report (aggiornato 24/12/2026: 0.9.179 / 188). Lavori vecchi (da
 - retroHD: i fotografi oltre la porta non si disegnano piu' sopra la porta.
 - MakeHuman: controllato, NON inserito. Modello base e forme CC0 (liberi); programma AGPL (mai nell'app); peso stimato 1-3 MB. Cambiare il corpo vuol dire rifare volti, pesi e pose: prima un'immagine da approvare.
 - Provato sul banco: 779 test (fallisce solo quello noto), immagini 83Kfake, fotogrammi dei video. NON provato: tutto sul telefono; video e fotografi si vedono solo li'.
+- ATTENZIONE: `feat/psicologo` ha il commit 4bf5233 (24/12 02:49, altra sessione: rinvio del portiere, campo 3D che non si ricarica, Biagio non attraversa le persone). NON e' su `main` ne' nella 0.9.179, e i due rami non sono piu' allineati. Unirlo solo col si' di Marco.
 - Decisioni aperte: gol subito +-9% va bene? MakeHuman: faccio l'immagine di prova?
 
 ## COMANDO PER RIPARTIRE (24/12 ore 02, sostituito)
