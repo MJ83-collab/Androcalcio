@@ -5,9 +5,27 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: 0.9.182 / 191). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: 0.9.183 / 192, NON pubblicata). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12 ore 13:30, VALE QUESTO)
+## COMANDO PER RIPARTIRE (24/12 pomeriggio, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.183". E' sul ramo `feat/animazioni-effetti`, NON su `main`: pubblicarla solo col si' di Marco. Poi chiedi l'esito della prova sul telefono e quali idee del gestionale fare.
+
+## 0.9.183 / 192 (24/12 pomeriggio, Opus): animazioni, soccorsi, effetti, Testoni, Biagio
+- **Barella e medici**: in 83Kfake la barella non esisteva e i medici attraversavano il campo in 2,6 secondi. Ora tempi secondo la distanza (`engine/Soccorsi.kt`), barella vera (`lettiga` in `partita.js`), ferito con la sua maglia e la sua faccia.
+- **Portiere**: tuffo sempre lungo la linea, palla fra le mani, niente tuffo sui tiri larghi (`engine/Portieri.kt`).
+- **Continuita'**: pose fuse fra loro, gamba che si carica prima del tocco, rovesciata con rincorsa e sguardo sulla palla, braccia rilassate, maniche rifatte (`manica.py`).
+- **Intro**: la palla la porta l'arbitro; pose del titolo rifatte.
+- **Voce della telecronaca tolta** (`CommentoVocale` cancellato). Resta quella scritta, una frase per azione. La voce dell'intro retroHD ("Androcalcio!") c'e' ancora.
+- **Effetti speciali**: 41, solo visivi, due stili (`engine/EffettiSpeciali.kt`, `ui/components/EffettiVista.kt`). Opzione accesa di partenza.
+- **Modalita' Testoni**: teste giganti e 11 assurdita'. Opzione spenta di partenza.
+- **Biagio**: 201 battute IT/EN (`engine/BiagioBattute.kt`), un tocco ne dice un'altra; anche nel menu iniziale.
+- **Salti della palla**: al fischio di un fallo la palla saltava fino a 4 m in un fotogramma. Corretto in `Manga.kt`. 14 prove di fila senza salti.
+- Avvio 83Kfake: gli effetti si preparano dopo lo stadio; attesa massima 35 secondi (era 20).
+- Provato: banco 792 test (fallisce solo quello noto), 33 test traduzioni (`banco_prova/test_ui.sh`, nuovo), strisce di fotogrammi.
+- NON provato: telefono; fluidita' degli effetti; retroHD solo nei provini.
+- Decisioni aperte: pubblicare? quali idee del gestionale? togliere anche la voce dell'intro retroHD?
+
+## COMANDO PER RIPARTIRE (24/12 ore 13:30, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.182". Marco ha detto si' alla pubblicazione (24/12 ore 14:11): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi a Marco l'esito della prova sul telefono. Chiedi prima di modificare. Con Opus per la grafica 3D.
 
 ## 0.9.182 / 191 (24/12, Opus): intro 83Kfake, piedi piantati, foto, premio

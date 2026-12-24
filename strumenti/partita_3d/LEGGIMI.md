@@ -15,3 +15,6 @@ Copiare la cartella in `/home/claude/prova3d`, più `motore.js` e `scena.js` da 
 - Dopo `corpo.py` lanciare una volta `python3 liscia.py <cartella con corpo1.bin>` (liscia capelli e divisa; non va lanciato due volte).
 
 - Testa: dal 24/12 viene dal modello base di MakeHuman (CC0). Dopo `corpo.py` e `liscia.py`: `python3 testa_mh.py <makehuman/data> <cartella con corpo1.bin>` (repo makehumancommunity/makehuman; il programma AGPL non va mai copiato).
+
+- Ordine dopo `corpo.py`: `liscia.py` (una volta sola), `testa_mh.py`, `manica.py` (maniche strette e mezza spalla; si puo' ripetere).
+- `strisce/`: strisce di fotogrammi del codice vero dell'app. `dump.sh` + `strisce.py` per infortunio, parata, intro e rovesciata; `dumpfx.sh` + `fx.py fuoco razzo ...` per gli effetti. Copiarle in `/home/claude/lav`.

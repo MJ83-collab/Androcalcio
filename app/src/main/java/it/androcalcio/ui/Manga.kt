@@ -1435,7 +1435,8 @@ class PallonePista {
     /** Fischio non da copione (fallo di scena): il gioco si ferma lì, la palla resta a chi ha subito il fallo. */
     private fun fischia(testo: String, dove: Offset, durata: Float, chi: Int) {
         volo = false; portando = false; ricevente = -1; z = 0f; dx = 0f; dy = 0f; persaAlArrivo = false
-        possessore = chi; x = dove.x; y = dove.y
+        possessore = chi; condPrima = -1   // alla ripresa la palla gli scivola ai piedi da dov'è
+        if (metri(dove, Offset(x, y)) > 8.5f) { x = dove.x; y = dove.y }   // la palla già lì vicino resta dov'è: niente salto al fischio
         fermo = testo; fermoT = 0f; fermoDurata = durata
     }
     // ---- Difensori svegli e portieri (23/12 sera): engine/Difesa, engine/Portieri ----
@@ -1858,7 +1859,7 @@ class PallonePista {
             val h = p.getOrNull(possessore)
             val chi = h?.let { hh -> avv.filter { a -> a % 11 != 0 && a < p.size && a != saltato }.minByOrNull { a -> distanza(p[a], hh) }
                 ?.takeIf { a -> distanza(p[a], hh) < 0.035f } }
-            if (h != null && chi != null) {
+            if (h != null && chi != null && metri(h, Offset(x, y)) < 1.5f) {   // solo con la palla già ai piedi
                 val da = atleta(chi)
                 val press = if (chi < 11) pressingCasa else pressingOspiti
                 if (caso.nextFloat() < dt * (if (recita) 1.6f else 1.25f) * it.androcalcio.engine.Duelli.voglia(da, (press + 1f) / 2f) && reazione(chi) == null) {
@@ -1961,7 +1962,7 @@ class PallonePista {
                 val k = ((rinvioT - LASCIA) / (CONTATTO_RINVIO - LASCIA)).coerceIn(0f, 1f); z = (1.02f - 0.72f * k * k) / 6f
             }
             // appena presa: la palla scivola dal punto in cui era fino ai piedi (o alle mani)
-            if (nuovoPortatore) { stX = ox - x; stY = oy - y; stZ = oz; val quanto = hypot(mx(stX), my(stY)); stTempo = maxOf(0.10f, quanto / 12f); stT = if (quanto < 3.8f) 0f else 9f } else stT += dt
+            if (nuovoPortatore) { stX = ox - x; stY = oy - y; stZ = oz; val quanto = hypot(mx(stX), my(stY)); stTempo = maxOf(0.10f, quanto / 12f); stT = if (quanto < 9f) 0f else 9f } else stT += dt
             if (stT < 1.5f) { val k = Lancio.sfuma(stT, stTempo); x += stX * k; y += stY * k; z = stZ * k }
             if (portando) {
                 tempo += dt

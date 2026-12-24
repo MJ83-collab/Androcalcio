@@ -104,7 +104,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
         val p = pallaOra.value
         tReg += dt
         registro.add(FotoReplay(tReg, pos.toList(), s.x + s.dx, s.y + s.dy, s.z, p.attacco, p.scia.toList(), p.inVolo, s.scenaTiro, s.fermo, s.reazioni))
-        if (s.scenaTiro != null) { visto = true; if (inizioTiro == null) inizioTiro = tReg }
+        if (s.scenaTiro != null) { visto = true; if (inizioTiro == null && s.scenaTiro!!.t >= 0f) inizioTiro = tReg }   // il tocco, non la rincorsa
         // fine: finita la scena del tiro (tuffo, rete, reazione), o 40 s di sicurezza
         if ((visto && s.scenaTiro == null) || tReg > 40f) registrato = true
     }

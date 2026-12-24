@@ -29,7 +29,8 @@ fun main(){ val r=Random(3)
   sim.contrasti=false
   fai("fischio"){sim.ferma("X",Offset(.72f,.3f),3f,batte=true)}; if(sim.possessore !in 1..10)println("NESSUNO BATTE giro $giro poss ${sim.possessore}"); fai("palla a squadra"){sim.passa(0..10,Offset(sim.x,sim.y),.2f)}
   val es=ScenaTiro.Esito.values()[giro%3]; val aereo=giro%4==0
-  if(aereo) fai("cross al volo"){sim.gestoAlVolo=Animazioni.Gesto.ROVESCIATA;sim.passa(0..10,Offset(.9f,.45f),.2f,.85f,.353f)} else fai("porta"){sim.porta(Offset(.86f,.4f),.03f,1.8f)}
+  if(aereo) {fai("cross al volo"){sim.gestoAlVolo=Animazioni.Gesto.ROVESCIATA;sim.passa(0..10,Offset(.9f,.45f),.2f,.85f,.353f,preferito=1+giro%10)}
+   run{ run{val i=sim.possessore;val d=if(i<0)99f else hypot((pos[i].x-sim.x)*105,(pos[i].y-sim.y)*68);println("al volo giro $giro: chi $i (marcatore ${1+giro%10}) distanza ${"%.2f".format(d)} m alto ${"%.2f".format(sim.z*6)}")} }} else fai("porta"){sim.porta(Offset(.86f,.4f),.03f,1.8f)}
   val b=ScenaTiro.bersaglio(es,true,sim.y,true)
   fai("tiro $es"){sim.calcia(true,es,Offset(b.first,b.second),.33f,if(giro%5==0).5f else 0f,7L+giro,if(aereo)TipoGol.Tipo.TESTA else TipoGol.Tipo.RASOTERRA,if(aereo).38f else 0f)}
   val h=sim.z*6; repeat((3f/dt).toInt()){passo("dopo $es",true)}
