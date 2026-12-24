@@ -7,7 +7,19 @@
 
 Androcalcio — report (aggiornato 24/12/2026: PUBBLICATA la 0.9.175 / 184; 0.9.176 e 0.9.177 pronte sul ramo `feat/83k-avvio`). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12, VALE QUESTO)
+## COMANDO PER RIPARTIRE (24/12 ore 02, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.178". E' pubblicata, su `main`. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
+
+## 0.9.178 / 187 (24/12 notte, Sonnet): pubblicata
+- Marco (01:41): scenetta a ogni avvio, migliorata e con tasto Salta; poi le cose non fatte; pubblicare.
+- Giravolte: `Animazioni.kt`, velocita' mediata, due soglie, rotazione limitata (test `GiravolteTest`). Causa dedotta dal codice.
+- Giocatori fermi: `engine/Vivacita.kt`, chi e' lontano dalla palla si muove. Causa NON riprodotta: da verificare.
+- Replay nello stile scelto (anche 83Kfake) e aspetta il caricamento; portiere retroHD non piu' spezzato di lato; lettera A dei cartelloni; telecronaca sopra i nomi; "Pressione alta"; fumetti delle scenette in inglese; tasto SALTA.
+- Provato: banco (779 test, fallisce solo quello noto), build verdi. NON provato sul telefono: tutto.
+- NON fatto: grafica 83Kfake (volti, capelli, maglie: prima un'immagine da approvare); figura di Biagio (idem); Mister; intro nuova (serve il si' sul video); guai e consigli di Biagio in inglese; panchine 83Kfake; MakeHuman; fotografi sopra la porta in retroHD.
+- Decisioni aperte: gol subito +-9% va bene?
+
+## COMANDO PER RIPARTIRE (24/12, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.177" e "0.9.176". Stanno sul ramo `feat/83k-avvio`: controlla se sono gia' su `main`; si pubblicano solo col si' di Marco. Chiedi a Marco: 83Kfake parte? quanti fps? la palla e' naturale? Chiedi prima di pubblicare.
 
 ## 0.9.177 / 186 (23/12 notte, Opus): palla libera
