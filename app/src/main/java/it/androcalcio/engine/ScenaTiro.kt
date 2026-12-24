@@ -25,15 +25,7 @@ object ScenaTiro {
         val gkX: Float = if (casa) 0.955f else 0.045f, val gkY: Float = 0.5f, val portiere: Portieri.Dati = Portieri.Dati()
     ) {
         /** Gesto acrobatico del tiratore (rovesciata, tuffo, ecc.); null = calcio normale. */
-        val gestoTipo: Animazioni.Gesto? get() = when (tipo) {
-            TipoGol.Tipo.ROVESCIATA -> Animazioni.Gesto.ROVESCIATA
-            TipoGol.Tipo.SFORBICIATA -> Animazioni.Gesto.SFORBICIATA
-            TipoGol.Tipo.TUFFO_TESTA -> Animazioni.Gesto.TUFFO_TESTA
-            TipoGol.Tipo.TESTA -> Animazioni.Gesto.TESTA
-            TipoGol.Tipo.VOLEE -> Animazioni.Gesto.VOLEE
-            TipoGol.Tipo.TACCO -> Animazioni.Gesto.TACCO
-            else -> null
-        }
+        val gestoTipo: Animazioni.Gesto? get() = gesto(tipo)
         /** Avanzamento 0..1 del gesto acrobatico: parte 0,45 s prima del colpo, finisce 0,75 s dopo (colpo a 0,375). */
         val acrobazia: Float? get() = if (gestoTipo == null || t < -0.45f || t > 0.75f) null else ((t + 0.45f) / 1.2f).coerceIn(0f, 1f)
         /** Avanzamento del gesto del calcio 0..1 (l'impatto è al calcio); null se non sta calciando. */
@@ -55,6 +47,17 @@ object ScenaTiro {
             Esito.GOL -> 0.5f + (aY - 0.5f) * 0.45f
             Esito.FUORI -> 0.5f + (aY - 0.5f) * 0.35f
         }
+    }
+
+    /** Gesto al volo di un tipo di conclusione (null = calcio normale). */
+    fun gesto(tipo: TipoGol.Tipo?): Animazioni.Gesto? = when (tipo) {
+        TipoGol.Tipo.ROVESCIATA -> Animazioni.Gesto.ROVESCIATA
+        TipoGol.Tipo.SFORBICIATA -> Animazioni.Gesto.SFORBICIATA
+        TipoGol.Tipo.TUFFO_TESTA -> Animazioni.Gesto.TUFFO_TESTA
+        TipoGol.Tipo.TESTA -> Animazioni.Gesto.TESTA
+        TipoGol.Tipo.VOLEE -> Animazioni.Gesto.VOLEE
+        TipoGol.Tipo.TACCO -> Animazioni.Gesto.TACCO
+        else -> null
     }
 
     /** Punto di arrivo: gol dentro la rete (angolo opposto al tiro), parata sul portiere, fuori oltre il palo. */

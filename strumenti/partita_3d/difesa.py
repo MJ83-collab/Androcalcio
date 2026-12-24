@@ -101,11 +101,11 @@ def _guardia(k):
     c=2*np.pi*k;s=np.sin(c);u=max(0,s);w=max(0,-s);q=np.cos(c)
     P=dict(bacino=[0,0,0],corpo=[0,0,0],rbacino=[17,10+4*q,2*s],rbusto=[22,-4-4*q,-3*s],rtesta=[4,-6,0],mS='aperta',mD='aperta')
     gamba(P,'D',(40+14*u,17-9*q,12,60+30*u,-14+22*u));gamba(P,'S',(46+14*w,17+9*q,14,66+30*w,-16+22*w))
-    braccio(P,'D',(12+10*s,44,12,48));braccio(P,'S',(46-8*s,42,10,38));P['_y']=-basso(P);return P
+    braccio(P,'D',(6+10*s,24,16,62));braccio(P,'S',(34-10*s,28,14,56));P['_y']=-basso(P);return P
 GUARDIA=lambda k:_guardia(k%1)
 # marcatura stretta: a contatto, mano sul fianco dell'avversario
 def ADDOSSO(k):
-    c=2*np.pi*k;P=dict(bacino=[0,0,0],corpo=[4,0,-4],rbacino=[14,-10,0],rbusto=[18,14+3*np.sin(c),-3],rtesta=[4,8,0],mS='aperta',mD='aperta');gamba(P,'D',(30,12,8,46+4*np.sin(c),-12));gamba(P,'S',(34,16,10,50-4*np.sin(c),-14));braccio(P,'D',(-6,38,10,50));braccio(P,'S',(56,24,20,58+6*np.sin(c)));P['_y']=-basso(P);return P
+    c=2*np.pi*k;P=dict(bacino=[0,0,0],corpo=[4,0,-4],rbacino=[14,-10,0],rbusto=[18,14+3*np.sin(c),-3],rtesta=[4,8,0],mS='aperta',mD='aperta');gamba(P,'D',(30,12,8,46+4*np.sin(c),-12));gamba(P,'S',(34,16,10,50-4*np.sin(c),-14));braccio(P,'D',(-6,20,12,54));braccio(P,'S',(50,16,22,62+6*np.sin(c)));P['_y']=-basso(P);return P
 # ---- in piedi: arbitro, allenatori e chi ha subito il gol. (bacino, busto, gambaD, gambaS, braccioD, braccioS, testa)
 def fermo_(rb,rt,gd,gs,bd,bs,te,corpo=(0,0,0),md='pugno',ms='pugno'):
     P=dict(bacino=[0,0,0],corpo=list(map(float,corpo)),rbacino=list(map(float,rb)),rbusto=list(map(float,rt)),rtesta=[float(te[0]),float(te[1]),0.],mS=ms,mD=md);gamba(P,'D',gd);gamba(P,'S',gs);braccio(P,'D',bd);braccio(P,'S',bs);P['_y']=-basso(P);return P
@@ -120,14 +120,29 @@ CAPELLI=lambda k:fermo_((-4,0,0),(-10+on(k,2),on(k,5),0),G1,G2,(116,52,40,136),(
 FIANCHI=lambda k:fermo_((2,on(k,3),2),(10,on(k,5),0),G1,(0,10,10,4,0),(-22,44,52,96),(-22,44,52,96),(24,on(k,14)))                  # mani sui fianchi, scuote la testa
 PIEGATO=lambda k:fermo_((30,0,0),(48+on(k,3),0,0),(62,8,6,36,-10),(62,8,6,36,-10),(34,10,10,12),(34,10,10,12),(14+on(k,3),0))          # mani sulle ginocchia
 RABBIA=lambda k:fermo_((8,on(k,8,2),0),(14,on(k,14,2),0),(18,8,6,30,-4),(18,10,8,30,-4),(44-on(k,46,2),18,10,70),(30-on(k,30,2),18,10,80),(12,0))   # pugni giu' con rabbia
-APPLAUSO=lambda k:fermo_((4,on(k,6),0),(6,on(k,10),0),G1,(8,8,8,12,0),(74,4+10*abs(on(k,1,2)),34-10*abs(on(k,1,2)),62),(74,4+10*abs(on(k,1,2)),34-10*abs(on(k,1,2)),62),(-4,on(k,22)),md='aperta',ms='aperta')   # batte le mani: forza!
-INCITA=lambda k:fermo_((6,-6,0),(8,on(k,8),0),(14,8,6,20,0),(4,9,8,10,0),(100+on(k,34,2),20,0,46-on(k,30,2)),(60+on(k,14,2),30,0,60),(-6,on(k,18)),md='aperta',ms='aperta')   # su, su, avanti!
+APPLAUSO=lambda k:fermo_((4,on(k,6),0),(6,on(k,10),0),G1,(8,8,8,12,0),(40,2+9*abs(on(k,1,2)),46-14*abs(on(k,1,2)),84),(40,2+9*abs(on(k,1,2)),46-14*abs(on(k,1,2)),84),(-4,on(k,22)),md='aperta',ms='aperta')   # batte le mani davanti al petto: forza!
+INCITA=lambda k:fermo_((6,-6,0),(8,on(k,8),0),(14,8,6,20,0),(4,9,8,10,0),(84+on(k,22,2),26,6,84-on(k,20,2)),(62+on(k,14,2),26,6,72),(-6,on(k,18)),md='aperta',ms='aperta')   # su, su, avanti!
 INDICA=lambda k:fermo_((4,8,0),(6,12,0),(16,6,4,20,0),G2,(94+on(k,4,2),4,0,4),(18,16,10,52),(-2,-8),md='aperta')                       # indica il centrocampo: si riparte
 CONSOLA=lambda k:fermo_((8,0,0),(12,on(k,4),0),(12,6,4,16,0),G2,(66+on(k,6,2),14,16,30),(20,16,10,40),(12,-10),md='aperta')            # mano sulla spalla del compagno
 def PANCHINA(k):                                                                                                                       # riserve sedute in panchina
     P=dict(bacino=[0,0,0],corpo=[0,0,0],rbacino=[-4,0,0],rbusto=[8+on(k,2),0,0],rtesta=[2,on(k,14),0]);gamba(P,'D',(88,9,4,86,4));gamba(P,'S',(88,9,4,86,4));braccio(P,'D',(34,8,14,56));braccio(P,'S',(34,8,14,56));P['_y']=-basso(P);return P
 def SEDUTO_GOL(k):                                                                                                                     # portiere seduto, gomiti sulle ginocchia
     P=dict(bacino=[0,0,0],corpo=[-34,0,0],rbacino=[0,0,0],rbusto=[56+on(k,2),0,0],rtesta=[52+on(k,3),0,0],mS='pugno',mD='pugno');gamba(P,'D',(104,14,8,112,10));gamba(P,'S',(96,16,10,102,10));braccio(P,'D',(62,16,30,70));braccio(P,'S',(62,16,30,70));P['_y']=-basso(P);return P
+def SU(k):                                                                                                                             # braccia al cielo: distese, pugni, molleggia
+    b=.5+.5*np.sin(4*np.pi*k);r=on(k,1);return fermo_((-3,0,2*r),(-8,4*r,-3*r),(12+8*b,7,6,22+14*b,-4),(10+8*b,8,8,20+14*b,-4),(164+6*r,17,0,16+10*b),(164-6*r,17,0,16+10*b),(-14,8*r))
+def PUGNO(k):                                                                                                                          # un pugno in alto, l'altro stretto al fianco
+    b=.5+.5*np.sin(4*np.pi*k);r=on(k,1);return fermo_((-2,-6,1),(-6,-6+3*r,-2),(8+3*b,8,8,14+4*b,0),(5,9,8,10,0),(92+14*b,24,8,104-10*b),(10,16,22,84+4*b),(-8,6+4*r))   # gomito piegato, pugno all'altezza della testa: mai il braccio teso
+def VIGILE(k):                                                                                                                         # segue il gioco: ginocchia morbide, gomiti vicini al corpo
+    r=on(k,1);return fermo_((9,3*r,1.5*r),(11,-3*r,-1.5*r),(24+3*r,8,8,34+4*r,-6),(20-3*r,9,9,30-4*r,-6),(4+5*r,11,16,48),(8-5*r,11,16,52),(-6,4*r))
+def CURA(k):                                                                                                                           # medico in ginocchio accanto al ferito, mani sulla gamba
+    r=on(k,1,2);P=dict(bacino=[0,0,0],corpo=[0,0,0],rbacino=[24,0,0],rbusto=[44+2*r,3*r,0],rtesta=[14,5*on(k,1),0]);gamba(P,'D',(18,8,4,112,40));gamba(P,'S',(96,10,6,108,-6));braccio(P,'D',(62+7*r,4,14,24));braccio(P,'S',(58-7*r,4,14,26));P['_y']=-basso(P);return P
+def FERITO(k):                                                                                                                         # sulla schiena, si tiene il ginocchio e si dondola
+    r=on(k,1);P=dict(bacino=[0,0,0],corpo=[-88+2*r,0,5*r],rbacino=[2,0,0],rbusto=[20+3*r,0,0],rtesta=[20+6*on(k,1,2),8*r,0]);gamba(P,'D',(92+5*r,2,2,104,14));gamba(P,'S',(46-5*r,12,14,86,6));braccio(P,'D',(44,4,14,20));braccio(P,'S',(56,0,34,22));P['_y']=-basso(P);P['bacino']=[0,0,0];return P
+def BARELLATO(k):                                                                                                                      # sdraiato sulla barella, un braccio sulla fronte
+    r=on(k,1);P=dict(bacino=[0,0,0],corpo=[-90,0,0],rbacino=[0,0,0],rbusto=[4+r,0,0],rtesta=[8,10*r,0]);gamba(P,'D',(34,3,3,58,16));gamba(P,'S',(2,3,6,6,24));braccio(P,'D',(150,20,60,128));braccio(P,'S',(4,7,10,16));P['_y']=-basso(P);return P
+def TIENE(k):                                                                                                                          # portiere in piedi con la palla fra le braccia (le mani le mette il motore sulla palla)
+    r=on(k,1);return fermo_((3,2*r,1*r),(6,-2*r,-1*r),(9,7,8,14,-2),(5,8,9,9,-1),(34,2,44,112),(34,2,44,112),(-4,14*r))
+NUOVE=[('vigile',VIGILE,16),('pugno',PUGNO,12),('cura',CURA,12),('ferito',FERITO,16),('barellato',BARELLATO,8),('tiene',TIENE,12)]
 if __name__=='__main__':
     for n,c in dict(TUFFO=TUFFO,TUFFO_ALTO=TUFFO_ALTO,UNA_MANO=UNA_MANO,RIFLESSO=RIFLESSO,PUGNI=PUGNI,PRESA=PRESA,SCIVOLATA=SCIVOLATA,CONTRASTO=CONTRASTO,AFFONDO=AFFONDO,MURO=MURO,SPALLATA=SPALLATA,CADUTA=CADUTA).items():
         r={};y=[]

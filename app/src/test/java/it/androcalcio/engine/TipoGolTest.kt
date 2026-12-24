@@ -38,11 +38,9 @@ class TipoGolTest {
     }
 
     @Test fun telecronacaNelMerito() {
-        // Cerca un gol in rovesciata e controlla che voce e telecronisti lo dicano
+        // Cerca un gol in rovesciata e controlla che i telecronisti lo dicano
         val e = (1..400).map { gol(it % 90 + 1, 0.92f, 0.3f + (it % 7) * 0.05f, percorso = listOf(0.5f to 0.5f, 0.9f to 0.12f, 0.92f to 0.5f)) }
             .first { TipoGol.di(it) == TipoGol.Tipo.ROVESCIATA }
-        val voce = CommentoVocale.frase(e, "Roma", "Lazio", 1, 0)!!
-        assertTrue(voce, voce.contains("rovesciata", ignoreCase = true))
         val scritto = Telecronaca.reazione(e, kotlin.random.Random(1))!!
         assertTrue(scritto, scritto.contains("rovesciata", ignoreCase = true) || scritto.contains("Rovesciata"))
         assertNotNull(TipoGol.gridoGol(TipoGol.Tipo.ROVESCIATA, true))

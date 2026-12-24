@@ -6,6 +6,11 @@ from articola import *;import fisica as FI
 src=open('/home/claude/androcalcio/strumenti/intro_hd/filmato.py').read();a=src.index('def tuffo');exec(src[a:src.index('def linee_area')])
 lisc=liscio;B=PO._B;cor=PO.corri
 import difesa as DF
+_fermo0=PO.fermo
+def _fermo(k):
+    """in piedi rilassato: braccia lungo i fianchi, peso che passa piano da una gamba all'altra (24/12: prima le braccia restavano staccate dal corpo)"""
+    r=sin(k);p=dict(_fermo0(k));p.update(bacino=[.014*r,.972,0],rbacino=[2,3,1.6*r],rbusto=[4+1.0*sin(k),-3,-1.8*r],manoS=[.247+.006*r,.930,.055],manoD=[-.247+.006*r,.930,.045],gomitoS=[.22,-.15,-1],gomitoD=[-.22,-.15,-1],piedeS=[.115,.08,-.03],piedeD=[-.135,.08,.07]);return p
+PO.fermo=_fermo
 def clip(c,sp=1):return lambda k:c(k*c.fine,sp)      # gesti di difesa.py: la mossa intera, dall'inizio a quando e' di nuovo in piedi
 def mano(p,s,d,gs=(1,-.3,-.4)):p.update(manoS=s,manoD=d,gomitoS=list(gs),gomitoD=[-gs[0],gs[1],gs[2]]);return p
 def tuffo_(k,v):
@@ -119,8 +124,8 @@ def da_fermo(f,w0=.12,w1=0.,gira=0.):
 # nome: (fotogrammi, funzione, si ripete)
 C,U=1,0
 M={'fermo':(16,PO.fermo,C),'cammina':(20,_passi(1.5,20),C),'corre':(20,_passi(6.2,20),C),'pronto':(12,PO.pronto,C),'tiro':(30,_calcio('tiro',30,-.36,.42),U),'passa':(24,_calcio('passa',24,-.32,.32),U),
- 'su':(10,PO.su,C),'salto':(12,PO.salto,C),'corre_su':(16,PO.corre_su,C),'corre_pugno':(16,PO.corre_pugno,C),'aereo':(16,PO.aereo,C),'ginocchia':(10,PO.ginocchia,C),'capriola':(20,PO.capriola,C),'disteso':(10,PO.disteso,C),'culla':(12,PO.culla,C),'robot':(4,PO.robot,C),'gallina':(12,PO.gallina,C),'urlo':(8,PO.urlo,C),'deluso1':(6,PO.deluso1,C),'deluso2':(6,PO.deluso2,C),
- 'tuffoS':(54,clip(DF.TUFFO),U),'tuffoD':(54,clip(DF.TUFFO,-1),U),'scivolata':(36,clip(DF.SCIVOLATA),U),'caduta':(42,clip(DF.CADUTA),U),'testa':(24,da_fermo(_t,.10,.16),U),'presa':(22,clip(DF.PRESA),U),'contrasto':(16,clip(DF.CONTRASTO),U),'spallata':(18,clip(DF.SPALLATA),U),'protesta':(12,protesta,C),'rovesciata':(32,da_fermo(_r,.10,0.,180.),U),'tuffo_testa':(20,testa_tuffo,U),'tacco':(14,tacco,U),'controllo':(12,controlla,U),'petto':(12,petto,U),
+ 'su':(10,DF.SU,C),'salto':(12,PO.salto,C),'corre_su':(16,PO.corre_su,C),'corre_pugno':(16,PO.corre_pugno,C),'aereo':(16,PO.aereo,C),'ginocchia':(10,PO.ginocchia,C),'capriola':(20,PO.capriola,C),'disteso':(10,PO.disteso,C),'culla':(12,PO.culla,C),'robot':(4,PO.robot,C),'gallina':(12,PO.gallina,C),'urlo':(8,PO.urlo,C),'deluso1':(6,PO.deluso1,C),'deluso2':(6,PO.deluso2,C),
+ 'tuffoS':(54,clip(DF.TUFFO),U),'tuffoD':(54,clip(DF.TUFFO,-1),U),'scivolata':(36,clip(DF.SCIVOLATA),U),'caduta':(42,clip(DF.CADUTA),U),'testa':(24,da_fermo(_t,.10,.16),U),'presa':(22,clip(DF.PRESA),U),'contrasto':(16,clip(DF.CONTRASTO),U),'spallata':(18,clip(DF.SPALLATA),U),'protesta':(12,protesta,C),'rovesciata':(32,da_fermo(_r,.16),U),'tuffo_testa':(20,testa_tuffo,U),'tacco':(14,tacco,U),'controllo':(12,controlla,U),'petto':(12,petto,U),
  'corsetta':(20,_passi(3.4,20),C),'volee':(30,_calcio('tiro',30,-.36,.42,.8),U),'doppio_passo':(34,_finta(34),U),'veronica':(26,_veronica(26),U),
  'tuffoaS':(54,clip(DF.TUFFO_ALTO),U),'tuffoaD':(54,clip(DF.TUFFO_ALTO,-1),U),'unamanoS':(54,clip(DF.UNA_MANO),U),'unamanoD':(54,clip(DF.UNA_MANO,-1),U),'riflessoS':(22,clip(DF.RIFLESSO),U),'riflessoD':(22,clip(DF.RIFLESSO,-1),U),'pugni':(24,clip(DF.PUGNI),U),
  'guardia':(20,DF.GUARDIA,C),'addosso':(8,DF.ADDOSSO,C),'affondo':(18,clip(DF.AFFONDO),U),'muro':(18,clip(DF.MURO),U),
@@ -138,6 +143,13 @@ def tutte():
         J.append(dict(n='c_'+n,da=pos,q=16,c=1));pos+=16
     for i in range(8):O.append(matrice(DF.PANCHINA,i/8))      # in fondo: l'ordine e' quello di Scena83K.MOSSE
     J.append(dict(n='panchina',da=pos,q=8,c=1));pos+=8
+    import pose_foto as PF
+    for n,f,N in PF.POSE:
+        for i in range(N):O.append(ossa(f(i/N)))
+        J.append(dict(n=n,da=pos,q=N,c=1));pos+=N
+    for n,f,N in DF.NUOVE:                                    # 24/12 sera
+        for i in range(N):O.append(matrice(f,i/N))
+        J.append(dict(n=n,da=pos,q=N,c=1));pos+=N
     return np.stack(O).astype('<f4'),J
 if __name__=='__main__':
     D='/home/claude/androcalcio/app/src/main/assets/k83/';O,J=tutte()

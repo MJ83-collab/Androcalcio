@@ -51,7 +51,7 @@ class Scena83KTest {
         val f = Scena83K.formazione(uomini, SponsorCane.NOMI, 0xC4182C to 0xF5F5F5, false)
         val s = Scena83K.stato(0.5f, 0.5f, 0.3f, 4, false, 0.5f to 0.5f, true, 3,
             (0 until 22).map { Scena83K.Uomo(0.44f + 0.012f * (it % 11), if (it < 11) 0.52f else 0.46f, 0f, -1.57f, "fermo", 0.2f) }, Scena83K.Cane(0.5f, 1.02f, 1f, "galoppa", 0.3f, Triple(0.51f, 1.02f, 0.4f)))
-        assertEquals(10 + 22 * 6 + 6 + 4 + 2 + 4, s.split(",").size)
+        assertEquals(10 + 22 * 6 + 6 + 4 + 2 + 4 + 5, s.split(",").size)   // in fondo: chi tiene la palla, come, occhi, barella, pazzie
         assertEquals(1, s.split(",").count { it.toIntOrNull() == null })   // solo il fumetto è testo
         val b = File(cartella.parentFile.parentFile.parentFile.parentFile, "build").apply { mkdirs() }
         File(b, "k83_messaggi.json").writeText("{\"f\":$f,\"s\":[$s]}")

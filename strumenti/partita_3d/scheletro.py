@@ -23,7 +23,7 @@ def ossa(pose,pos=(0,0,0),yaw=0.):
     collo=petto+Rc@(O['collo']-O['petto']);Rn=rot(g('rbusto',[0,0,0])*.5+g('rtesta',[0,0,0])*.5);metti(3,Rn,O['collo'],collo);tes=collo+Rn@(O['testa']-O['collo']);metti(4,Rh,O['testa'],tes)
     for i,(n,s) in enumerate((('S',1),('D',-1))):
         m=A(s,1,1);rs,rg,rp=O['spalla']*m,O['gomito']*m,O['polso']*m;h=g('mano'+n,[s*.3,.95,.1]);sh=petto+Rc@(rs-O['petto'])
-        al=nz(h-sh);sh=sh+Rc@A(0,1,0)*max(0,al[1])*.045+Rc@A(-s,0,0)*max(0,al[1])*.02     # la spalla sale quando il braccio si alza
+        al=nz(h-sh);sh=sh+Rc@A(0,1,0)*max(0,al[1])*.062+Rc@A(-s,0,0)*max(0,al[1])*.034     # la spalla sale quando il braccio si alza
         po=g('gomito'+n,[s*.4,-.5,-.8]);e,w,p=ik(sh,h,.285,.255,po);rp0=A(s*.25,0,-1)
         F0=tela(rg-rs,rp0);F=tela(e-sh,p);metti(5+i,F@F0.T,rs,sh);Fa0=tela(rp-rg,rp0);Fa=tela(w-e,p);Ra=Fa@Fa0.T;metti(7+i,Ra,rg,e);metti(9+i,Ra@rx(np.radians(-8)),rp,w)
         ra,rk,rc=O['anca']*m,O['ginocchio']*m,O['caviglia']*m;q=pel+Rp@(ra-O['bacino']);f=g('piede'+n,[s*.12,.08,0]);k,f,p=ik(q,f,.4433,.4306,g('ginocchio'+n,[s*.12,0,1]))

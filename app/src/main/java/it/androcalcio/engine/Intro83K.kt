@@ -17,7 +17,9 @@ object Intro83K {
     class Attore(val chi: Int, val x: Float, val z: Float, val vx: Float, val vz: Float, val mossa: String, val k: Float = 0f, val salto: Float = 0f)
     class Quadro(val attori: List<Attore>, val palla: FloatArray, val cine: FloatArray, val arbitro: Pair<Float, Float> = -8f to -20f,
                  /** Biagio: x, z, mossa, k (null = non c'è). */
-                 val biagio: Attore? = null, val scritta: String? = null)
+                 val biagio: Attore? = null, val scritta: String? = null,
+                 /** L'arbitro porta il pallone sotto il braccio; gli occhi di tutti seguono la palla. */
+                 val portaPalla: Boolean = false, val guardano: Boolean = true)
 
     const val MISTER = 20
     /** Il titolo compare qui; dopo la scena resta viva. */
@@ -64,7 +66,7 @@ object Intro83K {
         l += Attore(MISTER, -11f, -30f, 0f, 1f, "applauso", ciclo(t * 0.9f))
         val k = liscio(t / 4f)
         return Quadro(l, floatArrayOf(0.20f, 0.95f, z + 0.27f), floatArrayOf(-2.4f + 2.7f * k, 0.55f + 0.55f * k, z + 4.4f + 1.4f * (1 - k), 0.05f * k, 1.35f, z - 0.6f, 42f), 0f to z,
-            scritta = if (t in 0.5f..3.6f) "MARCO JANNINO" else null)
+            scritta = if (t in 0.5f..3.6f) "MARCO JANNINO" else null, portaPalla = true, guardano = false)
     }
 
     // --- fuga sulla fascia: finta, scivolata saltata di lato, pallone spinto avanti e rincorso
@@ -92,15 +94,19 @@ object Intro83K {
     private fun rovesciata(t: Float, gol: Boolean, vista: Int): Quadro {
         val durata = 1.25f; val contatto = 0.53f
         val kr = contatto + t / durata
+        // prima dello stacco: legge il cross, arretra di due metri a piccoli passi con gli occhi sul pallone, si pianta (24/12)
+        val stacco = -contatto * durata
         val l = ArrayList<Attore>()
         // l'eroe da' le spalle alla porta, aspetta il cross e si alza
-        l += Attore(0, EX, EZ, 1f, 0f, "rovesciata", kr.coerceIn(0.03f + 0.01f * sin(t * 4f), 0.99f))   // la mossa ha gia' le spalle girate alla porta
-        l += Attore(1, 36.5f, -7f, 1f, 0.6f, "pronto", ciclo(t * 0.7f + 3f)); l += Attore(2, 38f, 8f, 1f, -0.7f, "pronto", ciclo(t * 0.9f + 3f))
-        l += Attore(3, 30f, -2f, 1f, 0f, "pronto", ciclo(t + 3f)); l += Attore(4, 43f, -27f, -0.2f, 1f, "fermo", ciclo(t + 3f)); l += Attore(5, 27f, 12f, 1f, 0f, "pronto", ciclo(t + 3f))
+        if (t < stacco) { val s = stacco - t; val via = liscio((s - 0.25f) / 1.5f)
+            l += Attore(0, EX - 1.9f * via, EZ + 0.7f * via, -1f, 0.55f * via, "vigile", ciclo(t * 0.6f + 3f)) }
+        else l += Attore(0, EX, EZ, -1f, 0f, "rovesciata", kr.coerceIn(0f, 0.99f))
+        l += Attore(1, 36.5f, -7f, 1f, 0.6f, "vigile", ciclo(t * 0.7f + 3f)); l += Attore(2, 38f, 8f, 1f, -0.7f, "vigile", ciclo(t * 0.9f + 3f))
+        l += Attore(3, 30f, -2f, 1f, 0f, "vigile", ciclo(t + 3f)); l += Attore(4, 43f, -27f, -0.2f, 1f, "fermo", ciclo(t + 3f)); l += Attore(5, 27f, 12f, 1f, 0f, "vigile", ciclo(t + 3f))
         // portiere: sulla linea, poi in volo verso l'angolo (piu' tardi della palla)
         val tp = t - 0.14f; val meta = floatArrayOf(52.5f, if (gol) 1.95f else 3.6f, if (gol) -2.75f else -3.2f)
         l += if (tp < 0f) Attore(6, 51.3f, 0.1f, -1f, 0f, "pronto", ciclo(t * 0.8f + 2f)) else Attore(6, 51.3f, 0.1f - 2.1f * liscio(tp / 0.75f), -1f, 0f, "tuffoaD", min(0.99f, tp / Portieri.Mossa.TUFFO.durata))
-        val guarda = if (t < 0.1f) "pronto" else if (gol) "capelli" else "fermo"
+        val guarda = if (t < 0.1f) "vigile" else if (gol) "capelli" else "fermo"
         l += Attore(7, 44.6f, 2.1f, -1f, -0.4f, guarda, ciclo(t * 0.4f + 2f)); l += Attore(8, 40.6f, -2.4f, 1f, 0.8f, guarda, ciclo(t * 0.4f + 3f))
         l += Attore(9, 45.5f, -5.5f, -1f, 0.5f, guarda, ciclo(t * 0.4f + 4f)); l += Attore(10, 37.5f, 4.5f, 1f, -0.4f, guarda, ciclo(t * 0.4f + 5f))
         l += Attore(MISTER, 9f, -36f, 1f, 0.6f, "piegato", ciclo(t + 3f))
@@ -141,13 +147,13 @@ object Intro83K {
     // --- titolo: l'eroe e un avversario si contendono la palla, il Mister dietro, Biagio seduto davanti
     private fun finale(t: Float, gol: Boolean): Quadro {
         val l = ArrayList<Attore>(); val z = -6f
-        l += Attore(0, -0.75f, z, 0.25f, 1f, if (gol) "su" else "fianchi", ciclo(t * (if (gol) 1.0f else 0.35f)))
-        l += Attore(7, 0.85f, z - 0.25f, -0.25f, 1f, if (gol) "applauso" else "indica", ciclo(t * 0.8f))
-        l += Attore(MISTER, 0.05f, z - 1.15f, 0f, 1f, if (gol) "incita" else "rabbia", ciclo(t * 0.7f))
+        l += Attore(0, -0.75f, z, 0.25f, 1f, if (gol) "pugno" else "fianchi", ciclo(t * (if (gol) 0.55f else 0.35f)))
+        l += Attore(7, 0.85f, z - 0.25f, -0.25f, 1f, if (gol) "conserte" else "indica", ciclo(t * (if (gol) 0.22f else 0.8f)))
+        l += Attore(MISTER, 0.05f, z - 1.15f, 0f, 1f, if (gol) "su" else "rabbia", ciclo(t * (if (gol) 0.5f else 0.7f)))
         for (i in listOf(1, 2, 3, 4, 5, 6, 8, 9, 10)) l += Attore(i, -30f + i * 6f, z - 44f + 20f, 0f, 1f, "fermo", ciclo(t * 0.3f + i * 0.1f))
         val giro = 0.35f * sin(t * 0.35f)
         return Quadro(l.sortedBy { it.chi }, floatArrayOf(-0.28f, 0.12f, z + 0.75f), floatArrayOf(giro, 1.05f, z + 6.4f, 0f, 2.05f, z, 41f), 26f to z - 20f,
-            Attore(0, 0.32f, z + 0.95f, 0f, 1f, "seduto", ciclo(t * 0.4f)))
+            Attore(0, 0.32f, z + 0.95f, 0f, 1f, "seduto", ciclo(t * 0.4f)), guardano = false)
     }
 
     // ---- Ingresso in campo prima della partita

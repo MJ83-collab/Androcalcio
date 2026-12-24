@@ -92,6 +92,10 @@ data class Omino3D(
     val verso: Float? = null,
     /** Sta marcando il portatore: si muove di lato guardando la palla. */
     val marca: Boolean = false,
+    /** 24/12: sta per colpire in rovesciata, dà le spalle alla porta (stile 83Kfake). */
+    val diSpalle: Boolean = false,
+    /** Modalità Testoni in retroHD: grandezza del corpo e della testa. */
+    val corpo: Float = 1f, val testa: Float = 1f,
     // 09/12: divisa del gioco (stile, secondo colore, colletto); null = maglia a tinta unita
     val kit: it.androcalcio.engine.Maglie.Kit? = null,
 )
@@ -199,16 +203,28 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Replay (lavoro 107): telecamera imposta da fuori (null = quella scelta nelle opzioni). */
             telecamera: it.androcalcio.ui.Telecamera.Tipo? = null,
             /** Scena filmata (24/12: intro, ingresso, festa): inquadratura di [it.androcalcio.engine.Scena83K.CINEPRESA], solo stile 83Kfake; niente tabellone né radar. */
-            cinepresa: FloatArray? = null) {
+            cinepresa: FloatArray? = null,
+            /** 24/12: soccorsi completi (barella vera, medici, ferito) per lo stile 83Kfake. */
+            soccorsi: Soccorsi83K? = null,
+            /** Chi tiene il pallone fra le mani (id del portiere; -999 = l'arbitro lo porta sotto il braccio; 0 = nessuno). */
+            tiene: Long = 0L,
+            /** Scena filmata: gli occhi seguono la palla. */
+            guardano: Boolean = true,
+            /** Gioco fermo (fischio, soccorsi): ci si rilassa. */
+            giocoFermo: Boolean = false,
+            /** Effetti speciali (null = scena senza partita). */
+            segnali: SegnaliFx? = null) {
     // Corpi veri (24/12): nessuno attraversa nessuno, nei due stili. Le scene filmate hanno già i posti giusti
     val corpi = remember { it.androcalcio.engine.Corpi.Memoria() }
     @Suppress("NAME_SHADOWING") val omini = if (cinepresa != null || scenetta || allenamento || omini.size < 2) omini else distanzia(corpi, omini, bx, by, festa != null)
     // Stile 83Kfake (23/12): stessa partita, altro motore grafico; se non parte si torna da soli a retroHD
     if (it.androcalcio.ui.StilePartita.in83K && hud != null && !hud.stemmi && !allenamento) {
         if (cinepresa == null && !scenetta && it.androcalcio.ui.StilePartita.scenaSopra > 0) { Box((if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(256f / 224f)).background(Color(0xFF0A1020))); return }
-        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro, scenetta, cinepresa), meteo, modifier, riempi)
+        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro, scenetta, cinepresa, soccorsi, tiene, guardano, giocoFermo, segnali), meteo, modifier, riempi)
         return
     }
+    val fxMem = remember { it.androcalcio.engine.EffettiSpeciali.Memoria() }
+    val fxScena = remember { arrayOfNulls<it.androcalcio.engine.EffettiSpeciali.Scena>(1) }
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
     // Telecamere dei calci piazzati (Marco 07/12, come ISS): bassa e dietro il pallone, guarda la porta
     val camDx = remember { it.androcalcio.engine.Prospettiva(vistaMetri = 24f, arretra = 15f, altezza = 7f, taglio = 0f, yaw = (Math.PI / 2).toFloat(), inseguimento = 0.2f) }
@@ -354,7 +370,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             drawPath(telo, Color(0xFF8A1C1C), style = Stroke(width = (0.05f * u).coerceAtLeast(1f)))
             for (lato in listOf(-1f, 1f)) drawLine(Color(0xFF666666), s(cx - lx * 1.25f, cy + ly * lato, q), s(cx + lx * 1.25f, cy + ly * lato, q), (0.05f * u).coerceAtLeast(1f))
         }
-        if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
+        if (pallaInPorta) pallaFx(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE, fxMem)
         // 24/12: i fotografi oltre la porta (più in alto sullo schermo) si disegnano prima, così la porta li copre
         val fotografiOmini = if (!allenamento && it.androcalcio.ui.Grafica.livello >= 1) fotografiDietro() else emptyList()
         val oltre = fotografiOmini.filter { s(it.x, it.y).y < s(if (it.x < 0.5f) 0f else 1f, 0.5f).y }.map { it.id }.toHashSet()
@@ -412,6 +428,12 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 val giu = o.forza == Animazioni.Gesto.SCIVOLATA || o.forza == Animazioni.Gesto.TUFFO || o.forza == Animazioni.Gesto.INCIAMPO
                 FangoPartita.sporca(o.id, terra * dt * (if (giu) 0.22f else 0.0016f))
             }
+            // Effetti speciali (24/12): stesso motore di 83Kfake
+            if (segnali != null && hud != null && it.androcalcio.ui.EffettiScelti.attivi) {
+                val sc = scenaFx(segnali, omini, animazioni.st, bx, by, quota.coerceIn(0f, 1f) * QUOTA_MAX, dt, arbitro, gestoArbitro, festa, piazzato != null, tiene != 0L,
+                    tifo?.coloriCasa ?: (Color(hud.casa.colorPrimary) to Color(hud.casa.colorSecondary)))
+                it.androcalcio.engine.EffettiSpeciali.passo(fxMem, sc); fxScena[0] = sc
+            } else if (fxScena[0] != null) { fxMem.azzera(); fxScena[0] = null }
             if (hud != null) RegistroAzione.passo(ns, omini, bx, by, quota, festa?.third)
             // Rumore del tocco di palla (passaggi e tiri), come in ISS
             if (animazioni.calci > 0) it.androcalcio.engine.Suoni.campo.suona(it.androcalcio.engine.Suoni.Effetto.TOCCO)
@@ -435,7 +457,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             if (o.id in oltre) continue
             val piedi = s(o.x, o.y)
             val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
-            if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE); pallaDisegnata = true }
+            if (!pallaDisegnata && pallaTerra.y < piedi.y) { pallaFx(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE, fxMem); pallaDisegnata = true }
             // Anello arancione sotto chi ha la palla, come in ISS
             if (o === conPalla && hypot((o.x - bx) * Falso3D.LUNGHEZZA, (o.y - by) * Falso3D.LARGHEZZA) < 3f) anello(piedi, AnelloPalla, px)
             // Secondo anello sotto il difensore che va sul portatore, come in ISS
@@ -450,7 +472,9 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             val oo = if (ombraPalla && !o.attesa) o.copy(attesa = true) else o
             // Giocatore HD in 3D (07/12), anche il tuffo del portiere
             @Suppress("UNUSED_VARIABLE") val dt0 = dirTuffo
-            atletaHD(if (hud != null && o.id > 0L) FangoPartita.di(o.id).let { f -> if (f > 0.03f) oo.copy(sporco = f) else oo } else oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]], sera)
+            val pazzo = fxScena[0]?.assurda == true
+            val o1 = if (!pazzo) oo else oo.copy(corpo = if (o === arb) it.androcalcio.engine.EffettiSpeciali.ARBITRO else fxMem.corpi[o.id] ?: 1f, testa = it.androcalcio.engine.EffettiSpeciali.TESTONE * (fxMem.teste[o.id] ?: 1f))
+            atletaHD(if (hud != null && o.id > 0L) FangoPartita.di(o.id).let { f -> if (f > 0.03f) o1.copy(sporco = f) else o1 } else o1, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]], sera)
             if (o.id in -829L..-810L) {
                 macchinaFoto(::s, o, metro(o.x, o.y), ns)
             } else if (o === arb && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.NESSUNO && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.VAR) {
@@ -488,7 +512,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
                 drawRect(Color(0xFFFFEB3B), Offset(m1.x, m1.y + 0.075f * u), Size(0.22f * u, 0.075f * u))
             }
         }
-        if (!pallaDisegnata) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
+        if (!pallaDisegnata) pallaFx(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE, fxMem)
         if (scrittaArbitro != null) {   // punizione: passi contati e distanza sopra la testa dell'arbitro
             val q = s(arbitro.x, arbitro.y, 2.7f)
             val testo = if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(scrittaArbitro) else scrittaArbitro
@@ -509,6 +533,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (biagio != null && biagio.y <= 0.5f) biagioInCampo(biagio, cam)
         if (biagio != null) biagioSopra(biagio, cam) { i -> animazioni.st[-891L - i]?.mano }
         tifo?.spettacolo?.let { sp -> if (cam.yaw == 0f && !allenamento) fumoInCampo(cam, sp, tifo, System.nanoTime(), it.androcalcio.ui.Grafica.livello) }
+        fxScena[0]?.let { sc -> effettiVista(fxMem, sc, ::s, ::metro) }
         cielo3D(meteo, ns, scala)
         if (hud != null) radar(omini, bx, by, size.width / largoK)
         }
@@ -1051,6 +1076,14 @@ private fun DrawScope.anello(c: Offset, col: Color, px: Float) =
 private fun ombra(c: Color) = Color(c.red * 0.74f, c.green * 0.74f, c.blue * 0.74f, c.alpha)
 
 /** Pallone con ombra a terra: più è alto, più l'ombra resta lontana e piccola. */
+/** La palla, oppure (Modalità Testoni) quello che è diventata. */
+private fun DrawScope.pallaFx(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float, neve: Boolean, m: it.androcalcio.engine.EffettiSpeciali.Memoria) {
+    if (m.palla < 0) { palla(s, bx, by, quota, scala * m.pallaGrande, neve); return }
+    val t = s(bx, by, 0f); val r = scala * 0.17f * m.pallaGrande
+    drawOval(Color.Black.copy(alpha = 0.3f), Offset(t.x - r, t.y - r * 0.4f), Size(2 * r, 0.8f * r))
+    simboloFx(it.androcalcio.engine.EffettiSpeciali.SIMBOLI[m.palla], s(bx, by, quota.coerceIn(0f, 1f) * QUOTA_MAX + 0.17f * m.pallaGrande), r * 2.2f, 1f)
+}
+
 private fun DrawScope.palla(s: Proietta, bx: Float, by: Float, quota: Float, scala: Float, neve: Boolean = false) {
     val q = quota.coerceIn(0f, 1f) * QUOTA_MAX
     val terra = s(bx, by, 0f)

@@ -481,11 +481,12 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     }
     // Testa: viso verso dove guarda, capelli dietro e sopra
     parti += (pr(testa) - 0.15f) to {
-        val c = sc(testa)
-        val avanti = sc(P(testa.u + 0.1f, testa.v, testa.z)).let { Offset(it.x - c.x, it.y - c.y) }
+        val c0 = sc(testa); val kT = o.testa
+        val c = Offset(c0.x, c0.y - 0.13f * m * (kT - 1f))      // il testone cresce verso l'alto, il collo resta al suo posto
+        val avanti = sc(P(testa.u + 0.1f, testa.v, testa.z)).let { Offset((it.x - c0.x) * kT, (it.y - c0.y) * kT) }
         val faccia = -(fx * cam.avantiX + fy * cam.avantiY)          // > 0: guarda la telecamera
         cilindro(sc(collo), c, 0.05f, 0.05f, ombraC(pelle, 0.85f))
-        val r = 0.14f * m   // testa un po' grande, come in ISS
+        val r = 0.14f * m * kT   // testa un po' grande, come in ISS
         if (sagoma) drawCircle(nero, r * 1.12f + kSagoma, Offset(c.x, c.y - 0.02f * m)) else {
         val capelliC = Offset(c.x - avanti.x * 0.35f, c.y - avanti.y * 0.35f - 0.025f * m)
         val visoC = Offset(c.x + avanti.x * 0.42f, c.y + avanti.y * 0.42f + 0.012f * m)
@@ -526,7 +527,8 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         if (faccia > -0.2f && m > 8f) {
             val dl = sc(P(testa.u + 0.1f, testa.v + 0.04f, testa.z + 0.01f)); val dr = sc(P(testa.u + 0.1f, testa.v - 0.04f, testa.z + 0.01f))
             val sposta = Offset(0f, alza * 0f)
-            drawCircle(Color(0xFF1A1A1A), 0.016f * m, dl + sposta); drawCircle(Color(0xFF1A1A1A), 0.016f * m, dr + sposta)
+            fun occhio(p: Offset) = Offset(c.x + (p.x - c0.x) * kT, c.y + (p.y - c0.y) * kT)
+            drawCircle(Color(0xFF1A1A1A), 0.016f * m * kT, occhio(dl) + sposta); drawCircle(Color(0xFF1A1A1A), 0.016f * m * kT, occhio(dr) + sposta)
         }
         }
     }
@@ -537,7 +539,7 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
     withTransform({
         translate(0f, -pz.dy * 1.83f * m)
         if (pz.rot != 0f) rotate(pz.rot, piedi)
-        if (pz.sx != 1f || pz.sy != 1f) scale(pz.sx, pz.sy, piedi)
+        if (pz.sx != 1f || pz.sy != 1f || o.corpo != 1f) scale(pz.sx * o.corpo, pz.sy * o.corpo, piedi)
     }) {
         // Prima la sagoma scura di tutto il corpo (contorno esterno), poi il corpo a colori
         if (hd) { sagoma = true; parti.forEach { it.second() }; sagoma = false }

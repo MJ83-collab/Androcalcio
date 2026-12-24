@@ -67,6 +67,7 @@ internal fun CampoIntro(r: RegiaIntro, squadre: Pair<Team, Team>, divise: Pair<M
         if (q != null) px(q.palla[0]) else fuoco!!.x, if (q != null) py(q.palla[2]) else fuoco!!.y,
         if (q != null) ((q.palla[1] - 0.13f) / it.androcalcio.ui.components.QUOTA_MAX).coerceIn(0f, 1f) else 0f,
         Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, scenetta = q == null,
+        tiene = if (q?.portaPalla == true) -999L else 0L, guardano = q?.guardano ?: true,
         // scenetta: telecamera bassa e vicina, a bordo campo
         cinepresa = q?.cine ?: (fuoco!!.x * 105f - 52.5f).let { x -> val z = 34f - fuoco.y * 68f; floatArrayOf(x - 0.6f, 1.45f, z + 7.8f, x, 1.05f, z, 38f) })
 }

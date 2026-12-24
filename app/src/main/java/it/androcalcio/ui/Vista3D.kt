@@ -79,6 +79,21 @@ object StilePartita {
     }
 }
 
+/**
+ * Effetti speciali della partita 3D e Modalità Testoni (Marco, 24/12): solo da vedere, il risultato non cambia mai. Si ricordano.
+ * I Testoni accendono anche gli effetti: senza, metà delle stranezze non si vedrebbe.
+ */
+object EffettiScelti {
+    var attivi by mutableStateOf(true)
+        private set
+    var testoni by mutableStateOf(false)
+        private set
+    fun carica(ctx: Context) { val p = ctx.getSharedPreferences("androcalcio", 0); attivi = p.getBoolean("effetti_speciali", true); testoni = p.getBoolean("testoni", false) }
+    fun impostaEffetti(ctx: Context, v: Boolean) { attivi = v; if (!v) testoni = false; salva(ctx) }
+    fun impostaTestoni(ctx: Context, v: Boolean) { testoni = v; if (v) attivi = true; salva(ctx) }
+    private fun salva(ctx: Context) = ctx.getSharedPreferences("androcalcio", 0).edit().putBoolean("effetti_speciali", attivi).putBoolean("testoni", testoni).apply()
+}
+
 /** Disegno vero delle maglie in campo (editor e divisa della tua squadra), per squadra: lo usano i due stili 3D. */
 object MaglieInCampo {
     var kit: Map<Long, it.androcalcio.engine.Maglie.Kit> = emptyMap()

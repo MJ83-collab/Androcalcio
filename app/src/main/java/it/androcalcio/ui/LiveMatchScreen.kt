@@ -121,6 +121,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         Array(22) { i -> (if (i < 11) h else a).firstOrNull { it.first == (i % 11) + 1 }?.second?.name.orEmpty() }
     }
     val nomiId = remember(m.xiH.toList(), m.xiA.toList()) { (m.xiH.toList() + m.xiA.toList()).associate { it.id to it.name } }
+    val nomiIdxOra = androidx.compose.runtime.rememberUpdatedState(nomiIdx); val nomiIdOra = androidx.compose.runtime.rememberUpdatedState(nomiId)   // dopo un cambio valgono i nomi nuovi
     androidx.compose.runtime.LaunchedEffect(info.speed >= 4) {
         if (info.speed >= 4) { cronacaLive.clear(); return@LaunchedEffect }
         val rng = kotlin.random.Random.Default
@@ -128,10 +129,16 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         while (true) {
             kotlinx.coroutines.delay(120)
             val s = pallaCorrente.value.sim ?: continue
+            // 24/12: gioco fermo, o palla di nessuno da un po': la frase di prima non vale più, si toglie
+            if (cronacaLive.isNotEmpty() && (s.fermo != null || (s.possessore < 0 && System.currentTimeMillis() - ultima > 2500L))) { cronacaLive.clear(); tenuta = -1 }
+            if (s.fermo != null) continue
             val tr = s.scenaTiro
-            if (tr != null && tr !== tiroVisto) {
-                tiroVisto = tr
-                nomiId[tr.tiratoreId]?.let { n ->
+            // un tiro si racconta una volta sola, quando il piede tocca la palla
+            val chiaveTiro = tr?.let { t -> Triple(t.tiratoreId, t.daX, t.daY) }
+            if (tr != null && tr.t < 0f) continue
+            if (tr != null && chiaveTiro != tiroVisto) {
+                tiroVisto = chiaveTiro
+                nomiIdOra.value[tr.tiratoreId]?.let { n ->
                     cronacaLive.add(it.androcalcio.engine.CronacaLive.tiro(it.androcalcio.engine.CronacaLive.corto(n),
                         tr.tipo == it.androcalcio.engine.TipoGol.Tipo.TESTA || tr.tipo == it.androcalcio.engine.TipoGol.Tipo.TUFFO_TESTA, rng))
                     ultima = System.currentTimeMillis()
@@ -145,9 +152,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             val ora = System.currentTimeMillis()
             if (ora - ultima < (800 / ritmoAnim.coerceAtLeast(0.5f)).toLong() && detto >= 0) continue
             val stessa = prima >= 0 && (prima < 11) == (p < 11)
-            val nome = it.androcalcio.engine.CronacaLive.corto(nomiIdx.getOrElse(p) { "" })
+            val nome = it.androcalcio.engine.CronacaLive.corto(nomiIdxOra.value.getOrElse(p) { "" })
             if (nome.isBlank()) continue
-            val primaNome = nomiIdx.getOrNull(detto.takeIf { it >= 0 && stessa } ?: -1)?.let { n -> it.androcalcio.engine.CronacaLive.corto(n) }
+            val primaNome = nomiIdxOra.value.getOrNull(detto.takeIf { it >= 0 && stessa } ?: -1)?.let { n -> it.androcalcio.engine.CronacaLive.corto(n) }
             cronacaLive.add(it.androcalcio.engine.CronacaLive.possesso(primaNome, nome, stessa && primaNome != null,
                 it.androcalcio.engine.CronacaLive.zona(s.x, s.y, p < 11), rng))
             while (cronacaLive.size > 3) cronacaLive.removeAt(0)
@@ -157,16 +164,6 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val ctxAudio = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val suoni = androidx.compose.runtime.remember { it.androcalcio.audio.Riproduttore(ctxAudio) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { suoni.rilascia() } }
-    // Commento vocale (sintesi vocale del telefono): gol, rossi, VAR, intervallo e fine
-    val voce = androidx.compose.runtime.remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        voce[0] = try {
-            android.speech.tts.TextToSpeech(ctxAudio) { st ->
-                if (st == android.speech.tts.TextToSpeech.SUCCESS) voce[0]?.apply { language = if (Lingua.inglese) java.util.Locale.ENGLISH else java.util.Locale.ITALIAN; setSpeechRate(1.2f); setPitch(1.08f) }
-            }
-        } catch (_: RuntimeException) { null }
-        onDispose { voce[0]?.let { v -> try { v.stop(); v.shutdown() } catch (_: RuntimeException) {} } }
-    }
     var replay by remember { mutableStateOf<it.androcalcio.engine.MatchEvent?>(null) }
     var subOpen by remember { mutableStateOf(false) }
     var pausaPrima by remember { mutableStateOf(false) }   // per riprendere da sola dopo il cambio
@@ -332,18 +329,9 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             visti = events.size
             if (info.speed < 20 && suoniOn) nuovi.forEach { e ->
                 it.androcalcio.engine.Suoni.perEvento(e.type).filter { ef -> ef != it.androcalcio.engine.Suoni.Effetto.FOLLA }.forEach { ef -> suoni.suona(ef) }
-                val fino = tutti.subList(0, (tutti.indexOf(e) + 1).coerceAtLeast(1))
                 // Pubblico vivo: se lo stadio ha un momento per l'evento, il suono lo dà lui (anche in ritardo: VAR, piazzati, barella)
                 if (it.androcalcio.engine.Tifo.momenti(e).isEmpty() && e.type != EventType.FULLTIME)
                     it.androcalcio.engine.Suoni.pubblicoPerEvento(e).forEach { ef -> suoni.suona(ef) }
-                (if (Lingua.inglese) it.androcalcio.engine.CommentoVocale::fraseEn else it.androcalcio.engine.CommentoVocale::frase)(e, m.home.name, m.away.name,
-                    fino.count { x -> x.type == EventType.GOAL && x.home }, fino.count { x -> x.type == EventType.GOAL && !x.home })
-                    ?.let { f -> try {
-                        val v = voce[0]
-                        // Le frasi minori si saltano se il telecronista sta ancora parlando (niente coda lunga)
-                        if (v != null && (it.androcalcio.engine.CommentoVocale.importante(e) || !v.isSpeaking))
-                            v.speak(f, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "t${e.minute}${e.type}")
-                    } catch (_: RuntimeException) {} }
             }
             it.androcalcio.engine.Pubblico.reazione(nuovi)?.let { r -> reazionePub = r }
             // Gesti, scritte e suoni del pubblico vivo (2D e 3D): anche senza suono, non a velocità ×20

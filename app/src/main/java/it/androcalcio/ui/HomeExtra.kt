@@ -156,6 +156,18 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
         Text(if (StilePartita.moderno) "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." else "Pixel art: intro, ingresso in campo, partita e replay.", color = AC.TextDim, fontSize = 12.sp)
         if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
         StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
+        SectionTitle("Effetti speciali in campo")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PcChip(selected = EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, true) }, label = { Text("Accesi") })
+            PcChip(selected = !EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, false) }, label = { Text("Spenti") })
+        }
+        Text("Palla di fuoco, coriandoli, fuochi d'artificio e altri 38. Solo da vedere: il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
+        SectionTitle("Modalità Testoni")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PcChip(selected = !EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, false) }, label = { Text("No, sono serio") })
+            PcChip(selected = EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, true) }, label = { Text("Sì, testoni!") })
+        }
+        Text("Teste giganti e assurdità in campo: palle pazze, giganti, dischi volanti. Il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
         SectionTitle("Difficoltà")
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Difficolta.NOMI.forEachIndexed { i, nome ->

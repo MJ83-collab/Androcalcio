@@ -17,7 +17,7 @@ vec3 aria(vec3 c,vec3 p){float d=length(p-uCam);return mix(c,uCielo*.55+vec3(.05
 `;
 const VS_G=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in uvec4 b;layout(location=3)in vec4 w;
-uniform mat4 uVP;uniform vec4 uO[51];uniform float uGu;uniform vec4 uVolto;uniform vec2 uAbito;out vec3 rp,rn,wp,wn;out float ao;
+uniform mat4 uVP;uniform vec4 uO[57];uniform float uGu;uniform vec4 uVolto;uniform vec2 uAbito;out vec3 rp,rn,wp,wn;out float ao;
 void main(){vec4 q=vec4(p,1.);
 // ogni giocatore ha la sua testa: larghezza, mascella, mento
 float te=smoothstep(1.55,1.62,p.y)*step(abs(p.x),.14),ma=te*(1.-smoothstep(1.64,1.70,p.y));q.x*=1.+te*uVolto.x*.055+ma*uVolto.y*.075;q.y-=ma*uVolto.w*.007;
@@ -89,7 +89,7 @@ void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),c;float ru=.7,sp=.03,occ=a
   float az=atan(h.x,h.z+.012)*.95493,oh=length(vec2((fract(az+.5)-.5)*.066,h.y-.112));if(h.z>-.088){c=mix(c,vec3(.30,.006,.012),smoothstep(.0050,.0042,oh));c=mix(c,vec3(.02),smoothstep(.0024,.0018,oh));}}
  float s=ombra(wp,n),nl=dot(n,uL),d=uM==0?clamp((nl+.30)/1.30,0.,1.):max(nl,0.);vec3 col=c*(cielo(n)*occ+uLc*d*s);col+=uLc*s*max(nl,0.)*ggx(n,v,uL,ru)*sp*(uM==0?uGu:1.);if(uM==0)col+=c*(uCielo+uLc*s*.5)*pow(1.-max(dot(n,v),0.),3.)*.9*uGu;col+=cielo(reflect(-v,n))*sp*.8*(1.-ru);o=vec4(aria(col,wp),1.);}`;
 const VS_O=`#version 300 es
-layout(location=0)in vec3 p;layout(location=2)in uvec4 b;layout(location=3)in vec4 w;uniform mat4 uVP;uniform vec4 uO[51];
+layout(location=0)in vec3 p;layout(location=2)in uvec4 b;layout(location=3)in vec4 w;uniform mat4 uVP;uniform vec4 uO[57];
 void main(){vec4 q=vec4(p,1.);vec3 P=vec3(0.);for(int i=0;i<4;i++){int k=int(b[i])*3;P+=w[i]*vec3(dot(uO[k],q),dot(uO[k+1],q),dot(uO[k+2],q));}P/=w.x+w.y+w.z+w.w;gl_Position=uVP*vec4(P,1.);}`;
 const FS_0=`#version 300 es
 precision highp float;out vec4 o;void main(){o=vec4(1.);}`;
@@ -152,9 +152,21 @@ float z(vec2 q){float d=texture(dz,q).r*2.-1.;return 2.*uD.z*uD.w/(uD.w+uD.z-d*(
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 c=texture(t,u).rgb;float Z=z(u);if(uD.y>0.){float r=clamp(abs(Z-uD.x)/Z*uD.y,0.,1.);if(r>.03){vec3 a=c;float w=1.;for(int i=1;i<28;i++){float g=float(i)*2.4,q=sqrt(float(i)/28.)*r*9.;vec2 p=u+vec2(cos(g),sin(g))*q*px;float zz=z(p),k=zz>Z-.8?1.:clamp(abs(zz-uD.x)/zz*uD.y,0.,1.);a+=texture(t,p).rgb*k;w+=k;}c=a/w;}}
  c+=texture(bl,u).rgb*.16;c*=uEsp;vec2 q=u-.5;c*=1.-dot(q,q)*.42;c=aces(c);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.10);if(uSolo>0.){float al=step(texture(dz,u).r,.99999);o=vec4(c*al,al);return;}o=vec4(c,1.);}`;
+// 24/12: effetti speciali. Un solo disegno per tutti: x,y,z,lato,alto -> quadratino rivolto a chi guarda (o steso sull'erba)
+const VS_X=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec2 u;layout(location=2)in vec4 c;layout(location=3)in float f;uniform mat4 uVP;out vec2 q;out vec4 cc;flat out float ff;void main(){q=u;cc=c;ff=f;gl_Position=uVP*vec4(p,1.);}`;
+const FS_X=`#version 300 es
+precision highp float;in vec2 q;in vec4 cc;flat in float ff;out vec4 o;uniform sampler2D uTex;uniform float uLuce;
+void main(){float r=length(q),a=0.;vec3 k=pow(cc.rgb,vec3(2.2));
+ if(ff<.5){a=exp(-r*r*4.5)*clamp(1.-r,0.,1.);o=vec4(k*a*cc.a*3.4,a*cc.a*.12);return;}
+ if(ff<1.5){a=pow(clamp(1.-r,0.,1.),.8)*cc.a;o=vec4(k*uLuce*a,a);return;}
+ if(ff<2.5){o=vec4(k*uLuce*1.1*cc.a,cc.a);return;}
+ if(ff<4.5){a=smoothstep(.72,.90,r)*smoothstep(1.,.93,r)*cc.a;o=vec4(k*a*1.6,a*.5);return;}
+ if(ff<5.5){a=exp(-q.y*q.y*9.)*(1.-abs(q.x))*cc.a;o=vec4(k*a*uLuce,a*.6);return;}
+ float n=ff-10.;vec2 t=(vec2(mod(n,8.),floor(n/8.))+vec2(q.x*.5+.5,.5-q.y*.5)*.98+.01)/8.;vec4 e=texture(uTex,t);o=vec4(pow(e.rgb,vec3(2.2))*e.a*1.25*cc.a,e.a*cc.a);if(o.a<.01)discard;}`;
 class Motore{
  constructor(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;document.body.append(c);this.c=c;this.W=W;this.H=H;const g=this.g=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});g.getExtension('EXT_color_buffer_float');g.getExtension('EXT_color_buffer_half_float');g.getExtension('OES_texture_float_linear');this.an=g.getExtension('EXT_texture_filter_anisotropic');
-  this.P={g:this.prog(VS_G,FS_G),c:this.prog(VS_G,FS_C),o:this.prog(VS_O,FS_0),p:this.prog(VS_P,FS_P),e:this.prog(VS_E,FS_E),s:this.prog(VS_S,FS_S),sm:this.prog(VS_M,FS_S),mo:this.prog(VS_M.replace('out vec3 wp,wn,cc,uv;','').replace('wp=q;wn=uR*n;cc=c;uv=u;',''),FS_0),so:this.prog(VS_S.replace('out vec3 wp,wn,cc,uv;','').replace('wp=p;wn=n;cc=c;uv=u;',''),FS_0),f:this.prog(VS_F,FS_F),r:this.prog(VS_F,FS_R),b:this.prog(VS_Q,FS_B),t:this.prog(VS_Q,FS_T)};
+  this.P={g:this.prog(VS_G,FS_G),c:this.prog(VS_G,FS_C),o:this.prog(VS_O,FS_0),p:this.prog(VS_P,FS_P),e:this.prog(VS_E,FS_E),s:this.prog(VS_S,FS_S),sm:this.prog(VS_M,FS_S),mo:this.prog(VS_M.replace('out vec3 wp,wn,cc,uv;','').replace('wp=q;wn=uR*n;cc=c;uv=u;',''),FS_0),so:this.prog(VS_S.replace('out vec3 wp,wn,cc,uv;','').replace('wp=p;wn=n;cc=c;uv=u;',''),FS_0),f:this.prog(VS_F,FS_F),r:this.prog(VS_F,FS_R),b:this.prog(VS_Q,FS_B),t:this.prog(VS_Q,FS_T),x:this.prog(VS_X,FS_X)};
   this.SM=2048;const t=this.omb=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,this.SM,this.SM);for(const[k,v]of[[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,v);this.fo=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,this.fo);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,t,0);
   this.mesh={};this.vao0=this.geo($([0,0,2,0,0,2]),[2]).v;this.liv=-1;if(!this.scendi(W,H))throw Error('la scheda grafica non regge il disegno')}
  /** formati del disegno, dal migliore al piu' semplice: si scende se la scheda grafica non ce la fa o se esce tutto nero */

@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         it.androcalcio.ui.Telecamera.carica(this)
         it.androcalcio.ui.Lingua.carica(this)
         it.androcalcio.ui.Grafica.carica(this)
+        it.androcalcio.ui.EffettiScelti.carica(this)
         schermoIntero()
         setContent {
             AndrocalcioTheme {

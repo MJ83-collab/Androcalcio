@@ -18,7 +18,8 @@ object Scena83K {
         "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto", "corsetta", "volee", "doppio_passo", "veronica",
         "tuffoaS", "tuffoaD", "unamanoS", "unamanoD", "riflessoS", "riflessoD", "pugni", "guardia", "addosso", "affondo", "muro",
         "fischio", "punizione", "cartellino", "vantaggio", "calma", "capelli", "fianchi", "piegato", "rabbia", "applauso", "incita", "indica", "consola", "seduto_gol",
-        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina", "conserte", "foto_su", "foto_giu")
+        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina", "conserte", "foto_su", "foto_giu",
+        "vigile", "pugno", "cura", "ferito", "barellato", "tiene")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
 
@@ -51,13 +52,13 @@ object Scena83K {
             Animazioni.Gesto.TUFFO -> puntoTuffo(if (forzato) t else t * g.durata)?.let { m(if (lato * cos(ang) >= 0f) "tuffoS" else "tuffoD", it) }
             Animazioni.Gesto.SCIVOLATA -> m("scivolata")
             Animazioni.Gesto.INCIAMPO -> m("caduta")
-            Animazioni.Gesto.TESTA -> m("testa")
+            Animazioni.Gesto.TESTA -> m("testa", puntoTocco(k, forzato, 0.56f))
             Animazioni.Gesto.PRESA -> m("presa")
             Animazioni.Gesto.CONTRASTO -> m("contrasto")
             Animazioni.Gesto.SPALLATA -> m("spallata")
             Animazioni.Gesto.CONTROLLO -> m(if (!forzato && lato < 0f) "petto" else "controllo")
-            Animazioni.Gesto.ROVESCIATA, Animazioni.Gesto.SFORBICIATA -> m("rovesciata")
-            Animazioni.Gesto.TUFFO_TESTA -> m("tuffo_testa")
+            Animazioni.Gesto.ROVESCIATA, Animazioni.Gesto.SFORBICIATA -> m("rovesciata", puntoTocco(k, forzato, 0.53f))
+            Animazioni.Gesto.TUFFO_TESTA -> m("tuffo_testa", puntoTocco(k, forzato, 0.42f))
             Animazioni.Gesto.TACCO -> m("tacco")
             Animazioni.Gesto.PROTESTA -> m("protesta")
             Animazioni.Gesto.AFFONDO -> m("affondo")
@@ -66,6 +67,19 @@ object Scena83K {
     }
 
     const val CINEPRESA = 8
+
+    /**
+     * Gesti al volo: nel gioco il tocco è al punto 0,375 del gesto imposto; nella mossa disegnata è al punto [tocco].
+     * Prima i due tempi non combaciavano e il piede arrivava dopo la palla (24/12). Gesto non imposto = nasce al tocco.
+     */
+    fun puntoTocco(k: Float, forzato: Boolean, tocco: Float): Float =
+        if (!forzato) tocco + (1f - tocco) * k else if (k < 0.375f) k / 0.375f * tocco else tocco + (k - 0.375f) / 0.625f * (1f - tocco)
+
+    /** Modalità Testoni: grandezza delle teste e della palla, [nascondi] la palla vera (al suo posto c'è un simbolo), (posto nell'elenco, corpo, testa) di chi è diverso. */
+    class Pazzie(val testa: Float, val palla: Float, val nascondi: Boolean, val uomini: List<Triple<Int, Float, Float>>)
+
+    /** Barella: centro (x, y 0..1), [z] metri da terra, [ang] radianti, posti dei due medici nell'elenco, [portata] a mano. */
+    class Barella(val x: Float, val y: Float, val z: Float, val ang: Float, val primo: Int, val secondo: Int, val portata: Boolean)
 
     // ---- Messaggi per il motore grafico ----
     /** Un uomo in campo adesso: posizione 0..1, [salto] metri, [ang] radianti (0 = verso la porta di destra). */
@@ -82,7 +96,9 @@ object Scena83K {
     fun stato(bx: Float, by: Float, quotaM: Float, camera: Int, festa: Boolean, fuoco: Pair<Float, Float>, versoDestra: Boolean,
               portatore: Int, uomini: List<Uomo>, cane: Cane?, carta: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList(),
               /** Inquadratura scritta dalla scena (camera 8): occhio x, y, z, mira x, y, z in metri dal centro del campo (z verso chi guarda), apertura in gradi. */
-              cine: FloatArray? = null): String = buildString(uomini.size * 28 + 80) {
+              cine: FloatArray? = null,
+              /** Chi ha la palla fra le mani ([tiene] = posto nell'elenco, -1 nessuno; [come] 1 al petto, 2 sotto il braccio), se gli occhi seguono la palla, barella. */
+              tiene: Int = -1, come: Int = 0, occhi: Boolean = true, barella: Barella? = null, pazzie: Pazzie? = null): String = buildString(uomini.size * 28 + 80) {
         append(cx(bx)).append(',').append(cy(by)).append(',').append((quotaM * 100f).roundToInt()).append(',').append(camera).append(',').append(if (festa) 1 else 0)
         append(',').append(cx(fuoco.first)).append(',').append(cy(fuoco.second)).append(',').append(if (versoDestra) 1 else -1).append(',').append(portatore)
         append(',').append(uomini.size)
@@ -102,6 +118,11 @@ object Scena83K {
             append(',').append(testo(cane.battuta ?: "")); punto(cane.parla ?: Triple(cane.x, cane.y, 1.05f))
         }
         if (camera == CINEPRESA && cine != null) cine.forEach { append(',').append((it * 100f).roundToInt()) }
+        append(',').append(tiene).append(',').append(come).append(',').append(if (occhi) 1 else 0)
+        if (barella == null) append(",0") else barella.let { b -> append(",1,").append(cx(b.x)).append(',').append(cy(b.y)).append(',').append((b.z * 100f).roundToInt()).append(',').append((b.ang * 1000f).roundToInt())
+            append(',').append(b.primo).append(',').append(b.secondo).append(',').append(if (b.portata) 1 else 0) }
+        if (pazzie == null) append(",0") else pazzie.let { p -> append(",1,").append((p.testa * 100f).roundToInt()).append(',').append((p.palla * 100f).roundToInt()).append(',').append(if (p.nascondi) 1 else 0).append(',').append(p.uomini.size)
+            for (u in p.uomini) append(',').append(u.first).append(',').append((u.second * 100f).roundToInt()).append(',').append((u.third * 100f).roundToInt()) }
     }
 
     /** Come è vestito e com'è fatto un uomo: colori 0xRRGGBB, [taglio] come [FigureHD.taglio]. */

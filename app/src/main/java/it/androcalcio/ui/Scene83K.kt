@@ -110,7 +110,7 @@ internal fun Ingresso83K(casa: Team, ospiti: Team, undiciCasa: List<Player>, und
     val z = (-20.5f + 2.5f * t).coerceAtMost(-12.2f)      // l'arbitro cammina davanti alle due file, col pallone
     Box(modifier) {
         Campo3D(omini, if (fase == 0) Offset(0.5f, py(z)) else Offset(VIA, 0.5f), px(if (fase == 0) 0.2f else 0.02f), py(if (fase == 0) z + 0.30f else -11.45f), if (fase == 0) 0.80f / QUOTA_MAX else 0f,
-            Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, cinepresa = if (fase == 0) Intro83K.cineIngresso(t) else Intro83K.cineFoto(t, dritto))
+            Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, tiene = if (fase == 0) -999L else 0L, guardano = false, cinepresa = if (fase == 0) Intro83K.cineIngresso(t) else Intro83K.cineFoto(t, dritto))
         // lampo dello scatto
         if (fase > 0 && t > Intro83K.SCATTO) { val k = 1f - (t - Intro83K.SCATTO) / 0.45f; if (k > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.9f * k))) }
     }
@@ -138,7 +138,7 @@ fun MiglioreInCampo(rep: it.androcalcio.engine.MatchReport, onFine: () -> Unit) 
             val omini = listOf(v.omino(scelto.giocatore, 0, scelto.casa, px(0f), py(-9.6f), "conserte", (t * 0.22f) % 1f, davanti)) +
                 // tre compagni sullo sfondo, che tornano verso la panchina applaudendo
                 altri.mapIndexed { i, p -> v.omino(p, i + 1, scelto.casa, px(-3.4f + i * 3.1f + (if (i == 1) 3.2f else 0f) + 0.25f * t), py(-19f - i * 2.2f), if (i == 1) "applauso" else "cammina", (t * 0.8f + i * 0.3f) % 1f, if (i == 1) davanti else 0f) }
-            Campo3D(omini, Offset(VIA, 0.5f), px(0.55f), py(-9.0f), 0f, Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, cinepresa = Intro83K.cineMigliore(t, dritto))
+            Campo3D(omini, Offset(VIA, 0.5f), px(0.55f), py(-9.0f), 0f, Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, guardano = false, cinepresa = Intro83K.cineMigliore(t, dritto))
         }
         val k = ((t - 0.5f) / 0.35f).coerceIn(0f, 1f)
         Titolone("MIGLIORE IN CAMPO", if (dritto) 27 else 24, Modifier.align(Alignment.TopCenter).padding(top = if (dritto) 40.dp else 14.dp))

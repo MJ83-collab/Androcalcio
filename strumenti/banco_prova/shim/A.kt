@@ -3,7 +3,7 @@ package android.graphics
 import java.awt.*
 import java.awt.geom.*
 class Typeface(val f:String){companion object{val MONOSPACE=Typeface("DejaVu Sans Mono");val DEFAULT_BOLD=Typeface("DejaVu Sans");val DEFAULT=DEFAULT_BOLD}}
-class Paint{ enum class Align{LEFT,CENTER,RIGHT}; var isAntiAlias=false;var textAlign=Align.LEFT;var isFakeBoldText=false;var typeface=Typeface.DEFAULT;var textSize=12f;var color=0
+class Paint{ enum class Align{LEFT,CENTER,RIGHT}; var isAntiAlias=false;var textAlign=Align.LEFT;var isFakeBoldText=false;var typeface=Typeface.DEFAULT;var textSize=12f;var color=0;var alpha:Int get()=(color ushr 24);set(v){color=(color and 0xFFFFFF) or (v shl 24)}
  fun font()=Font(typeface.f,Font.BOLD,10).deriveFont(textSize.coerceAtLeast(.5f)); fun measureText(s:String)=font().getStringBounds(s,java.awt.font.FontRenderContext(null,true,true)).width.toFloat()
  fun setShadowLayer(a:Float,b:Float,c:Float,d:Int){}; fun clearShadowLayer(){} }
 object Color{ fun parseColor(s:String)=(0xFF000000L or s.removePrefix("#").toLong(16)).toInt(); const val BLACK=-0x1000000;const val WHITE=-1; fun rgb(r:Int,g:Int,b:Int)=argb(255,r,g,b); fun argb(a:Int,r:Int,g:Int,b:Int)=(a shl 24) or (r shl 16) or (g shl 8) or b

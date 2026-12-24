@@ -89,13 +89,14 @@ private fun tintaDi(o: Omino3D): FigureHD.Tinta {
  */
 internal fun DrawScope.giocatoreNuovo(o: Omino3D, wx: Float, wy: Float, cam: Prospettiva, s: Animazioni.Stato?, sera: Boolean): Boolean {
     val fig = FigureVista.figure ?: return false
+    if (o.corpo != 1f || o.testa != 1f) return false      // Modalità Testoni: li disegna atletaHD, che sa ingrandire la testa
     if (it.androcalcio.ui.Grafica.livello < 1 || o.seduto || o.id <= -1000L) return false
     val gesto = o.forza ?: s?.gesto ?: Animazioni.Gesto.NESSUNO
     val calcia = gesto == Animazioni.Gesto.CALCIO || gesto == Animazioni.Gesto.PASSAGGIO
     if (gesto != Animazioni.Gesto.NESSUNO && !calcia) return false
     val tc = if (calcia) FigureHD.puntoCalcio((if (o.forza != null) o.forzaT else s?.t ?: 0f).coerceIn(0f, 1f), o.forza != null) else 0f
     val vel = s?.vel ?: 0f; val tempo = s?.tempo ?: 0f
-    val pronto = o.ruolo == "P" || o.attesa || s?.marca == true
+    val pronto = o.ruolo == "P" || s?.marca == true      // braccia larghe solo a due passi dalla palla (24/12)
     val mo = if (calcia) FigureHD.calcio(gesto == Animazioni.Gesto.CALCIO, tc) else FigureHD.mossa(o.pose, vel, (s?.fase ?: 0f) / (2f * PI.toFloat()), tempo, abs(o.id), pronto, o.braccia) ?: return false
     val voce = fig.voce(mo.nome, cam.inclinazione) ?: return false
     val m = cam.metri(wx, wy, 0f)

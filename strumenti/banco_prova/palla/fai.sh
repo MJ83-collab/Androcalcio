@@ -1,5 +1,5 @@
 # Fa girare il codice vero della palla (PallonePista in Manga.kt) con 22 giocatori: blocchi, scatti, tempi. Prima lanciare tutto.sh.
-cd /home/claude/banco; mkdir -p dbg; L=/opt/gradle-8.14.3/lib; CP=out:$L/kotlin-stdlib-2.0.21.jar:$L/kotlinx-coroutines-core-jvm-1.6.4.jar
+cp -r "$(cd "$(dirname "$0")" && pwd)" /home/claude/banco/; cd /home/claude/banco; mkdir -p dbg; L=/opt/gradle-8.14.3/lib; CP=out:$L/kotlin-stdlib-2.0.21.jar:$L/kotlinx-coroutines-core-jvm-1.6.4.jar
 python3 - <<'P'
 s=open('/home/claude/androcalcio/app/src/main/java/it/androcalcio/ui/Manga.kt').read()
 i=s.index('/** Lavoro 100: corsetta di rientro');j=s.index('private typealias TG')

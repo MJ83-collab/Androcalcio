@@ -78,11 +78,29 @@ object Portieri {
     }
     private const val AL_TOCCO = 0.62f
 
+    /** Tiro che esce largo: il portiere non si butta, fa due passi e lo accompagna con lo sguardo (24/12). */
+    fun guarda(t: ScenaTiro.Tiro): Boolean = t.esito == ScenaTiro.Esito.FUORI && lontano(t) > 5.0f
+
+    /**
+     * Dove guarda il corpo (radianti, 0 = verso la porta di destra). Il tuffo va sempre lungo la linea di porta: con un tiro da posizione
+     * defilata prima si girava verso il tiratore e si buttava fuori dalla porta, con la palla alle spalle (foto di Marco, 24/12).
+     */
+    fun direzione(t: ScenaTiro.Tiro): Float {
+        val fronte = if (t.casa) kotlin.math.PI.toFloat() else 0f
+        val alTiro = kotlin.math.atan2((t.daY - t.gkY) * Falso3D.LARGHEZZA, (t.daX - t.gkX) * Falso3D.LUNGHEZZA)
+        var d = alTiro - fronte
+        while (d > kotlin.math.PI) d -= 2f * kotlin.math.PI.toFloat()
+        while (d < -kotlin.math.PI) d += 2f * kotlin.math.PI.toFloat()
+        val massimo = if (!guarda(t) && mossa(t).lati) 0.30f else 1.1f
+        return fronte + d.coerceIn(-massimo, massimo)
+    }
+
     /** Da che parte: +1 verso y più grandi. */
     fun lato(t: ScenaTiro.Tiro): Float = if (t.aY >= t.gkY) 1f else -1f
 
     /** Dove sta il corpo (0..1 del campo). Un movimento solo, continuo, e alla fine resta dov'è caduto. */
     fun posizione(t: ScenaTiro.Tiro): Pair<Float, Float> {
+        if (guarda(t)) { val k = ((t.t - 0.15f) / 0.9f).coerceIn(0f, 1f); return t.gkX to t.gkY + lato(t) * 1.3f * k * k * (3f - 2f * k) / Falso3D.LARGHEZZA }
         val m = mossa(t); val s = secondi(t) ?: m.durata
         val l = lato(t); val d = lontano(t)
         val alTocco = if (t.esito == ScenaTiro.Esito.PARATA) (d - m.reach).coerceAtLeast(0f)
@@ -110,6 +128,9 @@ object Portieri {
         val fuori = if (t.casa) 1f else -1f
         return Triple(t.aX + fuori * (0.004f + 0.030f * f) - fuori * 0.004f, t.aY + lato(t) * 0.17f * f, abs(kotlin.math.sin(s * 5.2f)) * 1.3f * (1f - s * 0.8f))
     }
+
+    /** Tiro fuori: a volte di un soffio, a volte largo (prima usciva sempre nello stesso punto, sei metri oltre il palo). */
+    fun variaFuori(aY: Float, seme: Long): Float { val r = Math.floorMod(seme * 41L + 17L, 100L) / 100f; return 0.5f + (if (aY >= 0.5f) 1f else -1f) * (0.064f + 0.075f * r * r) }
 
     /** Punto di arrivo di una parata: non sempre nello stesso angolo (prima erano tutte uguali). [seme] fisso per il tiro. */
     fun variaParata(aY: Float, seme: Long): Float = 0.5f + (aY - 0.5f) * (0.12f + 0.98f * Math.floorMod(seme * 37L + 11L, 100L) / 100f)

@@ -9,13 +9,13 @@ fun main(){ val r=Random(3)
  var salto=0f;var nS=0;var dove="";val durate=HashMap<String,MutableList<Float>>();var persi=0;var fatti=0
  val hz=listOf(120f,60f)
  for(giro in 0 until 60){ val dt=1f/hz[giro%2]*(if(giro%5==0)4f else 1f); val sim=PallonePista(); sim.terreno=PallaFisica.terreno(Meteo.Tempo.values()[giro%Meteo.Tempo.values().size],Meteo.Campo.values()[giro%Meteo.Campo.values().size]); if(giro%3==0) sim.vento=Vento.Stato(2,.6f,.8f)
-  sim.atleti=Array(22){Duelli.Atleta(qu=30+r.nextInt(65))}; sim.contrasti=giro%2==0; if(giro%2==1) sim.inizioRecita(true)
+  sim.ids=LongArray(22){i->if(i==1+giro%10)7L+giro else 1000L+i}; sim.atleti=Array(22){Duelli.Atleta(qu=30+r.nextInt(65))}; sim.contrasti=giro%2==0; if(giro%2==1) sim.inizioRecita(true)
   val pos=Array(22){i->val q=casaF[i%11];if(i<11)Offset(q.first,q.second) else Offset(1-q.first,q.second)};val v=FloatArray(44)
   var pp=-1;var pr="";var px=sim.x;var py=sim.y;var pz=sim.z;var tot=0f
   fun passo(cosa:String,conta:Boolean){
    for(i in 0..21){ val q=casaF[i%11]; val tr=sim.scenaTiro
      if(tr!=null&&tr.t>=0&&i==(if(tr.casa)11 else 0)){pos[i]=Portieri.posizione(tr).let{a->Offset(a.first,a.second)};continue}
-     val b=Offset(((if(i<11)q.first else 1-q.first)+(sim.x-.5f)*.5f).coerceIn(.03f,.97f),q.second); val g=sim.forzato(i)?:b
+     val b=Offset(((if(i<11)q.first else 1-q.first)+(sim.x-.5f)*.5f).coerceIn(.03f,.97f),q.second); val g=(if(tr!=null&&tr.tiratoreId==sim.ids[i]&&tr.t<.5f)sim.rincorsa(tr) else null)?:sim.forzato(i)?:b
      var vx=(g.x-pos[i].x)*2.4f;var vy=(g.y-pos[i].y)*2.4f;val m=hypot(vx,vy);if(m>.095f){vx*=.095f/m;vy*=.095f/m};val a=min(1f,dt*4.5f);v[2*i]+=(vx-v[2*i])*a;v[2*i+1]+=(vy-v[2*i+1])*a;pos[i]=Offset(pos[i].x+v[2*i]*dt,pos[i].y+v[2*i+1]*dt)}
    sim.avanza(dt,pos.toList()); val X=sim.x+sim.dx;val Y=sim.y+sim.dy
    val d=sqrt(((X-px)*105).pow(2)+((Y-py)*68).pow(2)+((sim.z-pz)*6).pow(2))
@@ -27,9 +27,9 @@ fun main(){ val r=Random(3)
    fai("porta"){sim.porta(Offset((sim.x+dir*.05f).coerceIn(.1f,.9f),sim.y),.03f,.9f)}
    if(!sim.persa){val m=Offset((sim.x+dir*(r.nextFloat()*.2f-.03f)).coerceIn(.1f,.85f),(sim.y+(r.nextFloat()-.5f)*.45f).coerceIn(.08f,.92f)); val l=k%5==4; fai(if(l)"lancio" else "passaggio"){sim.passa(sq,if(l)Offset((sim.x+dir*.35f).coerceIn(.1f,.9f),1-sim.y) else m,.2f,if(l)1f else 0f)}}}
   sim.contrasti=false
-  fai("fischio"){sim.ferma("X",Offset(.72f,.3f),.5f)}; fai("palla a squadra"){sim.passa(0..10,Offset(sim.x,sim.y),.2f)}
+  fai("fischio"){sim.ferma("X",Offset(.72f,.3f),3f,batte=true)}; if(sim.possessore !in 1..10)println("NESSUNO BATTE giro $giro poss ${sim.possessore}"); fai("palla a squadra"){sim.passa(0..10,Offset(sim.x,sim.y),.2f)}
   val es=ScenaTiro.Esito.values()[giro%3]; val aereo=giro%4==0
-  if(aereo) fai("cross al volo"){sim.passa(0..10,Offset(.9f,.45f),.2f,.85f,.38f)} else fai("porta"){sim.porta(Offset(.86f,.4f),.03f,1.8f)}
+  if(aereo) fai("cross al volo"){sim.gestoAlVolo=Animazioni.Gesto.ROVESCIATA;sim.passa(0..10,Offset(.9f,.45f),.2f,.85f,.353f)} else fai("porta"){sim.porta(Offset(.86f,.4f),.03f,1.8f)}
   val b=ScenaTiro.bersaglio(es,true,sim.y,true)
   fai("tiro $es"){sim.calcia(true,es,Offset(b.first,b.second),.33f,if(giro%5==0).5f else 0f,7L+giro,if(aereo)TipoGol.Tipo.TESTA else TipoGol.Tipo.RASOTERRA,if(aereo).38f else 0f)}
   val h=sim.z*6; repeat((3f/dt).toInt()){passo("dopo $es",true)}
