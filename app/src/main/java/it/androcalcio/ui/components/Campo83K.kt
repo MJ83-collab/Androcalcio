@@ -158,7 +158,8 @@ private class Regista83K {
         val cane = if (q.pulito) BiagioScenetta.ora else null   // 24/12: Biagio solo nell'intro, mai in partita
         fun uomo(x: Float, y: Float, id: Long, pelle: Long, m: Color = giallo) = Omino3D(x, y, m, nero, nero, Color(pelle), Color(0xFF3A2A1A), casa = false, id = id)
         val tempoScena = (ns / 1_000_000L % 600_000L) / 1000f
-        val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0).copy(mossa = Scena83K.arbitro(q.gestoArbitro), mossaK = (tempoScena * 0.8f) % 1f)
+        val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0).copy(mossa = Scena83K.arbitro(q.gestoArbitro), mossaK = (tempoScena * 0.8f) % 1f,
+            verso = if (q.tiene == -999L) -(PI / 2).toFloat() else null)   // col pallone sotto il braccio cammina verso la telecamera (piano: la direzione non si ricava dal passo)
         val quarto = cane?.quarto?.let { uomo(it.x, it.y, -890L, 0xFFE8B98F, Color(0xFF1A1D26)).copy(forza = it.gesto, forzaT = it.t) }
             ?: uomo(if (q.pulito) VIA else 0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
         // chi non ha un nome (i medici del disegno retroHD) qui lo disegna la scena dei soccorsi
@@ -296,7 +297,7 @@ private class Regista83K {
                 ?: FigureHD.Companion.Mossa("pronto", 0f)
         val nome0 = if (m.nome == "corre" && vel < 4.6f) "corsetta" else m.nome
         val nome = when {
-            o.id != 0L && o.id == q.tiene && nome0 in FERMI -> "tiene"
+            o.id > 0L && o.id == q.tiene && nome0 in FERMI -> "tiene"
             nome0 == "fermo" && vigile -> "vigile"
             // gioco fermo: qualcuno aspetta con le mani sui fianchi
             nome0 == "fermo" && q.fermo && o.id > 0L && abs(o.id) % 5 == 2L -> "fianchi"

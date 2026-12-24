@@ -1,5 +1,5 @@
 """24/12: pose per la foto di squadra e per il migliore in campo. Aggiunte in fondo a pose.bin / pose.json senza rifare le altre:
-python3 pose_foto.py   (si puo' rilanciare: sostituisce solo le sue). Ordine: quello in fondo a Scena83K.MOSSE."""
+python3 pose_foto.py   (si puo' rilanciare: sostituisce solo le sue, al loro posto). Ordine: quello in fondo a Scena83K.MOSSE."""
 import sys,json,os
 import numpy as np
 from scheletro import ossa
@@ -14,14 +14,23 @@ def foto_su(k):
     """fila dietro: dritti, mani dietro la schiena"""
     p=dict(bacino=[.006*s(k),.955,0],rbusto=[-3,0,0],rtesta=[1+s(k),0,0],piedeS=[.13,.08,0],piedeD=[-.13,.08,0],puntaS=[.22,-.02,1],puntaD=[-.22,-.02,1])
     mani(p,[.07,.98,-.20],[-.07,.97,-.22],[.8,-.3,-.7],[-.8,-.3,-.7]);return p
-def foto_giu(k):
-    """fila davanti: piegati, mani sulle ginocchia"""
-    b=.005*s(k);p=dict(bacino=[0,.745+b,-.20],rbacino=[26,0,0],rbusto=[31,0,0],rtesta=[-3+s(k),0,0],piedeS=[.27,.08,.04],piedeD=[-.27,.08,.04],puntaS=[.38,-.02,1],puntaD=[-.38,-.02,1],ginocchioS=[.45,0,1],ginocchioD=[-.45,0,1])
-    mani(p,[.27,.62,.27],[-.27,.62,.27],[1,.1,-.35],[-1,.1,-.35]);return p
+def davanti(k,libero):
+    """fila davanti (24/12, foto mandata da Marco): gambe larghe, busto in avanti, braccia sulle spalle dei vicini.
+    libero: 0 = in mezzo, +1 / -1 = ultimo della fila, con la mano di quel lato appoggiata al ginocchio"""
+    b=.004*s(k);p=dict(bacino=[0,.868+b,-.13],rbacino=[15,0,0],rbusto=[21,0,0],rtesta=[-1+.8*s(k),0,0],piedeS=[.25,.08,.03],piedeD=[-.25,.08,.03],puntaS=[.36,-.02,1],puntaD=[-.36,-.02,1],ginocchioS=[.42,0,1],ginocchioD=[-.42,0,1])
+    S,D=[.56,1.27+b,-.11],[-.56,1.27+b,-.11];gS,gD=[.5,-.5,-.75],[-.5,-.5,-.75]
+    if libero>0:S,gS=[.265,.735,.165],[1,.15,-.3]
+    if libero<0:D,gD=[-.265,.735,.165],[-1,.15,-.3]
+    mani(p,S,D,gS,gD);return p
+def foto_giu(k):return davanti(k,0)
+def foto_giuS(k):return davanti(k,1)
+def foto_giuD(k):return davanti(k,-1)
 POSE=[('conserte',conserte,16),('foto_su',foto_su,12),('foto_giu',foto_giu,12)]
+NUOVE=[('foto_giuS',foto_giuS,12),('foto_giuD',foto_giuD,12)]   # in fondo a tutte, dopo difesa.NUOVE
 if __name__=='__main__':
-    J=json.load(open(D+'pose.json'));O=np.fromfile(D+'pose.bin','<f4').reshape(-1,17,3,4);nomi=[n for n,_,_ in POSE]
-    J=[q for q in J if q['n'] not in nomi];pos=J[-1]['da']+J[-1]['q'];O=[O[:pos]]
-    for n,f,N in POSE:
-        M=np.stack([ossa(f(i/N)) for i in range(N)]);assert np.isfinite(M).all();O.append(M);J.append(dict(n=n,da=pos,q=N,c=1));pos+=N
-    O=np.concatenate(O).astype('<f4');open(D+'pose.bin','wb').write(O.tobytes());json.dump(J,open(D+'pose.json','w'),separators=(',',':'));print(len(O),'pose')
+    J=json.load(open(D+'pose.json'));O=np.fromfile(D+'pose.bin','<f4').reshape(-1,17,3,4);dove={q['n']:q for q in J}
+    for n,f,N in POSE+NUOVE:                       # chi c'e' gia' resta al suo posto, le nuove vanno in fondo
+        M=np.stack([ossa(f(i/N)) for i in range(N)]).astype('<f4');assert np.isfinite(M).all()
+        if n in dove:assert dove[n]['q']==N;O[dove[n]['da']:dove[n]['da']+N]=M
+        else:J.append(dict(n=n,da=len(O),q=N,c=1));O=np.concatenate([O,M])
+    open(D+'pose.bin','wb').write(O.astype('<f4').tobytes());json.dump(J,open(D+'pose.json','w'),separators=(',',':'));print(len(O),'pose')

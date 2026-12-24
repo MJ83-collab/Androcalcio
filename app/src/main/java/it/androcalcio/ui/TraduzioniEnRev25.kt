@@ -85,4 +85,28 @@ internal val EN_REV25: Map<String, String> = mapOf(
         "Old boy's goal: {} scored against us. The fans wonder why we let him go (fans' mood -1).",
     "Il pubblico ha applaudito {}, che ha giocato {} partite con noi (umore dei tifosi +1)." to
         "The crowd applauded {}, who played {} games for us (fans' mood +1).",
+    "La tattica si vede in campo: passaggi, corse e posizioni seguono lo stile scelto. Tiki-Taka: tocchi corti e compagni vicini. Palla lunga: lanci. Fasce: palla larga e terzini che salgono. Contropiede: due punte restano alte. Autobus: tutti chiusi davanti all'area." to
+        "The tactic shows on the pitch: passes, runs and positions follow the chosen style. Tiki-Taka: short touches and teammates close by. Long ball: direct balls. Wings: wide play and overlapping full-backs. Counter-attack: two forwards stay up. Bus: everyone packed in front of the box.",
+    "Interpretazione (0-100%): quanto la squadra sa giocare lo stile. Cresce con le qualità adatte e con l'intesa; cala con gli stili complessi e con chi è fuori posto. Se è bassa, i giocatori sbagliano posizione e fanno di testa loro. Sul risultato pesa al massimo il 2%." to
+        "Interpretation (0-100%): how well the team can play the style. It grows with the right qualities and with chemistry; it drops with complex styles and players out of position. When it is low, players lose their position and do their own thing. It affects the result by 2% at most.",
+    "Prima della partita: foto di squadra abbracciati, poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione." to
+        "Before the match: a team photo arm in arm, then both line-ups as cards on the pitch. The border is gold from 80 overall, silver from 70, bronze below; the small bar is fitness.",
+    "{} · Interpretazione {}%" to
+        "{} · Interpretation {}%",
+    "Interpretazione {}%" to
+        "Interpretation {}%",
+    "INTERPRETAZIONE {}%" to
+        "INTERPRETATION {}%",
+    "La squadra avversaria" to
+        "The opposition",
+    "Avversari ▶" to
+        "Opponents ▶",
+    "La tua squadra ▶" to
+        "Your team ▶",
+    "Fanno più fatica: {}" to
+        "Struggling with it: {}",
+    "Interpretazione: quanto la squadra sa giocarlo. Conta la bravura, l'intesa e il posto giusto." to
+        "Interpretation: how well the team can play it. Ability, chemistry and the right position all count.",
+    "IN CAMPO · {}" to
+        "ON THE PITCH · {}",
 )

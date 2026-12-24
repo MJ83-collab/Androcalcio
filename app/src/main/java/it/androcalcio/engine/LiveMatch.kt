@@ -104,10 +104,13 @@ class LiveMatch(
     private fun percorso(homeAtt: Boolean, fine: Pair<Float, Float>): List<Pair<Float, Float>> {
         if (!immersivo) return emptyList()
         val sx = if (homeAtt) 0.28f + rngI.nextFloat() * 0.15f else 0.72f - rngI.nextFloat() * 0.15f
-        val n = 2 + rngI.nextInt(3)
+        // la strada verso il tiro segue lo stile: tanti tocchi corti, pochi lanci, oppure la fascia (24/12)
+        val lv = (if (homeAtt) homePiano else awayPiano)?.passaggi?.livello ?: 0
+        val n = (2 + rngI.nextInt(3) - lv).coerceIn(if (lv < 0) 3 else 1, if (lv > 0) 2 else 5)
+        val largo = (if (homeAtt) homeFasce else awayFasce) == Fasce.LATERALE; val lato = if (rngI.nextBoolean()) 0.10f else 0.90f
         val pts = ArrayList<Pair<Float, Float>>()
         pts += sx to (0.25f + rngI.nextFloat() * 0.5f)
-        for (i in 1..n) pts += (sx + (fine.first - sx) * i / (n + 1f)) to (0.15f + rngI.nextFloat() * 0.7f)
+        for (i in 1..n) pts += (sx + (fine.first - sx) * i / (n + 1f)) to (0.15f + rngI.nextFloat() * 0.7f).let { y -> if (largo && i == n) lato else y }
         pts += fine
         return pts
     }
@@ -231,8 +234,17 @@ class LiveMatch(
     private var intH = bonusIntesa(xiH, homeIntesa)
     private var intA = bonusIntesa(xiA, awayIntesa)
     // Effetti del piano tattico (ricalcolati a ogni cambio: dipendono dagli undici in campo)
-    private var fxH = homePiano?.effetti(xiH) ?: Effetti.NEUTRO
-    private var fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
+    private var fxH = conInterpretazione(homePiano?.effetti(xiH) ?: Effetti.NEUTRO, true)
+    private var fxA = conInterpretazione(awayPiano?.effetti(xiA) ?: Effetti.NEUTRO, false)
+    /** 24/12: più la squadra è brava e affiatata, meglio interpreta lo stile del mister (±2%). */
+    private fun conInterpretazione(e: Effetti, casa: Boolean): Effetti {
+        val k = if (casa) Interpretazione.effetto(homePiano, xiH, homeF, homeIntesa) else Interpretazione.effetto(awayPiano, xiA, awayF, awayIntesa)
+        return if (k == 1.0) e else e.copy(poss = e.poss * k, atk = e.atk * k)
+    }
+    /** Che cosa vuole il mister di questa squadra adesso, e quanto ognuno lo interpreta: guida i movimenti in campo. */
+    fun interpretazione(casa: Boolean): Interpretazione.Squadra =
+        if (casa) Interpretazione.squadra(homePiano, Interpretazione.idee(homePiano, pressH, lineH, ampH, homeFasce, ritmoH, mH, contropiedeH), xiH.toList(), homeF, homeIntesa)
+        else Interpretazione.squadra(awayPiano, Interpretazione.idee(awayPiano, pressA, lineA, ampA, awayFasce, ritmoA, mA, contropiedeA), xiA.toList(), awayF, awayIntesa)
     // Istruzioni (marcatura, posizione libera): al massimo ±5%, ricalcolate a ogni cambio
     private var istH = Istruzioni.effetto(homeIstr, xiH, xiA)
     private var istA = Istruzioni.effetto(awayIstr, xiA, xiH)
@@ -418,8 +430,8 @@ class LiveMatch(
     }
 
     private fun refresh() {
-        fxH = homePiano?.effetti(xiH) ?: Effetti.NEUTRO
-        fxA = awayPiano?.effetti(xiA) ?: Effetti.NEUTRO
+        fxH = conInterpretazione(homePiano?.effetti(xiH) ?: Effetti.NEUTRO, true)
+        fxA = conInterpretazione(awayPiano?.effetti(xiA) ?: Effetti.NEUTRO, false)
         intH = bonusIntesa(xiH, homeIntesa); intA = bonusIntesa(xiA, awayIntesa)
         istH = Istruzioni.effetto(homeIstr, xiH, xiA); istA = Istruzioni.effetto(awayIstr, xiA, xiH)
         meteoH = pesoMeteo(xiH, homeFasce, minute, true); meteoA = pesoMeteo(xiA, awayFasce, minute, false)

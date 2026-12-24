@@ -147,7 +147,7 @@ def tutte():
     for n,f,N in PF.POSE:
         for i in range(N):O.append(ossa(f(i/N)))
         J.append(dict(n=n,da=pos,q=N,c=1));pos+=N
-    for n,f,N in DF.NUOVE:                                    # 24/12 sera
+    for n,f,N in DF.NUOVE+PF.NUOVE:                                    # 24/12 sera
         for i in range(N):O.append(matrice(f,i/N))
         J.append(dict(n=n,da=pos,q=N,c=1));pos+=N
     return np.stack(O).astype('<f4'),J

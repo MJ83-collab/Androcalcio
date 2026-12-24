@@ -144,12 +144,28 @@ object Intro83K {
             scritta = if (gol) "GOOOL!" else if (t < 1.4f) "NOOO!" else "MIA NONNA LA METTEVA!")
     }
 
+    /**
+     * Il Mister sul titolo (24/12: prima ripeteva sempre lo stesso gesto): quasi sempre guarda, a braccia conserte o con le mani sui fianchi;
+     * ogni tanto fa un gesto, mai due volte di fila lo stesso, e poi torna calmo. Restituisce mossa e punto della mossa.
+     */
+    fun mister(t: Float, gol: Boolean): Pair<String, Float> {
+        val calmi = listOf("conserte", "fianchi", "vigile"); val gesti = if (gol) listOf("applauso", "pugno", "indica", "su") else listOf("indica", "capelli", "calma", "rabbia")
+        var da = 0f; var n = 0
+        while (true) {
+            val calma = n % 2 == 1                                    // appena arriva il titolo fa un gesto, poi si calma
+            val durata = if (calma) 4.2f + 1.3f * ((n * 7) % 4) else 1.9f + 0.4f * (n / 2 % 3)
+            if (t < da + durata) { val s = t - da
+                return if (calma) calmi[(n / 2) % 3] to ciclo(0.2f * n + s * 0.17f) else gesti[(n / 2 * 3) % 4] to ciclo(s * 0.62f) }
+            da += durata; n++
+        }
+    }
+
     // --- titolo: l'eroe e un avversario si contendono la palla, il Mister dietro, Biagio seduto davanti
     private fun finale(t: Float, gol: Boolean): Quadro {
         val l = ArrayList<Attore>(); val z = -6f
         l += Attore(0, -0.75f, z, 0.25f, 1f, if (gol) "pugno" else "fianchi", ciclo(t * (if (gol) 0.55f else 0.35f)))
         l += Attore(7, 0.85f, z - 0.25f, -0.25f, 1f, if (gol) "conserte" else "indica", ciclo(t * (if (gol) 0.22f else 0.8f)))
-        l += Attore(MISTER, 0.05f, z - 1.15f, 0f, 1f, if (gol) "su" else "rabbia", ciclo(t * (if (gol) 0.5f else 0.7f)))
+        val (gesto, fase) = mister(t, gol); l += Attore(MISTER, 0.05f, z - 1.15f, 0f, 1f, gesto, fase)
         for (i in listOf(1, 2, 3, 4, 5, 6, 8, 9, 10)) l += Attore(i, -30f + i * 6f, z - 44f + 20f, 0f, 1f, "fermo", ciclo(t * 0.3f + i * 0.1f))
         val giro = 0.35f * sin(t * 0.35f)
         return Quadro(l.sortedBy { it.chi }, floatArrayOf(-0.28f, 0.12f, z + 0.75f), floatArrayOf(giro, 1.05f, z + 6.4f, 0f, 2.05f, z, 41f), 26f to z - 20f,
@@ -180,10 +196,10 @@ object Intro83K {
     const val FOTO = 3.8f
     /** Lo scatto (lampo bianco). */
     const val SCATTO = 1.9f
-    /** [i] 0..10, il portiere per ultimo (10): x, z, mossa. */
-    fun postoFoto(i: Int): Attore = if (i < 5) Attore(i, -1.48f + 0.74f * i, -12.1f, 0f, 1f, "foto_giu", 0f)
-        else if (i < 10) Attore(i, -1.11f + 0.74f * (i - 5), -13.05f, 0f, 1f, "foto_su", 0f) else Attore(i, -1.88f, -13.0f, 0f, 1f, "foto_su", 0f)
-    fun cineFoto(t: Float, dritto: Boolean) = if (dritto) floatArrayOf(-0.05f, 1.30f, -5.9f - 0.10f * t, -0.05f, 1.25f, -12.5f, 40f) else floatArrayOf(-0.05f, 1.25f, -7.5f - 0.08f * t, -0.05f, 1.02f, -12.5f, 38f)
+    /** [i] 0..10, il portiere per ultimo (10): x, z, mossa. Davanti cinque abbracciati (ai lati la mano sul ginocchio), dietro gli altri negli spazi. */
+    fun postoFoto(i: Int): Attore = if (i < 5) Attore(i, -1.24f + 0.62f * i, -12.1f, 0f, 1f, if (i == 0) "foto_giuD" else if (i == 4) "foto_giuS" else "foto_giu", 0f)
+        else if (i < 10) Attore(i, -0.93f + 0.62f * (i - 5), -12.85f, 0f, 1f, "foto_su", 0f) else Attore(i, -1.55f, -12.85f, 0f, 1f, "foto_su", 0f)
+    fun cineFoto(t: Float, dritto: Boolean) = if (dritto) floatArrayOf(-0.05f, 0.95f, -5.8f - 0.10f * t, -0.05f, 1.22f, -12.4f, 40f) else floatArrayOf(-0.05f, 0.85f, -8.3f - 0.08f * t, -0.05f, 1.02f, -12.4f, 38f)
 
     /** Migliore in campo: lui in primo piano a braccia conserte, la scheda gli sta accanto (telefono steso) o sotto (dritto). */
     fun cineMigliore(t: Float, dritto: Boolean): FloatArray { val k = liscio(t / 2.2f)

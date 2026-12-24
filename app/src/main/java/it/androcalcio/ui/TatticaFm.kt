@@ -59,6 +59,7 @@ import it.androcalcio.engine.ModuloEffettivo
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
 import it.androcalcio.engine.Istruzioni
+import it.androcalcio.engine.Interpretazione
 import it.androcalcio.engine.Intesa
 import it.androcalcio.engine.PostoRuolo
 import it.androcalcio.engine.Lineup
@@ -174,7 +175,7 @@ fun TatticaFmScreen(
     if (lavagna) LavagnaDialog(formation, it.androcalcio.engine.Cervello.Tattica.di(press, line, ampiezza, it.androcalcio.engine.Mentality.EQUILIBRATA),
         xi.map { it.numero }, posizioniFase, onPosizioniFase, onChiudi = { lavagna = false })
 
-    if (sceltaStile) DialogStili(xi, piano.stile, onChiudi = { sceltaStile = false }, onUsa = { onStile(it); sceltaStile = false })
+    if (sceltaStile) DialogStili(xi, formation, intesa, piano.stile, onChiudi = { sceltaStile = false }, onUsa = { onStile(it); sceltaStile = false })
     giocatoreId?.let { id ->
         players.firstOrNull { it.id == id }?.let { p ->
             DialogRuolo(
@@ -208,14 +209,17 @@ fun TatticaFmScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Etichetta(st?.intensita?.label ?: "Intensità —")
                     Etichetta(st?.complessita?.label ?: "Complessità —")
-                    val eff = st?.idoneita(xi.ifEmpty { players.take(11) }) ?: 50
+                    val gradi = remember(xi, formation, intesa, st) { Interpretazione.gradi(st, xi.ifEmpty { players.take(11) }, formation, intesa) }
+                    val eff = if (gradi.isEmpty()) 50 else Math.round(gradi.map { it.second }.average() * 100).toInt()
                     Column(Modifier.weight(1f)) {
-                        Text("EFFICACIA $eff", color = Fm.Dim, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("INTERPRETAZIONE $eff%", color = Fm.Dim, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Fm.Sfondo)) {
-                            Box(Modifier.fillMaxWidth(eff / 100f).height(6.dp).background(if (eff >= 60) Fm.Verde else if (eff >= 35) Fm.Oro else Fm.Rosso))
+                            Box(Modifier.fillMaxWidth(eff / 100f).height(6.dp).background(if (eff >= 60) Fm.Verde else if (eff >= 45) Fm.Oro else Fm.Rosso))
                         }
                     }
                 }
+                val faticano = Interpretazione.gradi(st, xi, formation, intesa).filter { it.second < 0.42f }.sortedBy { it.second }.take(3)
+                if (faticano.isNotEmpty()) Text("Fanno più fatica: " + faticano.joinToString(", ") { it.first.name.trim().substringAfterLast(' ') }, color = Fm.Oro, fontSize = 11.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Formation.values().forEach { f -> Scheda(f.label, formation == f) { onFormation(f) } }
                 }
@@ -845,11 +849,12 @@ private fun RigaRuolo(nome: String, dettaglio: String, mezze: Int, scelto: Boole
 
 // ------------------------------------------------------------------ scelta stile
 
-/** Gli stili: etichette, pregi e rischi dello staff, istruzioni con e senza palla. I tre più adatti alla rosa hanno il pollice. */
+/** Gli stili: etichette, pregi e rischi dello staff, istruzioni con e senza palla. I tre che la squadra interpreta meglio sono consigliati. */
 @Composable
-private fun DialogStili(xi: List<Player>, attuale: StileTattico?, onChiudi: () -> Unit, onUsa: (StileTattico) -> Unit) {
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun DialogStili(xi: List<Player>, formazione: Formation, intesa: Map<Pair<Long, Long>, Int>, attuale: StileTattico?, onChiudi: () -> Unit, onUsa: (StileTattico) -> Unit) {
     var scelto by remember { mutableStateOf(attuale ?: StileTattico.CONTROLLO_POSSESSO) }
-    val punteggi = StileTattico.values().filter { it != StileTattico.TABULA_RASA }.associateWith { it.idoneita(xi) }
+    val punteggi = remember(xi, formazione, intesa) { StileTattico.values().filter { it != StileTattico.TABULA_RASA }.associateWith { Interpretazione.percento(it, xi, formazione, intesa) } }
     val consigliati = punteggi.entries.sortedByDescending { it.value }.take(3).map { it.key }.toSet()
 
     Dialog(onDismissRequest = onChiudi) {
@@ -860,6 +865,7 @@ private fun DialogStili(xi: List<Player>, attuale: StileTattico?, onChiudi: () -
         ) {
             Text("Crea nuova tattica: scegli uno stile", color = Fm.Testo, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
             Text("Lo stile imposta un pacchetto di istruzioni. Dopo puoi cambiare tutto.", color = Fm.Dim, fontSize = 12.sp)
+            Text("Interpretazione: quanto la squadra sa giocarlo. Conta la bravura, l'intesa e il posto giusto.", color = Fm.Dim, fontSize = 12.sp)
             StileTattico.values().forEach { s ->
                 val on = s == scelto
                 Column(
@@ -873,10 +879,10 @@ private fun DialogStili(xi: List<Player>, attuale: StileTattico?, onChiudi: () -
                         if (s in consigliati) Text("CONSIGLIATO", color = Fm.Verde, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                         if (s == attuale) Text("IN USO", color = Fm.Oro, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         s.intensita?.let { Etichetta(it.label) }
                         s.complessita?.let { Etichetta(it.label) }
-                        if (s != StileTattico.TABULA_RASA) Etichetta("Adatto alla rosa: ${punteggi[s] ?: 50}")
+                        if (s != StileTattico.TABULA_RASA) Etichetta("Interpretazione ${punteggi[s] ?: 50}%")
                     }
                     Text(s.sintesi, color = Fm.Dim, fontSize = 12.sp)
                     if (on && s != StileTattico.TABULA_RASA) {

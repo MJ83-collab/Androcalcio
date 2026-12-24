@@ -118,7 +118,8 @@ fun MangaPitch(
     spostamentiCasa: it.androcalcio.engine.PosizioniFase.Spostamenti? = null,    // posizioni per fase della lavagna (Marco 09/12)
     spostamentiOspiti: it.androcalcio.engine.PosizioniFase.Spostamenti? = null,
     live: it.androcalcio.engine.LiveMatch? = null,   // per le reazioni al gol subito (mentalità, capitano, scossa)
-    telecamera: Telecamera.Tipo? = null   // replay (lavoro 107): telecamera del 3D decisa dalla regia o dal pulsante 🎥
+    telecamera: Telecamera.Tipo? = null,   // replay (lavoro 107): telecamera del 3D decisa dalla regia o dal pulsante 🎥
+    tattiche: Pair<it.androcalcio.engine.Interpretazione.Squadra, it.androcalcio.engine.Interpretazione.Squadra>? = null   // 24/12: le istruzioni del mister (casa, ospiti)
 ) {
     val fotogrammaOra = androidx.compose.runtime.rememberUpdatedState(fotogramma)
     val registraOra = androidx.compose.runtime.rememberUpdatedState(registra)
@@ -212,6 +213,8 @@ fun MangaPitch(
         // pressing e marcature sulla palla vera (senza ritardo): chi difende reagisce subito a passaggi e dribbling
         val primaX = xs.copyOf(); val primaY = ys.copyOf()
         it.androcalcio.engine.Cervello.applica(xs, ys, rep, bx, by, sp, tatCasa = tatticaCasa, tatOspiti = tatticaOspiti)
+        // 24/12: le istruzioni del mister, seguite tanto quanto i giocatori le sanno interpretare
+        tattiche?.let { tt -> it.androcalcio.engine.Interpretazione.applica(xs, ys, rep, bx, by, sp, tt.first, tt.second, (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000f) }
         // Pezzo 1 (08/12): smarcamenti a tempo, coperture e scalate, pressing di squadra, linea del fuorigioco viva
         it.androcalcio.engine.Comportamenti.applica(xs, ys, primaX, primaY, rep, bx, by, sp,
             sim?.azione(minuto, cicloGioco.intValue) ?: it.androcalcio.engine.Comportamenti.Azione(minuto = minuto, ciclo = cicloGioco.intValue),
@@ -2070,7 +2073,8 @@ fun rememberPalla(
     inPausa: Boolean = false,  // partita in pausa: il gioco continuo si ferma (finisce solo il gesto in corso)
     scalaTempo: Float = 1f,    // velocità dell'animazione (×½ = 0,5 … ×4 = 4): le pause si accorciano o si allungano
     onAzione: (Boolean) -> Unit = {},  // azione in corso: l'orologio della partita aspetta che finisca (Marco 07/12)
-    partenza: Offset? = null           // replay: la palla parte da qui (primo punto dell'azione), non dal centro
+    partenza: Offset? = null,          // replay: la palla parte da qui (primo punto dell'azione), non dal centro
+    tattiche: Pair<it.androcalcio.engine.Interpretazione.Squadra, it.androcalcio.engine.Interpretazione.Squadra>? = null   // 24/12: giocate secondo lo stile del mister
 ): PallaAnimata {
     val scalaOra = androidx.compose.runtime.rememberUpdatedState(scalaTempo)
     suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
@@ -2079,6 +2083,7 @@ fun rememberPalla(
     sim.vento = vento
     sim.arbitro = arbitro
     val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
+    val tatticheOra = androidx.compose.runtime.rememberUpdatedState(tattiche)
     val scia = remember { androidx.compose.runtime.mutableStateListOf<Offset>() }
     var attacco by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
     var inAzione by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -2281,36 +2286,28 @@ fun rememberPalla(
         scia.clear()
         // Gioco continuo per tutto il minuto (si ferma da solo al minuto dopo o quando parte un'azione del motore):
         // conduzione breve e passaggio, soprattutto in avanti; contrasti e intercetti possono cambiare il possesso.
-        var giri = 0
+        var giri = 0; var appenaPresa = false
         while (!inAzione) {
             while (pausaOra.value || sim.fermo != null) delay(150)   // pausa, o gioco fermo per fischio e soccorsi
             val sq = if (casaPalla) 0..10 else 11..21
-            val dir = if (casaPalla) 1f else -1f
             attacco = casaPalla
             sim.contrasti = !veloce; sim.persa = false
             if (sim.possessore !in sq) sim.passa(sq, Offset(sim.x, sim.y), 0.2f * ritmo)
+            // la giocata la decide lo stile del mister, se chi ha la palla lo sa interpretare
+            val squadra = tatticheOra.value?.let { t -> if (casaPalla) t.first else t.second }
+            val gioco = it.androcalcio.engine.Interpretazione.scelta(rnd, sim.x, sim.y, casaPalla, squadra, squadra?.gradi?.getOrNull(sim.possessore % 11) ?: 0.5f, appenaPresa)
+            appenaPresa = false
             if (!sim.persa && !veloce) {
-                val meta = Offset((sim.x + dir * (0.03f + rnd.nextFloat() * 0.07f)).coerceIn(0.1f, 0.9f),
-                    (sim.y + (rnd.nextFloat() - 0.5f) * 0.14f).coerceIn(0.08f, 0.92f))
-                sim.porta(meta, 0.03f, 0.5f + rnd.nextFloat() * 0.8f)
+                sim.porta(Offset(gioco.metaX, gioco.metaY), 0.03f, gioco.durata)
             }
             if (!sim.persa) {
-                // in avanti 55%, in orizzontale 30%, indietro 15%; mai dentro l'area avversaria (lì decide il motore)
-                val r = rnd.nextFloat()
-                val dx = when {
-                    r < 0.55f -> dir * (0.07f + rnd.nextFloat() * 0.15f)
-                    r < 0.85f -> dir * (-0.03f + rnd.nextFloat() * 0.07f)
-                    else -> -dir * (0.06f + rnd.nextFloat() * 0.10f)
-                }
-                val mx = (sim.x + dx).let { if (casaPalla) it.coerceIn(0.10f, 0.80f) else it.coerceIn(0.20f, 0.90f) }
-                val mira = Offset(mx, (sim.y + (rnd.nextFloat() - 0.5f) * 0.45f).coerceIn(0.08f, 0.92f))
-                val lungo = hypot(mira.x - sim.x, (mira.y - sim.y) * 0.55f) > 0.30f
+                val mira = Offset(gioco.miraX, gioco.miraY)
                 scia.clear(); scia.add(Offset(sim.x, sim.y)); inVolo = true
-                sim.passa(sq, mira, 0.2f * ritmo, if (lungo) 0.6f else 0f)
+                sim.passa(sq, mira, 0.2f * ritmo, if (gioco.lungo) 0.6f else 0f)
                 inVolo = false
             }
             // palla persa (contrasto o intercetto): ora attacca l'altra squadra
-            if (sim.possessore in 0..21) casaPalla = sim.possessore < 11
+            if (sim.possessore in 0..21) { appenaPresa = casaPalla != (sim.possessore < 11); casaPalla = sim.possessore < 11 }
             giri++
             if (veloce && giri >= 1) break
             aspetta(60)   // sempre una pausa minima: niente giri a vuoto se un comando torna subito

@@ -19,7 +19,7 @@ object Scena83K {
         "tuffoaS", "tuffoaD", "unamanoS", "unamanoD", "riflessoS", "riflessoD", "pugni", "guardia", "addosso", "affondo", "muro",
         "fischio", "punizione", "cartellino", "vantaggio", "calma", "capelli", "fianchi", "piegato", "rabbia", "applauso", "incita", "indica", "consola", "seduto_gol",
         "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina", "conserte", "foto_su", "foto_giu",
-        "vigile", "pugno", "cura", "ferito", "barellato", "tiene")
+        "vigile", "pugno", "cura", "ferito", "barellato", "tiene", "foto_giuS", "foto_giuD")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
 

@@ -33,7 +33,7 @@ const CICLO={cammina:1.51,corsetta:2.27,corre:3.1,corre_su:3.4,corre_pugno:3.4,a
 // 24/12 sera: scheletro (padre e perno a riposo di ogni osso) per passare da una mossa all'altra con le ossa intere, senza accorciarle
 const PADRE=[-1,0,1,2,3,2,2,5,6,7,8,0,0,11,12,13,14],PERNO=[[0,.985,0],[0,1.085,0],[0,1.30,-.005],[0,1.512,-.018],[0,1.60,-.004],[.182,1.452,-.012],[-.182,1.452,-.012],[.35746,1.22742,-.012],[-.35746,1.22742,-.012],[.50372,1.01854,-.012],[-.50372,1.01854,-.012],[.092,.955,0],[-.092,.955,0],[.098,.512,.004],[-.098,.512,.004],[.10,.082,-.018],[-.10,.082,-.018]];
 // mosse in cui la testa fa gia' la sua parte: negli altri casi lo sguardo segue la palla
-const TESTA_SUA=new Set(['disteso','capriola','caduta','ginocchia','culla','urlo','deluso1','deluso2','capelli','fianchi','piegato','rabbia','seduto_gol','fischio','punizione','cartellino','conserte','foto_su','foto_giu','ferito','barellato','cura','veronica','su','pugno','corre_su','corre_pugno','aereo','consola','indica','tuffoS','tuffoD','tuffoaS','tuffoaD','unamanoS','unamanoD']);
+const TESTA_SUA=new Set(['disteso','capriola','caduta','ginocchia','culla','urlo','deluso1','deluso2','capelli','fianchi','piegato','rabbia','seduto_gol','fischio','punizione','cartellino','conserte','foto_su','foto_giu','foto_giuS','foto_giuD','ferito','barellato','cura','veronica','su','pugno','corre_su','corre_pugno','aereo','consola','indica','tuffoS','tuffoD','tuffoaS','tuffoaD','unamanoS','unamanoD']);
 const quat=(M,o,q)=>{const a=M[o],b=M[o+5],c=M[o+10],t=a+b+c;let s;if(t>0){s=Math.sqrt(t+1)*2;q[3]=s/4;q[0]=(M[o+9]-M[o+6])/s;q[1]=(M[o+2]-M[o+8])/s;q[2]=(M[o+4]-M[o+1])/s}else if(a>b&&a>c){s=Math.sqrt(Math.max(1e-9,1+a-b-c))*2;q[3]=(M[o+9]-M[o+6])/s;q[0]=s/4;q[1]=(M[o+1]+M[o+4])/s;q[2]=(M[o+2]+M[o+8])/s}else if(b>c){s=Math.sqrt(Math.max(1e-9,1+b-a-c))*2;q[3]=(M[o+2]-M[o+8])/s;q[0]=(M[o+1]+M[o+4])/s;q[1]=s/4;q[2]=(M[o+6]+M[o+9])/s}else{s=Math.sqrt(Math.max(1e-9,1+c-a-b))*2;q[3]=(M[o+4]-M[o+1])/s;q[0]=(M[o+2]+M[o+8])/s;q[1]=(M[o+6]+M[o+9])/s;q[2]=s/4}return q};
 const Qa=[0,0,0,1],Qb=[0,0,0,1],JA=new Float64Array(51),JB=new Float64Array(51),JN=new Float64Array(51);
 /** rotazione fra quella in A (posto oa) e quella in B (posto ob), scritta in M al posto o */
@@ -136,16 +136,16 @@ class Partita extends Scena3{
  spalle(o){for(let l=0;l<2;l++){const b=(17+l)*12,a=(5+l)*12,p=PERNO[5+l];mezza(o,24,o,a,.5,o,b);for(let r=0;r<3;r++){const h=o[a+r*4]*p[0]+o[a+r*4+1]*p[1]+o[a+r*4+2]*p[2]+o[a+r*4+3];o[b+r*4+3]=h-(o[b+r*4]*p[0]+o[b+r*4+1]*p[1]+o[b+r*4+2]*p[2])}}}
  pt(o,b,x,y,z){const r=b*12;return[o[r]*x+o[r+1]*y+o[r+2]*z+o[r+3],o[r+4]*x+o[r+5]*y+o[r+6]*z+o[r+7],o[r+8]*x+o[r+9]*y+o[r+10]*z+o[r+11]]}
  /** porta il polso del braccio l (0 sinistro, 1 destro) nel punto T, con peso k; il gomito resta dalla sua parte */
- braccio(o,l,T,k){const p=(b)=>this.pt(o,b,...PERNO[b]),S=p(5+l),E=p(7+l),W=p(9+l),a=.285,b=.255;T=W.map((v,j)=>v+(T[j]-v)*k);let d=V.sub(T,S),D=Math.hypot(...d);d=d.map(v=>v/(D||1));const q=Math.min((a+b)*.9985,Math.max(.10,D)),A2=d.map((v,j)=>S[j]+v*q),x=(a*a-b*b+q*q)/(2*q),h=Math.sqrt(Math.max(0,a*a-x*x));
-  let g=V.sub(E,S);const t=V.dt(g,d);g=g.map((v,j)=>v-d[j]*t);let n=Math.hypot(...g);if(n<.02){g=[o[24]*(l?-1:1)*.6-o[25]*.6,o[28]*(l?-1:1)*.6-o[29]*.6,o[32]*(l?-1:1)*.6-o[33]*.6];const z=V.dt(g,d);g=g.map((v,j)=>v-d[j]*z);n=Math.hypot(...g)||1}
-  const E2=S.map((v,j)=>v+d[j]*x+g[j]/n*h),u=V.sub(W,E),w=V.sub(A2,E2);this.volta(o,5+l,V.sub(E,S),V.sub(E2,S),S,S);this.volta(o,7+l,u,w,E,E2);this.volta(o,9+l,u,w,W,A2)}
+ braccio(o,l,T,k,polo,dita){const p=(b)=>this.pt(o,b,...PERNO[b]),S=p(5+l),E=p(7+l),W=p(9+l),a=.285,b=.255;T=W.map((v,j)=>v+(T[j]-v)*k);let d=V.sub(T,S),D=Math.hypot(...d);d=d.map(v=>v/(D||1));const q=Math.min((a+b)*.9985,Math.max(.10,D)),A2=d.map((v,j)=>S[j]+v*q),x=(a*a-b*b+q*q)/(2*q),h=Math.sqrt(Math.max(0,a*a-x*x));
+  let g=polo||V.sub(E,S);const t=V.dt(g,d);g=g.map((v,j)=>v-d[j]*t);let n=Math.hypot(...g);if(n<.02){g=[o[24]*(l?-1:1)*.6-o[25]*.6,o[28]*(l?-1:1)*.6-o[29]*.6,o[32]*(l?-1:1)*.6-o[33]*.6];const z=V.dt(g,d);g=g.map((v,j)=>v-d[j]*z);n=Math.hypot(...g)||1}
+  const E2=S.map((v,j)=>v+d[j]*x+g[j]/n*h),u=V.sub(W,E),w=V.sub(A2,E2);this.volta(o,5+l,V.sub(E,S),V.sub(E2,S),S,S);this.volta(o,7+l,u,w,E,E2);this.volta(o,9+l,u,w,W,A2);if(dita){const n=Math.hypot(...w),m=Math.hypot(...dita);this.volta(o,9+l,w,dita.map(v=>v/m*n),A2,A2)}}
  /** palla fra le mani: 1 portiere (la stringe al petto), 2 sotto il braccio (arbitro). Restituisce dove sta la palla */
  inMano(u,b,dt){const e=u.tiene>=0?this.g[u.tiene]:null;if(!e||e.x===undefined||!u.come){this.presa=null;return null}
   if(!this.presa||this.presa.i!=u.tiene)this.presa={i:u.tiene,t:0,da:this.bola||b,vola:e.m&&/^(tuffo|unamano)/.test(e.m)};const q=this.presa,o=e.o;q.t+=dt;let P;
-  if(u.come==2)P=this.pt(o,0,.285,1.075,.045);
+  if(u.come==2)P=this.pt(o,0,.272,1.045,.05);
   else{const palmo=l=>{const s=l?-1:1;return this.pt(o,9+l,s*.56,.945,-.005)},A=palmo(0),B=palmo(1),C=this.pt(o,2,0,1.21,.285),k=q.vola?lis((q.t-.55)/.65):lis(q.t/.28);P=A.map((v,j)=>mix((v+B[j])/2,C[j],k))}
   const f=1-lis(q.t/.14);P=P.map((v,j)=>v+(q.da[j]-v)*(Math.hypot(...V.sub(q.da,P))<3?f:0));P[1]=Math.max(.12,P[1]);const w=lis(q.t/.16),X=[o[24],o[28],o[32]],Z=[o[26],o[30],o[34]],Y=[o[25],o[29],o[33]];
-  if(u.come==2)this.braccio(o,0,this.pt(o,0,.375,1.02,.115),1);
+  if(u.come==2){const v=(x,y,z)=>X.map((q,j)=>q*x+Y[j]*y+Z[j]*z);this.braccio(o,0,this.pt(o,0,.418,1.035,.075),1,v(.9,-.05,-.45),v(-.62,-.76,.12))}
   else for(let l=0;l<2;l++){const s=l?-1:1;this.braccio(o,l,P.map((v,j)=>v+X[j]*s*.112-Z[j]*.055-Y[j]*.035),w)}
   return P}
  /** barella: i due medici tengono i manici; [x,y,altezza,giro,primo medico,secondo,portata] */

@@ -98,9 +98,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     // Vento del minuto (fisica, passo 2): nella scena casa attacca a destra; si gira nel secondo tempo
     val ventoOra = m.vento()
     val ritmoAnim = when (info.speed) { 0 -> 0.5f; 1 -> 1f; 2 -> 2f; 4 -> 4f; else -> 1f }
+    // Le istruzioni del mister in campo (24/12): si rifanno a ogni minuto e a ogni comando
+    val tattiche = remember(m, m.minute, info.tick) { m.interpretazione(true) to m.interpretazione(false) }
     val palla = rememberPalla(tutti, m.minute, m.possessoCasa, info.speed >= 20, m.homeF, m.awayF, if (lento) 1.25f else 1f,
         terreno = it.androcalcio.engine.PallaFisica.terreno(tempoOra, pratoOra), vento = ventoOra, arbitro = m.arbitro, inPausa = info.paused || StilePartita.prepara,
-        scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it })
+        scalaTempo = ritmoAnim, onAzione = { vm.azioneInCorso = it }, tattiche = tattiche)
     val pallaCorrente = androidx.compose.runtime.rememberUpdatedState(palla)
     androidx.compose.runtime.LaunchedEffect(tutti.size) {
         if (tutti.size < mostrati) mostrati = tutti.size
@@ -416,7 +418,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 tempoOra, pratoOra, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(), mioCasa = info.userHome,
                 esultanza = esultanza,
-                live = m,
+                live = m, tattiche = tattiche,
                 sera = cond?.sera == true,
                 usura = cond?.let { c -> it.androcalcio.engine.Meteo.usuraPartita(c, m.minute) } ?: 0f,
                 pozze = cond?.let { c -> it.androcalcio.engine.Meteo.pozzanghere(c, m.minute) } ?: 0,
