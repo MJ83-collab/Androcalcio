@@ -454,4 +454,6 @@ internal val EN_REV24: Map<String, String> = mapOf(
         "In the 83Kfake style the benches have a roof, with the substitutes seated and the Mister in his tracksuit.",
     "Il portiere ha il gesto del rinvio, il campo 3D non si ricarica a metà partita e Biagio non attraversa più le persone." to
         "The keeper now has a clearance move, the 3D pitch no longer reloads during the match and Biagio no longer walks through people.",
+    "Nello stile 83Kfake i calciatori e il Mister hanno teste nuove, con naso, orecchie e mascella più veri." to
+        "In the 83Kfake style the players and the Mister have new heads, with more realistic noses, ears and jaws.",
 )

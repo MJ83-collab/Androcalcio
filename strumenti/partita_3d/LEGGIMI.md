@@ -13,3 +13,5 @@ Copiare la cartella in `/home/claude/prova3d`, più `motore.js` e `scena.js` da 
 - `leccata.py`: finale delle scenette (30 figure, due stili). Scrive da solo i due webp in `drawable-nodpi`; guardarli prima di fare commit.
 
 - Dopo `corpo.py` lanciare una volta `python3 liscia.py <cartella con corpo1.bin>` (liscia capelli e divisa; non va lanciato due volte).
+
+- Testa: dal 24/12 viene dal modello base di MakeHuman (CC0). Dopo `corpo.py` e `liscia.py`: `python3 testa_mh.py <makehuman/data> <cartella con corpo1.bin>` (repo makehumancommunity/makehuman; il programma AGPL non va mai copiato).

@@ -34,8 +34,8 @@ void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),m=normalize(rn),c=uPelle;f
  if(uM==0){so=1.;ru=.46;
   if(rp.y>1.53){float x=abs(h.x);vec2 f=vec2(x,h.y);float fr=smoothstep(.02,.05,h.z);
    c*=mix(vec3(1.),vec3(1.10,.86,.82),(smoothstep(.030,.0,length((f-vec2(.045,-.028))*vec2(1.,1.2)))*.5+smoothstep(.020,.0,length(f-vec2(0.,-.026)))*.55)*fr);
-   float bl=.0195*(1.+.16*uVolto.y);float lab=smoothstep(.0035,-.001,cap(f,vec2(0.,-.0600),vec2(bl,-.0605),.0078-.10*x*.8))*fr;c=mix(c,c*vec3(.92,.62,.60),lab*.85);ru=mix(ru,.34,lab);
-   float tg=smoothstep(.0014,.0,abs(h.y+.0602-.02*x)-.0004)*step(x,.0225)*fr;c=mix(c,vec3(.10,.03,.03),tg*.85);
+   float bl=.0195*(1.+.16*uVolto.y);float lab=smoothstep(.0035,-.001,cap(f,vec2(0.,-.0600),vec2(bl,-.0605),.0078-.10*x*.8))*fr;c=mix(c,c*vec3(.93,.70,.68),lab*.75);ru=mix(ru,.34,lab);
+   float tg=smoothstep(.0014,.0,abs(h.y+.0602-.02*x)-.0004)*step(x,.0225)*fr;c=mix(c,vec3(.10,.03,.03),tg*.45);
    // occhio
    vec2 e=(f-vec2(.0325,.0045));float lid=e.y/(e.y>0.?.0056:.0046),oc=length(vec2(e.x/.0138,lid));float es=1.-smoothstep(.92,1.04,oc);es*=step(.058,h.z);
    float iri=length(e-vec2(-.0006*sign(1.),.0006));vec3 iride=uVolto.z<.001?vec3(.17,.09,.05):uVolto.z<.25?vec3(.10,.22,.34):uVolto.z<.4?vec3(.11,.22,.12):uVolto.z<.75?vec3(.17,.09,.05):vec3(.06,.035,.022);vec3 ec=mix(vec3(.80,.78,.76),iride,smoothstep(.0062,.0055,iri));ec=mix(ec,vec3(.01),smoothstep(.0031,.0026,iri));ec*=.55+.45*smoothstep(1.,.2,lid);

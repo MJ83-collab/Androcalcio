@@ -7,7 +7,17 @@
 
 Androcalcio — report (aggiornato 24/12/2026: 0.9.179 / 188). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12 ore 04, VALE QUESTO)
+## COMANDO PER RIPARTIRE (24/12 ore 12, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.181". E' pubblicata se la build e' verde. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
+
+## 0.9.181 / 190 e 0.9.180 / 189 (24/12 mattina, Sonnet)
+- 0.9.180: unito 4bf5233 (rinvio del portiere, campo 3D che non si ricarica, Biagio non attraversa le persone). `main` e `feat/psicologo` di nuovo allineati.
+- 0.9.181: teste 83Kfake dal modello base MakeHuman CC0 (`strumenti/partita_3d/testa_mh.py`), piegate sulle misure di prima: capelli, occhi, bocca e barba restano al posto. Corpo, braccia e gambe sono quelli di prima.
+- Provato sul banco (volti, partita, avvio). NON provato sul telefono: aspetto delle teste, fluidita'.
+- Da valutare: bocca un po' a punta vista da vicino; attaccatura dei capelli netta.
+- Decisioni aperte: gol subito (attacco fino a +-9%, difesa +-6%, per 12 minuti) va bene?
+
+## COMANDO PER RIPARTIRE (24/12 ore 04, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.179". E' pubblicata (build verdi). Chiedi a Marco l'esito della prova sul telefono e se unire il commit 4bf5233. Con Opus per la grafica 3D. Chiedi prima di modificare.
 
 ## 0.9.179 / 188 (24/12 notte, Sonnet, in autonomia)
