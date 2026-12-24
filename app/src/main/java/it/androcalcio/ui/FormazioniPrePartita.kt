@@ -72,6 +72,8 @@ fun FormazioniPrePartita(info: AndrocalcioViewModel.LiveInfo, onFine: () -> Unit
             Text("${info.pre.stadio} (${info.pre.capienza} posti) · Arbitro ${m.arbitro.nome}" +
                 (if (info.meteo.isNotBlank()) " · ${info.meteo}" else ""),
                 color = Color(0xFFB9C9F0), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (info.pre.ex.isNotBlank()) Text(info.pre.ex, color = GialloPc, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (pagina == 0) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColonnaSquadra(m.home, m.homeF, m.xiH, m.benchH, info.pre.allenatoreCasa, info.pre.stileCasa, Modifier.weight(1f))

@@ -69,6 +69,7 @@ import it.androcalcio.engine.Preferenze
 import it.androcalcio.engine.Bilancio
 import it.androcalcio.engine.Ampiezza
 import it.androcalcio.ui.theme.AC
+import it.androcalcio.engine.ExInCampo
 import it.androcalcio.engine.Giornale
 import it.androcalcio.engine.Meteo
 import it.androcalcio.engine.Obiettivi
@@ -595,6 +596,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             tatticaNota = if (vice == null) null else consiglio?.second,
             opponentXI = oppXI,
             opponentSchema = oppSchema,
+            ex = if (opp == null) emptyList() else exContro(me, opp, dao.playersOnce(opp.id)),
             opponentMedia = if (oppXI.isEmpty()) 0 else oppXI.map { it.overall }.average().toInt(),
             studioAvversario = if (vice == null || opp == null || oppSchema == null) emptyList() else ViceAvversario.tutti(
                 mine, dao.playersOnce(opp.id), oppSchema, f,
@@ -2010,7 +2012,9 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     data class PrePartita(
         val allenatoreCasa: String = "", val allenatoreOspiti: String = "",
         val stileCasa: String = "", val stileOspiti: String = "",
-        val stadio: String = "", val capienza: Int = 0
+        val stadio: String = "", val capienza: Int = 0,
+        /** Ex della tua squadra fra gli avversari (vuoto = nessuno). */
+        val ex: String = ""
     )
     private var pendingCup: MatchResult? = null
     private val _live = MutableStateFlow<LiveInfo?>(null)
@@ -2109,6 +2113,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
         m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
         m.piazzatiGiocabili = prefs.getBoolean("piazzati_giocabili", true)   // piazzati giocabili (Marco 09/12): acceso di default
+        val exOggi = exContro(me, if (userHome) away else home, opp)
+        m.ex = exOggi
         assistVisti.clear(); assistUltimo = -1; _consiglio.value = null
         // Lavoro 6: allenatori e stadio per le formazioni prima della partita
         val mioNome = nomeAllenatoreSalvato().let { (n, c) -> "$n $c".trim() }.ifEmpty { "Tu" }
@@ -2119,7 +2125,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         return LiveInfo(m, speed = _opzioni.value.velocita, userHome = userHome, league = league, meteo = cond.descrizione(),
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
             tempo = cond.tempo, prato = cond.campo, condizioni = cond,
-            pre = PrePartita(allenatore(home), allenatore(away), stileDi(home), stileDi(away), stadio, home.stadiumCapacity))
+            pre = PrePartita(allenatore(home), allenatore(away), stileDi(home), stileDi(away), stadio, home.stadiumCapacity,
+                exOggi.firstOrNull()?.let { e -> "Ex in campo · " + ExInCampo.riga(e) }.orEmpty()))
     }
 
     /** Abilità di allenatore e vice (50 = neutro se manca): quanto sanno scuotere la squadra dopo un gol subito. */
@@ -8924,7 +8931,39 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val acquistiG = movNuovi.filter { it.label.startsWith("Acquisto ") && !it.label.contains("saldo") }.map { it.label.removePrefix("Acquisto ").removePrefix("(scambio) ").substringBefore(" (") }
         val cessioniG = movNuovi.filter { it.label.startsWith("Vendita ") }.map { it.label.removePrefix("Vendita ").substringBefore(" a ") }
         val espulsiG = r.espulsi.count { id -> r.playedPlayers.any { it.id == id && it.teamId == me.id } }
-        dao.setStato(Stato("giornale", Giornale.encode(Giornale.crea(me.name, opp.name, gf, gs, derby, voti, kotlin.random.Random.Default,
-            marcatoriG, acquistiG, cessioniG, espulsiG))))
+        val edizione = Giornale.crea(me.name, opp.name, gf, gs, derby, voti, kotlin.random.Random.Default,
+            marcatoriG, acquistiG, cessioniG, espulsiG)
+        dao.setStato(Stato("giornale", Giornale.encode(conEx(edizione, me, opp, mioHome, r, gf, gs, acquistiG.isNotEmpty() || cessioniG.isNotEmpty()))))
+    }
+
+    /** Ex in campo (24/12): memoria di chi ha giocato con te; la prima volta si riempie dalle statistiche salvate. */
+    private suspend fun memoriaEx(me: Team): ExInCampo.Memoria = ExInCampo.decode(dao.stato(ExInCampo.KEY), me.id)
+        ?: ExInCampo.daStatistiche(me.id, dao.allStats().filter { it.teamId == me.id }.sortedBy { it.season }.map { Triple(it.playerId, it.presenze, it.gol) })
+
+    private suspend fun exContro(me: Team, opp: Team, loro: List<Player>): List<ExInCampo.Ex> {
+        val rivale = Rivalita.isDerby(me.name, opp.name) || Tifoserie.rivale(me.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)))?.first == opp.name
+        val prestati = Prestiti.decode(dao.stato("prestiti")).filter { it.inUscita }.map { it.playerId }.toSet()
+        return ExInCampo.trova(memoriaEx(me), loro.map { it.id to it.name }, rivale, prestati)
+    }
+
+    /** Giornale, tifosi e posta se un ex ha giocato contro di te; poi la memoria si aggiorna con la partita di oggi. */
+    private suspend fun conEx(g: Giornale.Edizione, me: Team, opp: Team, mioHome: Boolean, r: MatchReport, gf: Int, gs: Int, mercato: Boolean): Giornale.Edizione {
+        val rng = kotlin.random.Random.Default
+        val gol = r.events.filter { it.type == EventType.GOAL && it.playerId != 0L }
+        val ex = exContro(me, opp, r.playedPlayers.filter { it.teamId == opp.id })
+        val bomber = ex.firstOrNull { e -> gol.any { it.home != mioHome && it.playerId == e.id } }
+        dao.setStato(Stato(ExInCampo.KEY, ExInCampo.encode(ExInCampo.dopoPartita(memoriaEx(me),
+            r.playedPlayers.filter { it.teamId == me.id }.map { it.id }, gol.filter { it.home == mioHome }.map { it.playerId }))))
+        val e = bomber ?: ex.firstOrNull() ?: return g
+        val delta = ExInCampo.tifosi(ex, bomber != null, gf > gs, mioHome)
+        if (delta != 0) {
+            dao.setStatoInt(StatoKeys.TIFOSI, (dao.statoInt(StatoKeys.TIFOSI) + delta).coerceIn(0, 100))
+            val chi = if (delta < 0) e else ex.first { it.accoglienza == ExInCampo.Accoglienza.APPLAUSI }
+            salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, ExInCampo.messaggio(chi, delta), "DIRIGENZA")))
+        }
+        // il mercato appena fatto resta in prima pagina, a meno che l'ex non abbia segnato
+        if (mercato && bomber == null) return g
+        val spalla = ExInCampo.spalla(e, bomber != null, gf > gs, rng)
+        return if (bomber != null && gf <= gs) g.copy(titolo = ExInCampo.titolo(e, me.name, rng), spalla = spalla) else g.copy(spalla = spalla)
     }
 }

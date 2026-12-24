@@ -161,6 +161,7 @@ object GuidaGioco {
                 "Il portiere ha il gesto del rinvio, il campo 3D non si ricarica a metà partita e Biagio non attraversa più le persone.",
                 "Nello stile 83Kfake i calciatori e il Mister hanno teste nuove, con naso, orecchie e mascella più veri.",
                 "Nello stile 83Kfake le panchine sono coperte, con le riserve sedute e il Mister in tuta.",
+                "Ex in campo: chi ha giocato almeno 5 partite con te ti ritrova da avversario. Le bandiere (60 partite) prendono applausi, chi è passato ai rivali prende fischi. Ne parlano telecronaca e giornale. In Avversario vedi chi sono. L'umore dei tifosi cambia al massimo di 1 punto.",
                 "Il giornale dopo ogni partita cambia testata, tono e foto (tiro, parata, esultanza, abbraccio, cartellino, panchina, presentazione di un acquisto o addio di una cessione) e ha un articolo di spalla: mercato, bomber del giorno o curiosità.",
                 "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",
                 "Le tifoserie hanno rivalità e derby che pesano su tifosi e dirigenza; una curva può anche scioperare.",

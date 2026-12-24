@@ -37,7 +37,9 @@ object DataIO {
         // Lavoro 5: mercato mondiale (lista vendite e offerte ricevute)
         "mm_lista", "mm_offerte",
         // 16/12: studio grafico delle maglie e memoria dei trofei
-        "maglie_studio", "trofei_memoria")
+        "maglie_studio", "trofei_memoria",
+        // 24/12: memoria degli ex (engine/ExInCampo)
+        "ex_rosa")
 
     /** Stato che appartiene ai dati dell'editor (non alla carriera). */
     private val CHIAVI_DATI = listOf("avatar", "maglie", "tratti", "mente", "stadio_nome", "stadio_colore",

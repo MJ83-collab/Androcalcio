@@ -59,6 +59,12 @@ fun AvversarioScreen(advice: AssistantCoach.Advice?, analista: Int = -1, meteo: 
             }
         }
         item { CentroPrePartita(a) }
+        if (a.ex.isNotEmpty()) item {
+            SectionTitle("Ex in campo")
+            a.ex.take(4).forEach { e ->
+                Text("• " + it.androcalcio.engine.ExInCampo.riga(e), color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (a.opponentXI.isNotEmpty()) {
             item { LineupTable(orderedXI(a.opponentXI, a.opponentSchema)) }
             a.opponentSchema?.let { f -> item { FormationBoard(a.opponentXI, f, androidx.compose.ui.graphics.Color(0xFF1E3FA0)) } }

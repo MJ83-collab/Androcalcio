@@ -5,10 +5,10 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: 0.9.183 / 192, NON pubblicata). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: 0.9.183 / 192). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (24/12 pomeriggio, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.183". E' sul ramo `feat/animazioni-effetti`, NON su `main`: pubblicarla solo col si' di Marco. Poi chiedi l'esito della prova sul telefono e quali idee del gestionale fare.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.183". Marco ha detto si' alla pubblicazione (24/12 ore 16:29): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono. Chiedi prima di modificare.
 
 ## 0.9.183 / 192 (24/12 pomeriggio, Opus): animazioni, soccorsi, effetti, Testoni, Biagio
 - **Barella e medici**: in 83Kfake la barella non esisteva e i medici attraversavano il campo in 2,6 secondi. Ora tempi secondo la distanza (`engine/Soccorsi.kt`), barella vera (`lettiga` in `partita.js`), ferito con la sua maglia e la sua faccia.
@@ -20,10 +20,12 @@ Androcalcio — report (aggiornato 24/12/2026: 0.9.183 / 192, NON pubblicata). L
 - **Modalita' Testoni**: teste giganti e 11 assurdita'. Opzione spenta di partenza.
 - **Biagio**: 201 battute IT/EN (`engine/BiagioBattute.kt`), un tocco ne dice un'altra; anche nel menu iniziale.
 - **Salti della palla**: al fischio di un fallo la palla saltava fino a 4 m in un fotogramma. Corretto in `Manga.kt`. 14 prove di fila senza salti.
+- **Ex in campo** (scelta B di Marco): `engine/ExInCampo.kt`, chiave di stato `ex_rosa` (presenze e gol di chi gioca con te; la prima volta si riempie da `player_stats`). Minimo 5 partite; da 60 applausi; ai rivali fischi. Si vede in Avversario, formazioni, telecronaca scritta, giornale, posta. Umore tifosi +-1, il motore della partita non cambia. Agganci nel ViewModel: `memoriaEx`, `exContro`, `conEx`.
 - Avvio 83Kfake: gli effetti si preparano dopo lo stadio; attesa massima 35 secondi (era 20).
-- Provato: banco 792 test (fallisce solo quello noto), 33 test traduzioni (`banco_prova/test_ui.sh`, nuovo), strisce di fotogrammi.
+- Provato: banco 797 test (fallisce solo quello noto), 34 test traduzioni (`banco_prova/test_ui.sh`, nuovo), strisce di fotogrammi.
 - NON provato: telefono; fluidita' degli effetti; retroHD solo nei provini.
-- Decisioni aperte: pubblicare? quali idee del gestionale? togliere anche la voce dell'intro retroHD?
+- NON provato: gli ex dentro una carriera vera (solo test).
+- Deciso da Marco (24/12): pubblicare; idea B; la voce dell'intro retroHD resta. Idee non scelte: A promesse ai giocatori, C album della stagione. Decisioni aperte: nessuna.
 
 ## COMANDO PER RIPARTIRE (24/12 ore 13:30, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.182". Marco ha detto si' alla pubblicazione (24/12 ore 14:11): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi a Marco l'esito della prova sul telefono. Chiedi prima di modificare. Con Opus per la grafica 3D.

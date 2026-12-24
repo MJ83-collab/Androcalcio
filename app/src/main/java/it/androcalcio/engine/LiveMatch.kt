@@ -898,10 +898,14 @@ class LiveMatch(
     /** Coppia di telecronisti estratta a caso per questa partita. */
     val telecronisti: Coppia = Coppia.sorteggia(kotlin.random.Random.Default)
     private var presentati = false
+    /** Ex della tua squadra fra gli avversari (engine/ExInCampo): solo parole, nessun effetto sul gioco. */
+    var ex: List<ExInCampo.Ex> = emptyList()
 
     /** Un commento a caldo sull'ultimo episodio, oppure ogni cinque minuti un commento di fondo con un indizio. */
     private fun telecronaca(primaDi: Int) {
-        if (!presentati) { presentati = true; events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, telecronisti.presentazione(), 0.5f, 0.5f) }
+        if (!presentati) { presentati = true; events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, telecronisti.presentazione(), 0.5f, 0.5f)
+            val loro = (if (vistaCasa) xiA else xiH).map { it.id }.toSet()
+            ex.firstOrNull { it.id in loro }?.let { e -> events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, "${telecronisti.prima.nome}: ${ExInCampo.benvenuto(e, rngI)}", 0.5f, 0.5f) } }
         val nuovi = events.subList(primaDi, events.size)
         // 09/12: anche cartellini, VAR, infortuni e cambi hanno la loro frase (prima il riquadro restava con frasi vecchie e scollegate)
         val episodio = nuovi.lastOrNull { it.type in setOf(EventType.GOAL, EventType.SAVE, EventType.MISS, EventType.OFFSIDE, EventType.RED,
@@ -909,6 +913,10 @@ class LiveMatch(
         if (episodio != null) {
             val nome = (xiH + xiA + benchH + benchA).firstOrNull { it.id == episodio.playerId && it.id != 0L }?.name?.trim()?.split(" ")?.lastOrNull()
             val sq = if (episodio.home) home.name else away.name
+            if (episodio.type == EventType.GOAL && episodio.home != vistaCasa) ex.firstOrNull { it.id == episodio.playerId }?.let { e ->
+                events += MatchEvent(minute, EventType.COMMENTO, vistaCasa, "${telecronisti.prima.nome}: ${ExInCampo.gol(e, rngI)}", 0.5f, 0.5f)
+                return
+            }
             val classiche = if (rngI.nextBoolean()) Telecronaca.reazione(episodio, nome, telecronisti, rngI) else emptyList()
             val righe = classiche.ifEmpty {
                 listOfNotNull(CronacaViva.reazione(episodio, nome ?: sq, sq, rngI)?.let { "${telecronisti.prima.nome}: $it" })

@@ -22,7 +22,8 @@ object AssistantCoach {
         val opponentXI: List<Player> = emptyList(),   // undici previsto dell'avversario
         val opponentSchema: Formation? = null,        // schema abituale
         val opponentMedia: Int = 0,                   // media squadra (overall medio dei titolari)
-        val studioAvversario: List<ViceTattico.Consiglio> = emptyList()   // modulo e stile consigliati (pezzo 2 del vice)
+        val studioAvversario: List<ViceTattico.Consiglio> = emptyList(),   // modulo e stile consigliati (pezzo 2 del vice)
+        val ex: List<ExInCampo.Ex> = emptyList()      // chi ha giocato con noi
     )
 
     /**
