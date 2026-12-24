@@ -357,7 +357,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
                     if (fps > 0) { misura = "83Kfake · $fps fps · ${p.getOrNull(2)}p"; StilePartita.segna(ctx, fps, p.getOrNull(2)?.toIntOrNull() ?: 0) }
                 }
             }
-            if (!pronto && ns - inizio > 20_000_000_000L) { StilePartita.guasto = "il motore 3D non è partito in 20 secondi"; android.util.Log.w("K83", "tempo scaduto") }
+            if (!pronto && ns - inizio > 35_000_000_000L) { StilePartita.guasto = "il motore 3D non è partito in 35 secondi"; android.util.Log.w("K83", "tempo scaduto") }
             val (formazione, stato) = regista.passo(quadro.value, ns)
             val dietro = Davanti.pila.lastOrNull() !== io
             if (dietro != sosta) { sosta = dietro; v.evaluateJavascript("if(window.K83)K83.sosta=$dietro", null) }
