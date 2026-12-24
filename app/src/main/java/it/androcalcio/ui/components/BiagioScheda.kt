@@ -6,7 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +47,16 @@ fun BiagioCard(testo: String, amicizia: Int?) {
             Text(testo, color = Color(0xFF1C1C1C), fontSize = 14.sp)
             if (amicizia != null) Text("Amicizia $amicizia/100 · ${Biagio.rapporto(amicizia)}", color = Color(0xFF7A5A3A), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
         }
+    }
+}
+
+/** Biagio che chiacchiera: parte da [prima] (null = una battuta a caso), a ogni tocco ne dice un'altra e non si ripete finché non le ha dette tutte. */
+@Composable
+fun BiagioParla(prima: String?, amicizia: Int?) {
+    var battuta by androidx.compose.runtime.saveable.rememberSaveable(prima) { androidx.compose.runtime.mutableStateOf(prima ?: it.androcalcio.engine.BiagioBattute.mazzo.pesca()) }
+    Column(Modifier.fillMaxWidth().clickable { battuta = it.androcalcio.engine.BiagioBattute.mazzo.pesca() }, horizontalAlignment = Alignment.CenterHorizontally) {
+        BiagioCard(battuta, amicizia)
+        Text("Tocca Biagio: ne ha un'altra", color = Color(0xFFB9A58A), fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

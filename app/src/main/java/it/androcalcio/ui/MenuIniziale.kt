@@ -27,7 +27,9 @@ fun MenuIniziale(ultima: String?, slots: List<SlotInfo>, onNuova: () -> Unit, on
         Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Titolone("ANDROCALCIO", 40)
-            Text("by Marco & Biagio", Modifier.padding(bottom = 30.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("by Marco & Biagio", Modifier.padding(bottom = 10.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            it.androcalcio.ui.components.BiagioParla(null, null)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
             if (!carica) {
                 PcAction(onClick = { if (ultima != null) conferma = true else onNuova() }, modifier = Modifier.fillMaxWidth()) {
                     Text("NUOVA CARRIERA", fontSize = 18.sp, fontWeight = FontWeight.Black)

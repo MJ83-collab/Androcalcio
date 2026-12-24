@@ -21,6 +21,14 @@ class TraduzioniBiagioTest {
         assertEquals(emptyList<String>(), Biagio.CONSIGLI.filter { Traduzioni.en(it) == it })
     }
 
+    @Test fun battuteTradotteETutteDiverse() {
+        val b = it.androcalcio.engine.BiagioBattute
+        assertEquals(emptyList<String>(), b.TUTTE.filter { t -> Traduzioni.en(t) == t })
+        assertEquals(b.TUTTE.size, b.TUTTE.toSet().size)
+        org.junit.Assert.assertTrue("${b.TUTTE.size}", b.TUTTE.size >= 200)
+        val m = b.Mazzo(kotlin.random.Random(3)); assertEquals(b.TUTTE.toSet(), List(b.TUTTE.size) { m.pesca() }.toSet())
+    }
+
     @Test fun urgenzeConNumeri() {
         assertEquals("You have 6 players out. The medical room has run out of beds: check the training loads.",
             Traduzioni.en(Biagio.urgente(80, 80, 80, 0, 6, 10L)!!))

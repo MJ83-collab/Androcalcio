@@ -169,7 +169,7 @@ fun HomePc(team: Team, season: String, prossima: MatchResult?, avversario: Team?
     ) {
         Intestazione(team, season, prossima, avversario)
         PrevisioniMeteo(meteo, meteoPartita)
-        it.androcalcio.ui.components.LocalParoleBiagio.current?.let { b -> it.androcalcio.ui.components.BiagioCard(b.testo, b.amicizia) }
+        it.androcalcio.ui.components.LocalParoleBiagio.current?.let { b -> it.androcalcio.ui.components.BiagioParla(b.testo, b.amicizia) }
         HomeRicca(team, teams, matches, players, go)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Blocco("CAMPIONATO", ColCampionato, Modifier.weight(1f), team.campionato, listOf(

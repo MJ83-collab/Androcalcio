@@ -8463,7 +8463,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val oggi = calcolaGiorno()?.oggi?.toEpochDay() ?: java.time.LocalDate.now().toEpochDay()
         val b = it.androcalcio.engine.Biagio
         val testo = b.urgente(dao.statoInt(StatoKeys.FIDUCIA), dao.statoInt(StatoKeys.CLIMA), dao.statoInt(StatoKeys.TIFOSI),
-            rosa.count { it.condition < 60 && it.injuredRounds == 0 }, rosa.count { it.injuredRounds > 0 }, t.budget) ?: b.consiglio(oggi)
+            rosa.count { it.condition < 60 && it.injuredRounds == 0 }, rosa.count { it.injuredRounds > 0 }, t.budget) ?: if (oggi % 3 == 0L) b.consiglio(oggi / 3) else it.androcalcio.engine.BiagioBattute.TUTTE.let { l -> l[Math.floorMod(oggi * 37L, l.size.toLong()).toInt()] }
         ParoleBiagio(testo, amiciziaBiagio())
     }
 

@@ -1,3 +1,4 @@
+import it.androcalcio.engine.EffettiSpeciali as E
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -27,9 +28,9 @@ class Scena(val cam:Prospettiva,val co:Pubblico.Coreo?,val gol:Float?=null,val w
    for(o in (omini+(if(sp2!=null)genteInPanchina(s,tf,ora,2) else emptyList())).sortedByDescending{cam.prof((it.x-.5f)*105,(it.y-.5f)*68,0f)}){ if(!pd&&pt.y<p(o.x,o.y).y){palla(::p,bx,by,quota,cam.proietta(bx,by).pxMetro);pd=true};atletaHD(o,(o.x-.5f)*105,(o.y-.5f)*68,cam,mem.st[o.id]?:mem2.st[o.id],sera) }
    if(!pd)palla(::p,bx,by,quota,cam.proietta(bx,by).pxMetro)
    if(cam.yaw==0f)fumoInCampo(cam,s,tf,ora,2)
-   cielo3D(meteo,ora,sc) }
+   sopra?.invoke(this,::p){a,b->cam.proietta(a,b).pxMetro};cielo3D(meteo,ora,sc) }
   val o=BufferedImage(w*scala,h*scala,1);o.createGraphics().drawImage(im,0,0,w*scala,h*scala,null);return o }
- var dopo:((DrawScope)->Unit)?=null; var quota=0f; var sp2:Int?=null; val mem2=Animazioni.Memoria() }
+ var dopo:((DrawScope)->Unit)?=null; var sopra:(DrawScope.((Float,Float,Float)->Offset,(Float,Float)->Float)->Unit)?=null; var quota=0f; var sp2:Int?=null; val mem2=Animazioni.Memoria() }
 object Orologio{var ora=0L}
 fun salva(i:BufferedImage,n:String){ImageIO.write(i,"png",java.io.File(n))}
 fun folla(s:Scena,cx:Float,cy:Float,n:Int=9){val r=java.util.Random(4);s.omini=(0 until n).map{i->s.omino(i+1,cx+(r.nextFloat()-.5f)*.3f,cy+(r.nextFloat()-.5f)*.36f,i%2==0)}}
@@ -70,6 +71,17 @@ fun main(a:Array<String>){ if(a.getOrNull(1)!="vecchi")FigureVista.carica(androi
  "stadio"->{ val L=listOf(Triple(Prospettiva().also{it.mostraTribuna=true},Pubblico.Coreo.FUMOGENI,null),Triple(Prospettiva().also{it.mostraTribuna=true},Pubblico.Coreo.SCRITTA_FORZA,1.5f),Triple(Prospettiva(vistaMetri=30f,distanza=26f,altezza=30f,taglio=0f),Pubblico.Coreo.FUMOGENI,null),Triple(Prospettiva(vistaMetri=34f,distanza=4f,altezza=15f,taglio=0f),Pubblico.Coreo.SCRITTA_FORZA,5f),
    Triple(Prospettiva(vistaMetri=34f,distanza=4f,altezza=15f,taglio=0f),Pubblico.Coreo.BANDIERA_GIGANTE,null),Triple(Prospettiva(vistaMetri=24f,arretra=15f,altezza=7f,taglio=0f,yaw=-(Math.PI/2).toFloat()),Pubblico.Coreo.MOSAICO_CUORE,3f))
   L.forEachIndexed{i,(c,co,g)->val s=Scena(c,co,g);s.bx=when(i){0->.3f;1->.7f;5->.2f;else->.45f};s.by=if(i==5).5f else .9f;folla(s,s.bx,s.by-.12f,14);c.salta(s.bx,s.by);repeat(90){k->s.omini=s.omini.mapIndexed{j,o->o.copy(x=o.x+.0009f*(if(j%2==0)1 else -1)*(j%3))};s.passo(1/60f)};salva(s.fotogramma(1.2f+i*5,1),"st$i.png")} }
+ // effetti speciali e Modalita' Testoni in retroHD: tiro di fuoco, arcobaleno, gol, festa, contrasto, testoni
+ "effetti"->{ val o=BufferedImage(1440,1080,1);val gr=o.createGraphics()
+  for(n in 0 until 6){ val ass=n>=4;val s=Scena(Prospettiva().also{it.mostraTribuna=true},null,w=720,h=360,sera=n%2==0);val m=E.Memoria(4+n);val x0=if(n<3).72f else .5f;squadre(s,x0+.06f,.55f,9);s.cam.salta(x0,.55f)
+   val tipo=if(n==1)TipoGol.Tipo.A_GIRO else TipoGol.Tipo.RASOTERRA;val t0=ScenaTiro.Tiro(true,ScenaTiro.Esito.GOL,.70f,.52f,1.01f,.51f,0f,.9f,3L,false,tipo);var f=0;val fine=when(n){0,1->35;2->64;3->150;4->400;else->1500}
+   while(f<fine){f++;val t=f/60f;val k=(t/.9f).coerceIn(0f,1f);if(n<3){s.bx=.70f+.31f*k;s.by=.52f-.01f*k;s.quota=.22f*k} else {s.bx=.5f;s.by=.5f}
+    val g=if(n==4&&f%120>60)Animazioni.Gesto.INCIAMPO else if(n==5&&f%200>120)Animazioni.Gesto.PROTESTA else null
+    if(ass)s.omini=s.omini.mapIndexed{i,q->q.copy(testa=E.TESTONE*(m.teste[q.id]?:1f),corpo=m.corpi[q.id]?:1f,forza=if(i<3)g else null,forzaT=.4f)}
+    s.passo(1/60f);val u=s.omini.mapIndexed{i,q->E.Uomo(q.id,q.x*105,q.y*68,q.casa,false,(if(i<3)g else null)?:Animazioni.Gesto.NESSUNO)}
+    val sc=E.Scena(1/60f,s.bx*105,s.by*68,s.quota*6,u,if(n<3)t0.copy(t=t) else null,festa=if(n==3)E.Festa(52.5f,34f,t,true,true,3,true) else null,assurda=ass,fermo=if(ass&&f>fine-200)"FALLO" else null,casa=0xC62828 to 0xFFFFFF)
+    E.passo(m,sc);if(f==fine){s.sopra={q,me->effettiVista(m,sc,q,me)};gr.drawImage(s.fotogramma(t,1),n%2*720,n/2*360,null)}} }
+  salva(o,"effetti.png") }
  "vicino"->{ val g=Animazioni.Gesto.values().filter{it.durata>0};val o=BufferedImage(1520,900,1);val gr=o.createGraphics();g.take(16).forEachIndexed{i,ge->val c=Prospettiva(vistaMetri=3.1f,distanza=-24f,altezza=6f,taglio=0f);val s=Scena(c,null,w=190,h=225);s.omini=listOf(s.omino(3+i%4,.5f,.5f,i%2==0,ge,if(ge==Animazioni.Gesto.TUFFO).35f else .5f));s.bx=.6f;s.by=.45f;repeat(40){s.passo(1/60f)};c.salta(.5f,.5f);gr.drawImage(s.fotogramma(0f,1),i%8*190,i/8*225,null)}
    listOf(1.2f,3.5f,6f,9f).forEachIndexed{r,v->for(k in 0..1){val c=Prospettiva(vistaMetri=3.1f,distanza=-24f,altezza=6f,taglio=0f);val s=Scena(c,null,w=190,h=225);val a=if(k==0)0.6 else 2.6;var x=.5f;var y=.5f;s.omini=listOf(s.omino(r+k,x,y,k==0));repeat(75+r*7){x+=(v/60/105*Math.cos(a)).toFloat();y+=(v/60/68*Math.sin(a)*(if(k==0)1 else -1)).toFloat();s.omini=listOf(s.omini[0].copy(x=x,y=y));s.passo(1/60f)};c.salta(x,y);gr.drawImage(s.fotogramma(0f,1),(r*2+k)*190,450,null)}}
    salva(o.getSubimage(0,0,1520,675),"vicino.png") }

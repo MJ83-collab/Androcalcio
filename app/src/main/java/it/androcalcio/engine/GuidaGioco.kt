@@ -50,7 +50,12 @@ object GuidaGioco {
                 "I giocatori appoggiano davvero i piedi sull'erba, si piegano quando scattano o frenano e non si attraversano più: chi si scontra viene spostato e sente il colpo.",
                 "Intro, titolo, ingresso in campo, partita e replay usano tutti lo stile scelto in Opzioni. Lo stile di partenza è 83Kfake.",
                 "Prima del fischio, nello stile 83Kfake, le due squadre posano per la foto (un tocco passa alla scena dopo).",
-                "A fine partita dal vivo si premia il migliore in campo: voto più alto, a parità chi ha segnato di più. Un tocco porta ai voti."),
+                "A fine partita dal vivo si premia il migliore in campo: voto più alto, a parità chi ha segnato di più. Un tocco porta ai voti.",
+                "Infortunio in partita: l'arbitro ferma il gioco, due medici entrano di corsa con la barella dalla linea più vicina, curano il giocatore in ginocchio e lo portano fuori. La sosta dura quanto serve per la strada da fare.",
+                "I gesti cominciano prima del tocco: la gamba si carica, chi aspetta il cross guarda la palla, arretra e poi stacca. Il portiere si tuffa lungo la linea, tiene il pallone fra le mani e non si butta sui tiri che escono larghi.",
+                "Effetti speciali (Opzioni): 41, nei due stili 3D. Da 20 metri in su la palla prende fuoco; con la neve diventa una cometa di ghiaccio; a giro lascia l'arcobaleno. Poi zolle, scintille, coriandoli, fuochi d'artificio. Solo da vedere: il risultato non cambia.",
+                "Modalità Testoni (Opzioni): teste giganti e undici assurdità, come la palla che diventa un'anguria, giocatori giganti, l'arbitro tascabile, una mucca a bordo campo e un disco volante. Il risultato non cambia.",
+                "La telecronaca è solo scritta: la voce del telefono non andava a tempo con l'azione ed è stata tolta."),
             "24/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
