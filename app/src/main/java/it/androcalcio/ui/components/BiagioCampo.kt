@@ -86,7 +86,7 @@ internal class BiagioRegia(seme: Long = System.nanoTime()) {
         return BiagioOra(px(a.x), py(a.y), a.mossa, a.k, (a.verso * verso).toFloat(), a.pallina?.let { Triple(px(it.first), py(it.second), it.third) },
             a.quarto?.let { QuartoOra(px(it.x), py(it.y), it.gesto, it.t) },
             sk?.uomini?.map { UomoOra(px(it.x), py(it.y), it.gesto, it.t, it.cappello, it.veste) } ?: emptyList(), sk?.let { q -> BiagioScenette.corda(q, t).map { Triple(px(it.first), py(it.second), it.third) } } ?: emptyList(),
-            sk?.oggetti?.map { CosaOra(it.cosa, Triple(px(it.x), py(it.y), it.z), it.mano) } ?: emptyList(), sk?.battuta,
+            sk?.oggetti?.map { CosaOra(it.cosa, Triple(px(it.x), py(it.y), it.z), it.mano) } ?: emptyList(), sk?.battuta?.let { frase -> if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(frase) else frase },
             sk?.let { q -> when { q.parla == 1 && q.uomini.isNotEmpty() -> Triple(px(q.uomini[0].x), py(q.uomini[0].y), 1.9f)
                 q.parla == 2 -> q.oggetti.firstOrNull()?.let { o -> Triple(px(o.x), py(o.y), o.z + 0.3f) }; else -> null } })
     }

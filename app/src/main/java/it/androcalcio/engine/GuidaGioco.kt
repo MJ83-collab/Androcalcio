@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "23/12/2026"
+    const val VERSIONE_GUIDA = "24/12/2026"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -45,8 +45,9 @@ object GuidaGioco {
                 "I difensori sono svegli: chi pressa sta fra il portatore e la tua porta, poi entra col piede, scivola, allunga la gamba, fa muro sul tiro o salta. Entrate alte e aggressività li fanno stare più addosso ed entrare più spesso; troppa aggressività porta più falli.",
                 "I portieri hanno Parata e Riflessi nella scheda del giocatore. I riflessi decidono quanto in fretta partono, la parata se trattengono il pallone o lo respingono. Dopo il tuffo cadono, strisciano e si rialzano passando dal ginocchio.",
                 "Dodici arbitri, sempre gli stessi: severità, capacità, fiato, dialogo e vantaggio. Chi ha poco fiato resta lontano dall'azione e vede peggio; chi ama il vantaggio lascia giocare. La scheda è nel riquadro della partita.",
-                "Gol subito: ogni giocatore reagisce secondo carattere, determinazione, freddezza e morale. Per circa 12 minuti la squadra può essere furiosa (attacca meglio) o smarrita (concede di più). Contano anche l'allenatore e il vice. Dalle urla in panchina scegli «Su la testa, reagite!» per scuoterla."),
-            "23/12/2026"),
+                "Gol subito: ogni giocatore reagisce secondo carattere, determinazione, freddezza e morale. Per circa 12 minuti la squadra può essere furiosa (attacca meglio) o smarrita (concede di più). Contano anche l'allenatore e il vice. Dalle urla in panchina scegli «Su la testa, reagite!» per scuoterla.",
+                "In campo nessuno resta piantato: chi è lontano dalla palla si muove intorno al suo posto. Il replay usa lo stile 3D scelto in Opzioni. La scenetta di Biagio all'avvio si salta col tasto SALTA."),
+            "24/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
                 "Trascina i giocatori sul campo; un giocatore ha un ruolo diverso con e senza palla.",

@@ -115,7 +115,7 @@ internal val EN_CRONACA: Map<String, String> = mapOf(
     "Il terzino chiude {} in angolo: rimessa laterale." to "The full-back shuts {} into the corner: throw-in.",
     "Il {} si affaccia in area: {} cerca lo spazio per il tiro." to "{} reach the box: {} looks for space to shoot.",
     "{} punta il difensore, finta e controfinta!" to "{} takes on the defender, feint after feint!",
-    "Pressione del {}: gli avversari sono chiusi nella loro area." to "Pressure from {}: the opponents are pinned in their box.",
+    "Pressione alta, {}: gli avversari sono chiusi nella loro area." to "Pressure from {}: the opponents are pinned in their box.",
     "{} entra in area palla al piede, poi il contrasto lo ferma." to "{} goes into the box with the ball, then a tackle stops him.",
     "Palla filtrante per {}, il difensore la intercetta all'ultimo." to "A through ball for {}, the defender cuts it out at the last moment.",
     "{} prova la sponda per {}: c'è un mischione in area!" to "{} lays it off for {}: there's a scramble in the box!",

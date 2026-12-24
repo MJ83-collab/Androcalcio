@@ -410,10 +410,17 @@ internal fun DrawScope.atletaHD(o: Omino3D, wx: Float, wy: Float, cam: Prospetti
         val sh = Path().apply { moveTo(d.x, d.y); lineTo(c.x, c.y); lineTo(hD.x, hD.y); lineTo(hS.x, hS.y); close() }
         val mezzoAlto0 = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f - 0.05f * m)
         val tor0 = Path().apply { moveTo(a.x, a.y); quadraticBezierTo(mezzoAlto0.x, mezzoAlto0.y, b.x, b.y); lineTo(c.x, c.y); lineTo(d.x, d.y); close() }
+        // Spessore del busto (24/12): di lato spalle e vita si allineano e il quadrilatero diventa una riga
+        val petto = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f); val vita = Offset((c.x + d.x) / 2f, (c.y + d.y) / 2f)
+        val fianchi = Offset((hS.x + hD.x) / 2f, (hS.y + hD.y) / 2f)
+        val grosso = 0.22f * m
         if (sagoma) {
             val bordo = androidx.compose.ui.graphics.drawscope.Stroke(kSagoma * 2f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            drawLine(nero, petto, fianchi, grosso + kSagoma * 2f, androidx.compose.ui.graphics.StrokeCap.Round)
             drawPath(sh, nero); drawPath(sh, nero, style = bordo); drawPath(tor0, nero); drawPath(tor0, nero, style = bordo)
         } else {
+        drawLine(pant, vita, fianchi, grosso, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(maglia, petto, vita, grosso, androidx.compose.ui.graphics.StrokeCap.Round)
         drawPath(sh, if (hd) Brush.verticalGradient(listOf(pant, ombraC(pant, 0.75f)), d.y, hS.y) else Brush.linearGradient(listOf(pant, pant)))
         val mezzoAlto = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f - 0.05f * m)
         val tor = Path().apply {

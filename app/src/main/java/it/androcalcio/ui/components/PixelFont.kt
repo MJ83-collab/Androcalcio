@@ -3,7 +3,7 @@ package it.androcalcio.ui.components
 /** Carattere pixel 5×7 come nelle scritte di ISS Deluxe (07/12). Le lettere accentate usano quella senza accento. */
 internal object PixelFont {
     private val glifi: Map<Char, List<String>> = mapOf(
-        'A' to listOf(".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),
+        'A' to listOf("..#..", ".#.#.", "#...#", "#...#", "#####", "#...#", "#...#"),
         'B' to listOf("####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."),
         'C' to listOf(".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."),
         'D' to listOf("####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."),

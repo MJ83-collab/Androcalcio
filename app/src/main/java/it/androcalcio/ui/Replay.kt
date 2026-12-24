@@ -68,7 +68,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
     var vel by remember { mutableFloatStateOf(1f) }
     var inPausa by remember { mutableStateOf(false) }
     val velOra = androidx.compose.runtime.rememberUpdatedState(vel)
-    val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa)
+    val pausaOra = androidx.compose.runtime.rememberUpdatedState(inPausa || StilePartita.prepara)
     // Azione da rigiocare: senza percorso si parte da metà campo e si tira dal punto del gol
     val azione = remember(e) {
         if (e.percorso.size >= 2) e
@@ -96,7 +96,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
         golCasa = golFinora.count { it.home }, golOspiti = golFinora.count { !it.home }, minuto = e.minute))
     // Prima visione: palla simulata e registrata
     val palla = rememberPalla(listOf(azione), azione.minute, m.possessoCasa, false, m.homeF, m.awayF,
-        inPausa = inPausa, scalaTempo = vel, partenza = Offset(azione.percorso.first().first, azione.percorso.first().second))
+        inPausa = inPausa || StilePartita.prepara, scalaTempo = vel, partenza = Offset(azione.percorso.first().first, azione.percorso.first().second))
     val pallaOra = androidx.compose.runtime.rememberUpdatedState(palla)
     val registra: (Float, List<Offset>) -> Unit = registra@{ dt, pos ->
         if (registrato) return@registra
@@ -156,22 +156,27 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
         val ora = c?.let { Meteo.alMinuto(it, e.minute) }
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color.Black)) {
             val pieno = Modifier.fillMaxSize()
+            // 24/12: col tabellone il replay usa lo stile scelto (anche 83Kfake), non più sempre retroHD
+            val gol = e.minute
+            val tabellone = if (StilePartita.in83K) it.androcalcio.ui.components.Hud3D(m.home, m.away,
+                m.events.count { g -> g.type == it.androcalcio.engine.EventType.GOAL && g.home && g.minute <= gol },
+                m.events.count { g -> g.type == it.androcalcio.engine.EventType.GOAL && !g.home && g.minute <= gol }, "", "") else null
             if (f == null) MangaPitch(m.home, m.away, palla.x, palla.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), palla.attacco, palla.scia, palla.quota, palla.inVolo,
                 ora?.first, ora?.second, m.lineH, m.lineA, palla.sim,
                 m.homePiano?.ruoliNonPoss.orEmpty(), m.awayPiano?.ruoliNonPoss.orEmpty(),
-                vista3D = in3D, sera = c?.sera == true,
+                vista3D = in3D, hud3D = tabellone, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
                 neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f,
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
                 spostamentiCasa = spostamentiDi(m, true), spostamentiOspiti = spostamentiDi(m, false),
-                riquadro = pieno, ritmo = if (inPausa) 0f else vel, registra = registra, telecamera = cam, tifo = tifo)
+                riquadro = pieno, ritmo = if (inPausa || StilePartita.prepara) 0f else vel, registra = registra, telecamera = cam, tifo = tifo)
             else MangaPitch(m.home, m.away, f.x, f.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), f.attacco, f.scia, f.z, f.inVolo,
                 ora?.first, ora?.second, m.lineH, m.lineA, vetrina,
-                vista3D = in3D, sera = c?.sera == true,
+                vista3D = in3D, hud3D = tabellone, sera = c?.sera == true,
                 usura = c?.let { Meteo.usuraPartita(it, e.minute) } ?: 0f, pozze = c?.let { Meteo.pozzanghere(it, e.minute) } ?: 0,
                 neve = c?.let { Meteo.neveATerra(it, e.minute) } ?: 0f,
-                riquadro = pieno, ritmo = if (inPausa) 0f else vel, fotogramma = f.pos, tifo = tifo, telecamera = cam)
+                riquadro = pieno, ritmo = if (inPausa || StilePartita.prepara) 0f else vel, fotogramma = f.pos, tifo = tifo, telecamera = cam)
             // Tocco sul campo: mostra o nasconde i comandi
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
@@ -179,7 +184,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
             })
             // In alto a sinistra: REPLAY che lampeggia (come ISS) e minuto; seconda visione = moviola
             val acceso = (System.currentTimeMillis() / 500) % 2 == 0L
-            Row(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp)
+            Row(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = 8.dp, top = if (tabellone != null) 40.dp else 8.dp)
                 .background(Color(0xCC0A1440), androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("◉ REPLAY", color = if (acceso) Color(0xFFFF5252) else Color(0xFF5A1A1A), fontSize = 13.sp,

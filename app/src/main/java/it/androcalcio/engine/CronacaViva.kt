@@ -154,7 +154,7 @@ object CronacaViva {
     val ATTACCO = listOf(
         "Il {s} si affaccia in area: {g} cerca lo spazio per il tiro.",
         "{g} punta il difensore, finta e controfinta!",
-        "Pressione del {s}: gli avversari sono chiusi nella loro area.",
+        "Pressione alta, {s}: gli avversari sono chiusi nella loro area.",
         "{g} entra in area palla al piede, poi il contrasto lo ferma.",
         "Palla filtrante per {g}, il difensore la intercetta all'ultimo.",
         "{g} prova la sponda per {c}: c'è un mischione in area!",

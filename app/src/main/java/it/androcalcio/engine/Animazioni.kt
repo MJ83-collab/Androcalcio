@@ -53,6 +53,9 @@ object Animazioni {
         /** Direzione del corpo nel campo (radianti, 0 = verso la porta di destra): gira piano, mai a scatti (07/12). */
         var ang = 0f
         var angMira = 0f
+        /** Velocità vettoriale ammorbidita (m/s) e "sta correndo": due soglie, così non cambia idea a ogni fotogramma (24/12). */
+        var vx = 0f; var vy = 0f
+        var corre = false
         /** Lavoro C: quanto gira (rad/s, + = a sinistra) e accelerazione (m/s²), ammorbidite: il corpo si piega in curva e in partenza. */
         var giro = 0f
         var acc = 0f
@@ -69,7 +72,8 @@ object Animazioni {
         var d = s.angMira - s.ang
         while (d > PI) d -= 2f * PI.toFloat()
         while (d < -PI) d += 2f * PI.toFloat()
-        val passo = d * kotlin.math.min(1f, dt * rapido)
+        val tetto = rapido * 1.1f * dt        // rad: mai una piroetta in pochi fotogrammi
+        val passo = (d * kotlin.math.min(1f, dt * rapido)).coerceIn(-tetto, tetto)
         s.ang += passo
         s.giro += (passo / dt.coerceAtLeast(0.001f) - s.giro) * morbido(0.15f, dt)
     }
@@ -117,10 +121,17 @@ object Animazioni {
             s.fase = ((s.fase + d / Andatura.ciclo(s.vel) * 2f * PI.toFloat()) % (2f * PI.toFloat()))
             s.tempo += dt
             // Direzione del corpo: dove corre; da fermo guarda la palla
+            s.vx += (dx / dt - s.vx) * morbido(0.12f, dt); s.vy += (dy / dt - s.vy) * morbido(0.12f, dt)
+            val andatura = hypot(s.vx, s.vy)
+            s.corre = if (s.corre) andatura > 0.8f else andatura > 1.6f
+            val allaPalla = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
+            val palla = hypot(bxm - g.xm, bym - g.ym)
+            // da fermo si volta solo se la palla è uscita di almeno 25 gradi da dove guarda
+            val fuori = abs(kotlin.math.atan2(kotlin.math.sin(allaPalla - s.angMira), kotlin.math.cos(allaPalla - s.angMira))) > 0.44f
             if (g.verso != null) s.angMira = g.verso
-            else if (g.guarda && s.vel < 5f && hypot(bxm - g.xm, bym - g.ym) > 0.6f) s.angMira = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
-            else if (d / dt > 1.0f) s.angMira = kotlin.math.atan2(dy, dx)
-            else if (hypot(bxm - g.xm, bym - g.ym) > 0.8f) s.angMira = kotlin.math.atan2(bym - g.ym, bxm - g.xm)
+            else if (g.guarda && s.vel < 5f && palla > 0.6f) s.angMira = allaPalla
+            else if (s.corre) s.angMira = kotlin.math.atan2(s.vy, s.vx)
+            else if (palla > 0.8f && fuori) s.angMira = allaPalla
             giraVerso(s, dt, if (s.gesto != Gesto.NESSUNO) 14f else 7f)
             if (abs(dx) > 0.01f && d / dt > 1.2f) s.verso = if (dx > 0) 1f else -1f
             else if (d / dt <= 1.2f && abs(bxm - g.xm) > 0.8f) s.verso = if (bxm > g.xm) 1f else -1f   // da fermo guarda la palla

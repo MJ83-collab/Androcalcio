@@ -307,6 +307,7 @@ fun MangaPitch(
     val arbitroPos = remember { androidx.compose.runtime.mutableStateOf(Offset(0.42f, 0.58f)) }
     // Pezzo 1 (08/12): guardalinee che corrono di lato a velocità vera (x di quello a destra e di quello a sinistra)
     val guardalinee = remember { androidx.compose.runtime.mutableStateOf(0.75f to 0.25f) }
+    val tempoVivo = remember { FloatArray(1) }
     val tempoCiclo = remember { FloatArray(4) }   // tempo del ciclo, palla di prima (x, y), velocità della palla verso la porta
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var prima = 0L
@@ -324,6 +325,7 @@ fun MangaPitch(
             }
             esuT.floatValue = if (esultanzaOra.value != null) esuT.floatValue + dtVero else 0f
             val tg = bersagliOra.value
+            tempoVivo[0] += dt
             for (i in 0 until 22) {
                 // Lavoro 107: durante l'esultanza gli avversari si fermano; i compagni aspettano il loro turno per partire
                 val eOra = esultanzaOra.value
@@ -338,7 +340,14 @@ fun MangaPitch(
                 // Il tiratore va sul punto del tiro; il portiere si lancia
                 val tr = tiroOra.value
                 val tiratore = tr != null && tr.tiratoreId != 0L && tr.tiratoreId == idPerIndice[i] && tr.t > -1.4f && tr.t < 0.5f
-                val g = esu ?: (if (tiratore) Offset(tr!!.daX, tr.daY) else null) ?: sim?.forzato(i) ?: tg[i] ?: continue
+                val imposto = esu ?: (if (tiratore) Offset(tr!!.daX, tr.daY) else null) ?: sim?.forzato(i)
+                var g = imposto ?: tg[i] ?: continue
+                // Gioco aperto (24/12): chi è lontano dalla palla si muove sempre un po', non resta imbambolato
+                if (imposto == null && sim != null && sim.fermo == null && i % 11 != 0 && i != sim.possessore &&
+                    hypot(g.x - pallaOra.value.first, g.y - pallaOra.value.second) > 0.06f) {
+                    val (ox, oy) = it.androcalcio.engine.Vivacita.scarto(i, tempoVivo[0])
+                    g = Offset(g.x + ox, g.y + oy)
+                }
                 if (!partiti[i]) { posiz[i] = g; partiti[i] = true; continue }
                 // Tuffo: il corpo segue il volo del tuffo (engine/Portieri), un movimento solo; poi si rialza dov'è caduto
                 if (tr != null && esu == null && tr.t >= 0f && tr.t < it.androcalcio.engine.ScenaTiro.DURATA && i == (if (tr.casa) 11 else 0)) {

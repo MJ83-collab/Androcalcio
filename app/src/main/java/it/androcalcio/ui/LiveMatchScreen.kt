@@ -454,7 +454,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 // Lavoro 110: la frase dell'azione anche sul campo (si legge anche a tutto schermo)
                 cronacaLive.lastOrNull()?.let { fr ->
                     Text("🎙 $fr", color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, maxLines = 1,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 44.dp)   // sopra i nomi dei giocatori
                             .background(androidx.compose.ui.graphics.Color(0xAA000000), androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp))
                 }

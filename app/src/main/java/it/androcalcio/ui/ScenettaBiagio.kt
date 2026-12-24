@@ -114,6 +114,9 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
                 Titolone("SLUUURP!", 46, Modifier.align(Alignment.TopCenter).padding(top = 26.dp).scale(1.8f - 0.8f * k).alpha(((Leccata.TOCCO + 1.5f - t) / 0.3f).coerceIn(0f, 1f)))
             }
         }
-        Text("SALTA ▸", Modifier.align(Alignment.TopEnd).padding(14.dp), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        // Tasto vero (24/12): grande e ben visibile; anche un tocco in un punto qualsiasi salta
+        Text("SALTA ▸", Modifier.align(Alignment.BottomEnd).padding(start = 20.dp, end = 20.dp, bottom = 48.dp)
+            .background(Color(0xE6FFE23D), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .clickable { fine() }.padding(horizontal = 26.dp, vertical = 12.dp), color = Color(0xFF14161C), fontSize = 17.sp, fontWeight = FontWeight.Black)
     }
 }
