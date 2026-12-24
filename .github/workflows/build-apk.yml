@@ -10,15 +10,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {nome: vecchia, rif: main, suoni: 'true', ram: 2048}
-          - {nome: muta, rif: feat/passi-intro, suoni: 'false', ram: 2048}
-          - {nome: memoria, rif: feat/passi-intro, suoni: 'true', ram: 4096}
+          - {nome: n1, rif: feat/passi-intro, suoni: 'true', ram: 4096, gpu: swiftshader_indirect, js: ''}
+          - {nome: n2, rif: feat/passi-intro, suoni: 'true', ram: 4096, gpu: swiftshader_indirect, js: ''}
+          - {nome: lava, rif: feat/passi-intro, suoni: 'true', ram: 4096, gpu: lavapipe, js: ''}
+          - {nome: senzaik, rif: feat/passi-intro, suoni: 'true', ram: 4096, gpu: swiftshader_indirect, js: 's/if(piedi){this.piega(e);this.piedi(e,dt)}else e.pp=null/e.pp=null/'}
+          - {nome: fissa, rif: feat/passi-intro, suoni: 'true', ram: 4096, gpu: swiftshader_indirect, js: 's/if(!u)return;const w=/if(!u)return;if(this.visto2++>9)return;const w=/'}
     steps:
       - uses: actions/checkout@v4
         with: {path: diag}
       - uses: actions/checkout@v4
         with: {ref: '${{ matrix.rif }}', path: app0, clean: false}
       - run: shopt -s dotglob; cp -r app0/* . ; cp diag/.github/prova_83k.sh .github/prova_83k.sh; rm -rf app0 diag
+      - if: matrix.js != ''
+        run: sed -i '${{ matrix.js }}' app/src/main/assets/k83/partita.js && sed -i 's/this.festa=0;this.ora=0}/this.festa=0;this.ora=0;this.visto2=0}/' app/src/main/assets/k83/partita.js && git diff --stat -- app/src/main/assets || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,7 +44,11 @@ jobs:
           arch: x86_64
           disable-animations: true
           ram-size: ${{ matrix.ram }}M
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: SUONI=${{ matrix.suoni }} bash .github/prova_83k.sh
+      - name: Perche
+        if: always()
+        run: sudo dmesg | tail -15; free -m; nproc
       - name: Schermate
         if: always()
         uses: actions/upload-artifact@v4
