@@ -8,7 +8,7 @@
 Androcalcio — report (aggiornato 24/12/2026: 0.9.182 / 191). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (24/12 ore 13:30, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.182". Sta sul ramo `feat/passi-intro`, build verde: controlla se e' gia' su `main`. Si pubblica solo col si' di Marco (poi `main` e `feat/psicologo` allineati). Con Opus per la grafica 3D.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.182". Marco ha detto si' alla pubblicazione (24/12 ore 14:11): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi a Marco l'esito della prova sul telefono. Chiedi prima di modificare. Con Opus per la grafica 3D.
 
 ## 0.9.182 / 191 (24/12, Opus): intro 83Kfake, piedi piantati, foto, premio
 - **Stile unico**: 83Kfake e' lo stile di partenza (chi ha scelto in Opzioni tiene la sua scelta). Intro, titolo, scenetta di Biagio, ingresso in campo e festa scudetto seguono lo stile. Intro 83Kfake dal vivo: copione in `engine/Intro83K.kt`, disegno in `ui/Intro83KScena.kt`, musica in `intro_*_audio.m4a`. In retroHD resta il filmato pixel art, fermo sul suo titolo.
@@ -23,7 +23,7 @@ Androcalcio — report (aggiornato 24/12/2026: 0.9.182 / 191). Lavori vecchi (da
 - NON provato: telefono; foto, premio, ingresso e contatti dentro una partita vera (visti solo nei provini).
 - Non fatto: azione giocabile e scene di allenamento restano retroHD; foto di squadra solo in 83Kfake.
 - Il ramo `feat/diagnosi` e' una prova temporanea: si puo' cancellare da GitHub.
-- Decisioni aperte: pubblicare la 0.9.182? gol subito +-9% va bene?
+- Deciso da Marco (24/12): gol subito, attacco fino a +-9% per 12 minuti: va bene cosi'. Decisioni aperte: nessuna.
 
 ## COMANDO PER RIPARTIRE (24/12 ore 12, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.181". E' pubblicata se la build e' verde. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
