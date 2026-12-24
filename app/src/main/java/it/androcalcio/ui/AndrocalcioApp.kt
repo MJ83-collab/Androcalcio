@@ -1009,7 +1009,6 @@ fun HeaderBarPc7(team: Team?, season: String, screen: Screen) {
     }
 }
 
-/** Menu laterale: in PC 7 colonna di pulsanti navy in rilievo con icona e voce su una riga sola. */
 /** Linguetta del menu laterale: ☰ per aprirlo, › per chiuderlo. */
 @Composable
 private fun MenuLinguetta(aperto: Boolean, onClick: () -> Unit) {
@@ -1021,71 +1020,6 @@ private fun MenuLinguetta(aperto: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(if (aperto) "›" else "☰", color = AC.Accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
-    }
-}
-
-/** Voci del menu in ordine alfabetico nella lingua scelta (Marco 08/12); la Home resta in cima. */
-private fun inOrdineAlfabetico(voci: List<Screen>): List<Screen> {
-    val ing = Lingua.inglese
-    val c = java.text.Collator.getInstance(if (ing) java.util.Locale.ENGLISH else java.util.Locale.ITALIAN).apply { strength = java.text.Collator.PRIMARY }
-    fun nome(s: Screen) = if (ing) Traduzioni.en(s.label) else s.label
-    return voci.filter { it == Screen.HOME } + voci.filter { it != Screen.HOME }.sortedWith { a, b -> c.compare(nome(a), nome(b)) }
-}
-
-@Composable
-fun SideMenu(current: Screen, nascoste: Set<Screen> = emptySet(), onSelect: (Screen) -> Unit) {
-    if (AC.pc7) {
-        Column(
-            Modifier.width(104.dp).fillMaxHeight()
-                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF141B5C), Color(0xFF0A0F3A))))
-                .border(1.dp, Color(0xFF060A2A))
-                .verticalScroll(rememberScrollState()).padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            inOrdineAlfabetico(Screen.values().filter { it !in nascoste }).forEach { sc ->
-                val on = sc == current
-                val shape = RoundedCornerShape(2.dp)
-                Row(
-                    Modifier.fillMaxWidth().clip(shape)
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                            if (on) listOf(Color(0xFF0A0A12), Color(0xFF23233A)) else listOf(AC.NavyTop, AC.NavyBottom)))
-                        .border(1.dp, if (on) AC.Accent else AC.NavyBorder, shape)
-                        .bevel(raised = !on, w = 1.dp)
-                        .clickable { onSelect(sc) }
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PcIconBadge(sc.icon, sc.tint, size = 20.dp)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        maiuscolo(sc.label), color = if (on) AC.Accent else Color.White,
-                        fontSize = dimParola(maiuscolo(sc.label), 10f, 10), fontWeight = FontWeight.ExtraBold, letterSpacing = 0.2.sp, lineHeight = 11.sp,
-                        maxLines = 2, softWrap = true, overflow = TextOverflow.Clip   // voci lunghe (inglese) su due righe, non tagliate
-                    )
-                }
-            }
-        }
-        return
-    }
-    Column(
-        Modifier.width(84.dp).fillMaxHeight().background(Color.Black.copy(alpha = 0.3f))
-            .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        inOrdineAlfabetico(Screen.values().filter { it !in nascoste }).forEach { sc ->
-            val on = sc == current
-            Text(
-                sc.label,
-                modifier = Modifier.fillMaxWidth()
-                    .background(if (on) AC.Accent.copy(alpha = 0.2f) else Color.Transparent)
-                    .clickable { onSelect(sc) }
-                    .padding(horizontal = 10.dp, vertical = 11.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
-                color = if (on) AC.Accent else AC.Text,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }
 

@@ -109,4 +109,10 @@ internal val EN_REV25: Map<String, String> = mapOf(
         "Interpretation: how well the team can play it. Ability, chemistry and the right position all count.",
     "IN CAMPO · {}" to
         "ON THE PITCH · {}",
+    "Il menu a destra (☰) è diviso in sette temi, ognuno col suo colore: Squadra, Partite, Mercato e giovani, Staff, Club, Notizie, Gioco. Tocca un tema per aprirlo: dentro trovi le voci in ordine alfabetico. Il menu ricorda l'ultimo tema aperto." to
+        "The menu on the right (☰) is split into seven themes, each with its own colour: Team, Matches, Market and youth, Staff, Club, News, Game. Tap a theme to open it: items inside are in alphabetical order. The menu remembers the last theme you opened.",
+    "Mercato e giovani" to
+        "Market and youth",
+    "Gioco" to
+        "Game",
 )

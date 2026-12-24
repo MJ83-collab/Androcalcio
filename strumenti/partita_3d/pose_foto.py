@@ -11,14 +11,16 @@ def conserte(k):
     b=.006*s(k);p=dict(bacino=[.01*s(k,.25),.935,0],rbacino=[-3,0,0],rbusto=[-4,0,0],rtesta=[-5+1.2*s(k),7*s(k,.1),0],piedeS=[.25,.08,.03],piedeD=[-.25,.08,-.03],puntaS=[.42,-.02,1],puntaD=[-.42,-.02,1],ginocchioS=[.35,0,1],ginocchioD=[-.35,0,1])
     mani(p,[-.055,1.235+b,.235],[.045,1.165+b,.275],[1,-.55,-.1],[-1,-.55,-.1]);return p
 def foto_su(k):
-    """fila dietro: dritti, mani dietro la schiena"""
+    """fila dietro: dritti, braccia lungo i fianchi"""
     p=dict(bacino=[.006*s(k),.955,0],rbusto=[-3,0,0],rtesta=[1+s(k),0,0],piedeS=[.13,.08,0],piedeD=[-.13,.08,0],puntaS=[.22,-.02,1],puntaD=[-.22,-.02,1])
-    mani(p,[.07,.98,-.20],[-.07,.97,-.22],[.8,-.3,-.7],[-.8,-.3,-.7]);return p
+    mani(p,[.275,.93,.03],[-.275,.93,.03],[.6,0,-1],[-.6,0,-1]);return p
 def davanti(k,libero):
     """fila davanti (24/12, foto mandata da Marco): gambe larghe, busto in avanti, braccia sulle spalle dei vicini.
     libero: 0 = in mezzo, +1 / -1 = ultimo della fila, con la mano di quel lato appoggiata al ginocchio"""
     b=.004*s(k);p=dict(bacino=[0,.868+b,-.13],rbacino=[15,0,0],rbusto=[21,0,0],rtesta=[-1+.8*s(k),0,0],piedeS=[.25,.08,.03],piedeD=[-.25,.08,.03],puntaS=[.36,-.02,1],puntaD=[-.36,-.02,1],ginocchioS=[.42,0,1],ginocchioD=[-.42,0,1])
-    S,D=[.56,1.27+b,-.11],[-.56,1.27+b,-.11];gS,gD=[.5,-.5,-.75],[-.5,-.5,-.75]
+    # braccio sinistro sopra la spalla del vicino, mano che si vede davanti; il destro passa dietro la sua schiena, all'altezza delle costole
+    S,D=[.565,1.415+b,-.01],[-.50,1.10+b,-.12];gS,gD=[.15,-.75,-.65],[-.7,-.6,-.35]
+    if libero<=0:p['ditaS']=[.35,-.80,.48]
     if libero>0:S,gS=[.265,.735,.165],[1,.15,-.3]
     if libero<0:D,gD=[-.265,.735,.165],[-1,.15,-.3]
     mani(p,S,D,gS,gD);return p

@@ -5,22 +5,24 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: 0.9.184 / 193, NON pubblicata). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: 0.9.184 / 193). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (24/12 sera, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.184". E' sul ramo `feat/tattica-in-campo`, NON su `main`: pubblicarla solo col si' di Marco. Poi chiedi l'esito della prova sul telefono.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.184". Marco ha detto si' alla pubblicazione (24/12 ore 18:06): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono. Chiedi prima di modificare.
 
 ## 0.9.184 / 193 (24/12 sera, Opus): tattica in campo, carte, foto di squadra
 - **Arbitro**: camminava piano e la direzione non si aggiornava (restava girato a destra). Ora `verso` e' fisso quando porta la palla (`Campo83K`). Presa rifatta: gomito in fuori, dita sotto il pallone (`inMano`, `braccio` con polo e dita in `partita.js`).
 - **Mister sul titolo**: `Intro83K.mister`, quasi sempre calmo, ogni tanto un gesto, mai lo stesso due volte di fila.
 - **Foto di squadra**: prima fila abbracciata (`foto_giu`, `foto_giuS`, `foto_giuD` in `pose_foto.py`), inquadratura che prende tutti e undici.
+- **Foto, seconda versione** (Marco: "sembrano monchi"): braccia visibili, mano sulla spalla del vicino (`ditaS` in `scheletro.py`: verso delle dita), dietro braccia lungo i fianchi.
+- **Menu laterale per temi**: `ui/MenuTemi.kt` (enum `Tema`): Squadra, Partite, Mercato e giovani, Staff, Club, Notizie, Gioco. Un tema aperto alla volta, voci in ordine alfabetico, ricorda l'ultimo. Una schermata nuova va messa in un tema (test `MenuTemiTest`).
 - **Formazioni a carte**: `ui/CarteFormazione.kt`, casa e poi ospiti. Disegno nostro: niente marchi, niente volti veri.
 - **Tattica in campo**: `engine/Interpretazione.kt`. `idee` (cosa vuole il mister), `grado` (bravura 50%, intesa 35%, posto e complessita'), `applica` (posizioni), `scelta` (giocata nel gioco continuo), `effetto` (+-2% sul risultato, neutro nelle amichevoli). `LiveMatch.percorso` segue lo stile anche nelle azioni da tiro. Vale per le due squadre.
 - Tattica: "Interpretazione %" al posto di "Efficacia" e di "Adatto alla rosa" (che dava 100 a tutti con una rosa forte). `idoneita` resta nel motore.
 - Provato: banco (fallisce solo il test noto), 34 test traduzioni, provini 3D, schermate delle carte su Android 14 in emulatore.
 - NON provato: telefono; la tattica dentro una partita vera; foto e carte in orizzontale.
 - `feat/prova-schermate` e' un ramo temporaneo con una schermata di prova: mai unirlo, si puo' cancellare.
-- Decisioni aperte: pubblicare?
+- Decisioni aperte: nessuna.
 
 ## COMANDO PER RIPARTIRE (24/12 pomeriggio, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.183". Marco ha detto si' alla pubblicazione (24/12 ore 16:29): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono. Chiedi prima di modificare.

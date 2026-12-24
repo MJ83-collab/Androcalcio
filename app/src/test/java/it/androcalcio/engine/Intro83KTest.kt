@@ -72,6 +72,6 @@ class FotoEPremioTest {
     @Test fun nellaFotoSiAbbracciano() {
         val p = (0..10).map { Intro83K.postoFoto(it) }
         assertEquals("foto_giuD", p[0].mossa); assertEquals("foto_giuS", p[4].mossa); assertTrue(p.subList(1, 4).all { it.mossa == "foto_giu" })
-        assertTrue(p.subList(0, 5).zipWithNext().all { it.second.x - it.first.x in 0.55f..0.70f })
+        assertTrue(p.subList(0, 5).zipWithNext().all { it.second.x - it.first.x in 0.60f..0.80f })
     }
 }

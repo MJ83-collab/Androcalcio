@@ -152,6 +152,7 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Biagio", "Il barboncino del club: mezza guida, mezzo guaio.",
             listOf(
+                "Il menu a destra (☰) è diviso in sette temi, ognuno col suo colore: Squadra, Partite, Mercato e giovani, Staff, Club, Notizie, Gioco. Tocca un tema per aprirlo: dentro trovi le voci in ordine alfabetico. Il menu ricorda l'ultimo tema aperto.",
                 "In Home Biagio ti dà un consiglio al giorno. Se c'è qualcosa di urgente (cassa, infortuni, spogliatoio, dirigenza) parla prima di quello.",
                 "Ogni tanto combina un guaio e tocca a te scegliere. Le scelte cambiano fama, tifosi, spogliatoio, popolarità, soldi o condizione. Molti effetti sono temporanei: dopo qualche giorno arriva la seconda parte.",
                 "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano.",

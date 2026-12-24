@@ -197,9 +197,9 @@ object Intro83K {
     /** Lo scatto (lampo bianco). */
     const val SCATTO = 1.9f
     /** [i] 0..10, il portiere per ultimo (10): x, z, mossa. Davanti cinque abbracciati (ai lati la mano sul ginocchio), dietro gli altri negli spazi. */
-    fun postoFoto(i: Int): Attore = if (i < 5) Attore(i, -1.24f + 0.62f * i, -12.1f, 0f, 1f, if (i == 0) "foto_giuD" else if (i == 4) "foto_giuS" else "foto_giu", 0f)
-        else if (i < 10) Attore(i, -0.93f + 0.62f * (i - 5), -12.85f, 0f, 1f, "foto_su", 0f) else Attore(i, -1.55f, -12.85f, 0f, 1f, "foto_su", 0f)
-    fun cineFoto(t: Float, dritto: Boolean) = if (dritto) floatArrayOf(-0.05f, 0.95f, -5.8f - 0.10f * t, -0.05f, 1.22f, -12.4f, 40f) else floatArrayOf(-0.05f, 0.85f, -8.3f - 0.08f * t, -0.05f, 1.02f, -12.4f, 38f)
+    fun postoFoto(i: Int): Attore = if (i < 5) Attore(i, -1.44f + 0.72f * i, -12.1f, 0f, 1f, if (i == 0) "foto_giuD" else if (i == 4) "foto_giuS" else "foto_giu", 0f)
+        else if (i < 10) Attore(i, -1.08f + 0.72f * (i - 5), -12.85f, 0f, 1f, "foto_su", 0f) else Attore(i, -1.80f, -12.85f, 0f, 1f, "foto_su", 0f)
+    fun cineFoto(t: Float, dritto: Boolean) = if (dritto) floatArrayOf(-0.05f, 0.95f, -4.7f - 0.10f * t, -0.05f, 1.22f, -12.4f, 40f) else floatArrayOf(-0.05f, 0.85f, -8.3f - 0.08f * t, -0.05f, 1.02f, -12.4f, 38f)
 
     /** Migliore in campo: lui in primo piano a braccia conserte, la scheda gli sta accanto (telefono steso) o sotto (dritto). */
     fun cineMigliore(t: Float, dritto: Boolean): FloatArray { val k = liscio(t / 2.2f)

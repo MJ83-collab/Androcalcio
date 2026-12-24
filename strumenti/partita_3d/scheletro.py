@@ -25,7 +25,10 @@ def ossa(pose,pos=(0,0,0),yaw=0.):
         m=A(s,1,1);rs,rg,rp=O['spalla']*m,O['gomito']*m,O['polso']*m;h=g('mano'+n,[s*.3,.95,.1]);sh=petto+Rc@(rs-O['petto'])
         al=nz(h-sh);sh=sh+Rc@A(0,1,0)*max(0,al[1])*.062+Rc@A(-s,0,0)*max(0,al[1])*.034     # la spalla sale quando il braccio si alza
         po=g('gomito'+n,[s*.4,-.5,-.8]);e,w,p=ik(sh,h,.285,.255,po);rp0=A(s*.25,0,-1)
-        F0=tela(rg-rs,rp0);F=tela(e-sh,p);metti(5+i,F@F0.T,rs,sh);Fa0=tela(rp-rg,rp0);Fa=tela(w-e,p);Ra=Fa@Fa0.T;metti(7+i,Ra,rg,e);metti(9+i,Ra@rx(np.radians(-8)),rp,w)
+        F0=tela(rg-rs,rp0);F=tela(e-sh,p);metti(5+i,F@F0.T,rs,sh);Fa0=tela(rp-rg,rp0);Fa=tela(w-e,p);Ra=Fa@Fa0.T;metti(7+i,Ra,rg,e);Rm_=Ra@rx(np.radians(-8))
+        if 'dita'+n in pose:                                                   # verso delle dita (24/12): la mano si piega al polso
+            u=nz(w-e);v=nz(np.array(pose['dita'+n],float));x=np.cross(u,v);c=u@v;K=np.array([[0,-x[2],x[1]],[x[2],0,-x[0]],[-x[1],x[0],0]]);Rm_=(np.eye(3)+K+K@K/(1+max(c,-.99)))@Rm_
+        metti(9+i,Rm_,rp,w)
         ra,rk,rc=O['anca']*m,O['ginocchio']*m,O['caviglia']*m;q=pel+Rp@(ra-O['bacino']);f=g('piede'+n,[s*.12,.08,0]);k,f,p=ik(q,f,.4433,.4306,g('ginocchio'+n,[s*.12,0,1]))
         z=A(0,0,1.);metti(11+i,tela(k-q,p)@tela(rk-ra,z).T,ra,q);metti(13+i,tela(f-k,p)@tela(rc-rk,z).T,rk,k)
         d=nz(g('punta'+n,[s*.2,-.1,1]));up=nz(k-f);u=nz(up-d*(up@d));Fp=np.stack([np.cross(u,d),u,d],1);d0=nz(A(s*.07,-.02,1));u0=nz(A(0,1,0)-d0*d0[1]);F0=np.stack([np.cross(u0,d0),u0,d0],1);metti(15+i,Fp@F0.T,rc,f)
