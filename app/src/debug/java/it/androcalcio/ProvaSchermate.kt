@@ -20,6 +20,6 @@ class ProvaSchermate : ComponentActivity() {
         val m = LiveMatch(team(1, "Valce", 0xFF14803C, 0xFF111111), rosa(1), team(2, "Alessandria", 0xFFB01828, 0xFFE06020), rosa(2), Formation.F442, Formation.F451, 60, 60, null, null, emptyList(), emptyList(),
             manualHome = true, homePiano = StileTattico.TIKI_TAKA.pianoCompleto())
         val info = AndrocalcioViewModel.LiveInfo(m, pre = AndrocalcioViewModel.PrePartita("Marco Jannino", "Ugo Neri", "", "Attacco", "Stadio Valce", 20000))
-        setContent { it.androcalcio.ui.FormazioniPrePartita(info) {} }
+        setContent { androidx.compose.foundation.layout.Row { it.androcalcio.ui.SideMenu(it.androcalcio.ui.Screen.HOME) {}; it.androcalcio.ui.SideMenu(it.androcalcio.ui.Screen.CAMPIONATI) {}; it.androcalcio.ui.SideMenu(it.androcalcio.ui.Screen.SOCIETA) {} } }
     }
 }
