@@ -129,10 +129,16 @@ fun IntroScena(onFine: () -> Unit) {
     val pronti = !video
     fun alTitolo() { if (video) { t = Rig.TITOLO; video = false } }
     // 24/12: stile 83Kfake (quello di partenza) = intro tutta in 83Kfake, disegnata dal vivo; retroHD = il filmato in pixel art, che resta sul suo titolo
-    val moderno = StilePartita.in83K
+    // Salvagente: se l'intro 83Kfake non e' arrivata in fondo (app chiusa di colpo), la volta dopo parte quella retroHD; poi si riprova
+    val prefs = remember { c.getSharedPreferences("androcalcio", 0) }
+    val prudente = remember { prefs.getBoolean("intro_83k_aperta", false).also { prefs.edit().putBoolean("intro_83k_aperta", StilePartita.in83K && !it).commit() } }
+    fun chiusaBene() { prefs.edit().putBoolean("intro_83k_aperta", false).apply() }
+    DisposableEffect(Unit) { onDispose { chiusaBene() } }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { chiusaBene() }
+    val moderno = StilePartita.in83K && !prudente
     val regia = remember { it.androcalcio.ui.components.BiagioScenetta.pronto = false; RegiaIntro(gol) }
     var titoloRetro by remember { androidx.compose.runtime.mutableStateOf(false) }
-    fun allaScenetta() { if (!scenetta) { regia.fuoco = androidx.compose.ui.geometry.Offset(0.5f, 0.985f); scenetta = true } }
+    fun allaScenetta() { if (prudente) fine() else if (!scenetta) { regia.fuoco = androidx.compose.ui.geometry.Offset(0.5f, 0.985f); scenetta = true } }
     LaunchedEffect(titoloRetro) { if (titoloRetro) { tts[0]?.speak("Androcalcio!", TextToSpeech.QUEUE_ADD, null, "intro"); kotlinx.coroutines.delay(12000); allaScenetta() } }
     DisposableEffect(Unit) {
         if (suoni) tts[0] = try {
