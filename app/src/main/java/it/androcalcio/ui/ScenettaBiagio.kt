@@ -86,7 +86,10 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
                 if (b == null) t = 0f else {
                     ora = b; BiagioScenetta.ora = b
                     val k = 1f - Math.pow(0.02, dt.toDouble()).toFloat()
-                    fuoco = Offset(fuoco.x + (b.x - fuoco.x) * k, 0.985f)
+                    // si inquadra Biagio insieme all'uomo con cui recita, se è vicino (24/12: prima restava tagliato a metà)
+                    val con = b.uomini.minByOrNull { kotlin.math.abs(it.x - b.x) }?.takeIf { kotlin.math.abs(it.x - b.x) * 105f < 4.5f }
+                    val mira = if (con != null) (b.x + con.x) / 2f else b.x
+                    fuoco = Offset(fuoco.x + (mira - fuoco.x) * k, 0.985f)
                     guarda?.invoke(fuoco)
                 }
             } else {

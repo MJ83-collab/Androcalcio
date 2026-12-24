@@ -20,7 +20,7 @@ for i in $(seq 1 70); do
   adb logcat -d -s K83 chromium > prova83k/registro.txt
   if [ $((i % 4)) = 0 ]; then adb exec-out screencap -p > "prova83k/$i.png"; fi
   if grep -qE "K83 *: *luce ([3-9]|[0-9]{2,3})\." prova83k/registro.txt; then
-    echo "MOTORE PRONTO E IMMAGINE VISIBILE dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
+    echo "MOTORE PRONTO E IMMAGINE VISIBILE dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; echo "EMULATORE: $(adb get-state 2>&1) APP: $(adb shell pidof it.androcalcio 2>&1)"; mostra prova83k/pronto-1.png; mostra prova83k/pronto-3.png; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
   if grep -qE "W K83|K83 *: *(errore|tempo)" prova83k/registro.txt; then break; fi
 done
 cat prova83k/registro.txt

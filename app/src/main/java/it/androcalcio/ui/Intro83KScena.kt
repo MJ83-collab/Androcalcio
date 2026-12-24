@@ -68,7 +68,7 @@ internal fun CampoIntro(r: RegiaIntro, squadre: Pair<Team, Team>, divise: Pair<M
         if (q != null) ((q.palla[1] - 0.13f) / it.androcalcio.ui.components.QUOTA_MAX).coerceIn(0f, 1f) else 0f,
         Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, scenetta = q == null,
         // scenetta: telecamera bassa e vicina, a bordo campo
-        cinepresa = q?.cine ?: (fuoco!!.x * 105f - 52.5f).let { x -> val z = 34f - fuoco.y * 68f; floatArrayOf(x - 0.6f, 1.35f, z + 7.2f, x, 1.0f, z, 36f) })
+        cinepresa = q?.cine ?: (fuoco!!.x * 105f - 52.5f).let { x -> val z = 34f - fuoco.y * 68f; floatArrayOf(x - 0.6f, 1.45f, z + 7.8f, x, 1.05f, z, 38f) })
 }
 
 /** Fa scorrere l'intro 83Kfake con la musica del filmato; aspetta che lo stadio sia pronto. [onTitolo] quando arriva il titolo. */
@@ -91,7 +91,7 @@ internal fun OrologioIntro(r: RegiaIntro, suoni: Boolean, titolo: Boolean, onTit
             if (!BiagioScenetta.pronto) return@withFrameNanos
             if (!partita) {
                 partita = true
-                if (suoni) musica[0] = try { MediaPlayer.create(ctx, if (r.gol) it.androcalcio.R.raw.intro_gol else it.androcalcio.R.raw.intro_fuori)?.apply { if (r.t > 0f) seekTo((r.t * 1000).toInt()); start() } } catch (_: RuntimeException) { null }
+                if (suoni) musica[0] = try { MediaPlayer.create(ctx, if (r.gol) it.androcalcio.R.raw.intro_gol_audio else it.androcalcio.R.raw.intro_fuori_audio)?.apply { if (r.t > 0f) seekTo((r.t * 1000).toInt()); start() } } catch (_: RuntimeException) { null }
             }
             if (dt < 0.5f) r.t += dt
             if (!alTitolo.value && r.t >= Intro83K.titolo(r.gol)) arrivo.value()
