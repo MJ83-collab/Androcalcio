@@ -561,7 +561,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             // Pubblico solo per 3 secondi dopo il gol: il resto del tempo il campo sale
             if (pubblico) item { curva() }
-            item { campo(null) }
+            item(key = "campo") { campo(null) }   // chiave fissa: se sopra compare o sparisce una riga, il campo 3D non si ricarica
             esultanza?.let { e ->
                 item {
                     Text("🎉 ${e.tipo.nome}!" + if (e.tipo.scritta.isNotEmpty()) "  ·  ${e.tipo.scritta}" else "", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)

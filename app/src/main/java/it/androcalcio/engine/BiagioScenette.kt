@@ -198,10 +198,23 @@ object BiagioScenette {
     /** Le battute, per i controlli e per le traduzioni. */
     fun battute(s: Biagio.Scena): List<String> = COPIONI[s]?.voci?.map { it.testo } ?: emptyList()
 
+    /** Ingombro ovale attorno a un uomo: Biagio viene spostato di lato quanto basta, con continuità lungo x. */
+    fun scansa(x: Float, y: Float, ux: Float, uy: Float): Float {
+        val q = (x - ux) / 0.85f
+        if (abs(q) >= 1f) return y
+        val serve = 0.55f * kotlin.math.sqrt(1f - q * q)
+        val dy = y - uy
+        if (abs(dy) >= serve) return y
+        return uy + if (dy < -0.2f) -serve else serve
+    }
+
     fun attimo(s: Biagio.Scena, t: Float): Attimo? {
         val c = COPIONI[s] ?: return null
         if (t < 0f || t >= c.durata) return null
-        val x = posto(c.cane, t, 0); val y = posto(c.cane, t, 1); val h = 0.05f
+        val x = posto(c.cane, t, 0); val h = 0.05f
+        // 24/12: Biagio gira intorno alle persone, non le attraversa (tranne nella scenetta della scarpa)
+        var y = posto(c.cane, t, 1)
+        if (s != Biagio.Scena.LA_SCARPA) c.uomini.forEach { u -> y = scansa(x, y, posto(u, t, 0), posto(u, t, 1)) }
         val dx = (posto(c.cane, t + h, 0) - posto(c.cane, t - h, 0)) / (2 * h); val dy = (posto(c.cane, t + h, 1) - posto(c.cane, t - h, 1)) / (2 * h)
         val v = kotlin.math.hypot(dx, dy); val ferma = c.pose.firstOrNull { t >= it.da && t < it.a }
         fun p(q: Float) = q - kotlin.math.floor(q)
