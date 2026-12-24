@@ -18,7 +18,8 @@ Androcalcio — report (aggiornato 24/12/2026: 0.9.182 / 191). Lavori vecchi (da
 - **Biagio**: mai in partita. Il guardalinee non gli finisce piu' addosso, la pallina sta nel muso o rimbalza dalla mano (`bocca`, `palleggio`).
 - **Stadio gia' pronto**: `Officina83K` tiene da parte il motore e lo riusa; disegna solo la scena davanti.
 - **Nuovo**: foto di squadra prima del fischio e migliore in campo a fine partita (`ui/Scene83K.kt`, `engine/Migliore.kt`, pose in `strumenti/partita_3d/pose_foto.py`).
-- Provato: banco 790 test (fallisce solo quello noto), build GitHub verde, Android 14 in emulatore dall'intro al menu senza perdite di memoria. Con 2 GB l'emulatore cadeva: ora ne ha 4.
+- Provato: banco 790 test (fallisce solo quello noto), build GitHub verde, Android 14 in emulatore dall'intro al menu, memoria costante.
+- ATTENZIONE emulatore: con la grafica `swiftshader` l'emulatore si chiude da solo durante l'intro (4 volte su 5, anche con 4 GB; nessun errore dell'app ne' del sistema). Con `lavapipe` la stessa app arriva in fondo. Causa esatta non trovata: se sul telefono l'intro 83Kfake si blocca, partire da qui.
 - NON provato: telefono; foto, premio, ingresso e contatti dentro una partita vera (visti solo nei provini).
 - Non fatto: azione giocabile e scene di allenamento restano retroHD; foto di squadra solo in 83Kfake.
 - Il ramo `feat/diagnosi` e' una prova temporanea: si puo' cancellare da GitHub.
