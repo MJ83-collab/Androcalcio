@@ -149,6 +149,7 @@ object GuidaGioco {
         Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
             listOf(
                 "All'avvio parte il filmato dell'intro (circa 20 secondi), con gol o tiro fuori a caso. Un tocco salta al titolo.",
+                "Il portiere ha il gesto del rinvio, il campo 3D non si ricarica a metà partita e Biagio non attraversa più le persone.",
                 "Nello stile 83Kfake le panchine sono coperte, con le riserve sedute e il Mister in tuta.",
                 "Il giornale dopo ogni partita cambia testata, tono e foto (tiro, parata, esultanza, abbraccio, cartellino, panchina, presentazione di un acquisto o addio di una cessione) e ha un articolo di spalla: mercato, bomber del giorno o curiosità.",
                 "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",

@@ -452,4 +452,6 @@ internal val EN_REV24: Map<String, String> = mapOf(
         "At start-up the intro film plays (about 20 seconds), ending with a goal or a miss at random. A tap skips to the title.",
     "Nello stile 83Kfake le panchine sono coperte, con le riserve sedute e il Mister in tuta." to
         "In the 83Kfake style the benches have a roof, with the substitutes seated and the Mister in his tracksuit.",
+    "Il portiere ha il gesto del rinvio, il campo 3D non si ricarica a metà partita e Biagio non attraversa più le persone." to
+        "The keeper now has a clearance move, the 3D pitch no longer reloads during the match and Biagio no longer walks through people.",
 )
