@@ -11,7 +11,7 @@ adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)" || exit 1
 adb shell am start -W -n it.androcalcio/.MainActivity; sleep 8
 adb shell am force-stop it.androcalcio
 U=$(adb shell stat -c %u /data/data/it.androcalcio | tr -d '\r')
-adb shell "mkdir -p /data/data/it.androcalcio/shared_prefs && echo '<?xml version=\"1.0\" encoding=\"utf-8\"?><map><boolean name=\"stile_83k\" value=\"true\" /><int name=\"grafica\" value=\"0\" /><boolean name=\"lingua_scelta\" value=\"true\" /><string name=\"lingua\">it</string></map>' > $P && chown -R $U:$U /data/data/it.androcalcio/shared_prefs && restorecon -R /data/data/it.androcalcio/shared_prefs"
+adb shell "mkdir -p /data/data/it.androcalcio/shared_prefs && echo '<?xml version=\"1.0\" encoding=\"utf-8\"?><map><boolean name=\"stile_83k\" value=\"true\" /><int name=\"grafica\" value=\"0\" /><boolean name=\"suoni_on\" value=\"${SUONI:-true}\" /><boolean name=\"lingua_scelta\" value=\"true\" /><string name=\"lingua\">it</string></map>' > $P && chown -R $U:$U /data/data/it.androcalcio/shared_prefs && restorecon -R /data/data/it.androcalcio/shared_prefs"
 adb shell wm size 160x320; adb shell wm density 80   # pochi punti da disegnare: qui il 3D lo fa il processore
 adb logcat -c
 adb shell am start -W -n it.androcalcio/.MainActivity
@@ -20,7 +20,7 @@ for i in $(seq 1 70); do
   adb logcat -d -s K83 chromium > prova83k/registro.txt
   if [ $((i % 4)) = 0 ]; then adb exec-out screencap -p > "prova83k/$i.png"; fi
   if grep -qE "K83 *: *luce ([3-9]|[0-9]{2,3})\." prova83k/registro.txt; then
-    echo "MOTORE PRONTO E IMMAGINE VISIBILE dopo $((i*3)) secondi"; for k in 1 2 3; do sleep 4; adb exec-out screencap -p > "prova83k/pronto-$k.png"; done; echo "EMULATORE: $(adb get-state 2>&1) APP: $(adb shell pidof it.androcalcio 2>&1)"; mostra prova83k/pronto-1.png; mostra prova83k/pronto-3.png; cat prova83k/registro.txt; mostra prova83k/pronto-2.png; exit 0; fi
+    echo "MOTORE PRONTO E IMMAGINE VISIBILE dopo $((i*3)) secondi"; for k in $(seq 1 14); do sleep 4; echo "VIVO $((k*4)): $(adb get-state 2>&1) app $(adb shell pidof it.androcalcio 2>&1) mem $(adb shell grep MemAvailable /proc/meminfo 2>&1)"; ps aux --sort=-rss | grep -m1 qemu | awk '{print "QEMU cpu",$3,"rss",$6}'; done; adb exec-out screencap -p > prova83k/pronto-1.png; mostra prova83k/pronto-1.png; exit 0; fi
   if grep -qE "W K83|K83 *: *(errore|tempo)" prova83k/registro.txt; then break; fi
 done
 cat prova83k/registro.txt

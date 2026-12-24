@@ -1,103 +1,24 @@
-name: Build APK
-
+name: Diagnosi
 on:
   push:
-    branches: [main, 'feat/**']
-  pull_request:
-  workflow_dispatch:
-
+    branches: ['feat/diagnosi']
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Test motore (taratura)
-        run: gradle testDebugUnitTest --no-daemon
-
-      - name: Rose congelate generate (serve a rigenerare assets/rose_fisse.csv)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rose_fisse-csv
-          path: app/build/rose_fisse.csv
-          if-no-files-found: ignore
-
-      - name: Stampa il CSV delle rose nel registro (compresso, per rigenerare il file)
-        if: always()
-        run: |
-          if [ -f app/build/rose_fisse.csv ]; then
-            echo "CSV_INIZIO"; gzip -9 -c app/build/rose_fisse.csv | base64 -w 180; echo "CSV_FINE"
-          fi
-
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
-
-      - name: Build release APK (R8)
-        run: gradle assembleRelease --no-daemon
-
-      - name: Firma (vecchia e nuova chiave)
-        env:
-          VECCHIA_CHIAVE_BASE64: ${{ secrets.VECCHIA_CHIAVE_BASE64 }}
-          VECCHIA_CHIAVE_PASSWORD: ${{ secrets.VECCHIA_CHIAVE_PASSWORD }}
-          NUOVA_CHIAVE_BASE64: ${{ secrets.NUOVA_CHIAVE_BASE64 }}
-          NUOVA_CHIAVE_PASSWORD: ${{ secrets.NUOVA_CHIAVE_PASSWORD }}
-        run: bash .github/firma.sh
-
-      - name: Prova di avvio su emulatore (abilita KVM)
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Prova di avvio su emulatore (avvio + 1500 tocchi casuali)
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          arch: x86_64
-          disable-animations: true
-          script: bash .github/smoke.sh
-
-      - name: Registro della prova (solo se c'è un crash)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: prova-avvio-log
-          path: smoke-log.txt
-          if-no-files-found: ignore
-
-      - name: Prepara un unico file
-        run: |
-          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          mkdir -p consegna
-          cp app/build/outputs/apk/release/*.apk "consegna/Androcalcio-$V.apk"
-          echo "V=$V" >> "$GITHUB_ENV"
-
-      - name: Upload APK (unico file)
-        uses: actions/upload-artifact@v4
-        with:
-          name: Androcalcio-${{ env.V }}
-          path: consegna/*.apk
-          if-no-files-found: error
-
-  # Lo stile 83Kfake deve partire davvero su Android e disegnare qualcosa (lavoro a parte: dura meno)
   prova-83k:
     runs-on: ubuntu-latest
     timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nome: vecchia, rif: main, suoni: 'true', ram: 2048}
+          - {nome: muta, rif: feat/passi-intro, suoni: 'false', ram: 2048}
+          - {nome: memoria, rif: feat/passi-intro, suoni: 'true', ram: 4096}
     steps:
       - uses: actions/checkout@v4
+        with: {path: diag}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ matrix.rif }}', path: app0, clean: false}
+      - run: shopt -s dotglob; cp -r app0/* . ; cp diag/.github/prova_83k.sh .github/prova_83k.sh; rm -rf app0 diag
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -118,11 +39,12 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: bash .github/prova_83k.sh
+          ram-size: ${{ matrix.ram }}M
+          script: SUONI=${{ matrix.suoni }} bash .github/prova_83k.sh
       - name: Schermate
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: prova-83k
+          name: prova-${{ matrix.nome }}
           path: prova83k/
           if-no-files-found: ignore
