@@ -337,6 +337,13 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             for (lato in listOf(-1f, 1f)) drawLine(Color(0xFF666666), s(cx - lx * 1.25f, cy + ly * lato, q), s(cx + lx * 1.25f, cy + ly * lato, q), (0.05f * u).coerceAtLeast(1f))
         }
         if (pallaInPorta) palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE)
+        // 24/12: i fotografi oltre la porta (più in alto sullo schermo) si disegnano prima, così la porta li copre
+        val fotografiOmini = if (!allenamento && it.androcalcio.ui.Grafica.livello >= 1) fotografiDietro() else emptyList()
+        val oltre = fotografiOmini.filter { s(it.x, it.y).y < s(if (it.x < 0.5f) 0f else 1f, 0.5f).y }.map { it.id }.toHashSet()
+        for (o in fotografiOmini.filter { it.id in oltre }.sortedBy { s(it.x, it.y).y }) {
+            atletaHD(o, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[o.id], sera)
+            macchinaFoto(::s, o, metro(o.x, o.y), ns)
+        }
         porta(::s, 0f, metro(0f, 0.5f), if (!reteCasaAttacca) rete else 0f)
         porta(::s, 1f, metro(1f, 0.5f), if (reteCasaAttacca) rete else 0f)
         if (it.androcalcio.ui.Grafica.livello >= 1) bandierine(::s, scala, vento)
@@ -353,10 +360,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         if (!allenamento) {
             extra += Omino3D(lineeGuardalinee?.first ?: (bx.coerceIn(0.52f, 0.97f)), 1.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = false, id = -801L)
             extra += Omino3D(lineeGuardalinee?.second ?: (bx.coerceIn(0.03f, 0.48f)), -0.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFC68B5E), Color(0xFF111111), casa = false, id = -802L)
-            if (it.androcalcio.ui.Grafica.livello >= 1) for ((n, x) in listOf(-0.035f, 1.035f).withIndex()) for ((k, y) in listOf(0.2f, 0.27f, 0.34f, 0.66f, 0.73f, 0.8f).withIndex())
-                extra += Omino3D(x, y, if (k % 2 == 0) Color(0xFF37474F) else Color(0xFFFF8F00), Color.White, Color(0xFF263238),
-                    if (k % 3 == 0) Color(0xFFC68B5E) else Color(0xFFF1C9A0), Color(0xFF2A1F14), casa = false, id = -810L - n * 10 - k,
-                    forza = Animazioni.Gesto.PRESA, forzaT = 0.5f)
+            extra += fotografiOmini
         }
         // Panchine vive (22/12): allenatori nell'area tecnica e riserve sedute, sul lato lontano davanti ai cartelloni
         val sp0 = tifo?.spettacolo
@@ -410,6 +414,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             .minByOrNull { hypot((it.x - c.x) * Falso3D.LUNGHEZZA, (it.y - c.y) * Falso3D.LARGHEZZA) }
             ?.takeIf { hypot((it.x - c.x) * Falso3D.LUNGHEZZA, (it.y - c.y) * Falso3D.LARGHEZZA) < 9f } }
         for (o in tutti) {
+            if (o.id in oltre) continue
             val piedi = s(o.x, o.y)
             val px = metro(o.x, o.y) * 0.11f   // 17 unità ≈ 1,9 m
             if (!pallaDisegnata && pallaTerra.y < piedi.y) { palla(::s, bx, by, quota, metro(bx, by), neve > 0f || meteo == Meteo.Tempo.NEVE); pallaDisegnata = true }
@@ -428,12 +433,8 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             // Giocatore HD in 3D (07/12), anche il tuffo del portiere
             @Suppress("UNUSED_VARIABLE") val dt0 = dirTuffo
             atletaHD(if (hud != null && o.id > 0L) FangoPartita.di(o.id).let { f -> if (f > 0.03f) oo.copy(sporco = f) else oo } else oo, (o.x - 0.5f) * Falso3D.LUNGHEZZA, (o.y - 0.5f) * Falso3D.LARGHEZZA, cam, animazioni.st[chiavi[o]], sera)
-            if (o.id in -829L..-810L) {   // fotografo: macchina fotografica davanti al viso, ogni tanto il flash
-                val dentro = if (o.x < 0.5f) 0.006f else -0.006f
-                val c = s(o.x + dentro, o.y, 1.15f); val u = metro(o.x, o.y)
-                drawRect(Color(0xFF151515), Offset(c.x - 0.18f * u, c.y - 0.12f * u), Size(0.36f * u, 0.24f * u))
-                drawCircle(Color(0xFF555555), 0.08f * u, c)
-                if (((ns / 90_000_000L) + o.id * 7) % 41 == 0L) drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), c, 0.9f * u), 0.9f * u, c)
+            if (o.id in -829L..-810L) {
+                macchinaFoto(::s, o, metro(o.x, o.y), ns)
             } else if (o === arb && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.NESSUNO && gestoArbitro != it.androcalcio.engine.Arbitri.Gesto.VAR) {
                 // Arbitro (07/12): braccio alzato col fischio, cartellino giallo o rosso mostrato in alto, braccio teso per la punizione
                 val u = metro(o.x, o.y)
@@ -987,6 +988,23 @@ private fun DrawScope.bandierine(s: Proietta, scala: Float, vento: it.androcalci
         }
         drawPath(p, Color.White); drawPath(p, Color(0xFF15171C), style = Stroke(width = 1f))
     }
+}
+
+/** I dodici fotografi inginocchiati dietro le porte. */
+private fun fotografiDietro(): List<Omino3D> = buildList {
+    for ((n, x) in listOf(-0.035f, 1.035f).withIndex()) for ((k, y) in listOf(0.2f, 0.27f, 0.34f, 0.66f, 0.73f, 0.8f).withIndex())
+        add(Omino3D(x, y, if (k % 2 == 0) Color(0xFF37474F) else Color(0xFFFF8F00), Color.White, Color(0xFF263238),
+            if (k % 3 == 0) Color(0xFFC68B5E) else Color(0xFFF1C9A0), Color(0xFF2A1F14), casa = false, id = -810L - n * 10 - k,
+            forza = Animazioni.Gesto.PRESA, forzaT = 0.5f))
+}
+
+/** La macchina fotografica davanti al viso, ogni tanto col flash. */
+private fun DrawScope.macchinaFoto(s: Proietta, o: Omino3D, u: Float, ns: Long) {
+    val dentro = if (o.x < 0.5f) 0.006f else -0.006f
+    val c = s(o.x + dentro, o.y, 1.15f)
+    drawRect(Color(0xFF151515), Offset(c.x - 0.18f * u, c.y - 0.12f * u), Size(0.36f * u, 0.24f * u))
+    drawCircle(Color(0xFF555555), 0.08f * u, c)
+    if (((ns / 90_000_000L) + o.id * 7) % 41 == 0L) drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), c, 0.9f * u), 0.9f * u, c)
 }
 
 /** Fotografi dietro le porte: accovacciati con il teleobiettivo, come nelle schermate di ISS. */

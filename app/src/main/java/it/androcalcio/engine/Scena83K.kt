@@ -18,7 +18,7 @@ object Scena83K {
         "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto", "corsetta", "volee", "doppio_passo", "veronica",
         "tuffoaS", "tuffoaD", "unamanoS", "unamanoD", "riflessoS", "riflessoD", "pugni", "guardia", "addosso", "affondo", "muro",
         "fischio", "punizione", "cartellino", "vantaggio", "calma", "capelli", "fianchi", "piegato", "rabbia", "applauso", "incita", "indica", "consola", "seduto_gol",
-        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa")
+        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
 
@@ -101,7 +101,9 @@ object Scena83K {
 
     /** Come è vestito e com'è fatto un uomo: colori 0xRRGGBB, [taglio] come [FigureHD.taglio]. */
     data class Aspetto(val c1: Int, val c2: Int, val c3: Int, val stile: Maglie.Stile, val colNum: Int, val calzoncini: Int, val num: Int, val nome: String,
-                       val sponsor: String, val pelle: Int, val capelli: Int, val taglio: Int, val barba: Float, val scarpe: Int)
+                       val sponsor: String, val pelle: Int, val capelli: Int, val taglio: Int, val barba: Float, val scarpe: Int,
+                       /** 0 giocatore, 1 il Mister (tuta, pancia, baffoni), 2 altro in tuta. */
+                       val tipo: Int = 0)
 
     private fun esa(c: Int) = "\"#" + (c and 0xFFFFFF).toString(16).padStart(6, '0') + "\""
     /** Testo tra virgolette per JavaScript: niente caratteri che possano chiudere la stringa. */
@@ -117,7 +119,7 @@ object Scena83K {
             "{\"k\":{\"c1\":" + esa(u.c1) + ",\"c2\":" + esa(u.c2) + ",\"c3\":" + esa(u.c3) + ",\"num\":" + esa(u.colNum) + ",\"pan\":" + esa(u.calzoncini) + ",\"cal\":" + esa(u.c1) +
                 ",\"man\":" + manica + ",\"sf\":" + (if (u.stile == Maglie.Stile.SFUMATO) 1 else 0) + ",\"sp\":" + testo(u.sponsor.take(16)) + ",\"f\":[" + forme + "]}" +
                 ",\"n\":" + u.num + ",\"nome\":" + testo(u.nome) + ",\"pelle\":" + esa(u.pelle) + ",\"cap\":" + esa(u.capelli) + ",\"tag\":" + u.taglio +
-                ",\"barba\":" + u.barba + ",\"sc\":" + esa(u.scarpe) + "}"
+                ",\"barba\":" + u.barba + ",\"sc\":" + esa(u.scarpe) + ",\"tipo\":" + u.tipo + "}"
         }).append("]}")
     }
 }

@@ -136,6 +136,8 @@ def tutte():
     for n,(N,f) in MOSSE.items():
         for i in range(16):O.append(ossa_cane(f(i/16)))
         J.append(dict(n='c_'+n,da=pos,q=16,c=1));pos+=16
+    for i in range(8):O.append(matrice(DF.PANCHINA,i/8))      # in fondo: l'ordine e' quello di Scena83K.MOSSE
+    J.append(dict(n='panchina',da=pos,q=8,c=1));pos+=8
     return np.stack(O).astype('<f4'),J
 if __name__=='__main__':
     D='/home/claude/androcalcio/app/src/main/assets/k83/';O,J=tutte()

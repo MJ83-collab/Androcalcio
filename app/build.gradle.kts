@@ -13,8 +13,8 @@ android {
         applicationId = "it.androcalcio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 187
-        versionName = "0.9.178"
+        versionCode = 188
+        versionName = "0.9.179"
     }
 
     // Le chiavi NON stanno nel repository: la release esce senza firma e la firma

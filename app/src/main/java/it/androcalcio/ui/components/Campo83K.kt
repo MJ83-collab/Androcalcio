@@ -168,11 +168,14 @@ private class Regista83K {
         val tifo = q.tifo ?: return emptyList(); val sp = tifo.spettacolo ?: return emptyList()
         if (Grafica.livello < 1) return emptyList()
         val g = genteInPanchina(sp, tifo, ns, 1)
-        return listOf(-1000L, -1020L).flatMap { id ->
+        val panchine = listOf(-1000L, -1020L).flatMap { id ->
             val all = g.firstOrNull { it.id == id } ?: return@flatMap emptyList<Omino3D>()
             val vice = g.firstOrNull { it.id == id - 15 } ?: all.copy(id = id - 15, x = 0.5f + (it.androcalcio.engine.Panchina.centro(id == -1000L) + 2.6f) / Falso3D.LUNGHEZZA, y = 1f + 1.9f / Falso3D.LARGHEZZA, mossa = "fianchi", mossaK = 0.2f, forza = null, braccia = false, pose = Esultanza.Pose.FERMA, maglia = Color(0xFF23262E), calzoncini = Color(0xFF1C2238))
             listOf(all, vice.copy(maglia = Color(0xFF23262E)))
         }
+        // le riserve sedute (o in piedi a fare festa): sempre le stesse cinque per parte, cosi' la formazione non cambia
+        val seduti = genteInPanchina(sp, tifo, ns, Grafica.livello).filter { o -> val n = (-1000L - o.id) % 20; o.id <= -1001L && n in 1L..it.androcalcio.engine.Panchina.SEDUTI.toLong() }
+        return panchine + seduti
     }
 
     private fun posa(o: Omino3D, s: Animazioni.Stato?, dt: Float, difende: Boolean): Scena83K.Uomo {
@@ -181,7 +184,8 @@ private class Regista83K {
         val pronto = o.ruolo == "P" || o.attesa || difende || s?.marca == true
         val aTerra = abs(o.pose.rot) in 80f..100f && o.pose.gesto == Esultanza.Gesto.NESSUNO   // ferito: disteso sul prato o sulla barella
         val libera = gesto == Animazioni.Gesto.NESSUNO && o.mossa == null
-        val m = if (o.mossa != null) FigureHD.Companion.Mossa(if (o.mossaLati && o.mossa != "seduto_gol" && o.mossa != "pronto") Scena83K.conLato(o.mossa, o.forzaLato, ang) else o.mossa, o.mossaK.coerceIn(0f, 1f), if (o.id <= -1000L) o.pose.dy * 1.83f else 0f)
+        val m = if (o.seduto) FigureHD.Companion.Mossa("panchina", ((s?.tempo ?: 0f) * 0.15f + (abs(o.id) % 7) * 0.14f) % 1f, viso = true)
+            else if (o.mossa != null) FigureHD.Companion.Mossa(if (o.mossaLati && o.mossa != "seduto_gol" && o.mossa != "pronto") Scena83K.conLato(o.mossa, o.forzaLato, ang) else o.mossa, o.mossaK.coerceIn(0f, 1f), if (o.id <= -1000L) o.pose.dy * 1.83f else 0f)
             else if (o.pose.reazione != null && vel < 0.8f) FigureHD.Companion.Mossa(o.pose.reazione!!.mossa, (o.pose.t * 0.5f + (abs(o.id) % 7) * 0.13f) % 1f)
             // marca: passi di lato e all'indietro guardando la palla; a contatto gli mette la mano sul fianco
             else if (libera && o.marca && vel in 0.7f..4.2f) FigureHD.Companion.Mossa("guardia", ((s?.fase ?: 0f) / (2f * PI.toFloat()) * 1.5f) % 1f)
@@ -208,8 +212,9 @@ private class Regista83K {
         val c3 = if (k != null) rgb(Color(k.c3)) else if (squadra) rgb(o.numero) else c1
         return Scena83K.Aspetto(c1, if (k != null) rgb(Color(k.c2)) else c1, c3, k?.stile ?: Maglie.Stile.TINTA, rgb(o.numero), rgb(o.calzoncini),
             if (squadra) o.num else 0, if (squadra) o.nome else "", if (squadra) (if (o.casa) hud.casa else hud.ospiti).sponsor else "",
-            rgb(o.pelle), rgb(if (pelato) o.pelle else o.capelli), FigureHD.taglio(o.aspetto?.taglio, abs(o.id)),
-            if ((o.aspetto?.barba ?: 0) > 0) 0.65f else 0f, rgb(o.scarpe))
+            rgb(o.pelle), rgb(if (pelato) o.pelle else o.capelli), if (o.id == -1000L) 3 else FigureHD.taglio(o.aspetto?.taglio, abs(o.id)),
+            if ((o.aspetto?.barba ?: 0) > 0) 0.65f else 0f, rgb(o.scarpe),
+            when (o.id) { -1000L -> 1; -1020L, -1015L, -1035L -> 2; else -> 0 })
     }
 }
 

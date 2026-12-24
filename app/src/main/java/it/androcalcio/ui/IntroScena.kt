@@ -123,7 +123,19 @@ fun IntroScena(onFine: () -> Unit) {
     // Musica (stessi tempi dell'azione) e voce dell'annuncio
     val tts = remember { arrayOfNulls<TextToSpeech>(1) }
     val folla = remember { arrayOfNulls<MediaPlayer>(1) }
-    val pronti = true   // intro 3D dal vivo: niente fotogrammi da caricare
+    // 24/12: intro nuova in video (approvata da Marco). Finito o saltato il video si va al titolo; se il telefono
+    // non riesce a riprodurlo parte l'intro di prima, disegnata dal vivo
+    var video by remember { androidx.compose.runtime.mutableStateOf(true) }
+    val pronti = !video
+    fun alTitolo() { if (video) { t = Rig.TITOLO; video = false } }
+    DisposableEffect(Unit) {
+        if (suoni) tts[0] = try {
+            TextToSpeech(c) { stato ->
+                if (stato == TextToSpeech.SUCCESS) tts[0]?.apply { language = if (Lingua.inglese) Locale.ENGLISH else Locale.ITALIAN; setPitch(0.85f); setSpeechRate(0.9f) }
+            }
+        } catch (_: RuntimeException) { null }
+        onDispose { tts[0]?.let { try { it.stop(); it.shutdown() } catch (_: RuntimeException) {} } }
+    }
     DisposableEffect(pronti) {
         if (!pronti) return@DisposableEffect onDispose { }
         // 08/12: sotto tutto il rumore dello stadio (mp3 di Marco, res/raw/folla_loop), il volume segue l'azione
@@ -131,15 +143,9 @@ fun IntroScena(onFine: () -> Unit) {
             MediaPlayer.create(c, it.androcalcio.R.raw.folla_loop)?.apply { isLooping = true; setVolume(0.35f, 0.35f); start() }
         } catch (_: RuntimeException) { null } else null
         folla[0] = mp
-        if (suoni) tts[0] = try {
-            TextToSpeech(c) { stato ->
-                if (stato == TextToSpeech.SUCCESS) tts[0]?.apply { language = if (Lingua.inglese) Locale.ENGLISH else Locale.ITALIAN; setPitch(0.85f); setSpeechRate(0.9f) }
-            }
-        } catch (_: RuntimeException) { null }
         onDispose {
             folla[0] = null
             try { mp?.release() } catch (_: IllegalStateException) {}
-            tts[0]?.let { try { it.stop(); it.shutdown() } catch (_: RuntimeException) {} }
         }
     }
 
@@ -197,8 +203,8 @@ fun IntroScena(onFine: () -> Unit) {
                 else -> 0.75f
             }
             try { folla[0]?.setVolume(vol, vol) } catch (_: IllegalStateException) {}
-            while (prossimo < scaletta.size && t >= scaletta[prossimo].first) { audio?.suona(scaletta[prossimo].second); prossimo++ }
-            if (!urlato && gol && t >= Rig.FLASH + 0.3f) {   // esultanza a voce del tiratore (a caso)
+            while (prossimo < scaletta.size && t >= scaletta[prossimo].first) { if (t - scaletta[prossimo].first < 1f) audio?.suona(scaletta[prossimo].second); prossimo++ }   // dopo il video i suoni gia' passati non si sentono
+            if (!urlato && gol && t >= Rig.FLASH + 0.3f && t < Rig.TITOLO) {   // esultanza a voce del tiratore (a caso)
                 urlato = true
                 tts[0]?.speak(if (Lingua.inglese) urlaEn else urla, TextToSpeech.QUEUE_FLUSH, null, "urlo")
             }
@@ -216,6 +222,13 @@ fun IntroScena(onFine: () -> Unit) {
     ) {
         if (scenetta) {
             ScenettaBiagio(squadre, onLeccata = { tts[0]?.speak("Sluuurp!", TextToSpeech.QUEUE_FLUSH, null, "slurp") }) { fine() }
+            return@Box
+        }
+        if (video) {
+            VideoIntro(if (gol) it.androcalcio.R.raw.intro_gol else it.androcalcio.R.raw.intro_fuori, suoni, onFine = { alTitolo() }, onErrore = { video = false })
+            // un tocco in qualunque punto salta al titolo
+            Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { alTitolo() })
+            Text("SALTA ▸", Modifier.align(Alignment.TopEnd).padding(14.dp), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             return@Box
         }
         // Scossa della telecamera al gol
@@ -247,6 +260,26 @@ fun IntroScena(onFine: () -> Unit) {
         Text("SALTA ▸", Modifier.align(Alignment.TopEnd).padding(14.dp), color = Color.White.copy(alpha = 0.75f),
             fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Il filmato dell'intro (res/raw, 640x360): sta al centro, con la sua musica; senza "Suoni e musica" è muto e non ferma la musica del telefono. */
+@Composable
+private fun VideoIntro(res: Int, suoni: Boolean, onFine: () -> Unit, onErrore: () -> Unit) {
+    val fine by rememberUpdatedState(onFine)
+    val errore by rememberUpdatedState(onErrore)
+    val vista = remember { arrayOfNulls<android.widget.VideoView>(1) }
+    androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
+        android.widget.VideoView(ctx).apply {
+            if (!suoni) setAudioFocusRequest(android.media.AudioManager.AUDIOFOCUS_NONE)
+            setOnPreparedListener { mp -> if (!suoni) mp.setVolume(0f, 0f) }
+            setOnCompletionListener { fine() }
+            setOnErrorListener { _, _, _ -> errore(); true }
+            setVideoURI(android.net.Uri.parse("android.resource://${ctx.packageName}/$res"))
+            start()
+            vista[0] = this
+        }
+    }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+    DisposableEffect(Unit) { onDispose { vista[0]?.stopPlayback() } }
 }
 
 /** Titolo in stile ISS anni '90: lettere spesse e inclinate, oro→rosso con bordo blu scuro, fasce che entrano. */

@@ -124,6 +124,8 @@ APPLAUSO=lambda k:fermo_((4,on(k,6),0),(6,on(k,10),0),G1,(8,8,8,12,0),(74,4+10*a
 INCITA=lambda k:fermo_((6,-6,0),(8,on(k,8),0),(14,8,6,20,0),(4,9,8,10,0),(100+on(k,34,2),20,0,46-on(k,30,2)),(60+on(k,14,2),30,0,60),(-6,on(k,18)),md='aperta',ms='aperta')   # su, su, avanti!
 INDICA=lambda k:fermo_((4,8,0),(6,12,0),(16,6,4,20,0),G2,(94+on(k,4,2),4,0,4),(18,16,10,52),(-2,-8),md='aperta')                       # indica il centrocampo: si riparte
 CONSOLA=lambda k:fermo_((8,0,0),(12,on(k,4),0),(12,6,4,16,0),G2,(66+on(k,6,2),14,16,30),(20,16,10,40),(12,-10),md='aperta')            # mano sulla spalla del compagno
+def PANCHINA(k):                                                                                                                       # riserve sedute in panchina
+    P=dict(bacino=[0,0,0],corpo=[0,0,0],rbacino=[-4,0,0],rbusto=[8+on(k,2),0,0],rtesta=[2,on(k,14),0]);gamba(P,'D',(88,9,4,86,4));gamba(P,'S',(88,9,4,86,4));braccio(P,'D',(34,8,14,56));braccio(P,'S',(34,8,14,56));P['_y']=-basso(P);return P
 def SEDUTO_GOL(k):                                                                                                                     # portiere seduto, gomiti sulle ginocchia
     P=dict(bacino=[0,0,0],corpo=[-34,0,0],rbacino=[0,0,0],rbusto=[56+on(k,2),0,0],rtesta=[52+on(k,3),0,0],mS='pugno',mD='pugno');gamba(P,'D',(104,14,8,112,10));gamba(P,'S',(96,16,10,102,10));braccio(P,'D',(62,16,30,70));braccio(P,'S',(62,16,30,70));P['_y']=-basso(P);return P
 if __name__=='__main__':

@@ -5,9 +5,22 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: PUBBLICATA la 0.9.175 / 184; 0.9.176 e 0.9.177 pronte sul ramo `feat/83k-avvio`). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 24/12/2026: 0.9.179 / 188). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12 ore 02, VALE QUESTO)
+## COMANDO PER RIPARTIRE (24/12 ore 04, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.179". Controlla che sia pubblicata. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
+
+## 0.9.179 / 188 (24/12 notte, Sonnet, in autonomia)
+- 83Kfake: volti diversi, capelli lisciati (`strumenti/partita_3d/liscia.py`), maglie con colletto; Mister con pancia, baffoni e tuta con riga rossa; panchine coperte con riserve sedute (posa `panchina`).
+- Biagio: occhi piu' aperti e lingua tonda (83Kfake, figure retroHD, ritratto).
+- Intro nuova in video (`res/raw/intro_gol.mp4`, `intro_fuori.mp4`, 640x360, circa 4 MB l'uno). Un tocco salta al titolo; se il video non parte resta l'intro di prima.
+- Guai e consigli di Biagio in inglese (`TraduzioniEnRev24.kt`, test `TraduzioniBiagioTest`).
+- retroHD: i fotografi oltre la porta non si disegnano piu' sopra la porta.
+- MakeHuman: controllato, NON inserito. Modello base e forme CC0 (liberi); programma AGPL (mai nell'app); peso stimato 1-3 MB. Cambiare il corpo vuol dire rifare volti, pesi e pose: prima un'immagine da approvare.
+- Provato sul banco: 779 test (fallisce solo quello noto), immagini 83Kfake, fotogrammi dei video. NON provato: tutto sul telefono; video e fotografi si vedono solo li'.
+- Decisioni aperte: gol subito +-9% va bene? MakeHuman: faccio l'immagine di prova?
+
+## COMANDO PER RIPARTIRE (24/12 ore 02, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.178". E' pubblicata, su `main`. Chiedi a Marco l'esito della prova sul telefono. Con Opus per la grafica 3D. Chiedi prima di modificare.
 
 ## 0.9.178 / 187 (24/12 notte, Sonnet): pubblicata

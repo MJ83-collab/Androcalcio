@@ -11,3 +11,5 @@ Copiare la cartella in `/home/claude/prova3d`, più `motore.js` e `scena.js` da 
 - **Movimento con contatti veri (23/12, richiesta di Marco):** `fisica.py` (passi con piede piantato, inerzia del busto, palla che striscia, rotola, rimbalza e gira), `gioco.py` (palla libera: il copione dice chi e che tocco, la fisica decide dove e quando; `python3 gioco.py` stampa contatti e scivolamento), `film4.py` (`fai`, poi `rendi 0 2` e `rendi 1 2`). Sostituisce il movimento di `film.py`.
 - `difesa.py`: tabelle di angoli per difensori, portieri, arbitro, reazioni e mani di Biagio; il contatto con l'erba si calcola da solo. Dopo una modifica: `pose_app.py`.
 - `leccata.py`: finale delle scenette (30 figure, due stili). Scrive da solo i due webp in `drawable-nodpi`; guardarli prima di fare commit.
+
+- Dopo `corpo.py` lanciare una volta `python3 liscia.py <cartella con corpo1.bin>` (liscia capelli e divisa; non va lanciato due volte).

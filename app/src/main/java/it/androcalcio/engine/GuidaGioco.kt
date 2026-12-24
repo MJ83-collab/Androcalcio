@@ -148,13 +148,14 @@ object GuidaGioco {
             "23/12/2026"),
         Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
             listOf(
-                "Intro: a ogni avvio un'azione diversa. Se è gol il marcatore corre dal Mister, che esulta in modo comico; se il tiro va fuori, il Mister si strappa la giacca, la scaglia a terra e ci salta sopra.",
+                "All'avvio parte il filmato dell'intro (circa 20 secondi), con gol o tiro fuori a caso. Un tocco salta al titolo.",
+                "Nello stile 83Kfake le panchine sono coperte, con le riserve sedute e il Mister in tuta.",
                 "Il giornale dopo ogni partita cambia testata, tono e foto (tiro, parata, esultanza, abbraccio, cartellino, panchina, presentazione di un acquisto o addio di una cessione) e ha un articolo di spalla: mercato, bomber del giorno o curiosità.",
                 "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",
                 "Le tifoserie hanno rivalità e derby che pesano su tifosi e dirigenza; una curva può anche scioperare.",
                 "La Stampa fa domande in conferenza: risposte diverse cambiano reputazione e popolarità.",
                 "I trofei vinti restano nella memoria del club per 3 stagioni (il ricordo cala piano): a ogni fine stagione alzano fiducia della dirigenza, umore dei tifosi, clima dello spogliatoio e morale dei giocatori, e lo staff rinnova chiedendo meno. Scudetto e coppe europee contano di più."),
-            "16/12/2026"),
+            "24/12/2026"),
         Voce("Campionati, coppe e nazionali", "Dove si gioca.",
             listOf(
                 "Se vinci la massima serie, a fine stagione la squadra fa il giro di campo sotto la curva.",
