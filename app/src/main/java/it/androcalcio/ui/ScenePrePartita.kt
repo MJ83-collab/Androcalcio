@@ -189,6 +189,8 @@ fun IngressoSquadre3D(casa: Team, ospiti: Team, modifier: Modifier = Modifier) {
         val zero = androidx.compose.runtime.withFrameNanos { it }
         while (true) androidx.compose.runtime.withFrameNanos { ns -> t = (ns - zero) / 1e9f }
     }
+    // 24/12 (foto di Marco): nello stile 83Kfake anche l'ingresso è in 83Kfake; le due file escono dal lato delle panchine e si schierano
+    if (StilePartita.in83K) { Ingresso83K(casa, ospiti, emptyList(), emptyList(), 0, modifier); return }
     val cc = Color(casa.colorPrimary.toInt()); var co = Color(ospiti.colorPrimary.toInt())
     if (abs(cc.red - co.red) + abs(cc.green - co.green) + abs(cc.blue - co.blue) < 0.45f) co = Color(ospiti.colorSecondary.toInt())
     val pelli = listOf(Color(0xFFF1C9A0), Color(0xFFC68B5E), Color(0xFF8D5A3B), Color(0xFFE8B98F))
@@ -220,15 +222,27 @@ fun IngressoSquadre3D(casa: Team, ospiti: Team, modifier: Modifier = Modifier) {
         riempi = true, proporzioniIss = false, tifo = tifo, telecamera = Telecamera.Tipo.TV)
 }
 
-/** Ingresso in campo prima di ogni partita in 3D (22/12): otto secondi, si salta con un tocco. */
+/**
+ * Ingresso in campo prima di ogni partita in 3D (22/12). In 83Kfake (24/12) dopo l'ingresso c'è la foto di squadra: prima la casa, poi gli ospiti.
+ * Un tocco salta alla scena dopo.
+ */
 @Composable
-fun IngressoInCampo(casa: Team, ospiti: Team, onFine: () -> Unit) {
-    LaunchedEffect(Unit) { delay(8000); onFine() }
-    Box(Modifier.fillMaxSize().background(Color.Black).clickable { onFine() }) {
-        IngressoSquadre3D(casa, ospiti, Modifier.fillMaxSize())
+fun IngressoInCampo(casa: Team, ospiti: Team, undiciCasa: List<it.androcalcio.data.Player> = emptyList(), undiciOspiti: List<it.androcalcio.data.Player> = emptyList(), onFine: () -> Unit) {
+    val moderno = StilePartita.in83K
+    var fase by remember { mutableStateOf(0) }            // 0 ingresso, 1 foto della squadra di casa, 2 foto degli ospiti
+    val fine by androidx.compose.runtime.rememberUpdatedState(onFine)
+    fun avanti() { if (moderno && fase < 2) fase++ else fine() }
+    androidx.compose.runtime.DisposableEffect(moderno) { if (moderno) StilePartita.scenaSopra++; onDispose { if (moderno) StilePartita.scenaSopra-- } }
+    LaunchedEffect(fase) {
+        if (moderno && fase == 0) { delay(400); var n = 0; while (StilePartita.prepara && n++ < 250) delay(100) }   // il conto parte quando lo stadio è pronto
+        delay(if (!moderno) 8000L else if (fase == 0) (it.androcalcio.engine.Intro83K.INGRESSO * 1000).toLong() else (it.androcalcio.engine.Intro83K.FOTO * 1000).toLong())
+        avanti()
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable { avanti() }) {
+        if (moderno) Ingresso83K(casa, ospiti, undiciCasa, undiciOspiti, fase, Modifier.fillMaxSize()) else IngressoSquadre3D(casa, ospiti, Modifier.fillMaxSize())
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xB3000000)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Titolo("LE SQUADRE IN CAMPO", Color(0xFFFFD600), -2f, 24)
-            Text("${casa.name}  –  ${ospiti.name}", color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = TextStyle(fontSize = 15.sp))
+            Titolo(if (fase == 0) "LE SQUADRE IN CAMPO" else "FOTO DI SQUADRA", Color(0xFFFFD600), -2f, 24)
+            Text(if (fase == 0) "${casa.name}  –  ${ospiti.name}" else if (fase == 1) casa.name else ospiti.name, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = TextStyle(fontSize = 15.sp))
             Text("Tocca per saltare", color = Color(0xFFBBBBBB), style = TextStyle(fontSize = 12.sp))
         }
     }

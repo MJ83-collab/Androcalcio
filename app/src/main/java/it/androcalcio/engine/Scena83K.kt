@@ -18,7 +18,7 @@ object Scena83K {
         "contrasto", "spallata", "protesta", "rovesciata", "tuffo_testa", "tacco", "controllo", "petto", "corsetta", "volee", "doppio_passo", "veronica",
         "tuffoaS", "tuffoaD", "unamanoS", "unamanoD", "riflessoS", "riflessoD", "pugni", "guardia", "addosso", "affondo", "muro",
         "fischio", "punizione", "cartellino", "vantaggio", "calma", "capelli", "fianchi", "piegato", "rabbia", "applauso", "incita", "indica", "consola", "seduto_gol",
-        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina")
+        "c_fermo", "c_trotta", "c_galoppa", "c_pipi", "c_seduto", "c_gioca", "c_annusa", "panchina", "conserte", "foto_su", "foto_giu")
     private val INDICE = MOSSE.withIndex().associate { it.value to it.index }
     fun indice(nome: String): Int = INDICE[nome] ?: 0
 
@@ -65,6 +65,8 @@ object Scena83K {
         }
     }
 
+    const val CINEPRESA = 8
+
     // ---- Messaggi per il motore grafico ----
     /** Un uomo in campo adesso: posizione 0..1, [salto] metri, [ang] radianti (0 = verso la porta di destra). */
     class Uomo(val x: Float, val y: Float, val salto: Float, val ang: Float, val mossa: String, val k: Float)
@@ -78,7 +80,9 @@ object Scena83K {
 
     /** Fotogramma: solo numeri interi (centimetri, millesimi). [camera] 0 ISS, 1 TV, 2 alta, 3 dietro, 4 vicina, 5 piazzato, 6 esultanza, 7 curva. */
     fun stato(bx: Float, by: Float, quotaM: Float, camera: Int, festa: Boolean, fuoco: Pair<Float, Float>, versoDestra: Boolean,
-              portatore: Int, uomini: List<Uomo>, cane: Cane?, carta: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList()): String = buildString(uomini.size * 28 + 80) {
+              portatore: Int, uomini: List<Uomo>, cane: Cane?, carta: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList(),
+              /** Inquadratura scritta dalla scena (camera 8): occhio x, y, z, mira x, y, z in metri dal centro del campo (z verso chi guarda), apertura in gradi. */
+              cine: FloatArray? = null): String = buildString(uomini.size * 28 + 80) {
         append(cx(bx)).append(',').append(cy(by)).append(',').append((quotaM * 100f).roundToInt()).append(',').append(camera).append(',').append(if (festa) 1 else 0)
         append(',').append(cx(fuoco.first)).append(',').append(cy(fuoco.second)).append(',').append(if (versoDestra) 1 else -1).append(',').append(portatore)
         append(',').append(uomini.size)
@@ -97,6 +101,7 @@ object Scena83K {
             append(',').append(cane.cose.size); cane.cose.forEach { append(',').append(it.first); punto(it.second) }
             append(',').append(testo(cane.battuta ?: "")); punto(cane.parla ?: Triple(cane.x, cane.y, 1.05f))
         }
+        if (camera == CINEPRESA && cine != null) cine.forEach { append(',').append((it * 100f).roundToInt()) }
     }
 
     /** Come è vestito e com'è fatto un uomo: colori 0xRRGGBB, [taglio] come [FigureHD.taglio]. */

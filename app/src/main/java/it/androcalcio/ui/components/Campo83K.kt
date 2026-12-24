@@ -3,6 +3,7 @@ package it.androcalcio.ui.components
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -51,13 +52,47 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Scenetta dopo l'intro (ui/ScenettaBiagio): Biagio lo muove la scenetta, non la partita. [pronto] = il motore 83Kfake disegna. */
+internal object BiagioScenetta {
+    @Volatile var ora: BiagioOra? = null      // letto a ogni fotogramma dal disegno
+    var pronto by mutableStateOf(false)
+}
+
 /** Tutto ciò che serve per un fotogramma dello stile 83Kfake (gli stessi dati di [Campo3D]). */
 internal class Quadro83K(
     val omini: List<Omino3D>, val arbitro: Offset, val bx: Float, val by: Float, val quota: Float, val hud: Hud3D, val sera: Boolean,
     val tifo: TifoVista?, val festa: Triple<Esultanza.Tipo, Offset, Float>?, val piazzato: Boolean?, val guardalinee: Pair<Float, Float>?,
     val attaccoCasa: Boolean?, val telecamera: Telecamera.Tipo?,
     val gestoArbitro: it.androcalcio.engine.Arbitri.Gesto = it.androcalcio.engine.Arbitri.Gesto.NESSUNO,
-    val scenetta: Boolean = false)
+    val scenetta: Boolean = false, val cine: FloatArray? = null) {
+    /** Scena senza partita: niente tabellone, radar, guardalinee. */
+    val pulito get() = scenetta || cine != null
+}
+
+/**
+ * Lo stadio resta pronto (24/12, richiesta di Marco): finita una scena il motore non si butta, si mette da parte e lo usa la scena dopo.
+ * Così ingresso, foto, partita, replay e premio partono senza aspettare; il primo caricamento avviene durante l'intro.
+ */
+internal object Officina83K {
+    private var libero: View? = null
+    private var qualita = -1
+    fun prendi(ctx: Context, q: Int): View {
+        val v = libero; libero = null
+        if (v != null && qualita == q && StilePartita.guasto == null) { (v.parent as? ViewGroup)?.removeView(v); (v as WebView).onResume(); v.evaluateJavascript("if(window.K83)K83.sosta=false", null); return v }
+        (v as? WebView)?.destroy()
+        qualita = q
+        return Motore83K(ctx.applicationContext, q)
+    }
+    fun rendi(v: View) {
+        if (libero == null && StilePartita.guasto == null) { (v as WebView).evaluateJavascript("if(window.K83)K83.sosta=true", null); libero = v }
+        else (v as WebView).let { it.stopLoading(); it.destroy() }
+    }
+    /** Il telefono ha bisogno di memoria e il motore non è a schermo: si libera. */
+    fun svuota() { (libero as? WebView)?.destroy(); libero = null }
+}
+
+/** Campi 83Kfake a schermo: disegna solo quello davanti (24/12: prima lavoravano tutti insieme e la partita rallentava). */
+private object Davanti { val pila = androidx.compose.runtime.mutableStateListOf<Any>() }
 
 /**
  * Vista del motore grafico: una pagina dell'app (assets/k83), mai internet. Risponde solo ai file della cartella e non prende i tocchi.
@@ -96,10 +131,12 @@ private class Motore83K(ctx: Context, qualita: Int) : WebView(ctx) {
 
 private fun rgb(c: Color) = ((c.red * 255f).roundToInt() shl 16) or ((c.green * 255f).roundToInt() shl 8) or (c.blue * 255f).roundToInt()
 
+/** Posto fuori dallo stadio per chi in questa scena non c'è (la formazione resta uguale). */
+private const val VIA = -0.9f
+
 /** Traduce i dati della partita in messaggi per il motore grafico; tiene la memoria di corsa, gesti e direzioni. */
 private class Regista83K {
     private val animazioni = Animazioni.Memoria()
-    private val biagio = BiagioRegia()
     private var chiave = 0
     private val giallo = Color(0xFFFFE23D); private val nero = Color(0xFF111111)
 
@@ -107,16 +144,16 @@ private class Regista83K {
 
     /** (formazione se è cambiata, stato del fotogramma). */
     fun passo(q: Quadro83K, ns: Long): Pair<String?, String> {
-        val cane = if (q.scenetta) BiagioScenetta.ora else if (Grafica.livello >= 1 && q.tifo?.spettacolo != null) biagio.aggiorna(ns, q.bx, q.by) else null
+        val cane = if (q.pulito) BiagioScenetta.ora else null   // 24/12: Biagio solo nell'intro, mai in partita
         fun uomo(x: Float, y: Float, id: Long, pelle: Long, m: Color = giallo) = Omino3D(x, y, m, nero, nero, Color(pelle), Color(0xFF3A2A1A), casa = false, id = id)
         val tempoScena = (ns / 1_000_000L % 600_000L) / 1000f
         val arb = uomo(q.arbitro.x, q.arbitro.y, -999L, 0xFFF1C9A0).copy(mossa = Scena83K.arbitro(q.gestoArbitro), mossaK = (tempoScena * 0.8f) % 1f)
         val quarto = cane?.quarto?.let { uomo(it.x, it.y, -890L, 0xFFE8B98F, Color(0xFF1A1D26)).copy(forza = it.gesto, forzaT = it.t) }
-            ?: uomo(0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
-        val elenco = q.omini + arb + uomo(q.guardalinee?.first ?: q.bx.coerceIn(0.52f, 0.97f), 1.02f, -801L, 0xFFE8B98F) +
-            uomo(q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto +
+            ?: uomo(if (q.pulito) VIA else 0.5f, 1.045f, -890L, 0xFFE8B98F, Color(0xFF1A1D26))
+        val elenco = q.omini + arb + uomo(if (q.pulito) VIA else q.guardalinee?.first ?: q.bx.coerceIn(0.52f, 0.97f), 1.02f, -801L, 0xFFE8B98F) +
+            uomo(if (q.pulito) VIA else q.guardalinee?.second ?: q.bx.coerceIn(0.03f, 0.48f), -0.02f, -802L, 0xFFC68B5E) + quarto +
             // due addetti alla sicurezza sempre a bordo campo; nelle scenette di Biagio si muovono loro
-            (0..1).map { i -> cane?.addetti()?.getOrNull(i) ?: uomo(if (i == 0) 0.30f else 0.70f, 1.05f, -891L - i, if (i == 0) 0xFFE8B98F else 0xFF9A6240, Color(0xFFE6F01E)) } +
+            (0..1).map { i -> cane?.addetti()?.getOrNull(i) ?: uomo(if (q.pulito) VIA else if (i == 0) 0.30f else 0.70f, 1.05f, -891L - i, if (i == 0) 0xFFE8B98F else 0xFF9A6240, Color(0xFFE6F01E)) } +
             // allenatori nell'area tecnica; dopo un gol subito si alza anche il vice (sempre quattro posti: la formazione non cambia)
             allenatori(q, ns)
         fun chi(o: Omino3D, i: Int) = if (o.id != 0L) o.id else -(i + 1L)
@@ -136,6 +173,7 @@ private class Regista83K {
             posa(o, s, dt, difende)
         }
         val camera = when {
+            q.cine != null -> Scena83K.CINEPRESA
             q.scenetta -> 4
             q.festa != null && q.tifo?.spettacolo != null && it.androcalcio.engine.Spettacolo.staccoCurva(q.festa.third) -> 7
             q.festa != null -> 6
@@ -146,8 +184,8 @@ private class Regista83K {
         }
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
         val stato = Scena83K.stato(q.bx, q.by, if (q.scenetta) -3f else q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
-            con?.takeIf { metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
-            carta = carta(q), cane = cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { (it.first.ordinal + (if (it.mano >= 0) 10 * (q.omini.size + 5 + it.mano) else 0)) to it.second } + carta(q), b.battuta, b.parla) })
+            con?.takeIf { !q.pulito && metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
+            carta = carta(q), cane = cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { (it.first.ordinal + (if (it.bocca) 1000 else (if (it.palleggio) 2000 else 0) + (if (it.mano >= 0) 10 * (q.omini.size + 5 + it.mano) else 0))) to it.second } + carta(q), b.battuta, b.parla) }, cine = q.cine)
 
         val nomi = CartelliCampo.nomi.ifEmpty { listOf("Androcalcio", "Sport TV") }
         val tifosi = q.tifo?.coloriCasa ?: (Color(q.hud.casa.colorPrimary) to Color(q.hud.casa.colorSecondary))
@@ -222,15 +260,17 @@ private class Regista83K {
 @Composable
 internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, riempi: Boolean) {
     val quadro = rememberUpdatedState(q)
-    val vista = remember { arrayOfNulls<Motore83K>(1) }
+    val vista = remember { arrayOfNulls<WebView>(1) }
     val regista = remember { Regista83K() }
     val nota = remember { arrayOf("") }
     var pronto by remember { mutableStateOf(false) }
     var misura by remember { mutableStateOf("") }
     val orologio = remember { mutableLongStateOf(0L) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val io = remember { Any() }
+    androidx.compose.runtime.DisposableEffect(Unit) { Davanti.pila += io; onDispose { Davanti.pila.remove(io) } }
     LaunchedEffect(Unit) {
-        var inizio = 0L; var controllo = 0L
+        var inizio = 0L; var controllo = 0L; var sosta = false
         while (true) withFrameNanos { ns ->
             if (inizio == 0L) inizio = ns
             orologio.longValue = ns
@@ -248,6 +288,8 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
             }
             if (!pronto && ns - inizio > 20_000_000_000L) { StilePartita.guasto = "il motore 3D non è partito in 20 secondi"; android.util.Log.w("K83", "tempo scaduto") }
             val (formazione, stato) = regista.passo(quadro.value, ns)
+            val dietro = Davanti.pila.lastOrNull() !== io
+            if (dietro != sosta) { sosta = dietro; v.evaluateJavascript("if(window.K83)K83.sosta=$dietro", null) }
             if (pronto) v.evaluateJavascript((if (formazione != null) "K83.prepara($formazione);" else "") + "K83.stato([$stato])", null)
         }
     }
@@ -255,15 +297,18 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
     androidx.compose.runtime.DisposableEffect(pronto) { val conta = !pronto; if (conta) StilePartita.inPreparazione++; onDispose { if (conta) StilePartita.inPreparazione-- } }
     Box((if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(256f / 224f)).background(Color(0xFF0A1020)).clipToBounds(),
         contentAlignment = Alignment.Center) {
-        AndroidView(factory = { c -> Motore83K(c, Grafica.livello).also { vista[0] = it } }, modifier = Modifier.fillMaxSize(),
-            onRelease = { vista[0] = null; it.stopLoading(); it.destroy() })
+        // qualche fotogramma di attesa: la scena prima deve aver restituito il motore già pronto
+        var avanti by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { repeat(4) { withFrameNanos { } }; avanti = true }
+        if (avanti) AndroidView(factory = { c -> Officina83K.prendi(c, Grafica.livello).also { vista[0] = it as WebView } }, modifier = Modifier.fillMaxSize(),
+            onRelease = { vista[0] = null; Officina83K.rendi(it) })
         Canvas(Modifier.fillMaxSize()) {
             cielo3D(meteo, orologio.longValue, size.height / 26f)
-            if (!q.scenetta) radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))
+            if (!q.pulito) radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))
         }
-        if (!q.scenetta) Scritte3D(q.hud, 1f, q.omini.filter { it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) }, q.omini.filter { !it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) })
-        ScritteGol(q.hud, q.festa)
+        if (!q.pulito) Scritte3D(q.hud, 1f, q.omini.filter { it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) }, q.omini.filter { !it.casa }.minByOrNull { hypot(it.x - q.bx, it.y - q.by) })
+        if (!q.pulito) ScritteGol(q.hud, q.festa)
         if (!pronto) Text("Preparo lo stadio…", color = Color.White, fontSize = 13.sp, modifier = Modifier.background(Color(0x99000000)).padding(8.dp))
-        else if (misura.isNotEmpty() && !q.scenetta) androidx.compose.material3.Text(misura, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
+        else if (misura.isNotEmpty() && !q.pulito) androidx.compose.material3.Text(misura, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
     }
 }

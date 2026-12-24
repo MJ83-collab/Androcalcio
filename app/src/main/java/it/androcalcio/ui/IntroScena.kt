@@ -128,6 +128,12 @@ fun IntroScena(onFine: () -> Unit) {
     var video by remember { androidx.compose.runtime.mutableStateOf(true) }
     val pronti = !video
     fun alTitolo() { if (video) { t = Rig.TITOLO; video = false } }
+    // 24/12: stile 83Kfake (quello di partenza) = intro tutta in 83Kfake, disegnata dal vivo; retroHD = il filmato in pixel art, che resta sul suo titolo
+    val moderno = StilePartita.in83K
+    val regia = remember { it.androcalcio.ui.components.BiagioScenetta.pronto = false; RegiaIntro(gol) }
+    var titoloRetro by remember { androidx.compose.runtime.mutableStateOf(false) }
+    fun allaScenetta() { if (!scenetta) { regia.fuoco = androidx.compose.ui.geometry.Offset(0.5f, 0.985f); scenetta = true } }
+    LaunchedEffect(titoloRetro) { if (titoloRetro) { tts[0]?.speak("Androcalcio!", TextToSpeech.QUEUE_ADD, null, "intro"); kotlinx.coroutines.delay(12000); allaScenetta() } }
     DisposableEffect(Unit) {
         if (suoni) tts[0] = try {
             TextToSpeech(c) { stato ->
@@ -193,7 +199,7 @@ fun IntroScena(onFine: () -> Unit) {
                 val passo = (ns - prima) / 1e9f
                 prima = ns
                 if (passo < 0.5f) t += passo
-                if (t > Rig.TITOLO + 12f && !scenetta) scenetta = true
+                if (t > Rig.TITOLO + 12f) allaScenetta()
             }
             // volume dello stadio: basso nell'attesa, al massimo al gol e sui cori del titolo
             val vol = when {
@@ -217,17 +223,25 @@ fun IntroScena(onFine: () -> Unit) {
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (t >= Rig.TITOLO && !scenetta) scenetta = true else fine() },
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (t >= Rig.TITOLO && !scenetta) allaScenetta() else fine() },
         contentAlignment = Alignment.Center
     ) {
+        if (moderno) {
+            CampoIntro(regia, squadre, divise)
+            OrologioIntro(regia, suoni, titolo = !video) { alTitolo() }
+        }
         if (scenetta) {
-            ScenettaBiagio(squadre, onLeccata = { tts[0]?.speak("Sluuurp!", TextToSpeech.QUEUE_FLUSH, null, "slurp") }) { fine() }
+            ScenettaBiagio(squadre, onLeccata = { tts[0]?.speak("Sluuurp!", TextToSpeech.QUEUE_FLUSH, null, "slurp") }, onFuoco = if (moderno) { o -> regia.fuoco = o } else null) { fine() }
             return@Box
         }
         if (video) {
-            VideoIntro(if (gol) it.androcalcio.R.raw.intro_gol else it.androcalcio.R.raw.intro_fuori, suoni, onFine = { alTitolo() }, onErrore = { video = false })
+            if (moderno) {
+                if (!it.androcalcio.ui.components.BiagioScenetta.pronto) Box(Modifier.fillMaxSize().background(Color(0xFF0A1020)), contentAlignment = Alignment.Center) { Titolone("MARCO JANNINO", 26) }
+                else ScritteIntro(regia)
+            } else VideoIntro(titoloRetro, if (gol) it.androcalcio.R.raw.intro_gol else it.androcalcio.R.raw.intro_fuori, suoni, onFine = { titoloRetro = true }, onErrore = { video = false })
             // un tocco in qualunque punto salta al titolo
-            Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { alTitolo() })
+            Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (moderno) alTitolo() else if (titoloRetro) allaScenetta() else titoloRetro = true })
+            if (titoloRetro && !moderno) { PiedeTitolo(1f, true, Modifier.align(Alignment.BottomCenter)); return@Box }
             Text("SALTA ▸", Modifier.align(Alignment.TopEnd).padding(14.dp), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             return@Box
         }
@@ -242,8 +256,8 @@ fun IntroScena(onFine: () -> Unit) {
         if (vFolla > 0f) Tribuna(t - Rig.FOLLA, Color(squadre.first.colorPrimary), Color(squadre.first.colorSecondary), Modifier.fillMaxSize().alpha(vFolla)
             .graphicsLayer { val z = 1f + 0.12f * ((t - Rig.FOLLA) / 3f).coerceIn(0f, 1f); scaleX = z; scaleY = z })
         val vLettere = Rig.sezione(t, Rig.LETTERE, Rig.TITOLO + 0.3f)
-        if (vLettere > 0f) LettereBandiere(t - Rig.LETTERE, Modifier.fillMaxSize().alpha(vLettere))
-        if (t >= Rig.TITOLO - 0.3f) SfondoTitolo(t - Rig.TITOLO, divise.first, divise.second,
+        if (vLettere > 0f && !moderno) LettereBandiere(t - Rig.LETTERE, Modifier.fillMaxSize().alpha(vLettere))
+        if (t >= Rig.TITOLO - 0.3f && !moderno) SfondoTitolo(t - Rig.TITOLO, divise.first, divise.second,
             Modifier.fillMaxSize().alpha(((t - Rig.TITOLO + 0.3f) / 0.5f).coerceIn(0f, 1f)))
         // 21/12: a bordo campo il mister (esultanza comica o giacca scagliata a terra)
         val vMister = Rig.sezione(t, Rig.FLASH + 2.0f, Rig.FOLLA + 0.3f)
@@ -256,7 +270,7 @@ fun IntroScena(onFine: () -> Unit) {
             val k = ((t - Rig.FLASH) / 0.3f).coerceIn(0f, 1f)
             if (t < Rig.FLASH + 2f) Titolone(if (gol) "GOL!" else "FUORI!", 64, Modifier.scale(2.2f - 1.2f * k).alpha(((Rig.FLASH + 3f - t) / 0.5f).coerceIn(0f, 1f)))
         }
-        if (t >= Rig.TITOLO) Titolo(t)
+        if (t >= Rig.TITOLO) Titolo(t, moderno)
         Text("SALTA ▸", Modifier.align(Alignment.TopEnd).padding(14.dp), color = Color.White.copy(alpha = 0.75f),
             fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
@@ -264,7 +278,7 @@ fun IntroScena(onFine: () -> Unit) {
 
 /** Il filmato dell'intro (res/raw, 640x360): sta al centro, con la sua musica; senza "Suoni e musica" è muto e non ferma la musica del telefono. */
 @Composable
-private fun VideoIntro(res: Int, suoni: Boolean, onFine: () -> Unit, onErrore: () -> Unit) {
+private fun VideoIntro(alTitolo: Boolean, res: Int, suoni: Boolean, onFine: () -> Unit, onErrore: () -> Unit) {
     val fine by rememberUpdatedState(onFine)
     val errore by rememberUpdatedState(onErrore)
     val vista = remember { arrayOfNulls<android.widget.VideoView>(1) }
@@ -279,12 +293,13 @@ private fun VideoIntro(res: Int, suoni: Boolean, onFine: () -> Unit, onErrore: (
             vista[0] = this
         }
     }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+    LaunchedEffect(alTitolo) { if (alTitolo) vista[0]?.let { v -> if (v.isPlaying && v.currentPosition < 17_500) v.seekTo(17_500) } }   // saltato: si va al titolo del filmato, che resta fermo alla fine
     DisposableEffect(Unit) { onDispose { vista[0]?.stopPlayback() } }
 }
 
 /** Titolo in stile ISS anni '90: lettere spesse e inclinate, oro→rosso con bordo blu scuro, fasce che entrano. */
 @Composable
-private fun Titolo(t: Float) {
+private fun Titolo(t: Float, moderno: Boolean = false) {
     val k = Rig.titolo(t)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().align(Alignment.Center).offset(y = (-70).dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -296,19 +311,21 @@ private fun Titolo(t: Float) {
             listOf(Color(0xFFD62828), Color.White, Color(0xFF1FA84F)).forEachIndexed { i, col ->
                 Box(Modifier.fillMaxWidth(k).height(5.dp).offset(x = (-i * 10).dp).background(col))
             }
-            Text("by Marco & Biagio", Modifier.padding(top = 10.dp).alpha(k), color = Color(0xFF0A1440),
+            Text("by Marco & Biagio", Modifier.padding(top = 10.dp).alpha(k), color = if (moderno) Color.White else Color(0xFF0A1440),
                 fontSize = 16.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
         }
-        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 48.dp).alpha(k),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Copyright("© 2026 MARCO JANNINO")
-            Copyright("ALL RIGHTS RESERVED")
-            if (t > Rig.ANNUNCIO + 0.4f) {
-                val lampeggia = ((t * 2.5f).toInt() % 2 == 0)
-                Text("TOCCA PER GIOCARE", Modifier.padding(top = 18.dp).alpha(if (lampeggia) 1f else 0.25f),
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-            }
-        }
+        PiedeTitolo(k, t > Rig.ANNUNCIO + 0.4f, Modifier.align(Alignment.BottomCenter), lampeggia = (t * 2.5f).toInt() % 2 == 0)
+    }
+}
+
+/** Firma e invito a toccare, in fondo alla schermata del titolo (nei due stili). */
+@Composable
+private fun PiedeTitolo(k: Float, invito: Boolean, modifier: Modifier, lampeggia: Boolean = true) {
+    Column(modifier.fillMaxWidth().padding(bottom = 48.dp).alpha(k), horizontalAlignment = Alignment.CenterHorizontally) {
+        Copyright("© 2026 MARCO JANNINO")
+        Copyright("ALL RIGHTS RESERVED")
+        if (invito) Text("TOCCA PER GIOCARE", Modifier.padding(top = 18.dp).alpha(if (lampeggia) 1f else 0.25f),
+            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
     }
 }
 

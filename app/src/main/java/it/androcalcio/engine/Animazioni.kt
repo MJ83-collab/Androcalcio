@@ -105,13 +105,15 @@ object Animazioni {
     /** Un passo di animazione: [gioc] e la palla ([bxm], [bym]) in metri, [dt] secondi dal fotogramma precedente. */
     fun aggiorna(m: Memoria, tutti: List<Giocatore>, bxm: Float, bym: Float, dt: Float, quotaM: Float = 0f) {
         if (dt <= 0f || dt > 0.5f) {   // primo fotogramma o pausa lunga: solo posizioni
-            tutti.forEach { g -> m.st.getOrPut(g.chiave) { Stato() }.also { it.x = g.xm; it.y = g.ym; it.nuovo = false } }
+            tutti.forEach { g -> m.st.getOrPut(g.chiave) { Stato() }.also { if (it.nuovo) g.verso?.let { v -> it.ang = v; it.angMira = v }; it.x = g.xm; it.y = g.ym; it.nuovo = false } }
             m.bx = bxm; m.by = bym; m.palla = true; m.bv = 0f
             return
         }
         for (g in tutti) {
             val s = m.st.getOrPut(g.chiave) { Stato() }
             if (s.nuovo) { s.x = g.xm; s.y = g.ym; s.nuovo = false }
+            // cambio di scena: compare in un altro posto, non ci corre (24/12)
+            if (hypot(g.xm - s.x, g.ym - s.y) > 4f) { s.x = g.xm; s.y = g.ym; s.vel = 0f; s.vx = 0f; s.vy = 0f; s.acc = 0f; s.corre = false; g.verso?.let { s.ang = it; s.angMira = it }; s.angFigura = Float.NaN }
             val dx = g.xm - s.x; val dy = g.ym - s.y
             val d = hypot(dx, dy)
             val velPrima = s.vel

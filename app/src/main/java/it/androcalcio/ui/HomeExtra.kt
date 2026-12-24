@@ -153,7 +153,7 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
             PcChip(selected = !StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, false) }, label = { Text("retroHD") })
             PcChip(selected = StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, true) }, label = { Text("83Kfake") })
         }
-        Text(if (StilePartita.moderno) "3D moderno, in prova. Si vede scegliendo la vista 3D in partita." else "Pixel art, come sempre.", color = AC.TextDim, fontSize = 12.sp)
+        Text(if (StilePartita.moderno) "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." else "Pixel art: intro, ingresso in campo, partita e replay.", color = AC.TextDim, fontSize = 12.sp)
         if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
         StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
         SectionTitle("Difficoltà")

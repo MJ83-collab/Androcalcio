@@ -141,6 +141,19 @@ internal val ZONE_USURA = listOf(0.07f to 0.50f, 0.93f to 0.50f, 0.50f to 0.50f,
 internal val POSTI_POZZE = listOf(0.12f to 0.62f, 0.52f to 0.40f, 0.82f to 0.34f, 0.34f to 0.76f, 0.66f to 0.70f,
     0.22f to 0.24f, 0.90f to 0.72f, 0.45f to 0.16f, 0.74f to 0.52f, 0.08f to 0.28f)
 
+/** Sposta di lato chi sta addosso a un altro ([it.androcalcio.engine.Corpi]); chi ha la palla cede poco, chi è a terra non si muove. */
+private fun distanzia(m: it.androcalcio.engine.Corpi.Memoria, omini: List<Omino3D>, bx: Float, by: Float, festa: Boolean): List<Omino3D> {
+    val ora = System.nanoTime(); val dt = if (m.ns == 0L) 0.016f else ((ora - m.ns) / 1e9f).coerceIn(0f, 0.1f); m.ns = ora
+    val conPalla = omini.minByOrNull { hypot((it.x - bx) * Falso3D.LUNGHEZZA, (it.y - by) * Falso3D.LARGHEZZA) }
+    val uomini = omini.mapIndexed { i, o ->
+        val aTerra = o.forza == Animazioni.Gesto.SCIVOLATA || o.forza == Animazioni.Gesto.INCIAMPO || kotlin.math.abs(o.pose.rot) in 80f..100f
+        it.androcalcio.engine.Corpi.Uomo(if (o.id != 0L) o.id else -(i + 1L), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA,
+            peso = if (o === conPalla) 4f else if (aTerra) 3f else 1f, giu = aTerra, fisso = o.id == 0L || o.forza == Animazioni.Gesto.TUFFO || o.mossaLati || kotlin.math.abs(o.pose.rot) in 80f..100f)
+    }
+    val d = it.androcalcio.engine.Corpi.separa(m, uomini, dt, festa)
+    return omini.mapIndexed { i, o -> val s = d[i]; if (kotlin.math.abs(s[0]) + kotlin.math.abs(s[1]) < 0.002f) o else o.copy(x = o.x + s[0] / Falso3D.LUNGHEZZA, y = o.y + s[1] / Falso3D.LARGHEZZA) }
+}
+
 /**
  * Campo in falso 3D (lavoro 7, passo 2): campo ruotato e schiacciato, telecamera che segue la palla,
  * omini pixel con ombra e due passi, anelli blu (casa) e arancio (ospiti) sotto chi è più vicino alla palla.
@@ -184,10 +197,16 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             /** Lavoro 98 (scelta A): schermo largo in orizzontale = più campo ai lati, giocatori grandi come in ISS. */
             largo: Boolean = false,
             /** Replay (lavoro 107): telecamera imposta da fuori (null = quella scelta nelle opzioni). */
-            telecamera: it.androcalcio.ui.Telecamera.Tipo? = null) {
+            telecamera: it.androcalcio.ui.Telecamera.Tipo? = null,
+            /** Scena filmata (24/12: intro, ingresso, festa): inquadratura di [it.androcalcio.engine.Scena83K.CINEPRESA], solo stile 83Kfake; niente tabellone né radar. */
+            cinepresa: FloatArray? = null) {
+    // Corpi veri (24/12): nessuno attraversa nessuno, nei due stili. Le scene filmate hanno già i posti giusti
+    val corpi = remember { it.androcalcio.engine.Corpi.Memoria() }
+    @Suppress("NAME_SHADOWING") val omini = if (cinepresa != null || scenetta || allenamento || omini.size < 2) omini else distanzia(corpi, omini, bx, by, festa != null)
     // Stile 83Kfake (23/12): stessa partita, altro motore grafico; se non parte si torna da soli a retroHD
     if (it.androcalcio.ui.StilePartita.in83K && hud != null && !hud.stemmi && !allenamento) {
-        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro, scenetta), meteo, modifier, riempi)
+        if (cinepresa == null && !scenetta && it.androcalcio.ui.StilePartita.scenaSopra > 0) { Box((if (riempi) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(256f / 224f)).background(Color(0xFF0A1020))); return }
+        Campo83K(Quadro83K(omini, arbitro, bx, by, quota, hud, sera, tifo, festa, piazzato, lineeGuardalinee, attaccoCasa, telecamera, gestoArbitro, scenetta, cinepresa), meteo, modifier, riempi)
         return
     }
     val camBase = remember { it.androcalcio.engine.Prospettiva().also { c -> c.salta(focus?.x ?: bx, focus?.y ?: by) } }   // stile ISS Deluxe (lavoro 19)
@@ -223,7 +242,6 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     val spettacoloOra = rememberUpdatedState(tifo?.spettacolo != null)
     val fotogramma = remember { mutableLongStateOf(0L) }
     val animazioni = remember { Animazioni.Memoria() }   // corsa e gesti (lavoro 14b)
-    val biagioRegia = remember { BiagioRegia() }
     val ctxFigure = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FigureVista.carica(ctxFigure); BiagioFigure.carica(ctxFigure) } }   // giocatori nuovi (23/12)
     LaunchedEffect(Unit) {
@@ -357,7 +375,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
         fun chiave(o: Omino3D, i: Int) = if (o === arb) -999L else if (o.id != 0L) o.id else -(i + 1L)
         // Guardalinee (uno per lato, seguono l'azione) e fotografi inginocchiati dietro le porte, come in ISS
         val extra = ArrayList<Omino3D>()
-        if (!allenamento) {
+        if (!allenamento && !scenetta) {   // nella scenetta il guardalinee finiva addosso a Biagio
             extra += Omino3D(lineeGuardalinee?.first ?: (bx.coerceIn(0.52f, 0.97f)), 1.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFE8B98F), Color(0xFF3A2A1A), casa = false, id = -801L)
             extra += Omino3D(lineeGuardalinee?.second ?: (bx.coerceIn(0.03f, 0.48f)), -0.012f, Color(0xFFFFE23D), Color(0xFF111111), Color(0xFF111111), Color(0xFFC68B5E), Color(0xFF111111), casa = false, id = -802L)
             extra += fotografiOmini
@@ -369,7 +387,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             extra += genteInPanchina(sp0, tifo, System.nanoTime(), it.androcalcio.ui.Grafica.livello)
         }
         // Biagio (23/12): comparsata a bordo campo, col quarto uomo che lo rincorre
-        val biagio = if (scenetta) BiagioScenetta.ora else if (!allenamento && hud != null && tifo?.spettacolo != null && it.androcalcio.ui.Grafica.livello >= 1) biagioRegia.aggiorna(ns, bx, by) else null
+        val biagio = if (scenetta) BiagioScenetta.ora else null   // 24/12, richiesta di Marco: le scenette stanno solo nell'intro, mai in partita
         biagio?.quarto?.let { q ->
             extra += Omino3D(q.x, q.y, Color(0xFF1A1D26), Color(0xFFE8E8E8), Color(0xFF14161C), Color(0xFFE8B98F), Color(0xFF6B6B72), casa = false, id = -890L,
                 forza = q.gesto, forzaT = q.t)

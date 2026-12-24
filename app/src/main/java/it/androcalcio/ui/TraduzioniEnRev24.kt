@@ -456,4 +456,30 @@ internal val EN_REV24: Map<String, String> = mapOf(
         "The keeper now has a clearance move, the 3D pitch no longer reloads during the match and Biagio no longer walks through people.",
     "Nello stile 83Kfake i calciatori e il Mister hanno teste nuove, con naso, orecchie e mascella più veri." to
         "In the 83Kfake style the players and the Mister have new heads, with more realistic noses, ears and jaws.",
+    "I giocatori appoggiano davvero i piedi sull'erba, si piegano quando scattano o frenano e non si attraversano più: chi si scontra viene spostato e sente il colpo." to
+        "Players now really plant their feet on the grass, lean when they sprint or brake and no longer pass through each other: whoever collides gets pushed aside and feels the hit.",
+    "Intro, titolo, ingresso in campo, partita e replay usano tutti lo stile scelto in Opzioni. Lo stile di partenza è 83Kfake." to
+        "Intro, title, walk-out, match and replay all use the style chosen in Options. The default style is 83Kfake.",
+    "Le sue 30 scenette si vedono solo all'avvio, mai in partita: scappa dall'addetto col guinzaglio arancione e soprattutto difende la sua pallina da tennis, il suo unico punto debole." to
+        "His 30 sketches only appear at start-up, never during a match: he runs from the steward with the orange lead and above all guards his tennis ball, his one weakness.",
+    "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." to
+        "Modern 3D, the default style: intro, walk-out, match and replay.",
+    "Pixel art: intro, ingresso in campo, partita e replay." to
+        "Pixel art: intro, walk-out, match and replay.",
+    "NOOO!" to
+        "NOOO!",
+    "MIA NONNA LA METTEVA!" to
+        "MY GRANNY SCORES THAT!",
+    "MARCO JANNINO\npresenta" to
+        "MARCO JANNINO\npresents",
+    "Prima del fischio, nello stile 83Kfake, le due squadre posano per la foto (un tocco passa alla scena dopo)." to
+        "Before kick-off, in the 83Kfake style, both teams pose for the photo (a tap moves to the next scene).",
+    "A fine partita dal vivo si premia il migliore in campo: voto più alto, a parità chi ha segnato di più. Un tocco porta ai voti." to
+        "After a live match the player of the match gets his award: highest rating, goals break ties. A tap takes you to the ratings.",
+    "FOTO DI SQUADRA" to
+        "TEAM PHOTO",
+    "MIGLIORE IN CAMPO" to
+        "PLAYER OF THE MATCH",
+    "Tocca per continuare" to
+        "Tap to continue",
 )

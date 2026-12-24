@@ -73,7 +73,7 @@ private fun luminanza(c: Color) = 0.299f * c.red + 0.587f * c.green + 0.114f * c
 private fun simili(a: Color, b: Color) = abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue) < 0.45f
 
 /** Colori delle due squadre in campo: se le maglie si somigliano, gli ospiti usano il secondo colore o una maglia neutra. */
-private fun maglie(home: Team, away: Team): Pair<Pair<Color, Color>, Pair<Color, Color>> {
+internal fun maglie(home: Team, away: Team): Pair<Pair<Color, Color>, Pair<Color, Color>> {
     val h = Color(home.colorPrimary) to Color(home.colorSecondary)
     var a = Color(away.colorPrimary) to Color(away.colorSecondary)
     if (simili(h.first, a.first)) a = a.second to a.first
@@ -2234,7 +2234,7 @@ fun rememberPalla(
 }
 
 /** Il colore come numero ARGB, per i calcoli del motore. */
-private fun Color.argb(): Long = toArgb().toLong() and 0xFFFFFFFFL
+internal fun Color.argb(): Long = toArgb().toLong() and 0xFFFFFFFFL
 
 
 /** Luce del settore nel 2D (zitti o tesi = più scuro). */

@@ -45,14 +45,8 @@ internal object BiagioFigure {
 }
 
 /** Biagio adesso, in coordinate del campo (0..1). */
-/** Scenetta dopo l'intro (ui/ScenettaBiagio): Biagio lo muove la scenetta, non la partita. [pronto] = il motore 83Kfake disegna. */
-internal object BiagioScenetta {
-    @Volatile var ora: BiagioOra? = null      // letto a ogni fotogramma dal disegno
-    @Volatile var pronto = false
-}
-
 /** Una cosa della scenetta; [mano] = indice dell'uomo che la tiene, -1 nessuno. */
-internal class CosaOra(val first: BiagioScenette.Cosa, val second: Triple<Float, Float, Float>, val mano: Int)
+internal class CosaOra(val first: BiagioScenette.Cosa, val second: Triple<Float, Float, Float>, val mano: Int, val bocca: Boolean = false, val palleggio: Boolean = false)
 internal class BiagioOra(val x: Float, val y: Float, val mossa: String, val k: Float, val versoX: Float, val pallina: Triple<Float, Float, Float>?, val quarto: QuartoOra?,
     val uomini: List<UomoOra> = emptyList(), val corda: List<Triple<Float, Float, Float>> = emptyList(), val oggetti: List<CosaOra> = emptyList(), val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
 internal class UomoOra(val x: Float, val y: Float, val gesto: it.androcalcio.engine.Animazioni.Gesto?, val t: Float, val cappello: Boolean, val veste: BiagioScenette.Veste)
@@ -86,7 +80,7 @@ internal class BiagioRegia(seme: Long = System.nanoTime()) {
         return BiagioOra(px(a.x), py(a.y), a.mossa, a.k, (a.verso * verso).toFloat(), a.pallina?.let { Triple(px(it.first), py(it.second), it.third) },
             a.quarto?.let { QuartoOra(px(it.x), py(it.y), it.gesto, it.t) },
             sk?.uomini?.map { UomoOra(px(it.x), py(it.y), it.gesto, it.t, it.cappello, it.veste) } ?: emptyList(), sk?.let { q -> BiagioScenette.corda(q, t).map { Triple(px(it.first), py(it.second), it.third) } } ?: emptyList(),
-            sk?.oggetti?.map { CosaOra(it.cosa, Triple(px(it.x), py(it.y), it.z), it.mano) } ?: emptyList(), sk?.battuta?.let { frase -> if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(frase) else frase },
+            sk?.oggetti?.map { CosaOra(it.cosa, Triple(px(it.x), py(it.y), it.z), it.mano, it.bocca, it.palleggio) } ?: emptyList(), sk?.battuta?.let { frase -> if (it.androcalcio.ui.Lingua.inglese) it.androcalcio.ui.Traduzioni.en(frase) else frase },
             sk?.let { q -> when { q.parla == 1 && q.uomini.isNotEmpty() -> Triple(px(q.uomini[0].x), py(q.uomini[0].y), 1.9f)
                 q.parla == 2 -> q.oggetti.firstOrNull()?.let { o -> Triple(px(o.x), py(o.y), o.z + 0.3f) }; else -> null } })
     }
@@ -117,8 +111,8 @@ internal fun DrawScope.biagioSopra(b: BiagioOra, cam: Prospettiva, mano: (Int) -
     for (ob in b.oggetti) {
         val cosa = ob.first
         // In mano a qualcuno: la cosa sta nella mano disegnata in questo fotogramma e si muove col braccio
-        val h = if (ob.mano >= 0) mano(ob.mano) else null
-        val dove = if (h == null) ob.second else Triple(0.5f + h[0] / Falso3D.LUNGHEZZA, 0.5f + h[1] / Falso3D.LARGHEZZA, h[2])
+        val h = (if (ob.mano >= 0) mano(ob.mano) else null)?.let { m -> if (ob.palleggio) floatArrayOf(m[0], m[1], 0.05f + (m[2] - 0.05f) * ob.second.third) else m }   // palleggio: fra la mano e l'erba
+        val dove = if (h == null) (if (ob.palleggio) ob.second.copy(third = 0.06f + 0.8f * ob.second.third) else ob.second) else Triple(0.5f + h[0] / Falso3D.LUNGHEZZA, 0.5f + h[1] / Falso3D.LARGHEZZA, h[2])
         val o = if (h == null) p(dove) else cam.metri(h[0], h[1], h[2] - 0.05f).let { m -> Offset(m.x, m.y) }; val r = 0.17f * u
         if (cosa == BiagioScenette.Cosa.PALLINA || cosa == BiagioScenette.Cosa.LIMONE) {
             val q = (if (h != null) (0.085f * u).coerceAtLeast(2.4f) else (0.115f * u).coerceAtLeast(3f)); val lim = cosa == BiagioScenette.Cosa.LIMONE

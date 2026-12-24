@@ -175,7 +175,12 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     val consiglio by vm.consiglio.collectAsState()
     val livello by vm.assistenteLivello.collectAsState()
     // Fischio finale: prima voti e statistiche di ogni giocatore, poi si passa alla partita successiva
-    if (m.finished) { FinePartitaScreen(info, vm, onProssima); return }
+    // 24/12: dal vivo prima si premia il migliore in campo (non a ×20, non in Simula partita, non prima dei rigori finali)
+    var premiato by remember(m) { mutableStateOf(m.finished || info.testo || !Vista3D.attiva) }
+    if (m.finished) {
+        if (!premiato && info.speed < 20 && info.rigori == null) MiglioreInCampo(remember(m) { m.report() }) { premiato = true } else FinePartitaScreen(info, vm, onProssima)
+        return
+    }
 
     // Prima del fischio d'inizio: monetina (solo scena). La partita resta ferma finché non finisce.
     var preMonetina by remember(m) { mutableStateOf(m.minute <= 1 && info.speed < 20) }
@@ -781,7 +786,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     } else if (preMonetina && presDaMostrare != null) {
         PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }
     } else if (preMonetina && preIngresso && presControllata && !garaFinale) {
-        IngressoInCampo(m.home, m.away) { preIngresso = false }
+        IngressoInCampo(m.home, m.away, m.xiH.toList(), m.xiA.toList()) { preIngresso = false }
     } else if (preMonetina && presControllata) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
         preMonetina = false; vm.setLivePaused(false)
     }

@@ -52,7 +52,7 @@ object Telecamera {
  * [guasto] = perché il motore moderno non va su questo telefono: finché l'app resta aperta si gioca in retroHD.
  */
 object StilePartita {
-    var moderno by mutableStateOf(false)
+    var moderno by mutableStateOf(true)      // 24/12: 83Kfake è lo stile di partenza; chi ha scelto in Opzioni tiene la sua scelta
         private set
     var guasto by mutableStateOf<String?>(null)
     /** Ultima velocità misurata in partita: immagini al secondo e righe dell'immagine. */
@@ -61,11 +61,13 @@ object StilePartita {
     val in83K get() = moderno && guasto == null
     /** Campi 83Kfake a schermo che stanno ancora caricando: finché ce n'è uno, la partita dal vivo aspetta. */
     var inPreparazione by mutableStateOf(0)
+    /** Scene a tutto schermo sopra la partita (ingresso, foto): il campo sotto aspetta e lascia a loro il motore. */
+    var scenaSopra by mutableStateOf(0)
     val prepara get() = inPreparazione > 0
 
     fun carica(ctx: Context) {
         val p = ctx.getSharedPreferences("androcalcio", 0)
-        moderno = p.getBoolean("stile_83k", false); misura = p.getString("k83_misura", "").orEmpty()
+        moderno = p.getBoolean("stile_83k", true); misura = p.getString("k83_misura", "").orEmpty()
     }
     fun imposta(ctx: Context, v: Boolean) {
         moderno = v; guasto = null

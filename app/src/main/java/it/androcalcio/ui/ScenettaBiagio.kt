@@ -48,7 +48,9 @@ import it.androcalcio.ui.components.Text
  * Alla fine Biagio corre verso lo schermo del telefono e gli dà una leccata. Un tocco la salta.
  */
 @Composable
-internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>, onLeccata: () -> Unit, onFine: () -> Unit) {
+internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalcio.data.Team>, onLeccata: () -> Unit,
+    /** Intro 83Kfake: il campo c'è già (CampoIntro), qui si dice solo dove guardare. */ onFuoco: ((Offset) -> Unit)? = null, onFine: () -> Unit) {
+    val guarda by rememberUpdatedState(onFuoco)
     val ctx = LocalContext.current
     val fine by rememberUpdatedState(onFine)
     val lecca by rememberUpdatedState(onLeccata)
@@ -70,7 +72,7 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
             runCatching { BitmapFactory.decodeResource(ctx.resources, if (moderno) R.drawable.leccata_hd else R.drawable.leccata_px, BitmapFactory.Options().apply { inScaled = false })?.asImageBitmap() }.getOrNull()
         }
     }
-    DisposableEffect(Unit) { BiagioScenetta.pronto = false; onDispose { BiagioScenetta.ora = null } }
+    DisposableEffect(Unit) { if (onFuoco == null) BiagioScenetta.pronto = false; onDispose { BiagioScenetta.ora = null } }
     LaunchedEffect(Unit) {
         var prima = 0L; var attesa = 0f; var iniziata = false; var leccato = false; var finita = false
         while (!finita) withFrameNanos { ns ->
@@ -85,6 +87,7 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
                     ora = b; BiagioScenetta.ora = b
                     val k = 1f - Math.pow(0.02, dt.toDouble()).toFloat()
                     fuoco = Offset(fuoco.x + (b.x - fuoco.x) * k, 0.985f)
+                    guarda?.invoke(fuoco)
                 }
             } else {
                 BiagioScenetta.ora = null; ora = null
@@ -96,8 +99,8 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
         fine()
     }
     val hud = remember { Hud3D(squadre.first, squadre.second, 0, 0, "", "", stemmi = false) }
-    Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) { fine() }, contentAlignment = Alignment.Center) {
-        Campo3D(emptyList(), Offset(0.5f, 0.4f), fuoco.x, if (StilePartita.in83K) fuoco.y else 0.3f, 0f, Modifier.fillMaxSize(), riempi = true, hud = if (StilePartita.in83K) hud else null,
+    Box((if (onFuoco == null) Modifier.fillMaxSize().background(Color.Black) else Modifier.fillMaxSize()).clickable(remember { MutableInteractionSource() }, null) { fine() }, contentAlignment = Alignment.Center) {
+        if (onFuoco == null) Campo3D(emptyList(), Offset(-0.9f, 0.4f), fuoco.x, if (StilePartita.in83K) fuoco.y else 0.3f, 0f, Modifier.fillMaxSize(), riempi = true, hud = if (StilePartita.in83K) hud else null,
             focus = fuoco, zoom = 1.5f, proporzioniIss = false, scenetta = true)
         val f = figure
         if (t >= 0f && f != null) {

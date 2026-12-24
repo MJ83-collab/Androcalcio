@@ -20,7 +20,11 @@ object BiagioScenette {
     /** [bocca]: la cosa ce l'ha Biagio; altrimenti l'uomo, oppure per terra se [aTerra]. */
     data class Oggetto(val cosa: Cosa, val x: Float, val y: Float, val z: Float,
                        /** Uomo che ce l'ha in mano (-1 = nessuno): chi disegna la mette nella mano vera, che si muove col passo. */
-                       val mano: Int = -1)
+                       val mano: Int = -1,
+                       /** Ce l'ha Biagio in bocca: chi disegna la mette nel muso vero (24/12: prima restava a mezz'aria). */
+                       val bocca: Boolean = false,
+                       /** Rimbalza fra la mano dell'uomo e l'erba: [z] va da 0 (a terra) a 1 (in mano). */
+                       val palleggio: Boolean = false)
     data class Uomo(val x: Float, val y: Float, val gesto: Animazioni.Gesto? = null, val t: Float = 0f, val cappello: Boolean = true, val veste: Veste = Veste.SICUREZZA)
     data class Attimo(val x: Float, val y: Float, val mossa: String, val k: Float, val verso: Int, val uomini: List<Uomo>,
                       val guinzaglio: Guinzaglio?, val oggetti: List<Oggetto>, val battuta: String?, val parla: Int = 0)
@@ -31,7 +35,7 @@ object BiagioScenette {
     private class Roba(val da: Float, val a: Float, val cosa: Cosa, val dove: Int)      // -1 in bocca a Biagio, 0 all'uomo, 1 a terra
     private class Voce(val da: Float, val a: Float, val testo: String, val chi: Int = 0)      // chi parla: 0 Biagio, 1 l'uomo, 2 la pallina
     /** Cosa che si muove da sola (lanciata, rotola, rimbalza): (secondo, x, y, altezza)... */
-    private class Via(val da: Float, val a: Float, val cosa: Cosa, val strada: FloatArray)
+    private class Via(val da: Float, val a: Float, val cosa: Cosa, val strada: FloatArray, val palleggio: Boolean = false)
     private class Copione(val durata: Float, val cane: FloatArray, val uomini: List<FloatArray>, val pose: List<Posa> = emptyList(), val gesti: List<Gesto> = emptyList(),
                           val lacci: List<Laccio> = emptyList(), val roba: List<Roba> = emptyList(), val voci: List<Voce> = emptyList(), val guarda: Int = 0,
                           val vie: List<Via> = emptyList(), val vesti: List<Veste> = emptyList())
@@ -156,7 +160,7 @@ object BiagioScenette {
         // 20. Ipnotizzato dai rimbalzi
         Biagio.Scena.IPNOSI to Copione(10f, f(0, -8, 0.4, 1.4, 0.6, 0.4, 8, 0.6, 0.4, 8.2, 1.8, 0.4, 10, 14, 0.4), listOf(f(0, 3, 0.3, 10, 3, 0.3)), listOf(Posa(1.4f, 8f, "seduto")), listOf(Gesto(8.2f, 9.8f, 0, P)),
             roba = listOf(Roba(8.1f, 10f, Cosa.PALLINA, -1)), voci = listOf(Voce(1.6f, 3.2f, "SU... GIÙ..."), Voce(3.4f, 5f, "SU... GIÙ..."), Voce(5.4f, 7f, "FARÒ TUTTO QUELLO CHE VUOI"), Voce(8.2f, 9.8f, "SCHERZAVO!")), guarda = 1,
-            vie = listOf(Via(0f, 8.1f, Cosa.PALLINA, ((0..8).flatMap { b -> arco(b * 0.9f, 2.5f, 0.06f, b * 0.9f + 0.9f, 2.5f, 0.06f, 0.9f, 0.3f).let { a -> if (b == 0) a else a.drop(4) } }).toFloatArray()))),
+            vie = listOf(Via(0f, 8.1f, Cosa.PALLINA, f(0, 2.72, 0.3, 1), palleggio = true))),
         // 21. Il raccattapalle porta il pallone sbagliato. Cioè quello giusto
         Biagio.Scena.RACCATTAPALLE_DELL_ANNO to Copione(10f, f(0, 0, 0.4, 3, 0, 0.4, 3.5, 1.6, 0.4, 4.6, 1.6, 0.4, 5, 0.4, 0.4, 6.6, 0.4, 0.4, 10, -24, 0.4), listOf(f(0, 14, 0.4, 2.8, 2.6, 0.4, 6, 2.6, 0.4, 10, -13, 0.5)),
             listOf(Posa(0f, 3f, "seduto"), Posa(3.5f, 4.6f, "gioca"), Posa(5f, 6.6f, "seduto")), roba = listOf(Roba(0f, 3.5f, Cosa.PALLINA, 0), Roba(3.5f, 10f, Cosa.PALLINA, -1)),
@@ -198,11 +202,14 @@ object BiagioScenette {
     /** Le battute, per i controlli e per le traduzioni. */
     fun battute(s: Biagio.Scena): List<String> = COPIONI[s]?.voci?.map { it.testo } ?: emptyList()
 
+    /** Palleggio da fermo: cade dalla mano, tocca l'erba e torna su (0 a terra, 1 in mano); mai ferma a mezz'aria. */
+    fun rimbalzo(t: Float): Float { val q = (t / 0.86f) % 1f; val c = if (q < 0.5f) q / 0.5f else (1f - q) / 0.5f; return 1f - c * c }
+
     /** Ingombro ovale attorno a un uomo: Biagio viene spostato di lato quanto basta, con continuità lungo x. */
     fun scansa(x: Float, y: Float, ux: Float, uy: Float): Float {
-        val q = (x - ux) / 0.85f
+        val q = (x - ux) / 1.05f
         if (abs(q) >= 1f) return y
-        val serve = 0.55f * kotlin.math.sqrt(1f - q * q)
+        val serve = 0.66f * kotlin.math.sqrt(1f - q * q)
         val dy = y - uy
         if (abs(dy) >= serve) return y
         return uy + if (dy < -0.2f) -serve else serve
@@ -230,10 +237,10 @@ object BiagioScenette {
             v > 4.2f -> "galoppa" to p(t * 2.5f); v > 0.3f -> "trotta" to p(t * 2f); else -> "fermo" to p(t * 0.5f)
         }
         val og0 = c.roba.filter { t >= it.da && t < it.a }.map { r -> when (r.dove) {
-            -1 -> Oggetto(r.cosa, x + (if (verso == 0) 0.12f else verso * 0.42f), y, if (ferma?.mossa == "seduto") 0.56f else 0.52f)
+            -1 -> Oggetto(r.cosa, x + (if (verso == 0) 0.12f else verso * 0.42f), y, if (ferma?.mossa == "seduto") 0.56f else 0.52f, bocca = true)
             0 -> Oggetto(r.cosa, uomini[0].x + (if (x < uomini[0].x) -0.22f else 0.22f), uomini[0].y, 0.93f, 0)
             else -> Oggetto(r.cosa, posto(c.cane, r.da, 0), posto(c.cane, r.da, 1), 0.06f) } } +
-            c.vie.filter { t >= it.da && t < it.a }.map { v -> Oggetto(v.cosa, lungo(v.strada, t, 0), lungo(v.strada, t, 1), lungo(v.strada, t, 2).coerceAtLeast(0.06f)) }
+            c.vie.filter { t >= it.da && t < it.a }.map { v -> if (v.palleggio) Oggetto(v.cosa, lungo(v.strada, t, 0), lungo(v.strada, t, 1), rimbalzo(t), 0, palleggio = true) else Oggetto(v.cosa, lungo(v.strada, t, 0), lungo(v.strada, t, 1), lungo(v.strada, t, 2).coerceAtLeast(0.06f)) }
         // Passaggio di mano: dalla mano alla bocca (o al volo) ci mette un quarto di secondo, non sparisce da una parte per comparire dall'altra
         val og = og0.map { o ->
             val r = c.roba.firstOrNull { it.cosa == o.cosa && t >= it.da && t < it.a } ?: return@map o

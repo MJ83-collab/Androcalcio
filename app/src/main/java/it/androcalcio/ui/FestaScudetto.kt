@@ -59,7 +59,10 @@ fun FestaScudetto(squadra: Team, titolo: String, stagione: String, onFine: () ->
     Dialog(onDismissRequest = onFine, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             Campo3D(omini, Offset(-0.2f, -0.2f), capo.x, capo.y, 0f, Modifier.fillMaxSize(), riempi = true, proporzioniIss = false,
-                sera = true, tifo = tifo, telecamera = Telecamera.Tipo.TV)
+                sera = true, tifo = tifo, telecamera = Telecamera.Tipo.TV,
+                // 24/12: anche la festa segue lo stile scelto; in 83Kfake la telecamera corre davanti alla squadra
+                hud = if (StilePartita.in83K) it.androcalcio.ui.components.Hud3D(squadra, squadra, 0, 0, "", "") else null,
+                cinepresa = if (StilePartita.in83K) { val x = capo.x * 105f - 52.5f; val z = 34f - capo.y * 68f; floatArrayOf(x + 3f, 1.6f, z + 8f, x - 1f, 1.3f, z, 42f) } else null)
             Canvas(Modifier.fillMaxSize()) {   // coriandoli davanti a tutto
                 for (k in 0 until 90) {
                     val v = (t * 0.16f + k * 0.0731f) % 1f
