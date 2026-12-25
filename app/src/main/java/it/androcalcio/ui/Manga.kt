@@ -1692,8 +1692,11 @@ class PallonePista {
         val durata = if (velocita <= 1f) Lancio.tempoTiro(metri(verso, Offset(x, y)), velocita * PallaVera.L, alto, tipo == TG.PALLONETTO || tipo == TG.CUCCHIAIO || tipo == TG.DA_CENTROCAMPO)
             else (distanza(verso, Offset(x, y)) / velocita).coerceAtLeast(0.05f)
         val gk = pos.getOrNull(if (casa) 11 else 0)
+        // la parata finisce dove questo portiere arriva davvero (25/12 sera)
+        val verso = if (!parata) verso else Offset(verso.x, it.androcalcio.engine.Portieri.raggiungibile(it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
+            gk?.x ?: (if (casa) 0.955f else 0.045f), gk?.y ?: 0.5f, if (casa) portieri.second else portieri.first)))
         scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
-            gk?.x ?: (if (casa) 0.955f else 0.045f), (gk?.y ?: 0.5f).coerceIn(0.42f, 0.58f), if (casa) portieri.second else portieri.first)
+            gk?.x ?: (if (casa) 0.955f else 0.045f), gk?.y ?: 0.5f, if (casa) portieri.second else portieri.first)
         // Muro, scivolate disperate e salti di chi è vicino alla traiettoria (non sui piazzati: c'è la barriera)
         if (piazzato == null) it.androcalcio.engine.Difesa.sulTiro(posti(), if (casa) 11..21 else 0..10, { j -> atleta(j) }, x, y, verso.x, verso.y, durata, z0 > 0.25f, occupati()).forEach { q -> reagisci(q) }
         if (tipo.speciale) { recupero = tipo.nome.uppercase() to Offset(x, y); recuperoT = 0f }

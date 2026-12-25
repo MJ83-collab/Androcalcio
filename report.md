@@ -5,10 +5,19 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 25/12/2026: 0.9.187 / 196). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 25/12/2026: 0.9.188 / 197). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (25/12 notte, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.187", "0.9.186" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono, poi scrivi il blocco 2: Marco ha approvato l'anteprima `strumenti/anteprime/crea_tattica.png` (25/12). Basta Sonnet.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.188", "0.9.187" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (corsa, portiere, azione giocata da lui). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per il gameplay serve Opus.
+
+## 0.9.188 / 197 (25/12 notte, Opus): gameplay
+- **Richiesta di Marco**: gameplay come FC 27. Detto a Marco che quel livello pieno non e' raggiungibile (niente motion capture); ci si avvicina a passi.
+- **Corsa** (`partita.js`): le gambe seguono la direzione vera, il busto resta girato verso il gioco (`e.gy`, `torci`); prima chi correva guardando la palla strisciava fino a 10 m/s, ora circa 0,5. Stacco da terra da 15 a 6 cm (`basso`). Misura: `strumenti/partita_3d/prova_corsa.py`.
+- **Portiere**: stava fino a 9 m dal centro della porta e poi volava. Ora sta fra palla e porta (`Cervello`), il tuffo ha una velocita' da uomo (`Portieri.slancio`) e la parata finisce dove arriva davvero (`Portieri.raggiungibile`).
+- **Azione giocata da lui**: riscritta. `engine/Giocata.kt` (22 uomini in metri, leva pronta in un quarto di secondo, passaggi, filtranti, tiro caricato, contrasti) e `ui/AzioneGiocabile.kt` (stesso campo della partita: stile, telecamera, divise, stadio; leva libera, quattro tasti). La probabilita' di gol di partenza resta quella del motore.
+- Provini: `strumenti/partita_3d/strisce/giocata.sh`.
+- Provato: test del motore, misure della corsa, fotogrammi dell'azione. NON provato: telefono, comandi col dito, fluidita', camera "Dietro".
+- Rigore, parata e punizione giocabili sono ancora finestre a scelta: da portare nel campo 3D se Marco vuole.
 
 ## 0.9.187 / 196 (25/12 sera, Opus): tre scelte di Marco
 - **Icone a 15 anni** (`Icone.ETA`), valore = massimo meno 23 circa. Chi e' gia' arrivato con la 0.9.186 (16-18 anni) resta com'e'.

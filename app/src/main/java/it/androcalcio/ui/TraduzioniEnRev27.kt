@@ -3,6 +3,9 @@ package it.androcalcio.ui
 /** Icone da giovani, moduli nuovi, tiri e portieri (25/12). */
 internal val EN_REV27: Map<String, String> = mapOf(
     "4-4-2 diamante" to "4-4-2 diamond", "★ Icona" to "★ Icon",
+    "FILTRANTE" to "THROUGH", "SCATTO" to "SPRINT", "CONTRASTO" to "TACKLE", "INTERCETTATA" to "INTERCEPTED", "PALLA FUORI" to "BALL OUT",
+    "Quando giochi tu un'occasione il campo è lo stesso della partita: stile, telecamera, divise e stadio non cambiano. A sinistra appoggi il dito dove vuoi e nasce la leva. In attacco: TIRO e PASSAGGIO si caricano tenendo premuto (il passaggio lungo parte alto), FILTRANTE manda la palla nello spazio, SCATTO fa correre di più ma allunga la palla. In difesa: CONTRASTO, SCIVOLATA, CAMBIA giocatore e SCATTO. AUTO lascia fare al computer." to
+        "When you play a chance yourself the pitch is the same as in the match: style, camera, kits and stadium do not change. On the left, put your finger anywhere and the stick appears. In attack: SHOOT and PASS charge while held (a long pass goes in the air), THROUGH sends the ball into space, SPRINT is faster but the ball runs further ahead. In defence: TACKLE, SLIDE, SWITCH player and SPRINT. AUTO leaves it to the computer.",
     "Da centrocampo" to "From the halfway line", "DA CENTROCAMPO" to "FROM THE HALFWAY LINE",
     "{} alza la testa, vede il portiere fuori dai pali e segna da centrocampo!" to "{} looks up, sees the keeper off his line and scores from the halfway line!",
     "GOOOL! {} alza la testa, vede il portiere fuori dai pali e segna da centrocampo! Ma cosa ha fatto?!" to "GOOOAL! {} looks up, sees the keeper off his line and scores from the halfway line! What has he done?!",

@@ -163,7 +163,9 @@ object Cervello {
             val distPorta = abs(pallaX - golX)
             val avanza = if (distPorta > 0.55f) 0.11f else if (distPorta > 0.30f) 0.07f else 0.045f
             x[g] = lim(golX + (if (casa) 1f else -1f) * avanza + (pallaX - golX) * 0.04f)
-            y[g] = (0.5f + (pallaY - 0.5f) * (if (distPorta < 0.22f) 0.38f else 0.22f)).coerceIn(0.36f, 0.64f)
+            // 25/12 sera: sulla linea fra palla e centro della porta, mai fuori dallo specchio (prima si allontanava fino a 9 metri e poi volava da un palo all'altro)
+            val fuori = abs(x[g] - golX)
+            y[g] = (0.5f + (pallaY - 0.5f) * (fuori / distPorta.coerceAtLeast(fuori + 0.02f))).coerceIn(0.462f, 0.538f)
         }
         scosta(x, y)
     }

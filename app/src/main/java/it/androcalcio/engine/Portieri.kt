@@ -48,6 +48,24 @@ object Portieri {
     /** Metri fatti a piccoli passi prima del tuffo: solo se c'è tempo, al massimo un metro e mezzo, e lascia sempre qualcosa al tuffo. */
     private fun passi(t: ScenaTiro.Tiro): Float =
         ((t.volo - 0.45f - ritardo(t.portiere.riflessi)) * 2.4f).coerceIn(0f, 1.5f).coerceAtMost((distanza(t) - 1.35f).coerceAtLeast(0f))
+    /** Un portiere si lancia a circa 6 metri al secondo: metri che il corpo può fare fra la spinta e l'arrivo della palla. */
+    private const val SLANCIO = 6.2f
+    fun slancio(t: ScenaTiro.Tiro): Float { val m = mossa(t); return SLANCIO * (t.volo - parte(t)).coerceAtLeast(0.12f) * (1f - 0.08f / m.tocco) }
+    /**
+     * Dove deve arrivare un tiro parato perché la parata sia vera (25/12 sera, Marco: "scatto tipo teletrasporto"): dentro lo specchio e dove questo
+     * portiere arriva davvero, coi passi e col tuffo. Che sia parata lo ha già deciso il motore.
+     */
+    fun raggiungibile(t: ScenaTiro.Tiro): Float {
+        val y0 = t.aY.coerceIn(PALO_SU, PALO_GIU)
+        for (k in 0..24) {
+            val y = t.gkY + (y0 - t.gkY) * (1f - k / 24f); val q = t.copy(aY = y)
+            if (y in PALO_SU..PALO_GIU && lontano(q) - mossa(q).reach <= slancio(q)) return y
+        }
+        return t.gkY.coerceIn(PALO_SU, PALO_GIU)
+    }
+    private const val PALO_SU = 0.452f
+    private const val PALO_GIU = 0.548f
+
     /** Metri di lato che restano al momento del tuffo. */
     fun lontano(t: ScenaTiro.Tiro): Float = distanza(t) - passi(t)
 
@@ -132,11 +150,13 @@ object Portieri {
         val m = mossa(t); val s = secondi(t) ?: m.durata
         val l = lato(t); val d = lontano(t)
         val via = passi(t) * (t.t / parte(t).coerceAtLeast(0.05f)).coerceIn(0f, 1f).let { k -> k * k * (3f - 2f * k) }   // passetti laterali
-        val alTocco = if (t.esito == ScenaTiro.Esito.PARATA) (d - m.reach).coerceAtLeast(0f)
-            else (d - m.reach - 0.45f - 0.6f * (1f - t.portiere.riflessi / 99f)).coerceIn(0f, 2.6f)          // non ci arriva
+        val alTocco = (if (t.esito == ScenaTiro.Esito.PARATA) (d - m.reach).coerceAtLeast(0f)
+            else (d - m.reach - 0.45f - 0.6f * (1f - t.portiere.riflessi / 99f)).coerceIn(0f, 2.6f))         // non ci arriva
+            .coerceAtMost(slancio(t))
         val fine = if (m.lati) (alTocco / AL_TOCCO).coerceAtLeast(if (m == Mossa.RIFLESSO) 0f else 0.5f) else d
         val f = strada(s, m.tocco)
-        val x = t.gkX + (t.portiereX - t.gkX) * (f * 0.8f)
+        val avanti = (t.t / t.volo).coerceIn(0f, 1f).let { k -> k * k * (3f - 2f * k) }                       // in profondità ci va per tutto il volo della palla, non di scatto
+        val x = t.gkX + (t.portiereX - t.gkX) * 0.5f * avanti
         return x to t.gkY + l * (via + fine * f) / Falso3D.LARGHEZZA
     }
 

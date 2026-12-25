@@ -69,5 +69,17 @@ class ConclusioniTest {
         for (f in listOf(Formation.F442D, Formation.F4222, Formation.F4321, Formation.F5212)) assertTrue(f.label, s.count { it == f } in 8..50)
     }
 
+    /** Da qualunque posto: la parata è raggiungibile, le mani arrivano sulla palla e il corpo non corre mai più di un uomo vero. */
+    @Test fun nessunPortiereSiTeletrasporta() {
+        for (gy in listOf(0.44f, 0.462f, 0.48f, 0.5f, 0.52f, 0.538f, 0.56f)) for (volo in listOf(0.3f, 0.45f, 0.7f, 1.1f, 1.6f)) for (y in listOf(0.44f, 0.46f, 0.5f, 0.53f, 0.56f)) for (alto in listOf(false, true)) for (id in 1L..8L) {
+            val a = ScenaTiro.Tiro(true, ScenaTiro.Esito.PARATA, 0.8f, 0.4f, 0.945f, y, 0f, volo, id, alto, gkX = 0.945f, gkY = gy, portiere = Portieri.Dati(70, 70))
+            val t0 = a.copy(aY = Portieri.raggiungibile(a)); assertTrue(t0.aY in 0.45f..0.55f)
+            var p = Portieri.posizione(t0); var t = 0f
+            while (t < ScenaTiro.DURATA) { val q = Portieri.posizione(t0.copy(t = t)); val v = abs(q.second - p.second) * 68f * 60f; assertTrue("$gy $volo $y a $t: $v m/s", v < 9.5f); p = q; t += 1 / 60f }
+            val m = Portieri.mossa(t0)
+            if (m.lati && Portieri.lontano(t0) > m.reach) assertEquals(t0.aY, Portieri.posizione(t0.copy(t = volo)).second + Portieri.lato(t0) * m.reach / 68f, 0.006f)
+        }
+    }
+
     @Test fun daVicinoNonCambiaNulla() { val t = tiro(ScenaTiro.Esito.PARATA, 0.45f, 0.54f, 3); assertFalse(Portieri.attende(t.copy(t = 0.1f))) }
 }

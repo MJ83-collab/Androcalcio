@@ -78,12 +78,17 @@ class Partita extends Scena3{
    let n=(this.mosse[q[4]]||this.mosse[0]).n;e.mv=e.mv?e.v>.22:e.v>.42;const avanti=Math.abs(e.vx*cA+e.vz*sA)>.62*Math.hypot(e.vx,e.vz);if(e.mv&&(n=='fermo'||n=='vigile'||n=='tiene'))n=avanti||n=='tiene'?'cammina':'guardia';else if(e.mv&&n=='pronto')n='guardia';else if(!e.mv&&n=='cammina')n='fermo';
    const loco=ANDATURE.includes(n),nome=loco?'passo':n;let m0=this.per[n],m1=-1,wm=0,ciclo=CICLO[n];
    if(loco){const v=e.v;if(v<2.9){m0=this.per.cammina;m1=this.per.corsetta;wm=lis((v-1.8)/1.1);ciclo=mix(1.36,2.27,wm)}else{m0=this.per.corsetta;m1=this.per.corre;wm=lis((v-3.9)/1.7);ciclo=mix(2.27,3.1,wm)}}
-   if(ciclo){const av=dx*cA+dz*sA;e.f+=(Math.abs(av)>d*.5?av:d)/ciclo;e.f-=Math.floor(e.f);k=e.f}else if(n=='guardia'){e.f+=d/.8;e.f-=Math.floor(e.f);k=e.f}
+   // 25/12 sera: le gambe seguono sempre la direzione della corsa, il busto resta girato verso il gioco (prima correvano di lato strisciando).
+   // All'indietro solo piano: oltre i 3,2 m/s ci si gira del tutto
+   {const sp=Math.hypot(e.vx,e.vz),de=giro(Math.atan2(-e.vz,e.vx)-A);let m=0;if(loco&&sp>.5){e.dietro=Math.abs(de)>(e.dietro?1.75:2.1)&&sp<(e.dietro?3.6:3.2);m=e.dietro?giro(de-Math.PI):de;m*=lis((sp-.5)/.7)}else e.dietro=false;
+    const r=(stacco?3:9)*T,q=giro(m-(e.gy||0));e.gy=giro((e.gy||0)+Math.max(-r,Math.min(r,q*morb(.24,dt))))}
+   const cB=Math.cos(A+e.gy),sB=-Math.sin(A+e.gy);
+   if(ciclo){const av=dx*cB+dz*sB;e.f+=(Math.abs(av)>d*.5?av:d)/ciclo;e.f-=Math.floor(e.f);k=e.f}else if(n=='guardia'){e.f+=d/.8;e.f-=Math.floor(e.f);k=e.f}
    if(e.m!==nome){if(e.m!==-1&&!stacco){e.da=Float32Array.from(e.l);e.w=0;e.dw=0}e.m=nome}
    this.osso(m0,k,e.l);if(wm>.001){const B=this.tmp;this.osso(m1,k,B);for(let j=0;j<204;j++)e.l[j]+=(B[j]-e.l[j])*wm}
    if(e.w<1){if(!e.dw){let q=0;for(const o of[0,24])for(let j=0;j<3;j++)q+=Math.abs(e.da[o+4+j]-e.l[o+4+j]);e.dw=.17+Math.min(.27,q*.055+Math.abs(e.da[7]+e.da[5]*.985-e.l[7]-e.l[5]*.985)*.22)}   // piu' la posa e' lontana, piu' tempo ci mette
     e.w=Math.min(1,e.w+dt/e.dw);if(e.w<1)fondi(e.da,e.l,lis(e.w),e.l)}
-   const strano=u.paz&&u.paz.u[i],corpo=strano?strano[0]:1;this.posa(e.l,e.o,e.x,mix(h[2],q[2],w)/100,e.z,Math.atan2(cA,sA),corpo);e.testa=u.paz?u.paz.testa*(strano?strano[1]:1):1;
+   const strano=u.paz&&u.paz.u[i],corpo=strano?strano[0]:1;this.posa(e.l,e.o,e.x,mix(h[2],q[2],w)/100,e.z,Math.atan2(cB,sB),corpo);if(Math.abs(e.gy)>.03)this.torci(e,-Math.max(-.85,Math.min(.85,e.gy)));if(loco&&corpo==1)this.basso(e);e.testa=u.paz?u.paz.testa*(strano?strano[1]:1):1;
    // inerzia: il busto si piega dove accelera o frena, e gli urti lo spostano; le gambe si riadattano (piedi)
    const piedi=IN_PIEDI.has(n)&&Math.abs(q[2])<3&&Math.abs(corpo-1)<.02;{const t=piedi?1:0,c=v=>Math.max(-.17,Math.min(.17,v)),m3=morb(.14,dt);e.lx+=(c(e.ax*.021)*t+e.ux-e.lx)*m3;e.lz+=(c(e.az*.021)*t+e.uz-e.lz)*m3;const s=Math.pow(.02,dt);e.ux*=s;e.uz*=s}
    if(piedi){this.piega(e);this.piedi(e,dt)}else e.pp=null;
@@ -97,6 +102,10 @@ class Partita extends Scena3{
  rotola(b,ferma){const v=this.bola?V.sub(b,this.bola):[0,0,0],D=Math.hypot(...v);
   if(!ferma&&D>1e-3&&D<4){const ax=V.cr([0,1,0],v.map(q=>q/D)),n=Math.hypot(...ax);if(n>1e-3){const a=Math.min(.9,D/.13),c=Math.cos(a),s=Math.sin(a),[x,y,z]=ax.map(q=>q/n),R=[[c+x*x*(1-c),x*y*(1-c)-z*s,x*z*(1-c)+y*s],[y*x*(1-c)+z*s,c+y*y*(1-c),y*z*(1-c)-x*s],[z*x*(1-c)-y*s,z*y*(1-c)+x*s,c+z*z*(1-c)]],o=this.rot;this.rot=R.map(r=>[0,1,2].map(j=>r[0]*o[0][j]+r[1]*o[1][j]+r[2]*o[2][j]))}}
   if(D>1e-3&&D<4)this.vbola=v;this.bola=b}
+ /** gira il busto sopra il bacino di [a] radianti (attorno alla verticale): meta' alla vita, tutto dal petto in su, braccia comprese */
+ torci(e,a){const o=e.o,q=[0,1,2].map(r=>o[r*4]*0+o[r*4+1]*1.085+o[r*4+3]);for(let b=1;b<11;b++){const w=b==1?a*.5:a,c=Math.cos(w),s=Math.sin(w),k=b*12;for(let j=0;j<4;j++){const x=o[k+j]-(j==3?q[0]:0),z=o[k+8+j]-(j==3?q[2]:0);o[k+j]=c*x+s*z+(j==3?q[0]:0);o[k+8+j]=-s*x+c*z+(j==3?q[2]:0)}}}
+ /** corsa radente: fra un passo e l'altro il corpo si stacca pochi centimetri, non quindici (25/12: sembravano fluttuare) */
+ basso(e){const o=e.o;let m=9;for(let l=0;l<2;l++){const r=(15+l)*12,x=l?-.105:.105;for(const z of[-.05,.05,.16])m=Math.min(m,o[r+4]*x+o[r+6]*z+o[r+7])}if(m>.024){const d=(m-.024)*.74;for(let r=7;r<204;r+=12)o[r]-=d}}
  /** inclina tutto il corpo attorno ai piedi: (lx,lz) = verso e radianti */
  piega(e){const a=Math.hypot(e.lx,e.lz);if(a<.004)return;const ax=e.lz/a,az=-e.lx/a,c=Math.cos(a),s=Math.sin(a),t=1-c,R=[c+ax*ax*t,-az*s,ax*az*t,az*s,c,-ax*s,ax*az*t,ax*s,c+az*az*t],o=e.o;
   for(let r=0;r<204;r+=12){o[r+3]-=e.x;o[r+11]-=e.z;for(let j=0;j<4;j++){const p=o[r+j],q=o[r+4+j],w=o[r+8+j];o[r+j]=R[0]*p+R[1]*q+R[2]*w;o[r+4+j]=R[3]*p+R[4]*q+R[5]*w;o[r+8+j]=R[6]*p+R[7]*q+R[8]*w}o[r+3]+=e.x;o[r+11]+=e.z}}
@@ -107,7 +116,7 @@ class Partita extends Scena3{
   for(let l=0;l<2;l++){const s=l?-1:1,p=P[l],c=pt(15+l,s*.105,0,.05),y=Math.min(c[1],pt(15+l,s*.105,0,-.05)[1],pt(15+l,s*.105,0,.16)[1]);
    const vp=p.cx===undefined?0:Math.hypot(c[0]-p.cx,c[2]-p.cz)/Math.max(dt,.004);p.cx=c[0];p.cz=c[2];
    if(p.su){const dx=p.x-c[0],dz=p.z-c[2];if(y>.045||Math.hypot(dx,dz)>.20||vp>4.5)p.su=false;else{p.ox=dx;p.oz=dz}}
-   if(!p.su){const k=Math.pow(.0004,dt);p.ox=(p.ox||0)*k;p.oz=(p.oz||0)*k;if(y<.022&&vp<1.8){p.su=true;p.x=c[0]+p.ox;p.z=c[2]+p.oz}}
+   if(!p.su){const k=Math.pow(.0004,dt);p.ox=(p.ox||0)*k;p.oz=(p.oz||0)*k;if(y<.026&&vp<Math.max(1.8,.42*(e.v||0))){p.su=true;p.x=c[0]+p.ox;p.z=c[2]+p.oz}}
    const oy=y<-.010?-.010-y:0;if(Math.abs(p.ox)+Math.abs(p.oz)+oy<.002)continue;this.gamba(o,l,s,[p.ox,oy,p.oz],pt)}}
  gamba(o,l,s,d,pt){const H=pt(11+l,s*.092,.955,0),K=pt(13+l,s*.098,.512,.004),C=pt(15+l,s*.10,.082,-.018),a=.4433,b=.4306;let T=V.sub([C[0]+d[0],C[1]+d[1],C[2]+d[2]],H),D=Math.hypot(...T);const M=(a+b)*.9985,q=Math.min(M,Math.max(.12,D));T=T.map(v=>v/D);
   const A2=T.map((v,j)=>H[j]+v*q),x=(a*a-b*b+q*q)/(2*q),h=Math.sqrt(Math.max(0,a*a-x*x));let p=V.sub(K,H);const t=V.dt(p,T);p=p.map((v,j)=>v-T[j]*t);let n=Math.hypot(...p);if(n<1e-4){const r=(15+l)*12;p=[o[r+2],o[r+6],o[r+10]];const w=V.dt(p,T);p=p.map((v,j)=>v-T[j]*w);n=Math.hypot(...p)||1}

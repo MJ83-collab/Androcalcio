@@ -25,6 +25,7 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Partita", "Come giocare o simulare le tue partite.",
             listOf(
+                "Quando giochi tu un'occasione il campo è lo stesso della partita: stile, telecamera, divise e stadio non cambiano. A sinistra appoggi il dito dove vuoi e nasce la leva. In attacco: TIRO e PASSAGGIO si caricano tenendo premuto (il passaggio lungo parte alto), FILTRANTE manda la palla nello spazio, SCATTO fa correre di più ma allunga la palla. In difesa: CONTRASTO, SCIVOLATA, CAMBIA giocatore e SCATTO. AUTO lascia fare al computer.",
                 "Le azioni si costruiscono con almeno due passaggi e su azione nessuno tira da oltre 29 metri, tranne un raro gol da centrocampo quando il portiere è fuori dai pali. Sui tiri lunghi il portiere aspetta in guardia, si sposta e si tuffa all'ultimo. Nello stile 83Kfake ha i guantoni.",
                 "Il giorno della partita scegli: Simula partita (cronaca veloce a testo con «salta al risultato»), Simula in 2D oppure gioca dal vivo in 3D.",
                 "Puoi decidere ogni volta se giocare dal vivo o simulare, anche per le coppe europee. Le altre squadre sono simulate dal motore.",

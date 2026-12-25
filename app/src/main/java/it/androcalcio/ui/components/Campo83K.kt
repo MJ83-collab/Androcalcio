@@ -214,7 +214,8 @@ private class Regista83K {
         }
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
         val stato = Scena83K.stato(q.bx, q.by, if (q.scenetta) -3f else q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
-            con?.takeIf { !q.pulito && metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
+            // cerchio a terra: chi comandi tu (azione giocata), altrimenti chi ha la palla
+            gioc.withIndex().filter { it.value.mio }.singleOrNull()?.index ?: con?.takeIf { !q.pulito && metri(it.value, q.bx, q.by) < 3f }?.index ?: -1, uomini,
             carta = carta(q, gioc.size), cane = cane?.let { b -> Scena83K.Cane(b.x, b.y, b.versoX, b.mossa, b.k, b.pallina, b.corda, b.oggetti.map { (it.first.ordinal + (if (it.bocca) 1000 else (if (it.palleggio) 2000 else 0) + (if (it.mano >= 0) 10 * (gioc.size + 5 + it.mano) else 0))) to it.second } + carta(q, gioc.size), b.battuta, b.parla) }, cine = q.cine,
             tiene = tiene, come = if (tiene < 0) 0 else if (q.tiene == -999L) 2 else 1, occhi = q.guardano,
             barella = q.soccorsi?.let { so -> it.androcalcio.engine.Soccorsi.barella(so.x, so.y, so.caso, so.t)?.let { b -> val n = elenco.indexOfFirst { o -> o.id == MEDICO }

@@ -28,9 +28,9 @@ class DifesaPortieriTest {
 
     @Test fun sullaParataLeManiArrivanoSullaPalla() {
         for (y in listOf(0.45f, 0.47f, 0.54f, 0.55f)) for (id in 1L..20L) {
-            val t = tiro(ScenaTiro.Esito.PARATA, y, id = id).let { it.copy(t = it.volo) }; val m = Portieri.mossa(t)
+            val t = tiro(ScenaTiro.Esito.PARATA, y, id = id).let { it.copy(aY = Portieri.raggiungibile(it)) }.let { it.copy(t = it.volo) }; val m = Portieri.mossa(t)
             val mani = Portieri.posizione(t).second + Portieri.lato(t) * m.reach / Falso3D.LARGHEZZA
-            if (m.lati && Portieri.lontano(t) > m.reach) assertEquals("$m", y, mani, 0.004f)
+            if (m.lati && Portieri.lontano(t) > m.reach) assertEquals("$m", t.aY, mani, 0.004f)
         }
     }
 

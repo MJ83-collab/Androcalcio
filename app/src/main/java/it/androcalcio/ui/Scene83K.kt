@@ -70,7 +70,7 @@ private fun secondi(chiave: Any): Float {
 }
 
 /** Un giocatore vero (volto, pelle, capelli, numero, divisa della partita) messo in una scena. */
-private class Vestiti(val casa: Team, val ospiti: Team, val mappa: Map<String, AvatarGen.Spec>) {
+internal class Vestiti(val casa: Team, val ospiti: Team, val mappa: Map<String, AvatarGen.Spec>) {
     val colori = maglie(casa, ospiti)
     val portieri = OminiVolto.magliaPortiere(casa.name, listOf(colori.first.first.argb(), colori.second.first.argb())).let { a ->
         Color(a) to Color(OminiVolto.magliaPortiere(ospiti.name, listOf(colori.first.first.argb(), colori.second.first.argb(), a))) }

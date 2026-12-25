@@ -748,7 +748,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             vm.proDiscorso(it); discorsoFatto = true; palla.sim?.secondoTempo(); vm.setLivePaused(false)
         }
     }
-    if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away) { es, chi -> vm.azioneLive(es, chi) } }
+    if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away, m.hg, m.ag, orologio, cond?.sera == true, tifoVista) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
     if (m.rigoreInAttesa == null) m.parataInAttesa?.let { pa -> ParataLiveDialog(pa) { vm.parataLive(it) } }
     m.piazzatoInAttesa?.let { pz -> PiazzatoLiveDialog(pz) { vm.piazzatoLive(it) } }   // piazzati giocabili (Marco 09/12)
