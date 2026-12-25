@@ -22,6 +22,17 @@ class MainActivity : ComponentActivity() {
         vm.setLivePaused(true)
     }
 
+    /** Controller (25/12): prima chi è a schermo, poi i menu. A = tocca la voce scelta. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (it.androcalcio.ui.Controller.tasto(event)) return true
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_A) {
+            super.dispatchKeyEvent(android.view.KeyEvent(event.downTime, event.eventTime, event.action, android.view.KeyEvent.KEYCODE_DPAD_CENTER, event.repeatCount)); return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+    override fun dispatchGenericMotionEvent(ev: android.view.MotionEvent): Boolean = it.androcalcio.ui.Controller.movimento(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean { it.androcalcio.ui.Controller.inUso = false; return super.dispatchTouchEvent(ev) }
+
     /** Schermo intero: barre di sistema nascoste (in alto ora e batteria, in basso tasti e icone); si vedono un momento trascinando dal bordo. */
     private fun schermoIntero() {
         // Il contenuto arriva fino ai bordi dello schermo (anche sotto la barra delle app dei tablet) e si estende sotto l'eventuale notch
@@ -55,13 +66,18 @@ class MainActivity : ComponentActivity() {
         it.androcalcio.ui.Lingua.carica(this)
         it.androcalcio.ui.Grafica.carica(this)
         it.androcalcio.ui.EffettiScelti.carica(this)
+        it.androcalcio.ui.Controller.carica(this)
         schermoIntero()
         setContent {
             AndrocalcioTheme {
                 // Schermo intero, ma niente sotto il foro della fotocamera dei telefoni (sui tablet di solito non c'è)
                 androidx.compose.foundation.layout.Box(
                     androidx.compose.ui.Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.displayCutout)
-                ) { AndrocalcioApp() }
+                ) {
+                    val base = androidx.compose.foundation.LocalIndication.current
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides
+                        ((base as? androidx.compose.foundation.IndicationNodeFactory)?.let { b -> it.androcalcio.ui.BordoController(b) } ?: base)) { AndrocalcioApp() }
+                }
             }
         }
     }

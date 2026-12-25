@@ -194,7 +194,7 @@ fun HomePc(team: Team, season: String, prossima: MatchResult?, avversario: Team?
         }
         // Altre voci: piccole targhe in due colonne
         val altre = listOf(Screen.CAMPIONATI, Screen.VIVAIO, Screen.PRESTITI, Screen.COMMERCIALE, Screen.MAGLIE, Screen.RELAZIONI, Screen.OBIETTIVI, Screen.PRO,
-            Screen.SOCIETA, Screen.NAZIONALI, Screen.SQUADRE, Screen.ALBO, Screen.STATISTICHE, Screen.EDITOR, Screen.EDITOR_CARRIERA, Screen.PROFILO, Screen.GUIDA, Screen.OPZIONI)
+            Screen.SOCIETA, Screen.NAZIONALI, Screen.SQUADRE, Screen.ALBO, Screen.STATISTICHE, Screen.EDITOR, Screen.EDITOR_CARRIERA, Screen.PROFILO, Screen.GUIDA, Screen.OPZIONI, Screen.COMANDI)
         altre.chunked(2).forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 r.forEach { s -> Targa(s.label, s.tint, Modifier.weight(1f)) { go(s) } }

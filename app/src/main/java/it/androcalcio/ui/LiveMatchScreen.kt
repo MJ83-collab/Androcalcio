@@ -748,6 +748,16 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             vm.proDiscorso(it); discorsoFatto = true; palla.sim?.secondoTempo(); vm.setLivePaused(false)
         }
     }
+    // Controller durante la partita: pausa e telecamera (di partenza Menu e Vista)
+    val ctxPad = androidx.compose.ui.platform.LocalContext.current
+    val lettorePad = androidx.compose.runtime.remember { it.androcalcio.engine.Comandi.Lettore({ Controller.mappa }, { it.androcalcio.engine.Comandi.Fase.PARTITA }) { a, giu ->
+        if (giu) when (a) {
+            it.androcalcio.engine.Comandi.Azione.PAUSA -> vm.live.value?.let { l -> vm.setLivePaused(!l.paused) }
+            it.androcalcio.engine.Comandi.Azione.TELECAMERA -> Telecamera.prossima(ctxPad)
+            else -> Unit
+        }
+    } }
+    AscoltaController { t, giu -> lettorePad.evento(t, giu); false }
     if (m.rigoreInAttesa == null) m.azioneInAttesa?.let { a -> AzioneGiocabile(a, m.home, m.away, m.hg, m.ag, orologio, cond?.sera == true, tifoVista) { es, chi -> vm.azioneLive(es, chi) } }
     m.rigoreInAttesa?.let { r -> RigoreLiveDialog(r, if (r.casaTira) m.home.shortName else m.away.shortName) { vm.rigoreLive(it) } }
     if (m.rigoreInAttesa == null) m.parataInAttesa?.let { pa -> ParataLiveDialog(pa) { vm.parataLive(it) } }

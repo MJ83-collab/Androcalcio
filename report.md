@@ -5,10 +5,19 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 25/12/2026: 0.9.188 / 197). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 25/12/2026: 0.9.189 / 198). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (25/12 notte, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.188", "0.9.187" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (corsa, portiere, azione giocata da lui). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per il gameplay serve Opus.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.189", "0.9.188" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (controller, corsa, portiere, azione giocata da lui). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per il gameplay serve Opus.
+
+## 0.9.189 / 198 (25/12 notte, Opus): controller
+- **Richiesta di Marco**: controller Luna e Xbox, guida ai comandi, tasti modificabili, di partenza quelli di FC 27 su Xbox (schema Classic, controllato su due guide).
+- `engine/Comandi.kt`: azioni, combinazioni, scambio dei doppioni, salvataggio (`comandi_pad` nelle preferenze). `ui/Controller.kt`: tasti, grilletti (tasto o leva), leve, ascolto; `Controller.Finestra` serve nei Dialog, che ricevono da soli i comandi.
+- Schermata nuova **Comandi** (Gioco): collegamento, prova tasti, modifica, ripristino.
+- `Giocata.azione`: cross, passaggio teso, filtrante alto, tiro a giro, pallonetto, protezione, scatto controllato, inserimento; in difesa contieni, temporeggia, raddoppio, contrasto deciso, uscita del portiere, cambio con la leva destra.
+- Menu: croce o leva, A sceglie, B indietro; bordo giallo sulla voce scelta (`BordoController`). In partita Menu = pausa, Vista = telecamera.
+- Provato: test del motore e traduzioni, build. NON provato: nessun controller vero; menu col controller; scritte sui rigori, parate e punizioni (finestre a scelta).
+- Non ci sono: mosse di abilita' sulla leva destra, tattiche sulla croce.
 
 ## 0.9.188 / 197 (25/12 notte, Opus): gameplay
 - **Richiesta di Marco**: gameplay come FC 27. Detto a Marco che quel livello pieno non e' raggiungibile (niente motion capture); ci si avvicina a passi.

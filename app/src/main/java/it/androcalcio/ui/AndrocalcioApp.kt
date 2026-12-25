@@ -171,7 +171,8 @@ enum class Screen(val label: String, val icon: ImageVector, val desc: String, va
     PRO("Centro Pro", Icons.Filled.Star, "Dati, fair play, giovani, promesse, eventi", Color(0xFF1565C0)),
     GUIDA("Guida", Icons.Filled.Info, "Come si gioca, sezione per sezione", Color(0xFF546E7A)),
     PROFILO("Profilo allenatore", Icons.Filled.AccountCircle, "Carriera, titoli, cerca lavoro", Color(0xFF37474F)),
-    EDITOR_CARRIERA("Editor in carriera", Icons.Filled.Edit, "Morale, cure, svincoli, strutture", Color(0xFF616161))
+    EDITOR_CARRIERA("Editor in carriera", Icons.Filled.Edit, "Morale, cure, svincoli, strutture", Color(0xFF616161)),
+    COMANDI("Comandi", Icons.Filled.Settings, "Controller: guida e tasti", Color(0xFF2F6F9F))
 }
 
 private val bottomTabs = listOf(
@@ -866,6 +867,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     AvversarioScreen(consigli, exAvv.analista, exAvv.meteo, exAvv.meteoPartita)
                 }
                 Screen.GUIDA -> GuidaScreen()
+                Screen.COMANDI -> ComandiScreen()
                 Screen.PROFILO -> team?.let { ProfiloAllenatoreScreen(vm, it.id) }
                 Screen.EDITOR_CARRIERA -> {
                     val tuttiG by vm.allPlayers.collectAsStateWithLifecycle()
@@ -1089,7 +1091,7 @@ fun HomeScreen(
             Screen.CALENDARIO, Screen.FINANZE, Screen.DIRIGENZA, Screen.STAFF, Screen.STATISTICHE, Screen.NAZIONALI, Screen.EDITOR,
             Screen.STRUTTURE, Screen.STADIO, Screen.EUROPA, Screen.CAMPIONATI, Screen.RELAZIONI, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.PRO, Screen.GIORNALE, Screen.PRESTITI,
             Screen.POSTA, Screen.SOCIETA, Screen.SQUADRE, Screen.SALVATAGGI, Screen.ALBO, Screen.GUIDA, Screen.OPZIONI,
-            Screen.PROFILO, Screen.EDITOR_CARRIERA
+            Screen.PROFILO, Screen.EDITOR_CARRIERA, Screen.COMANDI
         )
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(if (AC.pc7) 8.dp else 12.dp)) {

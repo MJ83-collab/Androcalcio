@@ -54,7 +54,7 @@ enum class Tema(val label: String, val colore: Color, val voci: List<Screen>) {
     STAFF("Staff", Color(0xFF8E5BC8), listOf(Screen.STAFF, Screen.PREPARATORI, Screen.FISIO, Screen.PSICOLOGO, Screen.ANALISTA, Screen.GIARDINIERE)),
     CLUB("Club", Color(0xFF2F7FE0), listOf(Screen.SOCIETA, Screen.DIRIGENZA, Screen.FINANZE, Screen.COMMERCIALE, Screen.OBIETTIVI, Screen.STADIO, Screen.STRUTTURE, Screen.MAGLIE, Screen.TIFOSERIE, Screen.PRO)),
     NOTIZIE("Notizie", Color(0xFFD0365E), listOf(Screen.POSTA, Screen.GIORNALE, Screen.RELAZIONI, Screen.STATISTICHE, Screen.ALBO)),
-    GIOCO("Gioco", Color(0xFF6E8291), listOf(Screen.PROFILO, Screen.SALVATAGGI, Screen.OPZIONI, Screen.GUIDA, Screen.EDITOR, Screen.EDITOR_CARRIERA));
+    GIOCO("Gioco", Color(0xFF6E8291), listOf(Screen.PROFILO, Screen.SALVATAGGI, Screen.OPZIONI, Screen.GUIDA, Screen.COMANDI, Screen.EDITOR, Screen.EDITOR_CARRIERA));
 
     companion object {
         fun di(s: Screen): Tema? = values().firstOrNull { s in it.voci }

@@ -232,6 +232,7 @@ fun IngressoInCampo(casa: Team, ospiti: Team, undiciCasa: List<it.androcalcio.da
     var fase by remember { mutableStateOf(0) }            // 0 ingresso, 1 foto della squadra di casa, 2 foto degli ospiti
     val fine by androidx.compose.runtime.rememberUpdatedState(onFine)
     fun avanti() { if (moderno && fase < 2) fase++ else fine() }
+    AscoltaController(tutto = true) { t, giu -> if (giu && t == it.androcalcio.engine.Comandi.Tasto.A) avanti(); true }
     androidx.compose.runtime.DisposableEffect(moderno) { if (moderno) StilePartita.scenaSopra++; onDispose { if (moderno) StilePartita.scenaSopra-- } }
     LaunchedEffect(fase) {
         if (moderno && fase == 0) { delay(400); var n = 0; while (StilePartita.prepara && n++ < 250) delay(100) }   // il conto parte quando lo stadio è pronto

@@ -90,10 +90,42 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     val portiere get() = uomini[11]
 
     // ---------------------------------------------------------------- comandi
+    /** Tasti tenuti premuti col controller (vedi [Comandi]). */
+    private val tenuti = HashSet<Comandi.Azione>()
+    private var variante = Comandi.Azione.TIRO
+    private var taglio = -1; private var taglioT = 0f
+    private fun tiene(a: Comandi.Azione) = a in tenuti
+
+    /** Un'azione dal controller, premuta o rilasciata. */
+    fun azione(a: Comandi.Azione, giu: Boolean) {
+        if (giu) tenuti += a else tenuti -= a
+        when (a) {
+            Comandi.Azione.PASSAGGIO, Comandi.Azione.TESO -> carico('P', a, giu)
+            Comandi.Azione.CROSS -> carico('C', a, giu)
+            Comandi.Azione.FILTRANTE, Comandi.Azione.FILTRANTE_ALTO -> carico('F', a, giu)
+            Comandi.Azione.TIRO, Comandi.Azione.TIRO_GIRO, Comandi.Azione.PALLONETTO -> carico('T', a, giu)
+            Comandi.Azione.SCATTO, Comandi.Azione.SCATTO_DIF -> scatta = giu
+            Comandi.Azione.SMARCA -> if (giu && tuAttacchi && fine == null) { (5..10).filter { it != possesso && it != destinato }.minByOrNull { d(uomini[it], px, py) - dir * uomini[it].x * 0.5f }?.let { taglio = it; taglioT = 2.4f } }
+            Comandi.Azione.CONTRASTO -> if (giu) premi('P')
+            Comandi.Azione.DURO -> if (giu && !tuAttacchi && fine == null && tiro == null) contrasta(true)
+            Comandi.Azione.SCIVOLATA -> if (giu) premi('T')
+            Comandi.Azione.CAMBIA -> if (giu) premi('F')
+            else -> Unit
+        }
+    }
+    private fun carico(t: Char, a: Comandi.Azione, giu: Boolean) { if (!tuAttacchi) return; if (giu) { premi(t); if (tasto == t) variante = a } else lascia(t) }
+
+    /** Leva destra: in difesa sceglie l'uomo in quella direzione. */
+    fun scegliVerso(x: Float, y: Float) {
+        if (tuAttacchi || fine != null || tiro != null) return
+        val u = uomini[scelto]; val l = hypot(x, y).coerceAtLeast(0.01f)
+        (12..21).filter { it != scelto }.map { it to uomini[it] }.filter { (_, q) -> (q.x - u.x) * x + (q.y - u.y) * y > 0.5f * l * hypot(q.x - u.x, q.y - u.y) }.minByOrNull { (_, q) -> hypot(q.x - u.x, q.y - u.y) }?.let { scelto = it.first }
+    }
+
     fun premi(t: Char) {
         if (fine != null || tiro != null || tiraFra >= 0f) return
         when (t) {
-            'T', 'P', 'F' -> if (tuAttacchi) { tasto = t; carica = 0f } else if (t == 'T') scivola() else if (t == 'P') contrasta() else scelto = vicinoAllaPalla(11..21, scelto)
+            'T', 'P', 'F', 'C' -> if (tuAttacchi) { if (tasto == ' ') { tasto = t; carica = 0f; variante = Comandi.Azione.TIRO } } else if (t == 'T') scivola() else if (t == 'P') contrasta() else scelto = vicinoAllaPalla(11..21, scelto)
             'L' -> { esito = -1; chiusa = true }
         }
     }
@@ -101,11 +133,12 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         if (tasto != t) return
         val c = carica; tasto = ' '; carica = 0f
         if (fine != null || possesso !in 0..10) return
-        when (t) { 'T' -> preparaTiro(c, true); 'P' -> passa(c, false); 'F' -> passa(c, true) }
+        when (t) { 'T' -> preparaTiro(c, true); 'P' -> passa(c, false, false); 'F' -> passa(c, true, variante == Comandi.Azione.FILTRANTE_ALTO); 'C' -> passa(max(0.35f, c), false, true) }
+        variante = Comandi.Azione.TIRO
     }
 
     /** Passaggio al compagno nella direzione della leva; tenendo premuto parte alto. Filtrante: nello spazio davanti a lui. */
-    private fun passa(c: Float, filtrante: Boolean) {
+    private fun passa(c: Float, filtrante: Boolean, alto: Boolean) {
         val o = uomini[possesso]
         val conLeva = hypot(levaX, levaY) > 0.25f
         val gx = if (conLeva) levaX else cos(o.guarda); val gy = if (conLeva) levaY else sin(o.guarda); val gl = hypot(gx, gy).coerceAtLeast(0.01f)
@@ -114,15 +147,15 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
             val ang = 1f - (dx * gx + dy * gy) / (l * gl)
             ang * 34f + abs(l - (8f + 22f * c)) * 0.35f + (if (chiuso(o, u)) 5f else 0f) + (if (filtrante && dir * dx < 0f) 12f else 0f)
         } ?: return
-        lancia(a, c > 0.45f, filtrante)
+        lancia(a, alto || (c > 0.45f && variante != Comandi.Azione.TESO), filtrante, if (variante == Comandi.Azione.TESO) 1.28f else 1f)
     }
     private fun chiuso(da: Uomo, a: Uomo): Boolean { val l = d(da, a.x, a.y).coerceAtLeast(1f)
         return (12..21).any { k -> val q = uomini[k]; val t = (((q.x - da.x) * (a.x - da.x) + (q.y - da.y) * (a.y - da.y)) / (l * l)).coerceIn(0.1f, 0.95f); d(q, da.x + (a.x - da.x) * t, da.y + (a.y - da.y) * t) < 1.3f } }
 
-    private fun lancia(a: Int, alto: Boolean, avanti: Boolean) {
+    private fun lancia(a: Int, alto: Boolean, avanti: Boolean, forza: Float = 1f) {
         val o = uomini[possesso]; val u = uomini[a]
         var tx = u.x; var ty = u.y; val l0 = d(u, px, py)
-        val v0 = if (alto) 17f else (11f + l0 * 0.45f).coerceAtMost(24f)
+        val v0 = if (alto) 17f else (11f + l0 * 0.45f).coerceAtMost(24f) * forza
         repeat(3) { val t = hypot(tx - px, ty - py) / v0
             tx = u.x + u.vx * t + (if (avanti) dir * min(9f, 3f + 5f * t) else 0f); ty = u.y + u.vy * t }
         tx = tx.coerceIn(1.5f, 103.5f); ty = ty.coerceIn(1.5f, 66.5f)
@@ -134,7 +167,8 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         if (tuAttacchi) scelto = a
     }
 
-    private fun preparaTiro(c: Float, utente: Boolean) { potenza = if (c < 0.05f) 0.35f else c; tiraUtente = utente; tiraFra = 0.14f; val o = uomini[possesso]; gesto(o, Animazioni.Gesto.CALCIO); o.gestoT = 0.16f
+    private var stileTiro = Comandi.Azione.TIRO
+    private fun preparaTiro(c: Float, utente: Boolean) { stileTiro = if (utente) variante else Comandi.Azione.TIRO; potenza = if (c < 0.05f) 0.35f else c; tiraUtente = utente; tiraFra = 0.14f; val o = uomini[possesso]; gesto(o, Animazioni.Gesto.CALCIO); o.gestoT = 0.16f
         o.guarda = atan2(34f - o.y, porta - o.x) }
 
     /** Qualità 0,2..2,6 di una conclusione da qui: distanza, angolo, uomini davanti, potenza giusta. */
@@ -148,18 +182,20 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     }
 
     private fun calcia() {
-        val o = uomini[possesso]; val f = qualita(o, potenza)
+        val o = uomini[possesso]; val lontano = hypot(porta - o.x, 34f - o.y); val giro = stileTiro == Comandi.Azione.TIRO_GIRO; val sotto = stileTiro == Comandi.Azione.PALLONETTO
+        // a giro rende dal limite in diagonale; il pallonetto solo col portiere uscito, altrimenti è un regalo
+        val f = qualita(o, potenza) * (if (giro) (if (lontano in 13f..25f && abs(o.y - 34f) > 4f) 1.22f else 0.85f) else if (sotto) (if (abs(porta - portiere.x) > 5f && lontano > 7f) 1.35f else 0.6f) else 1f)
         val pg = (pGoal * f * (if (tiraUtente) 1.15 else 1.0)).coerceIn(0.01, 0.85)
         val storto = if (tiraUtente && potenza > 0.92f) 0.72 else 0.45
         val r = caso.nextDouble()
         val es = if (r < pg) ScenaTiro.Esito.GOL else if (r < pg + (1 - pg) * (1 - storto)) ScenaTiro.Esito.PARATA else ScenaTiro.Esito.FUORI
         val lato = if (tiraUtente && abs(levaY) > 0.25f) sign(levaY) else if (caso.nextBoolean()) 1f else -1f
-        val alto = potenza > 0.7f; val gk = portiere
+        val alto = sotto || potenza > 0.7f; val gk = portiere
         val aX = when (es) { ScenaTiro.Esito.GOL -> 1.012f; ScenaTiro.Esito.PARATA -> 0.955f; else -> 1.03f }.let { if (casaAttacca) it else 1f - it }
         val aY = when (es) { ScenaTiro.Esito.GOL -> 0.5f + lato * (0.030f + 0.012f * caso.nextFloat()); ScenaTiro.Esito.PARATA -> 0.5f + lato * (0.010f + 0.030f * caso.nextFloat()); else -> 0.5f + lato * (0.066f + 0.03f * caso.nextFloat()) }
-        val metri = hypot(aX * 105f - px, aY * 68f - py); val volo = (metri / (17f + 13f * potenza)).coerceAtLeast(0.18f)
+        val metri = hypot(aX * 105f - px, aY * 68f - py); val volo = (metri / (if (sotto) 11f else if (giro) 15f + 9f * potenza else 17f + 13f * potenza)).coerceAtLeast(0.18f)
         val p = gk.chi?.let { Portieri.dati(it) } ?: Portieri.Dati()
-        var t = ScenaTiro.Tiro(casaAttacca, es, px / 105f, py / 68f, aX, aY, 0f, volo, o.chi?.id ?: 0L, alto, gkX = gk.x / 105f, gkY = gk.y / 68f, portiere = p)
+        var t = ScenaTiro.Tiro(casaAttacca, es, px / 105f, py / 68f, aX, aY, 0f, volo, o.chi?.id ?: 0L, alto, if (sotto) TipoGol.Tipo.PALLONETTO else if (giro) TipoGol.Tipo.A_GIRO else TipoGol.Tipo.RASOTERRA, gkX = gk.x / 105f, gkY = gk.y / 68f, portiere = p)
         if (es == ScenaTiro.Esito.PARATA) t = t.copy(aY = Portieri.raggiungibile(t), tiratoreId = t.tiratoreId.takeIf { it != 0L } ?: 7L)
         // la palla finisce proprio dove sono le mani in quell'istante
         if (es == ScenaTiro.Esito.PARATA) { val q = t.copy(t = t.volo); t = if (Portieri.trattiene(q)) Portieri.pallaInMano(q).let { m -> t.copy(aX = m.first, aY = m.second) } else t.copy(aX = Portieri.posizione(q).first) }
@@ -168,11 +204,11 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     }
 
     /** Contrasto in piedi: allunga il piede; se la palla è lì la prende quasi sempre. */
-    private fun contrasta() {
+    private fun contrasta(duro: Boolean = false) {
         val u = uomini[scelto]; if (u.fermo > 0f) return
         gesto(u, Animazioni.Gesto.CONTRASTO); val k = d(u, px, py)
-        if (k < 2.0f && pz < 0.8f && caso.nextFloat() < (0.80f - 0.18f * k + ((u.chi?.en ?: 60) - 60) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = scelto; return }
-        u.fermo = 0.38f; spingi(u, 3.5f)
+        if (k < (if (duro) 2.5f else 2.0f) && pz < 0.8f && caso.nextFloat() < (0.80f - 0.18f * k + (if (tiene(Comandi.Azione.TEMPOREGGIA)) 0.10f else 0f) + ((u.chi?.en ?: 60) - 60) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = scelto; return }
+        u.fermo = if (duro) 0.75f else 0.38f; spingi(u, if (duro) 4.8f else 3.5f)
     }
     private fun scivola() {
         val u = uomini[scelto]; if (u.fermo > 0f) return
@@ -193,7 +229,7 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         val t = tiro
         if (t != null) { scenaTiro(t, dt); return }
         if (fine != null) { fineT += dt; if (fineT > 1.5f) chiusa = true }
-        tempo += dt; daCalcio += dt
+        tempo += dt; daCalcio += dt; taglioT -= dt; if (taglioT <= 0f) taglio = -1
         if (tasto != ' ') carica = min(1f, carica + dt / 0.75f)
         if (fine == null && tempo > massimo) { if (possesso in 0..10 && tiraFra < 0f) { if (tuAttacchi) preparaTiro(0.5f, false) else preparaTiro(0.55f, false) } else if (possesso < 0) chiudi(2, "TEMPO SCADUTO") }
         if (tiraFra >= 0f) { tiraFra -= dt; if (tiraFra <= 0f && possesso in 0..10) { calcia(); return } }
@@ -204,10 +240,11 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     /** Leva: il corpo risponde subito. Cambia velocità a 26 m/s² (da fermo a piena corsa in un quarto di secondo), un po' meno in scatto con la palla. */
     private fun comanda(u: Uomo, dt: Float) {
         val l = hypot(levaX, levaY); val conPalla = possesso == u.posto
-        val v = if (l < 0.12f || u.fermo > 0f) 0f else (if (scatta) u.scatto else u.passo) * (if (conPalla) 0.93f else 1f) * min(1f, 0.35f + l * 0.75f)
+        val v = if (l < 0.12f || u.fermo > 0f) 0f else (if (tiene(Comandi.Azione.PROTEGGI) && conPalla) u.passo * 0.52f else if (tiene(Comandi.Azione.TEMPOREGGIA)) u.passo * (if (scatta) 0.95f else 0.66f)
+            else if (scatta) u.scatto else if (tiene(Comandi.Azione.CONTROLLATA)) u.passo + (u.scatto - u.passo) * 0.55f else u.passo) * (if (conPalla) 0.93f else 1f) * min(1f, 0.35f + l * 0.75f)
         val a = if (conPalla && scatta) 20f else 26f
         accelera(u, if (l < 0.12f) 0f else levaX / l * v, if (l < 0.12f) 0f else levaY / l * v, a, dt)
-        if (u.v > 0.8f) gira(u, atan2(u.vy, u.vx), 13f, dt)
+        if (tiene(Comandi.Azione.TEMPOREGGIA)) gira(u, atan2(py - u.y, px - u.x), 14f, dt) else if (u.v > 0.8f) gira(u, atan2(u.vy, u.vx), 13f, dt)
     }
     private fun accelera(u: Uomo, tx: Float, ty: Float, a: Float, dt: Float) { val dx = tx - u.vx; val dy = ty - u.vy; val l = hypot(dx, dy); val k = if (l < a * dt) 1f else a * dt / l
         u.vx += dx * k; u.vy += dy * k; u.x = (u.x + u.vx * dt).coerceIn(-1f, 106f); u.y = (u.y + u.vy * dt).coerceIn(-1f, 69f) }
@@ -230,6 +267,7 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
                 tuAttacchi && i == scelto && fine == null && !(possesso < 0 && destinato == i) && tiraFra < 0f -> comanda(u, dt)   // chi riceve va da solo sul pallone, poi lo comandi
                 i == chiHa -> if (tiraFra >= 0f) vai(u, u.x + dir, u.y, 2f, dt) else if (fine == null) portaAI(u, dt) else vai(u, u.x, u.y, 2f, dt)
                 possesso < 0 && i == destinato -> { val t = (d(u, px, py) / 14f).coerceAtMost(1.2f); vai(u, px + pvx * t * 0.8f, py + pvy * t * 0.8f, u.scatto, dt, true) }
+                i == taglio -> vai(u, u.x + dir * 12f, u.y + (34f - u.y) * 0.12f, u.scatto, dt)            // mandato in profondità
                 else -> {
                     // smarcamento: ognuno sale con la palla, gli avanzati restano in linea coi difensori e tagliano verso l'area
                     val sale = dir * (px - (porta - dir * 33f))
@@ -268,11 +306,12 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         for (i in 12..21) { val u = uomini[i]
             val gx = porta - px; val gy = 34f - py; val gl = hypot(gx, gy).coerceAtLeast(1f)
             when {
-                !tuAttacchi && i == scelto && fine == null -> if (hypot(levaX, levaY) > 0.12f) { comanda(u, dt); if (d(u, px, py) < 6f && !scatta) gira(u, atan2(py - u.y, px - u.x), 14f, dt) }
-                    else vai(u, px + gx / gl * 2.2f, py + gy / gl * 2.2f, u.passo * 0.8f, dt, true)       // senza leva accompagna l'azione
+                !tuAttacchi && i == scelto && fine == null -> if (hypot(levaX, levaY) > 0.12f && !tiene(Comandi.Azione.CONTIENI)) { comanda(u, dt); if (d(u, px, py) < 6f && !scatta) gira(u, atan2(py - u.y, px - u.x), 14f, dt) }
+                    else vai(u, px + gx / gl * 2.2f, py + gy / gl * 2.2f, if (tiene(Comandi.Azione.CONTIENI)) (if (scatta) u.scatto else u.passo * 1.05f) else u.passo * 0.8f, dt, true)       // senza leva accompagna l'azione
                 fine != null -> vai(u, u.x, u.y, 2f, dt, true)
                 i == pressa -> { val vic = d(u, px, py); val s = if (tuAttacchi) 0.6f else 0.5f
                     vai(u, px + gx / gl * (if (vic < 4f) 0.6f else 1.5f), py + gy / gl * (if (vic < 4f) 0.6f else 1.5f), u.passo + (u.scatto - u.passo) * s * (if (vic > 5f) 1f else 0.35f), dt, vic < 5f) }
+                i == copre && tiene(Comandi.Azione.RADDOPPIO) -> vai(u, px, py, u.scatto, dt, d(u, px, py) < 5f)
                 i == copre -> vai(u, px + gx / gl * 6f, py + gy / gl * 6f, u.passo, dt, true)
                 else -> {
                     // tiene la linea, stringe verso la palla e prende l'uomo più vicino dalla parte della porta
@@ -287,7 +326,7 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         // contrasto del computer: deve stare attaccato; più sei veloce e più allunghi la palla, più è facile
         if (fine == null && possesso in 0..10) {
             val o = uomini[possesso]; val u = uomini[dentro.first { tuAttacchi || it != scelto }]; val k = d(u, px, py)
-            if (k < 1.15f && u.fermo <= 0f && tiraFra < 0f) { pressione += dt * (if (scatta && tuAttacchi) 1.35f else 0.9f) * (if (tuAttacchi) 1f else 0.45f) * (1f + ((u.chi?.en ?: 60) - (o.chi?.dr ?: 60)) * 0.006f)
+            if (k < 1.15f && u.fermo <= 0f && tiraFra < 0f) { pressione += dt * (if (scatta && tuAttacchi) 1.35f else 0.9f) * (if (tuAttacchi) (if (tiene(Comandi.Azione.PROTEGGI)) 0.35f else if (tiene(Comandi.Azione.CONTROLLATA)) 0.85f else 1f) else if (tiene(Comandi.Azione.RADDOPPIO)) 0.8f else 0.45f) * (1f + ((u.chi?.en ?: 60) - (o.chi?.dr ?: 60)) * 0.006f)
                 if (pressione > 0.60f) { pressione = 0f; if (caso.nextFloat() < 0.42f) { gesto(u, Animazioni.Gesto.CONTRASTO); chiudi(3, if (tuAttacchi) "PALLA PERSA" else "PALLA RECUPERATA!"); possesso = u.posto; daCalcio = 0f } else { gesto(u, Animazioni.Gesto.CONTRASTO); u.fermo = 0.8f } } }
             else pressione = max(0f, pressione - dt * 0.8f)
         }
@@ -295,6 +334,11 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
 
     private fun muoviPortieri(dt: Float) {
         val u = portiere; val dist = hypot(porta - px, 34f - py).coerceAtLeast(1f)
+        if (!tuAttacchi && fine == null && tiene(Comandi.Azione.PORTIERE)) {       // uscita comandata: fino al limite dell'area
+            vai(u, porta - dir * min(15.5f, abs(porta - px)), py.coerceIn(17f, 51f), 6.4f, dt, true)
+            if (d(u, px, py) < 1.3f && pz < 2.2f) { chiudi(3, "USCITA DEL PORTIERE!"); possesso = 11 }
+            return
+        }
         val fuori = if (dist > 25f) 5.5f else if (dist > 12f) 4.4f else 3.2f
         vai(u, porta - dir * fuori, (34f + (py - 34f) * fuori / dist).coerceIn(31.4f, 36.6f), 4.2f, dt, true)
         u.guarda = atan2(py - u.y, px - u.x)
@@ -315,7 +359,7 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         if (possesso >= 0) {
             // palla al piede: un tocco ogni due passi, più lungo in scatto; mai incollata e mai a salti
             val u = uomini[possesso]; val v = u.v; tocco = (tocco + dt * (0.9f + v * 0.22f)) % 1f
-            val l = 0.48f + (0.10f + v * 0.075f) * sin(PI.toFloat() * tocco); val a = if (v > 0.8f) atan2(u.vy, u.vx) else u.guarda
+            val l = 0.48f + (0.10f + v * (if (tiene(Comandi.Azione.CONTROLLATA) || tiene(Comandi.Azione.PROTEGGI)) 0.035f else 0.075f)) * sin(PI.toFloat() * tocco); val a = if (v > 0.8f) atan2(u.vy, u.vx) else u.guarda
             val tx = u.x + cos(a) * l; val ty = u.y + sin(a) * l; val m = hypot(tx - px, ty - py); val k = min(1f, (v + 7f) * dt / m.coerceAtLeast(0.001f))
             pvx = (tx - px) * k / dt; pvy = (ty - py) * k / dt; px += (tx - px) * k; py += (ty - py) * k; pz = max(0f, pz - 3f * dt); pvz = 0f
         } else {

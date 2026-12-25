@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import it.androcalcio.data.Player
 import it.androcalcio.data.Team
 import it.androcalcio.engine.Animazioni
+import it.androcalcio.engine.Comandi
 import it.androcalcio.engine.Giocata
 import it.androcalcio.engine.LiveMatch
 import it.androcalcio.engine.Portieri
@@ -64,11 +68,20 @@ internal fun AzioneGiocabile(a: LiveMatch.AzioneInAttesa, casa: Team, ospiti: Te
     val fineOra by rememberUpdatedState(onFine)
     val moderno = StilePartita.in83K
     DisposableEffect(moderno) { if (moderno) StilePartita.scenaSopra++; onDispose { if (moderno) StilePartita.scenaSopra-- } }
+    // controller: stesse azioni dei tasti a video, più quelle di FC 27
+    val lettore = remember(a) { Comandi.Lettore({ Controller.mappa }, { if (a.tuAttacchi) Comandi.Fase.ATTACCO else Comandi.Fase.DIFESA }) { az, giu -> g.azione(az, giu) } }
+    val scattata = remember(a) { booleanArrayOf(false) }
     LaunchedEffect(a) {
         var prima = 0L; var attesa = 0f
         while (!g.chiusa) withFrameNanos { ns ->
             val dt = if (prima == 0L) 0.008f else ((ns - prima) / 1e9f).coerceIn(0.001f, 0.05f)
             prima = ns
+            if (Controller.inUso) {
+                val (x, y) = nelCampo(g, Controller.lx, Controller.ly); g.levaX = x; g.levaY = y
+                // leva destra: un colpo secco sceglie l'uomo, poi deve tornare al centro
+                val forte = kotlin.math.hypot(Controller.rx, Controller.ry)
+                if (forte > 0.6f && !scattata[0]) { scattata[0] = true; val (u, v) = nelCampo(g, Controller.rx, Controller.ry); g.scegliVerso(u, v) } else if (forte < 0.3f) scattata[0] = false
+            }
             // si parte quando lo stadio è pronto, dopo un attimo per guardare il campo
             if (!StilePartita.prepara) attesa += dt
             if (attesa > 0.6f) { val n = if (dt > 0.02f) 3 else 1; repeat(n) { g.passo(dt / n) } }
@@ -82,7 +95,9 @@ internal fun AzioneGiocabile(a: LiveMatch.AzioneInAttesa, casa: Team, ospiti: Te
         vestiti.omino(u.chi, if (u.chi == null && u.posto % 11 == 0) 10 else u.posto % 11, diCasa, 0f, 0f, "", 0f, 0f).copy(mossa = null, verso = null) } }
     val hud = remember(golCasa, golOspiti, minuto) { Hud3D(casa, ospiti, golCasa, golOspiti, minuto, "") }
     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AgganciaFinestra()
+        AscoltaController(tutto = true) { t, giu -> lettore.evento(t, giu); true }
+        Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); if (Controller.inUso) { Controller.inUso = false; lettore.rilasciaTutto(); g.levaX = 0f; g.levaY = 0f } } }) {
             @Suppress("UNUSED_VARIABLE") val t = tick
             val tiro = g.tiro
             val inMano = tiro != null && tiro.esito == ScenaTiro.Esito.PARATA && tiro.t >= tiro.volo && Portieri.trattiene(tiro)
@@ -91,10 +106,9 @@ internal fun AzioneGiocabile(a: LiveMatch.AzioneInAttesa, casa: Team, ospiti: Te
                 sera = sera, tifo = tifo, attaccoCasa = a.casaAttacca, reteCasaAttacca = a.casaAttacca, rete = tiro?.rete ?: 0f,
                 tiene = if (inMano) base[11].id else 0L,
                 segnali = SegnaliFx(tiro, null, null, it.androcalcio.engine.Vento.CALMO, golDiCasa = a.casaAttacca))
-            // leva: tutta la metà sinistra dello schermo
-            Leva(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.82f).fillMaxWidth(0.46f)) { x, y ->
-                // dalla telecamera "Dietro" l'alto dello schermo è la porta da attaccare; dalle altre è il lato lontano del campo
-                if (Telecamera.tipo == Telecamera.Tipo.DIETRO) { g.levaX = -y * g.dir; g.levaY = -x * g.dir } else { g.levaX = x; g.levaY = -y }
+            // leva: tutta la metà sinistra dello schermo (col controller in mano spariscono leva e tasti: basta un tocco per riaverli)
+            if (!Controller.inUso) Leva(Modifier.align(Alignment.BottomStart).fillMaxHeight(0.82f).fillMaxWidth(0.46f)) { x, y ->
+                val (u, v) = nelCampo(g, x, y); g.levaX = u; g.levaY = v
             }
             Column(Modifier.align(Alignment.TopCenter).padding(top = 34.dp).background(Color(0xA6000000), RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -103,15 +117,34 @@ internal fun AzioneGiocabile(a: LiveMatch.AzioneInAttesa, casa: Team, ospiti: Te
                 else Text(if (a.tuAttacchi) "TOCCA A TE: ATTACCA!" else "TOCCA A TE: DIFENDI!", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
                 if (fine == null) Text("${(if (a.casaAttacca) casa else ospiti).shortName} all'attacco · ${(g.massimo - g.tempo).toInt().coerceAtLeast(0)} s", color = Color.White, fontSize = 11.sp)
             }
+            if (Controller.inUso) Legenda(g, a.tuAttacchi, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
             Box(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 12.dp)) { Tasto("AUTO", Color(0xFF6B7280), 44, 0f, Modifier, { g.premi('L') }) }
             // tasti a destra, sotto il pollice
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 22.dp).size(236.dp, 226.dp)) {
+            if (!Controller.inUso) Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 22.dp).size(236.dp, 226.dp)) {
                 fun c(t: Char) = if (g.tasto == t) g.carica else 0f
                 Tasto(if (a.tuAttacchi) "TIRO" else "SCIVOLATA", Color(0xFFE03131), 82, c('T'), Modifier.align(Alignment.CenterEnd), { g.premi('T') }, { g.lascia('T') })
                 Tasto(if (a.tuAttacchi) "PASSAGGIO" else "CONTRASTO", Color(0xFF2F9E44), 78, c('P'), Modifier.align(Alignment.BottomCenter), { g.premi('P') }, { g.lascia('P') })
                 Tasto(if (a.tuAttacchi) "FILTRANTE" else "CAMBIA", Color(0xFF1C7ED6), 68, c('F'), Modifier.align(Alignment.TopCenter), { g.premi('F') }, { g.lascia('F') })
                 Tasto("SCATTO", Color(0xFFF08C00), 68, 0f, Modifier.align(Alignment.CenterStart), { g.scatta = true }, { g.scatta = false })
             }
+        }
+    }
+}
+
+/** Dallo schermo al campo: dalla telecamera "Dietro" l'alto è la porta da attaccare; dalle altre è il lato lontano. */
+private fun nelCampo(g: Giocata, x: Float, y: Float): Pair<Float, Float> = if (Telecamera.tipo == Telecamera.Tipo.DIETRO) -y * g.dir to -x * g.dir else x to -y
+
+/** Col controller: i quattro comandi principali in una riga, e la potenza mentre carichi. */
+@Composable
+private fun Legenda(g: Giocata, attacco: Boolean, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (g.tasto != ' ') Box(Modifier.padding(bottom = 6.dp).size(180.dp, 9.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x99000000))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(g.carica.coerceIn(0.02f, 1f)).background(if (g.carica < 0.7f) Color(0xFF69DB7C) else if (g.carica < 0.92f) Color(0xFFFFE066) else Color(0xFFFF6B6B)))
+        }
+        Row(Modifier.background(Color(0x8C000000), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val voci = if (attacco) listOf(Comandi.Azione.PASSAGGIO to "PASSAGGIO", Comandi.Azione.TIRO to "TIRO", Comandi.Azione.FILTRANTE to "FILTRANTE", Comandi.Azione.SCATTO to "SCATTO")
+                else listOf(Comandi.Azione.CONTRASTO to "CONTRASTO", Comandi.Azione.SCIVOLATA to "SCIVOLATA", Comandi.Azione.CAMBIA to "CAMBIA", Comandi.Azione.SCATTO_DIF to "SCATTO")
+            for ((az, nome) in voci) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { ComboDisegnata(Controller.mappa.getValue(az), piccolo = true); Text(nome, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
