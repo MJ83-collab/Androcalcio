@@ -27,7 +27,20 @@ object Interpretazione {
         val totale: Boolean = false     // i ruoli si scambiano
     )
     /** [gradi] nell'ordine dei posti in campo (0 = portiere). */
-    class Squadra(val idee: Idee, val gradi: FloatArray) { val grado = gradi.average().toFloat() }
+    class Squadra(val idee: Idee, val gradi: FloatArray,
+        /** Movimento di ogni posto, dal compito e dalle istruzioni al singolo (vedi [MovimentiRuolo]). */
+        val mosse: List<MovimentiRuolo.Mossa> = emptyList(),
+        /** Marcatura a uomo: posto dell'avversario da seguire, -1 = nessuno. */
+        val marca: IntArray = IntArray(0),
+        val istr: List<Set<IstrGiocatore>> = emptyList(),
+        private val ids: List<Long> = emptyList(),
+        /** Giocate fatte come chiede il mister, per giocatore: (seguite, totali). */
+        private val conto: MutableMap<Long, IntArray>? = null) {
+        val grado = gradi.average().toFloat()
+        fun segna(posto: Int, seguita: Boolean) { val id = ids.getOrNull(posto) ?: return; conto?.getOrPut(id) { IntArray(2) }?.let { if (seguita) it[0]++; it[1]++ } }
+        /** La stessa squadra come la vorrebbe il mister, senza errori: per la lavagna. */
+        fun perfetta() = Squadra(idee, FloatArray(11) { 1f }, mosse)
+    }
 
     /** Intesa quando non si sa nulla (amichevoli). */
     const val INTESA_IGNOTA = 45
@@ -85,10 +98,14 @@ object Interpretazione {
     fun percento(stile: StileTattico?, xi: List<Player>, f: Formation, valori: Map<Pair<Long, Long>, Int>): Int =
         gradi(stile, xi, f, valori).map { it.second }.average().let { if (it.isNaN()) 50 else Math.round(it * 100).toInt() }
 
-    fun squadra(piano: PianoTattico?, idee: Idee, xi: List<Player>, f: Formation, valori: Map<Pair<Long, Long>, Int>): Squadra {
-        val g = gradi(piano?.stile, xi, f, valori).map { it.second }
+    fun squadra(piano: PianoTattico?, idee: Idee, xi: List<Player>, f: Formation, valori: Map<Pair<Long, Long>, Int>,
+                istruzioni: Istruzioni.Dati? = null, avversari: List<Player> = emptyList(), conto: MutableMap<Long, IntArray>? = null): Squadra {
+        val coppie = gradi(piano?.stile, xi, f, valori); val g = coppie.map { it.second }; val undici = coppie.map { it.first }
         val m = if (g.isEmpty()) 0.5f else g.average().toFloat()
-        return Squadra(idee, FloatArray(11) { g.getOrNull(it) ?: m })
+        val lui = istruzioni?.marca.orEmpty()
+        return Squadra(idee, FloatArray(11) { g.getOrNull(it) ?: m }, MovimentiRuolo.posti(piano, undici, f).map { it.mossa },
+            if (lui.isEmpty()) IntArray(0) else IntArray(undici.size) { i -> lui[undici[i].id]?.let { id -> avversari.indexOfFirst { it.id == id } } ?: -1 },
+            undici.map { piano?.istrGioc?.get(it.id).orEmpty() }, undici.map { it.id }, conto)
     }
 
     /** Peso sul risultato: al massimo ±2% su gioco e attacco. 1 = squadra nella media, o nessuno stile scelto. */
@@ -147,6 +164,9 @@ object Interpretazione {
                 if (d.blocco) miei.filter { reparto[it] == Cervello.DIF || reparto[it] == Cervello.CEN }.forEach { j ->
                     val k = g(j) * dif; x[j] -= segno * 0.045f * k; y[j] += (0.5f - y[j]) * 0.22f * k }
             }
+            // i compiti e le istruzioni dei singoli (25/12); la marcatura a uomo viene dopo, vedi MovimentiRuolo.marcaAUomo
+            val ultimo = (1..10).map { x[avv + it] }.let { l -> if (c) l.max() else l.min() }
+            MovimentiRuolo.applica(x, y, da, segno, if (att >= 0.3f) att else 0f, if (att >= 0.3f) 0f else dif, bx, by, ultimo, s.mosse, s.gradi)
             // chi interpreta male sta qualche metro fuori posto (e cambia idea piano piano)
             for (j in miei) if (j != vicini[0]) { val e = (0.85f - g(j)).coerceIn(0f, 0.6f) * 0.075f
                 x[j] += e * sin(tempo * 0.23f + j * 2.7f); y[j] += 1.4f * e * sin(tempo * 0.19f + j * 4.1f) }
@@ -161,14 +181,18 @@ object Interpretazione {
      * Prossima giocata. [grado] di chi ha la palla: più è alto, più spesso fa quello che vuole il mister e più il passaggio è preciso.
      * [appenaPresa] = palla appena riconquistata (contropiede). Mai dentro l'area avversaria: lì decide il motore.
      */
-    fun scelta(r: java.util.Random, x: Float, y: Float, casa: Boolean, s: Squadra?, grado: Float, appenaPresa: Boolean): Scelta {
+    fun scelta(r: java.util.Random, x: Float, y: Float, casa: Boolean, s: Squadra?, grado: Float, appenaPresa: Boolean, posto: Int = -1): Scelta {
         val dir = if (casa) 1f else -1f
         val segue = s != null && r.nextFloat() < 0.25f + 0.75f * grado
-        val d = if (segue) s!!.idee else Idee(); val p = d.passaggi
+        // istruzioni al singolo: dribbla di più o di meno, passaggi rischiosi o sicuri
+        val mie = if (segue) s!!.istr.getOrNull(posto).orEmpty() else emptySet()
+        val rischio = if (IstrGiocatore.PASSAGGI_RISCHIOSI in mie) 0.5f else if (IstrGiocatore.PASSAGGI_SICURI in mie) -0.4f else 0f
+        val dribbla = if (IstrGiocatore.DRIBBLA_DI_PIU in mie) 1.7f else if (IstrGiocatore.DRIBBLA_DI_MENO in mie) 0.5f else 1f
+        val d = if (segue) s!!.idee else Idee(); val p = (d.passaggi + rischio).coerceIn(-1f, 1f)
         val via = appenaPresa && d.contropiede
-        val porta = 0.03f + r.nextFloat() * 0.07f * (if (via) 2.2f else 1f - 0.45f * abs(p))
+        val porta = 0.03f + r.nextFloat() * 0.07f * (if (via) 2.2f else 1f - 0.45f * abs(p)) * dribbla
         val meta = (x + dir * porta).coerceIn(0.1f, 0.9f) to (y + (r.nextFloat() - 0.5f) * 0.14f).coerceIn(0.08f, 0.92f)
-        val durata = (0.5f + r.nextFloat() * 0.8f) * (1f - 0.35f * d.ritmo) * (if (via) 1.3f else 1f)
+        val durata = (0.5f + r.nextFloat() * 0.8f) * (1f - 0.35f * d.ritmo) * (if (via) 1.3f else 1f) * dribbla
         // di base: in avanti 55%, in orizzontale 30%, indietro 15%
         val avanti = 0.55f + 0.18f * p + 0.08f * d.ritmo + 0.06f * d.mentalita + (if (via) 0.3f else 0f)
         val lato = avanti + 0.30f - 0.10f * p; val q = r.nextFloat()

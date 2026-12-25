@@ -131,23 +131,40 @@ object Lineup {
     private fun perRuoli(xi: List<Player>, f: Formation): List<Player> {
         val codici = f.postiCompleti()
         val reparti = f.repartiPosti()
-        val presi = insiemePerRiferimento()
-        val out = ArrayList<Player>(xi.size)
+        val scelti = arrayOfNulls<Player>(codici.size)
+        val avanzi = ArrayList<Player>()
         for (rep in listOf("P", "D", "C", "A")) {
             val posti = codici.indices.filter { reparti[it] == rep }
             val gruppo = xi.filter { it.role == rep }.sortedByDescending { it.overall }.toMutableList()
-            gruppo.forEach { presi += it }
-            val assegnati = arrayOfNulls<Player>(posti.size)
-            posti.forEachIndexed { k, i ->
+            posti.forEach { i ->
                 val idx = gruppo.indexOfFirst { TacticalRoles.assigned(it) == codici[i] }
-                if (idx >= 0) assegnati[k] = gruppo.removeAt(idx)
+                if (idx >= 0) scelti[i] = gruppo.removeAt(idx)
             }
-            for (k in assegnati.indices) if (assegnati[k] == null && gruppo.isNotEmpty()) assegnati[k] = gruppo.removeAt(0)
-            out += assegnati.filterNotNull()
-            out += gruppo   // più giocatori del reparto che posti: in coda
+            posti.forEach { i -> if (scelti[i] == null && gruppo.isNotEmpty()) scelti[i] = gruppo.removeAt(0) }
+            avanzi += gruppo   // più giocatori del reparto che posti
         }
-        out += xi.filter { it !in presi }
-        return out
+        avanzi += xi.filter { it.role !in setOf("P", "D", "C", "A") }
+        // 25/12: chi avanza riempie i posti vuoti; prima facevano scalare tutti e un centrocampista finiva in difesa
+        for (i in scelti.indices) if (scelti[i] == null && avanzi.isNotEmpty()) scelti[i] = avanzi.removeAt(0)
+        return scelti.filterNotNull() + avanzi
+    }
+
+    /** Un cambio proposto: [entra] gioca di mestiere nel posto [codice], [esce] no. */
+    data class Cambio(val esce: Player, val entra: Player, val codice: String)
+
+    /**
+     * Titolari fuori reparto nel modulo [f] che in panchina hanno un sostituto di quel reparto (25/12: Parker, un'ala, messo in difesa
+     * con il centrale Santini fuori). Solo proposte: decide il mister. Chi conosce bene il ruolo del posto (80% o più) non viene toccato.
+     */
+    fun cambiProposti(rosa: List<Player>, f: Formation): List<Cambio> {
+        val xi = perPosti(resolve(rosa, f).xi, f).take(11); val codici = f.postiCompleti(); val reparti = f.repartiPosti()
+        val liberi = rosa.filter { p -> p.injuredRounds == 0 && xi.none { it.id == p.id } }.toMutableList()
+        return xi.mapIndexedNotNull { i, p ->
+            val rep = reparti[i]; val codice = codici[i]
+            if (p.role == rep || (codice.isNotEmpty() && PianoTattico.affinita(p, codice) >= 0.8)) return@mapIndexedNotNull null
+            val chi = liberi.filter { it.role == rep }.maxByOrNull { score(it, rep) * idoneita(it, codice) } ?: return@mapIndexedNotNull null
+            liberi -= chi; Cambio(p, chi, codice)
+        }
     }
 
     data class Result(val xi: List<Player>, val notes: List<String>)

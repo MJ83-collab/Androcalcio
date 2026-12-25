@@ -63,6 +63,8 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
             item { StatPanel(m.tiriCasa, m.tiriOspiti, m.possessoCasa, m.extraH, m.extraA) }
             item { Titolo("Analisi e statistiche") }
             item { AnalisiPartita(rep, info.userHome) }
+            item { Titolo("Chi ha seguito la tattica") }
+            item { TatticaSeguita(m, info.userHome) }
             item { Titolo("Le tue pagelle · ${mia.shortName}") }
             item { Tabella(rep, info.userHome, m::minutiGiocati, { id -> m.calore[id] }, info.esito, mie = true, pronta = pronta) }
             item { Titolo("Avversario · ${altra.shortName}") }
@@ -79,6 +81,24 @@ fun FinePartitaScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMo
             ) { Text(if (pronta) "Prossima partita" else "Salvataggio in corso...") }
             TextButton(onClick = { vm.closeLive() }, enabled = pronta, modifier = Modifier.fillMaxWidth()) {
                 Text("Torna al calendario")
+            }
+        }
+    }
+}
+
+/** Quanto ognuno ha seguito la tattica (25/12): bravura, intesa, posto giusto e, se l'hai vista dal vivo, le giocate fatte come chiesto. */
+@Composable
+private fun TatticaSeguita(m: it.androcalcio.engine.LiveMatch, casa: Boolean) {
+    val righe = remember(m) { m.tatticaSeguita(casa) }
+    PaperPanel(Modifier.fillMaxWidth()) {
+        righe.forEachIndexed { i, (p, v) ->
+            PaperRow(i) {
+                Column(Modifier.weight(1f)) {
+                    Text(p.name, color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    m.giocate[p.id]?.takeIf { it[1] >= 4 }?.let { Text("Giocate come chieste: ${it[0]} su ${it[1]}", color = AC.PaperText.copy(alpha = 0.7f), fontSize = 11.sp) }
+                }
+                Text(if (v >= 65) "Ha seguito" else if (v >= 45) "A tratti" else "Di testa sua", color = if (v >= 65) Verde else if (v >= 45) AC.ColBlue else Rosso, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("$v%", Modifier.width(44.dp), textAlign = TextAlign.End, color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }

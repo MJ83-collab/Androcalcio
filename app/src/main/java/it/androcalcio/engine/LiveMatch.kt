@@ -241,10 +241,22 @@ class LiveMatch(
         val k = if (casa) Interpretazione.effetto(homePiano, xiH, homeF, homeIntesa) else Interpretazione.effetto(awayPiano, xiA, awayF, awayIntesa)
         return if (k == 1.0) e else e.copy(poss = e.poss * k, atk = e.atk * k)
     }
+    /** Giocate viste in campo: per giocatore (fatte come chiede il mister, totali). Vuoto se la partita è simulata. */
+    val giocate: MutableMap<Long, IntArray> = HashMap()
+    /** Chi ha seguito la tattica tra chi è in campo: giocatore e percentuale, dal migliore (25/12). */
+    fun tatticaSeguita(casa: Boolean): List<Pair<Player, Int>> {
+        val g = if (casa) Interpretazione.gradi(homePiano?.stile, xiH.toList(), homeF, homeIntesa) else Interpretazione.gradi(awayPiano?.stile, xiA.toList(), awayF, awayIntesa)
+        return g.map { (p, v) ->
+            val n = giocate[p.id]; val teoria = v * 100f
+            p to Math.round(if (n == null || n[1] < 4) teoria else (teoria + n[0] * 100f / n[1]) / 2f)
+        }.sortedByDescending { it.second }
+    }
     /** Che cosa vuole il mister di questa squadra adesso, e quanto ognuno lo interpreta: guida i movimenti in campo. */
     fun interpretazione(casa: Boolean): Interpretazione.Squadra =
-        if (casa) Interpretazione.squadra(homePiano, Interpretazione.idee(homePiano, pressH, lineH, ampH, homeFasce, ritmoH, mH, contropiedeH), xiH.toList(), homeF, homeIntesa)
-        else Interpretazione.squadra(awayPiano, Interpretazione.idee(awayPiano, pressA, lineA, ampA, awayFasce, ritmoA, mA, contropiedeA), xiA.toList(), awayF, awayIntesa)
+        if (casa) Interpretazione.squadra(homePiano, Interpretazione.idee(homePiano, pressH, lineH, ampH, homeFasce, ritmoH, mH, contropiedeH), xiH.toList(), homeF, homeIntesa,
+            homeIstr, Lineup.perPosti(xiA.toList(), awayF), giocate)
+        else Interpretazione.squadra(awayPiano, Interpretazione.idee(awayPiano, pressA, lineA, ampA, awayFasce, ritmoA, mA, contropiedeA), xiA.toList(), awayF, awayIntesa,
+            awayIstr, Lineup.perPosti(xiH.toList(), homeF), giocate)
     // Istruzioni (marcatura, posizione libera): al massimo ±5%, ricalcolate a ogni cambio
     private var istH = Istruzioni.effetto(homeIstr, xiH, xiA)
     private var istA = Istruzioni.effetto(awayIstr, xiA, xiH)

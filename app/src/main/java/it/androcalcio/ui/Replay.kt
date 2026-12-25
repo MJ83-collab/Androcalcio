@@ -170,6 +170,7 @@ fun ReplayGol(e: MatchEvent, m: LiveMatch, pubblico: it.androcalcio.ui.component
                 tatticaCasa = it.androcalcio.engine.Cervello.Tattica.di(m.pressH, m.lineH, m.ampH, m.mH),
                 tatticaOspiti = it.androcalcio.engine.Cervello.Tattica.di(m.pressA, m.lineA, m.ampA, m.mA),
                 spostamentiCasa = spostamentiDi(m, true), spostamentiOspiti = spostamentiDi(m, false),
+                tattiche = remember(m, e) { m.interpretazione(true) to m.interpretazione(false) },
                 riquadro = pieno, ritmo = if (inPausa || StilePartita.prepara) 0f else vel, registra = registra, telecamera = cam, tifo = tifo)
             else MangaPitch(m.home, m.away, f.x, f.y, m.homeF, m.awayF, m.xiH.toList(), m.xiA.toList(), f.attacco, f.scia, f.z, f.inVolo,
                 ora?.first, ora?.second, m.lineH, m.lineA, vetrina,

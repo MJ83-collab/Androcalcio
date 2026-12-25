@@ -807,6 +807,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val istruzioni by vm.istruzioni.collectAsStateWithLifecycle()
                     val avversariIstr by vm.avversariIstr.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa(); vm.caricaIstruzioni() }
+                    vm.cambiProposti.collectAsStateWithLifecycle().value.takeIf { it.isNotEmpty() }?.let { c -> DomandaCambi(c, modulo) { si -> vm.rispondiCambi(si) } }
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             // Una sola vista tattica (Stile FM); le impostazioni che solo la vecchia Classica aveva stanno in "Altre impostazioni"
