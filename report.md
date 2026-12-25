@@ -8,7 +8,7 @@
 Androcalcio — report (aggiornato 25/12/2026: 0.9.186 / 195). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (25/12 sera, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.186" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono e se l'anteprima `strumenti/anteprime/crea_tattica.png` va bene, poi scrivi il blocco 2. Chiedi prima di modificare.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.186" e "Tattica: blocchi che mancano". Pubblicata il 25/12 ore 17:04, build verdi. Chiedi l'esito della prova sul telefono e se l'anteprima `strumenti/anteprime/crea_tattica.png` va bene, poi scrivi il blocco 2. Chiedi prima di modificare.
 
 ## 0.9.186 / 195 (25/12 pomeriggio, Opus): tiri, portiere, arbitro, icone, moduli
 - **Tiri da centrocampo** (foto di Marco). Tre cause: distanza a caso fino a 37 m; "da fuori" e "a giro" partivano dall'ultimo passaggio, anche a meta' campo; le punizioni si battevano 19 m piu' indietro. Ora `engine/Conclusioni.kt`: massimo 29 m, quasi due tiri su tre in area, almeno due passaggi, ultimo passaggio a 5-10 m dal tiro. In `Manga.kt` se la palla e' ancora lontana si gioca un altro passaggio. SE e' gol lo decide sempre il motore.
@@ -20,7 +20,7 @@ Androcalcio — report (aggiornato 25/12/2026: 0.9.186 / 195). Lavori vecchi (da
 - Strumenti: `dump.sh` trova da solo Gradle; scene nuove `lontano` e `lontano_gol` in `strisce.py`.
 - Provato: banco 818 test (fallisce solo quello noto), 34 test traduzioni, fotogrammi di camminata, guantoni e tuffi da lontano.
 - NON provato: telefono; tiri e portiere dentro una partita vera; icone dentro una carriera vera; moduli nuovi nelle schermate.
-- Rami cancellati col si' di Marco (25/12), ultimo commit: `feat/prova-tattica` dbd21e0, `feat/prova-schermate` 56d4e6a, `feat/diagnosi` 38f7a12.
+- Rami di prova da cancellare: Marco ha detto si', ma dalla sessione GitHub rifiuta (errore 403). Li cancella lui da GitHub, pagina Branches: `feat/prova-tattica`, `feat/prova-schermate`, `feat/diagnosi`.
 - Decisioni aperte: (1) anteprima "Crea tattica" va bene? (2) gol da lontanissimo solo col portiere fuori dai pali: aggiungerlo, raro? (3) le squadre del computer usano i moduli nuovi (cambia la taratura)?
 
 ## COMANDO PER RIPARTIRE (25/12 ore 12, sostituito)
