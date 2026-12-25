@@ -112,7 +112,7 @@ object EffettiSpeciali {
         return when {
             t.tipo == TipoGol.Tipo.ROVESCIATA || t.tipo == TipoGol.Tipo.SFORBICIATA -> Fx.STELLE
             t.tipo == TipoGol.Tipo.OLIMPICO -> Fx.TORNADO
-            t.tipo == TipoGol.Tipo.PALLONETTO || t.tipo == TipoGol.Tipo.CUCCHIAIO -> Fx.FANTASMA
+            t.tipo == TipoGol.Tipo.PALLONETTO || t.tipo == TipoGol.Tipo.DA_CENTROCAMPO || t.tipo == TipoGol.Tipo.CUCCHIAIO -> Fx.FANTASMA
             t.tipo == TipoGol.Tipo.A_GIRO -> Fx.ARCOBALENO
             neve && metri > 16f -> Fx.GHIACCIO
             piazzato && metri > 15f -> Fx.TRICOLORE

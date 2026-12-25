@@ -18,6 +18,13 @@ object Conclusioni {
         return d to 0.5f + (b - 0.5f) * (0.24f + 0.36f * d / MASSIMA)
     }
 
+    /** Gol da centrocampo (25/12, Marco: raro, solo col portiere fuori dai pali): un gol su [RARO] su azione, da 46 a 54 metri. */
+    const val RARO = 50
+    const val LONTANISSIMO = 0.40f
+    /** Dove sta il portiere fuori dai pali, in parte del campo dalla sua linea (circa 17 metri). */
+    const val FUORI_DAI_PALI = 0.16f
+    fun daCentrocampo(a: Float, b: Float): Pair<Float, Float> = (0.44f + 0.075f * a) to 0.5f + (b - 0.5f) * 0.4f
+
     /** Punto di una punizione da tiro: sempre fuori area. */
     fun punizione(a: Float, b: Float): Pair<Float, Float> = (0.175f + 0.10f * a) to 0.5f + (b - 0.5f) * 0.6f
 

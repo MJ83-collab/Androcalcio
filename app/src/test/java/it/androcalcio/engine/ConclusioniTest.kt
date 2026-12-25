@@ -14,13 +14,14 @@ class ConclusioniTest {
 
     /** Partite vere raccontate: nessun tiro da lontanissimo, l'ultimo passaggio arriva vicino a chi tira, si costruisce. */
     @Test fun nessunoTiraDaCentrocampo() {
-        val d = ArrayList<Float>(); var punizioni = 0
-        for (k in 1L..40L) {
+        val d = ArrayList<Float>(); var punizioni = 0; var lontanissimi = 0
+        for (k in 1L..160L) {
             val m = LiveMatch(squadra(k), rosa(k), squadra(k + 100), rosa(k + 100), Formation.F442, Formation.F433, 60, 60, null, null, null, null, rng = kotlin.random.Random(k), immersivo = true)
             var g = 0; while (!m.finished && g++ < 200) m.step()
             for (e in m.events.filter { it.percorso.size >= 2 && it.type in listOf(EventType.GOAL, EventType.SAVE, EventType.MISS) }) {
                 val da = if (e.text.contains("Punizione")) { punizioni++; e.percorso.first() } else e.percorso.last()
                 if (e.text.contains("igore") || e.text.contains("angolo")) continue
+                if (TipoGol.di(e) == TipoGol.Tipo.DA_CENTROCAMPO) { assertEquals(EventType.GOAL, e.type); lontanissimi++; continue }
                 val dist = if (e.home) 1f - da.first else da.first
                 assertTrue("${e.text} da ${dist * 105} metri", dist <= Conclusioni.MASSIMA + 1e-3f); d += dist
                 if (!e.text.contains("Punizione")) {
@@ -31,6 +32,7 @@ class ConclusioniTest {
             }
         }
         assertTrue(d.size > 200 && punizioni > 5)
+        assertTrue("gol da centrocampo: $lontanissimi in 160 partite", lontanissimi in 1..25)
         val inArea = d.count { it < 0.157f } / d.size.toFloat()
         assertTrue("tiri in area $inArea", inArea in 0.45f..0.75f)
     }
@@ -50,6 +52,21 @@ class ConclusioniTest {
             if (e == ScenaTiro.Esito.PARATA && m.lati && Portieri.lontano(t0) > m.reach)
                 assertEquals(y, Portieri.posizione(t0.copy(t = volo)).second + Portieri.lato(t0) * m.reach / Falso3D.LARGHEZZA, 0.004f)
         }
+    }
+
+    @Test fun scavalcatoCorreIndietroSenzaSalti() {
+        for (casa in listOf(true, false)) {
+            val t0 = ScenaTiro.Tiro(casa, ScenaTiro.Esito.GOL, if (casa) 0.52f else 0.48f, 0.5f, if (casa) 1.012f else -0.012f, 0.47f, 0f, 2.2f, 5L, true, TipoGol.Tipo.DA_CENTROCAMPO,
+                gkX = if (casa) 0.84f else 0.16f)
+            assertTrue(Portieri.scavalcato(t0)); var p = Portieri.posizione(t0); var t = 0f
+            while (t < ScenaTiro.DURATA) { val q = Portieri.posizione(t0.copy(t = t)); assertTrue(abs(q.first - p.first) * 105f * 60f < 6.6f); assertTrue(q.first in 0.03f..0.97f); p = q; t += 1 / 60f }
+            assertTrue(abs(p.first - t0.gkX) * 105f > 6f)
+        }
+    }
+
+    @Test fun iModuliNuoviLiUsaAncheIlComputer() {
+        val s = (1L..600L).map { schemaAbituale(it) }
+        for (f in listOf(Formation.F442D, Formation.F4222, Formation.F4321, Formation.F5212)) assertTrue(f.label, s.count { it == f } in 8..50)
     }
 
     @Test fun daVicinoNonCambiaNulla() { val t = tiro(ScenaTiro.Esito.PARATA, 0.45f, 0.54f, 3); assertFalse(Portieri.attende(t.copy(t = 0.1f))) }

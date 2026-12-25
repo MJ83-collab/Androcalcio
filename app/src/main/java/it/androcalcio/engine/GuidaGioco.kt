@@ -25,7 +25,7 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Partita", "Come giocare o simulare le tue partite.",
             listOf(
-                "Le azioni si costruiscono con almeno due passaggi e su azione nessuno tira da oltre 29 metri. Sui tiri lunghi il portiere aspetta in guardia, si sposta e si tuffa all'ultimo. Nello stile 83Kfake ha i guantoni.",
+                "Le azioni si costruiscono con almeno due passaggi e su azione nessuno tira da oltre 29 metri, tranne un raro gol da centrocampo quando il portiere è fuori dai pali. Sui tiri lunghi il portiere aspetta in guardia, si sposta e si tuffa all'ultimo. Nello stile 83Kfake ha i guantoni.",
                 "Il giorno della partita scegli: Simula partita (cronaca veloce a testo con «salta al risultato»), Simula in 2D oppure gioca dal vivo in 3D.",
                 "Puoi decidere ogni volta se giocare dal vivo o simulare, anche per le coppe europee. Le altre squadre sono simulate dal motore.",
                 "Prima delle partite dal vivo (2D e 3D), come in PC Calcio 6: le formazioni delle due squadre (titolari, panchina, allenatore e modulo, arbitro, stadio, meteo), poi le squadre in campo con numero, media e barra della condizione. Il pulsante Salta porta subito alla monetina.",
@@ -63,7 +63,7 @@ object GuidaGioco {
             "25/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
-                "Quattro moduli nuovi: 4-4-2 diamante, 4-2-2-2, 4-3-2-1 e 5-2-1-2.",
+                "Quattro moduli nuovi: 4-4-2 diamante, 4-2-2-2, 4-3-2-1 e 5-2-1-2. Li usano anche le squadre del computer.",
                 "Trascina i giocatori sul campo; un giocatore ha un ruolo diverso con e senza palla.",
                 "Ci sono 11 stili tattici (Gegenpress, Tiki-Taka, Catenaccio...) e puoi salvare tattiche personali. Le squadre del computer li usano in base all'allenatore.",
                 "Il vice allenatore consiglia undici e tattica, ma applichi tu: i consigli non cambiano nulla da soli.",
@@ -119,7 +119,7 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Vivaio e giovani", "Scoprire e far crescere i talenti.",
             listOf(
-                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 16-18 anni in squadre a caso. In una carriera nuova ci sono subito; in una già iniziata ne arrivano dieci a ogni fine stagione. Nella scheda hanno il segno ★ Icona.",
+                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 15 anni in squadre a caso. In una carriera nuova ci sono subito; in una già iniziata ne arrivano dieci a ogni fine stagione. Nella scheda hanno il segno ★ Icona.",
                 "Ogni squadra ha un vivaio con circa 10 giovani a stagione: confermi o scarti. Il parere dell'allenatore giovanili è in giudizi sintetici, più preciso se è bravo.",
                 "Gli scout seguono un campionato a tua scelta: costano in base a durata e livello.",
                 "I giovani crescono anche senza mentore; un mentore accelera la crescita del 25%.",

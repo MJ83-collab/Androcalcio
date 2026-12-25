@@ -784,6 +784,10 @@ class LiveMatch(
                 if (immersivo && parateGiocabili && rigoriMiei != null && homeAtt != rigoriMiei && r < pGoal + (1 - pGoal) * Taratura.PARATE)
                     // Parata giocabile (miglioria 14): tiro in porta degli avversari, scegli tu il tuffo
                     parataInAttesa = ParataInAttesa(homeAtt, sh, ((r * 1_000_003).toLong() % 3).toInt(), pGoal, r, x, y, att.players)   // lato dalle cifre di r: nessun numero in più estratto
+                else if (immersivo && r < pGoal && rngI.nextInt(Conclusioni.RARO) == 0) {   // portiere fuori dai pali: gol da lontanissimo
+                    val (lx, ly) = Conclusioni.inCampo(Conclusioni.daCentrocampo(rngI.nextFloat(), rngI.nextFloat()), homeAtt)
+                    esitoTiro(r, pGoal, homeAtt, sh, att.players, lx, ly)
+                }
                 else esitoTiro(r, pGoal, homeAtt, sh, att.players, x, y)
                 }
             }

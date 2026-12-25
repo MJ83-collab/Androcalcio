@@ -119,12 +119,17 @@ enum class DefLine(val label: String, val poss: Double, val def: Double, val atk
     ALTA("Alta", 1.04, 0.99, 1.02)
 }
 
+private val NUOVI = listOf(Formation.F442D, Formation.F4222, Formation.F4321, Formation.F5212)
+
 /** Schema abituale di una squadra AI: sempre lo stesso per squadra, con pesi da schemi più comuni. */
 fun schemaAbituale(teamId: Long): Formation {
     val pesi = listOf(
         Formation.F442 to 35, Formation.F433 to 25, Formation.F4231 to 20, Formation.F352 to 10,
         Formation.F451 to 5, Formation.F532 to 3, Formation.F343 to 2
     )
+    // 25/12 (Marco): una squadra su sei gioca di solito con uno dei quattro moduli nuovi; le altre restano come prima
+    val n = kotlin.random.Random(teamId * 6151L + 3L).nextInt(100)
+    if (n < 16) return NUOVI[n / 4]
     var r = kotlin.random.Random(teamId * 7919L + 17L).nextInt(100)
     for ((f, w) in pesi) {
         if (r < w) return f
@@ -135,4 +140,4 @@ fun schemaAbituale(teamId: Long): Formation {
 
 /** Schema di una squadra AI in partita: di solito quello abituale, ogni tanto un altro. */
 fun schemaInPartita(teamId: Long, rng: kotlin.random.Random): Formation =
-    if (rng.nextDouble() < 0.8) schemaAbituale(teamId) else Formation.values().take(10).random(rng)   // i moduli nuovi (10/12) restano solo per te: la taratura non cambia
+    if (rng.nextDouble() < 0.8) schemaAbituale(teamId) else Formation.values().random(rng)

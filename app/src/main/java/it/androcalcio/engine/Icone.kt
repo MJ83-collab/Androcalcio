@@ -17,6 +17,7 @@ object Icone {
     /** Nomi già arrivati in questa carriera (chi si ritira non torna). */
     const val CHIAVE = "icone"
     const val PER_STAGIONE = 10
+    const val ETA = 15
 
     val TUTTE: List<Voce> = (
         "POR|Gino Buffardi|Italia|95|D|gm,re;POR|Dario Zeffi|Italia|94|D|gm,qu;POR|Walter Zanghi|Italia|91|D|gm,ve;DC|Franco Barelli|Italia|95|D|en,qu;" +
@@ -48,11 +49,10 @@ object Icone {
     private val nomi = TUTTE.associateBy { it.nome }
     fun di(nome: String): Voce? = nomi[nome]
 
-    /** Il campione da ragazzo: 16-18 anni, ancora da crescere, con il potenziale di quando era al massimo. */
+    /** Il campione da ragazzo: 15 anni (scelta di Marco), tutto da crescere, con il potenziale di quando era al massimo. */
     fun giovane(v: Voce, teamId: Long, rng: Random): Player {
-        val eta = rng.nextInt(16, 19)
-        val ov = v.picco - (20 - (eta - 16) * 3) + rng.nextInt(-2, 3)
-        val base = Attr.fill(Player(teamId = teamId, name = v.nome, role = v.ruolo, age = eta, overall = ov, morale = 75, salary = 0L,
+        val ov = v.picco - 23 + rng.nextInt(-2, 3)
+        val base = Attr.fill(Player(teamId = teamId, name = v.nome, role = v.ruolo, age = ETA, overall = ov, morale = 75, salary = 0L,
             nationality = v.nazione, potential = v.picco, contract = rng.nextInt(3, 6)), rng)
         // punti forti in più, il resto un po' meno: il valore complessivo non cambia
         val su = 9; val giu = if (v.ruolo == "P" && "gm" in v.forti) 1 else 2

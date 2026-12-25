@@ -5,10 +5,17 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 25/12/2026: 0.9.186 / 195). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 25/12/2026: 0.9.187 / 196). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (25/12 sera, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.186" e "Tattica: blocchi che mancano". Pubblicata il 25/12 ore 17:04, build verdi. Chiedi l'esito della prova sul telefono e se l'anteprima `strumenti/anteprime/crea_tattica.png` va bene, poi scrivi il blocco 2. Chiedi prima di modificare.
+## COMANDO PER RIPARTIRE (25/12 notte, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.187", "0.9.186" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono, poi scrivi il blocco 2: Marco ha approvato l'anteprima `strumenti/anteprime/crea_tattica.png` (25/12). Basta Sonnet.
+
+## 0.9.187 / 196 (25/12 sera, Opus): tre scelte di Marco
+- **Icone a 15 anni** (`Icone.ETA`), valore = massimo meno 23 circa. Chi e' gia' arrivato con la 0.9.186 (16-18 anni) resta com'e'.
+- **Gol da centrocampo**: raro (`Conclusioni.RARO`, un gol su 50 su azione, solo partita dal vivo), 46-54 metri, solo col portiere fuori dai pali. Tipo `DA_CENTROCAMPO` in `TipoGol`; il portiere sta 17 m avanti (`fuoriDaiPali` in `Manga.kt`), corre indietro e si dispera (`Portieri.scavalcato`). SE e' gol lo decide sempre il motore.
+- **Moduli nuovi alle squadre del computer**: una su sei li usa di solito (`schemaAbituale`), le altre ogni tanto (`schemaInPartita`, ora fra tutti i moduli).
+- Provato: banco 820 test (fallisce solo quello noto), 34 test traduzioni. NON provato: telefono; la scena del gol da centrocampo.
+- Decisioni aperte: nessuna.
 
 ## 0.9.186 / 195 (25/12 pomeriggio, Opus): tiri, portiere, arbitro, icone, moduli
 - **Tiri da centrocampo** (foto di Marco). Tre cause: distanza a caso fino a 37 m; "da fuori" e "a giro" partivano dall'ultimo passaggio, anche a meta' campo; le punizioni si battevano 19 m piu' indietro. Ora `engine/Conclusioni.kt`: massimo 29 m, quasi due tiri su tre in area, almeno due passaggi, ultimo passaggio a 5-10 m dal tiro. In `Manga.kt` se la palla e' ancora lontana si gioca un altro passaggio. SE e' gol lo decide sempre il motore.
@@ -21,7 +28,7 @@ Androcalcio — report (aggiornato 25/12/2026: 0.9.186 / 195). Lavori vecchi (da
 - Provato: banco 818 test (fallisce solo quello noto), 34 test traduzioni, fotogrammi di camminata, guantoni e tuffi da lontano.
 - NON provato: telefono; tiri e portiere dentro una partita vera; icone dentro una carriera vera; moduli nuovi nelle schermate.
 - Rami di prova da cancellare: Marco ha detto si', ma dalla sessione GitHub rifiuta (errore 403). Li cancella lui da GitHub, pagina Branches: `feat/prova-tattica`, `feat/prova-schermate`, `feat/diagnosi`.
-- Decisioni aperte: (1) anteprima "Crea tattica" va bene? (2) gol da lontanissimo solo col portiere fuori dai pali: aggiungerlo, raro? (3) le squadre del computer usano i moduli nuovi (cambia la taratura)?
+- Decisioni prese da Marco (25/12): anteprima approvata, gol da lontanissimo si', moduli nuovi al computer si' (vedi 0.9.187).
 
 ## COMANDO PER RIPARTIRE (25/12 ore 12, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.185" e "Tattica: blocchi che mancano". Marco ha detto si' alla pubblicazione (25/12 ore 12:04): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono, poi proponi il blocco 2. Chiedi prima di modificare.
@@ -41,7 +48,7 @@ Androcalcio — report (aggiornato 25/12/2026: 0.9.186 / 195). Lavori vecchi (da
 - `feat/prova-tattica` e `feat/prova-schermate`: rami temporanei di prova, mai unirli, si possono cancellare.
 
 ### Tattica: blocchi che mancano (piano visto con Marco il 25/12, riferimento FM27)
-2. Crea tattica guidata: stile da proattivo a reattivo, poi modulo con difesa a 3, 4 o 5, stelle sui consigliati, mini campo, motivi dalla rosa. Moduli nuovi FATTI nella 0.9.186. Anteprima di 3 schermate fatta (`strumenti/anteprime/crea_tattica.png`), da approvare: poi si scrive la schermata. Sonnet.
+2. Crea tattica guidata: stile da proattivo a reattivo, poi modulo con difesa a 3, 4 o 5, stelle sui consigliati, mini campo, motivi dalla rosa. Moduli nuovi FATTI nella 0.9.186. Anteprima di 3 schermate fatta (`strumenti/anteprime/crea_tattica.png`), APPROVATA da Marco: ora si scrive la schermata. Sonnet.
 3. Modulo diverso con e senza palla, sette mentalita', istruzioni mancanti (pazienza, tiri da fuori, cross, dribbling, sovrapposizioni, ricezione, trappola di pressing, difesa sui cross). Opus.
 4. Tattica a schede (Formazione, Disposizione, Difesa, Attacco, Calci piazzati, Capitano), Rapporto squadra (pro e contro, undici suggerito, rosa, statistiche, dinamiche), record del club. Sonnet.
 

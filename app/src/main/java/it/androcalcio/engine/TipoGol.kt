@@ -26,7 +26,8 @@ object TipoGol {
         PUNIZIONE("Punizione a giro", "Free kick"),
         OLIMPICO("Gol olimpico", "Straight from the corner"),
         RIGORE("Rigore", "Penalty"),
-        CUCCHIAIO("Rigore a cucchiaio", "Panenka penalty");
+        CUCCHIAIO("Rigore a cucchiaio", "Panenka penalty"),
+        DA_CENTROCAMPO("Da centrocampo", "From the halfway line");
 
         /** Tipi da raccontare (gli altri sono un gol "normale"). */
         val speciale get() = this != RASOTERRA && this != RIGORE
@@ -83,6 +84,7 @@ object TipoGol {
             e.text.contains("Punizione") -> Tipo.PUNIZIONE
             e.text.contains("Calcio d'angolo") -> if (gol && e.percorso.size < 4 && r.nextInt(100) < 12) Tipo.OLIMPICO else r.pesca(
                 listOf(Tipo.TESTA to 55, Tipo.TUFFO_TESTA to 10, Tipo.VOLEE to 18, Tipo.ROVESCIATA to 6, Tipo.SFORBICIATA to 4, Tipo.TAP_IN to 7))
+            gol && distanza(e) > Conclusioni.LONTANISSIMO -> Tipo.DA_CENTROCAMPO
             distanza(e) > 0.19f -> if (gol) r.pesca(listOf(Tipo.DA_FUORI to 60, Tipo.A_GIRO to 25, Tipo.PALLONETTO to 15))
                 else r.pesca(listOf(Tipo.DA_FUORI to 75, Tipo.A_GIRO to 25))
             daCross(e) -> if (gol) r.pesca(listOf(Tipo.TESTA to 40, Tipo.TUFFO_TESTA to 12, Tipo.VOLEE to 18, Tipo.ROVESCIATA to 9,
@@ -113,6 +115,7 @@ object TipoGol {
         Tipo.PUNIZIONE -> "Free kick over the wall!"
         Tipo.OLIMPICO -> "Straight from the corner! An Olympic goal!"
         Tipo.CUCCHIAIO -> "A Panenka! What nerve!"
+        Tipo.DA_CENTROCAMPO -> "From the halfway line! The keeper was off his line!"
         else -> null
     } else when (t) {
         Tipo.ROVESCIATA -> "In rovesciata! Che gesto spettacolare!"
@@ -130,6 +133,7 @@ object TipoGol {
         Tipo.PUNIZIONE -> "Su punizione! Sopra la barriera!"
         Tipo.OLIMPICO -> "Direttamente dalla bandierina! Gol olimpico!"
         Tipo.CUCCHIAIO -> "Il cucchiaio! Che freddezza!"
+        Tipo.DA_CENTROCAMPO -> "Da centrocampo! Il portiere era fuori dai pali!"
         else -> null
     }
 
@@ -150,6 +154,7 @@ object TipoGol {
         Tipo.DRIBBLING -> listOf("$nome salta anche il portiere e deposita in rete!", "Finta, dribbling sul portiere e gol di $nome!")
         Tipo.PUNIZIONE -> listOf("Punizione di $nome: palla sopra la barriera e dentro!", "$nome disegna una parabola perfetta su punizione!")
         Tipo.OLIMPICO -> listOf("Incredibile! $nome segna direttamente dal calcio d'angolo!", "Gol olimpico di $nome, la palla gira e si infila sul primo palo!")
+        Tipo.DA_CENTROCAMPO -> listOf("$nome alza la testa, vede il portiere fuori dai pali e segna da centrocampo!", "Da metà campo! $nome beffa il portiere che era uscito a prendere aria!")
         Tipo.CUCCHIAIO -> listOf("$nome batte il rigore a cucchiaio! Freddezza assoluta.", "Cucchiaio di $nome dal dischetto: il portiere è già a terra.")
         else -> null
     }?.let { it[rng.nextInt(it.size)] }

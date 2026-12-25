@@ -17,7 +17,7 @@ class IconeTest {
             assertTrue(v.nome, v.nazione in RoseFisse.codes && v.pos in Attr.POS_NAMES && v.piede in Attr.FOOT_NAMES && v.forti.all { it in chiavi } && v.picco in 85..99)
             val p = Icone.giovane(v, 1, r)
             assertEquals(v.nazione, p.nationality); assertEquals(v.picco, p.potential); assertEquals(v.pos, p.pos); assertEquals(v.piede, p.foot)
-            assertTrue("${v.nome} ${p.age} ${p.overall}", p.age in 16..18 && p.overall in v.picco - 22..v.picco - 12 && p.salary > 0)
+            assertTrue("${v.nome} ${p.age} ${p.overall}", p.age == 15 && p.overall in v.picco - 25..v.picco - 21 && p.salary > 0)
         }
         assertTrue(AllStar.DECENNI.flatMap { it.rosa }.none { Icone.di(it.nome) != null })
     }

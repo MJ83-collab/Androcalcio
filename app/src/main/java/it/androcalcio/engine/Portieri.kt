@@ -76,7 +76,7 @@ object Portieri {
      * sul gol parte col suo ritardo e non ci arriva. null = finita, è di nuovo in piedi.
      */
     fun secondi(t: ScenaTiro.Tiro): Float? {
-        if (t.t < 0f) return null
+        if (t.t < 0f || scavalcato(t)) return null
         val m = mossa(t); val parte = parte(t)
         val s = if (t.esito == ScenaTiro.Esito.PARATA) {
             val tocco = t.volo.coerceAtLeast(parte + 0.05f)
@@ -94,6 +94,16 @@ object Portieri {
         return 1f - (1f - AL_TOCCO) * exp(-(s - tocco) * v / (1f - AL_TOCCO))
     }
     private const val AL_TOCCO = 0.62f
+
+    /** Era fuori dai pali e la palla lo scavalca (25/12): niente tuffo, corre all'indietro verso la porta e la guarda entrare. */
+    fun scavalcato(t: ScenaTiro.Tiro): Boolean = t.tipo == TipoGol.Tipo.DA_CENTROCAMPO && t.esito == ScenaTiro.Esito.GOL
+    private fun rincorre(t: ScenaTiro.Tiro): Pair<Float, Float> {
+        val tot = (abs(t.portiereX - t.gkX) * Falso3D.LUNGHEZZA - 2f).coerceAtLeast(0f)
+        val s = (minOf(t.t, t.volo) - 0.35f).coerceAtLeast(0f)                       // un attimo per capire, poi parte
+        val fatti = (if (s < 0.6f) 5f * s * s else 1.8f + 6f * (s - 0.6f)).coerceAtMost(tot)
+        val verso = if (t.portiereX > t.gkX) 1f else -1f
+        return t.gkX + verso * fatti / Falso3D.LUNGHEZZA to t.gkY + (t.aY - t.gkY) * 0.5f * (if (tot > 0f) fatti / tot else 0f)
+    }
 
     /** Tiro che esce largo: il portiere non si butta, fa due passi e lo accompagna con lo sguardo (24/12). */
     fun guarda(t: ScenaTiro.Tiro): Boolean = t.esito == ScenaTiro.Esito.FUORI && distanza(t) > 5.0f
@@ -117,6 +127,7 @@ object Portieri {
 
     /** Dove sta il corpo (0..1 del campo). Un movimento solo, continuo, e alla fine resta dov'è caduto. */
     fun posizione(t: ScenaTiro.Tiro): Pair<Float, Float> {
+        if (scavalcato(t)) return rincorre(t)
         if (guarda(t)) { val k = ((t.t - 0.15f) / 0.9f).coerceIn(0f, 1f); return t.gkX to t.gkY + lato(t) * 1.3f * k * k * (3f - 2f * k) / Falso3D.LARGHEZZA }
         val m = mossa(t); val s = secondi(t) ?: m.durata
         val l = lato(t); val d = lontano(t)

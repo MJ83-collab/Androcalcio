@@ -537,6 +537,10 @@ fun MangaPitch(
             return when {
                 t.acrobazia != null && o.id == t.tiratoreId -> o.copy(forza = t.gestoTipo, forzaT = t.acrobazia!!, forzaLato = if (t.aY >= o.y) 1f else -1f, verso = versoTiro, diSpalle = t.gestoTipo == it.androcalcio.engine.Animazioni.Gesto.ROVESCIATA || t.gestoTipo == it.androcalcio.engine.Animazioni.Gesto.SFORBICIATA)
                 k != null && o.id == t.tiratoreId -> o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.CALCIO, forzaT = k, verso = versoTiro)
+                // scavalcato da centrocampo: corre verso la sua porta, poi si dispera
+                o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && it.androcalcio.engine.Portieri.scavalcato(t) ->
+                    if (t.t < t.volo + 0.1f) o.copy(verso = if (t.casa) 0f else kotlin.math.PI.toFloat())
+                    else o.copy(mossa = "deluso1", mossaK = (t.t * 0.3f) % 1f, verso = if (t.casa) 0f else kotlin.math.PI.toFloat())
                 o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && (it.androcalcio.engine.Portieri.guarda(t) || it.androcalcio.engine.Portieri.attende(t)) -> o.copy(marca = true, verso = it.androcalcio.engine.Portieri.direzione(t))
                 o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && t.t < it.androcalcio.engine.ScenaTiro.DURATA ->
                     it.androcalcio.engine.Portieri.secondi(t).let { sec -> val mo = it.androcalcio.engine.Portieri.mossa(t)
@@ -1562,7 +1566,10 @@ class PallonePista {
         return null
     }
 
+    /** Gol da centrocampo: posto (0 o 11) del portiere che si trova fuori dai pali, -1 nessuno. */
+    var fuoriDaiPali = -1
     private fun forzatoBase(i: Int): Offset? = when {
+        i == fuoriDaiPali && fermo == null && scenaTiro == null -> Offset(if (i < 11) it.androcalcio.engine.Conclusioni.FUORI_DAI_PALI else 1f - it.androcalcio.engine.Conclusioni.FUORI_DAI_PALI, 0.5f)
         // Ripresa del gioco: uno va sul pallone e lo batte (prima la palla partiva da sola)
         i == battitore && fermo != null && fermoDurata - fermoT < 1.2f + metri(pos.getOrNull(i) ?: Offset(x, y), Offset(x, y)) / 5f -> { val dir = if (i < 11) 1f else -1f; Offset(x - dir * distBatte / PallaVera.L, y) }
         // Chi concluderà l'azione arriva per tempo sul punto giusto
@@ -1682,7 +1689,7 @@ class PallonePista {
         // le parate non finiscono più tutte nello stesso angolo
         val verso = if (parata && piazzato == null) Offset(verso.x, it.androcalcio.engine.Portieri.variaParata(verso.y, tiratoreId + (x * 1000f).toLong()))
             else if (esito == it.androcalcio.engine.ScenaTiro.Esito.FUORI && piazzato == null) Offset(verso.x, it.androcalcio.engine.Portieri.variaFuori(verso.y, tiratoreId + (x * 1000f).toLong())) else verso
-        val durata = if (velocita <= 1f) Lancio.tempoTiro(metri(verso, Offset(x, y)), velocita * PallaVera.L, alto, tipo == TG.PALLONETTO || tipo == TG.CUCCHIAIO)
+        val durata = if (velocita <= 1f) Lancio.tempoTiro(metri(verso, Offset(x, y)), velocita * PallaVera.L, alto, tipo == TG.PALLONETTO || tipo == TG.CUCCHIAIO || tipo == TG.DA_CENTROCAMPO)
             else (distanza(verso, Offset(x, y)) / velocita).coerceAtLeast(0.05f)
         val gk = pos.getOrNull(if (casa) 11 else 0)
         scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
@@ -2110,6 +2117,7 @@ fun rememberPalla(
         inVolo = true
         // Tipo di conclusione (07/12): lo stesso della telecronaca e della scritta GOAL
         val tipo = if (veloce) null else it.androcalcio.engine.TipoGol.di(e)
+        sim.fuoriDaiPali = if (tipo == TG.DA_CENTROCAMPO) (if (e.home) 11 else 0) else -1
         sim.golSuRigore = e.text.contains("Rigore") || e.text.contains("rigore")
         val piazzato = when {
             e.text.contains("Rigore") -> "RIGORE"
@@ -2184,7 +2192,7 @@ fun rememberPalla(
                 val porta = if (e.home) 1f else 0f
                 val av = if (e.home) 1f else -1f
                 // 25/12: niente tiri da centrocampo. Se la palla è ancora lontana la squadra la gioca fino al punto del tiro
-                if (!veloce && tipo?.aereo != true && kotlin.math.abs(porta - sim.x) > it.androcalcio.engine.Conclusioni.MASSIMA + 0.02f) {
+                if (!veloce && tipo?.aereo != true && tipo != TG.DA_CENTROCAMPO && kotlin.math.abs(porta - sim.x) > it.androcalcio.engine.Conclusioni.MASSIMA + 0.02f) {
                     sim.passa(sq, pt, 0.24f * ritmo, preferito = chiConclude); scia.add(Offset(sim.x, sim.y))
                 }
                 when {
@@ -2236,6 +2244,7 @@ fun rememberPalla(
                         scia.add(Offset(sim.x, sim.y))
                         val (v, h) = when (tipo) {
                             TG.PALLONETTO -> 0.2f to 0.75f
+                            TG.DA_CENTROCAMPO -> 0.3f to 0.95f
                             TG.DA_FUORI -> 0.42f to 0.3f
                             TG.A_GIRO -> 0.33f to 0.35f
                             TG.TAP_IN -> 0.2f to 0f
@@ -2279,7 +2288,7 @@ fun rememberPalla(
         }
         } finally {
             // sempre, anche se l'azione viene interrotta da un evento nuovo: il gioco continuo deve ripartire
-            sim.inizioRecita(false); sim.gestoAlVolo = null; sim.nessunAtteso()
+            sim.inizioRecita(false); sim.gestoAlVolo = null; sim.nessunAtteso(); sim.fuoriDaiPali = -1
             inAzione = false; azioneOra.value(false)
         }
     }
