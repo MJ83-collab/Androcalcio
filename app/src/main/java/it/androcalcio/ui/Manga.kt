@@ -1693,17 +1693,17 @@ class PallonePista {
             else (distanza(verso, Offset(x, y)) / velocita).coerceAtLeast(0.05f)
         val gk = pos.getOrNull(if (casa) 11 else 0)
         // la parata finisce dove questo portiere arriva davvero (25/12 sera)
-        val verso = if (!parata) verso else Offset(verso.x, it.androcalcio.engine.Portieri.raggiungibile(it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
+        val arrivo = if (!parata) verso else Offset(verso.x, it.androcalcio.engine.Portieri.raggiungibile(it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
             gk?.x ?: (if (casa) 0.955f else 0.045f), gk?.y ?: 0.5f, if (casa) portieri.second else portieri.first)))
-        scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, verso.x, verso.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
+        scenaTiro = it.androcalcio.engine.ScenaTiro.Tiro(casa, esito, x, y, arrivo.x, arrivo.y, 0f, durata, tiratoreId, alto > 0.4f || z0 > 0.3f, tipo,
             gk?.x ?: (if (casa) 0.955f else 0.045f), gk?.y ?: 0.5f, if (casa) portieri.second else portieri.first)
         // Muro, scivolate disperate e salti di chi è vicino alla traiettoria (non sui piazzati: c'è la barriera)
-        if (piazzato == null) it.androcalcio.engine.Difesa.sulTiro(posti(), if (casa) 11..21 else 0..10, { j -> atleta(j) }, x, y, verso.x, verso.y, durata, z0 > 0.25f, occupati()).forEach { q -> reagisci(q) }
+        if (piazzato == null) it.androcalcio.engine.Difesa.sulTiro(posti(), if (casa) 11..21 else 0..10, { j -> atleta(j) }, x, y, arrivo.x, arrivo.y, durata, z0 > 0.25f, occupati()).forEach { q -> reagisci(q) }
         if (tipo.speciale) { recupero = tipo.nome.uppercase() to Offset(x, y); recuperoT = 0f }
         else it.androcalcio.engine.Effetto.scritta(colpo, esito == it.androcalcio.engine.ScenaTiro.Esito.GOL)?.let { recupero = it to Offset(x, y); recuperoT = 0f }
         val s = scenaTiro
         val h = if (s == null) 0f else Lancio.altezzaTiro(esito, s.alto, Math.floorMod(tiratoreId * 31L + (x * 1000f).toLong() * 7L, 100L) / 100f, if (parata) it.androcalcio.engine.Portieri.mossa(s) else null)
-        tira(verso, velocita, alto, z0, colpo, durata, h)
+        tira(arrivo, velocita, alto, z0, colpo, durata, h)
     }
 
     // ---- Portiere e calci piazzati (lavori 6 e 7, 07/12) ----

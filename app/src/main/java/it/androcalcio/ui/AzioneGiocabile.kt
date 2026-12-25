@@ -44,6 +44,7 @@ import it.androcalcio.engine.Giocata
 import it.androcalcio.engine.LiveMatch
 import it.androcalcio.engine.Portieri
 import it.androcalcio.engine.ScenaTiro
+import it.androcalcio.ui.components.LocalAvatarModificati
 import it.androcalcio.ui.components.Campo3D
 import it.androcalcio.ui.components.Hud3D
 import it.androcalcio.ui.components.Omino3D
