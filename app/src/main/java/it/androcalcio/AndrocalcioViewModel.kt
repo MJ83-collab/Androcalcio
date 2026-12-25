@@ -377,6 +377,28 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (ist.libera.isNotEmpty()) salvaIstruzioni(ist.copy(libera = emptyMap()))
             if (_piano.value.ruoliNonPoss.isNotEmpty()) setPiano(_piano.value.copy(ruoliNonPoss = emptyMap()))
             _notice.value = "Modulo ${f.label}: giocatori rimessi nei loro posti."
+            chiediCambi()
+        }
+    }
+
+    /** Cambi di titolari proposti dopo un cambio di stile o modulo (25/12): si fanno solo se il mister dice sì. */
+    private val _cambiProposti = MutableStateFlow<List<Lineup.Cambio>>(emptyList())
+    val cambiProposti: StateFlow<List<Lineup.Cambio>> = _cambiProposti
+    private suspend fun chiediCambi() {
+        val t = selectedTeam.value ?: return
+        _cambiProposti.value = Lineup.cambiProposti(dao.playersOnce(t.id), _formation.value)
+    }
+    fun rispondiCambi(si: Boolean) {
+        val cambi = _cambiProposti.value; _cambiProposti.value = emptyList()
+        if (!si || cambi.isEmpty()) return
+        viewModelScope.launch(gestoreErrori) {
+            val t = selectedTeam.value ?: return@launch
+            cambi.forEach { c ->
+                // l'undici si rilegge a ogni cambio: il posto di chi esce passa a chi entra
+                val undici = Lineup.perPosti(Lineup.resolve(dao.playersOnce(t.id), _formation.value).xi, _formation.value).take(11).map { it.id }
+                if (c.esce.id in undici && c.entra.id !in undici) faiScambio(undici, c.esce, c.entra)
+            }
+            _notice.value = "Titolari cambiati: " + cambi.joinToString(", ") { "${it.entra.name} per ${it.esce.name}" } + "."
         }
     }
 
@@ -480,11 +502,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     val piano: StateFlow<PianoTattico> = _piano
     fun setPiano(p: PianoTattico) { _piano.value = p; prefs.edit().putString("piano_tattico", p.codifica()).apply() }
     /** Sceglie uno stile: imposta pressing, linea, ampiezza, fasce, schema e le istruzioni nuove; i ruoli senza palla restano. */
-    fun applicaStile(s: StileTattico) {
+    fun applicaStile(s: StileTattico, chiedi: Boolean = true) {
         prefs.edit().putString("stile_preferito", s.name).apply()   // 21/12: mostrato nel profilo allenatore
         setPressing(s.pressing); setLine(s.linea); setAmpiezza(s.ampiezza)
         if (s != StileTattico.TABULA_RASA) { setFasce(s.fasce); setSchemaPiazzati(s.schema) }
         setPiano(s.pianoCompleto(_piano.value.ruoliNonPoss))
+        if (chiedi) viewModelScope.launch(gestoreErrori) { chiediCambi() }
     }
     /** Istruzione per singolo giocatore: accende o spegne (toglie le altre dello stesso gruppo). */
     fun setIstrGiocatore(p: Player, i: it.androcalcio.engine.IstrGiocatore) { setPiano(_piano.value.conIstruzione(p.id, i)) }
@@ -5360,28 +5383,30 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun scambiaTitolare(undici: List<Long>, esce: Player, entra: Player) {
         if ((esce.role == "P") != (entra.role == "P")) { _notice.value = "Il portiere si cambia solo con un altro portiere."; return }
-        viewModelScope.launch(gestoreErrori) {
-            val rosa = dao.playersOnce(esce.teamId)
-            val esceDb = rosa.firstOrNull { it.id == esce.id } ?: esce
-            val entraDb = rosa.firstOrNull { it.id == entra.id } ?: entra
-            // Marco 20/12: il ruolo è quello del posto, mai un ruolo di un'altra linea (prima un centrale entrava "ala destra")
-            val rp = Lineup.ruoloDelPosto(_formation.value, undici.indexOf(esce.id), esceDb, entraDb)
-            val ruolo = rp.ifEmpty { entraDb.pos }
-            val stessoRuolo = TacticalRoles.assigned(esceDb) == ruolo
-            val tit = (undici.toSet() - esce.id) + entra.id
-            salvaIstruzioni(Istruzioni.scambia(_istruzioni.value, undici, esce.id, entra.id))
-            setPiano(_piano.value.scambiaPosti(esce.id, entra.id))
-            dao.updatePlayers(rosa.map { p ->
-                when (p.id) {
-                    // Chi entra prende il ruolo del posto (e il compito, se il ruolo è lo stesso)
-                    entra.id -> p.copy(starter = true, ruoloPartita = rp, compito = if (stessoRuolo) esceDb.compito else "")
-                    // Chi va in panchina torna al suo ruolo naturale: niente ruoli vecchi quando rientra
-                    esce.id -> p.copy(starter = false, ruoloPartita = "", compito = "")
-                    else -> p.copy(starter = p.id in tit)
-                }
-            })
-            _notice.value = "${entra.name} entra al posto di ${esce.name} come ${TacticalRoles.label(ruolo)}."
-        }
+        viewModelScope.launch(gestoreErrori) { faiScambio(undici, esce, entra) }
+    }
+
+    private suspend fun faiScambio(undici: List<Long>, esce: Player, entra: Player) {
+        val rosa = dao.playersOnce(esce.teamId)
+        val esceDb = rosa.firstOrNull { it.id == esce.id } ?: esce
+        val entraDb = rosa.firstOrNull { it.id == entra.id } ?: entra
+        // Marco 20/12: il ruolo è quello del posto, mai un ruolo di un'altra linea (prima un centrale entrava "ala destra")
+        val rp = Lineup.ruoloDelPosto(_formation.value, undici.indexOf(esce.id), esceDb, entraDb)
+        val ruolo = rp.ifEmpty { entraDb.pos }
+        val stessoRuolo = TacticalRoles.assigned(esceDb) == ruolo
+        val tit = (undici.toSet() - esce.id) + entra.id
+        salvaIstruzioni(Istruzioni.scambia(_istruzioni.value, undici, esce.id, entra.id))
+        setPiano(_piano.value.scambiaPosti(esce.id, entra.id))
+        dao.updatePlayers(rosa.map { p ->
+            when (p.id) {
+                // Chi entra prende il ruolo del posto (e il compito, se il ruolo è lo stesso)
+                entra.id -> p.copy(starter = true, ruoloPartita = rp, compito = if (stessoRuolo) esceDb.compito else "")
+                // Chi va in panchina torna al suo ruolo naturale: niente ruoli vecchi quando rientra
+                esce.id -> p.copy(starter = false, ruoloPartita = "", compito = "")
+                else -> p.copy(starter = p.id in tit)
+            }
+        })
+        _notice.value = "${entra.name} entra al posto di ${esce.name} come ${TacticalRoles.label(ruolo)}."
     }
 
     /** Applica un consiglio del vice su ruoli e movimenti (Marco 09/12): ruoli, compiti, cambio di titolare, marcatura, posizione libera. */
@@ -5389,7 +5414,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(gestoreErrori) {
             val t = selectedTeam.value ?: return@launch
             m.modulo?.let { setFormation(it) }
-            m.stile?.let { applicaStile(it) }
+            m.stile?.let { applicaStile(it, chiedi = false) }
             if (m.entra != null || m.undici.size == 11) liberaPosti()
             val rosa = dao.playersOnce(t.id)
             val tit0 = rosa.filter { it.starter && it.injuredRounds == 0 }.map { it.id }

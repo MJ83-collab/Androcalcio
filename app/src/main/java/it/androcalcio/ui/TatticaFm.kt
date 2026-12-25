@@ -56,6 +56,7 @@ import it.androcalcio.engine.Fasce
 import it.androcalcio.engine.Formation
 import it.androcalcio.engine.ModuloAuto
 import it.androcalcio.engine.ModuloEffettivo
+import it.androcalcio.engine.MovimentiRuolo
 import it.androcalcio.engine.FrequenzaPressing
 import it.androcalcio.engine.IstrGiocatore
 import it.androcalcio.engine.Istruzioni
@@ -170,10 +171,16 @@ fun TatticaFmScreen(
     if (mieAperte) DialogMieTattiche(mie, onSalvaMia, onCaricaMia, onEliminaMia) { mieAperte = false }
     var giocatoreId by remember { mutableStateOf<Long?>(null) }
     var lavagna by remember { mutableStateOf(false) }   // miglioria 6: lavagna tattica animata
+    // Quello che i giocatori proveranno a fare in partita: lo stesso calcolo, senza errori
+    val comeVuoleIlMister = remember(xi, formation, piano, press, line, ampiezza, fasce) {
+        Interpretazione.squadra(piano, Interpretazione.idee(piano, press, line, ampiezza, fasce, piano.ritmo, it.androcalcio.engine.Mentality.EQUILIBRATA,
+            piano.transizione == Transizione.CONTROPIEDE), xi, formation, emptyMap()).perfetta()
+    }
+    val postiMovimenti = remember(xi, formation, piano) { MovimentiRuolo.posti(piano, xi, formation) }
     var schemiPiazzati by remember { mutableStateOf(false) }   // miglioria 7: calci piazzati personalizzati
     if (schemiPiazzati) PiazzatiDialog(xi, piazzati, onPiazzati) { schemiPiazzati = false }
     if (lavagna) LavagnaDialog(formation, it.androcalcio.engine.Cervello.Tattica.di(press, line, ampiezza, it.androcalcio.engine.Mentality.EQUILIBRATA),
-        xi.map { it.numero }, posizioniFase, onPosizioniFase, onChiudi = { lavagna = false })
+        xi.map { it.numero }, posizioniFase, onPosizioniFase, squadra = comeVuoleIlMister, onChiudi = { lavagna = false })
 
     if (sceltaStile) DialogStili(xi, formation, intesa, piano.stile, onChiudi = { sceltaStile = false }, onUsa = { onStile(it); sceltaStile = false })
     giocatoreId?.let { id ->
@@ -246,8 +253,9 @@ fun TatticaFmScreen(
                 val panchina = players.filter { q -> Infortuni.convocabile(q) && xi.none { it.id == q.id } }
                     .sortedWith(compareBy<Player>({ listOf("P", "D", "C", "A").indexOf(it.role) }, { -it.overall }))
                 CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onModuloAuto,
-                    panchina) { entra, esce -> onScambia(xi.map { it.id }, esce, entra) }
+                    panchina, postiMovimenti) { entra, esce -> onScambia(xi.map { it.id }, esce, entra) }
             }
+            item { ComeSiMuovono(postiMovimenti, fase == FaseVista.SENZA) { giocatoreId = it.id } }
             item {
                 Text(
                     when (fase) {
@@ -262,6 +270,7 @@ fun TatticaFmScreen(
             item { it.androcalcio.ui.components.PcAction(onClick = { schemiPiazzati = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (piazzati == null) "⚽ Calci piazzati: crea i tuoi schemi" else "⚽ Calci piazzati: ${piazzati.angolo.nome.lowercase()} · ${piazzati.punizione.nome.lowercase()}") } }
             item { it.androcalcio.ui.components.PcAction(onClick = onAllenaIntesa, modifier = Modifier.fillMaxWidth()) { Text("Allenamento di intesa (+${Intesa.PASSO_ALLENAMENTO} all'undici, ogni ${Intesa.GIORNI_ALLENAMENTO} giorni)") } }
+            item { Text("Frecce: gialle con la palla, celesti senza palla. Terzino con la freccia: sale quando la palla è dalla sua parte.", color = Fm.Dim, fontSize = 11.sp) }
             item { Text("Linee di intesa: verde forte 70+, verde 50-69, giallo 30-49, tratteggiata sotto 30. Il numero è l'intesa tra i due. Cresce giocando insieme.", color = Fm.Dim, fontSize = 11.sp) }
             item { LegendaPallini() }
         } else {
@@ -439,7 +448,7 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                     intesa: Map<Pair<Long, Long>, Int>, istruzioni: Istruzioni.Dati, onGiocatore: (Player) -> Unit, onScambiaPosti: (Player, Player) -> Unit,
                     onZona: (Player, Int, Int, String) -> Unit = { _, _, _, _ -> },
                     onModuloAuto: (Formation) -> Unit = {},
-                    panchina: List<Player> = emptyList(), onEntra: (Player, Player) -> Unit = { _, _ -> }) {
+                    panchina: List<Player> = emptyList(), movimenti: List<MovimentiRuolo.Posto> = emptyList(), onEntra: (Player, Player) -> Unit = { _, _ -> }) {
     val coords = formation.coords()
     // Senza palla la squadra si abbassa: tanto più quanto più bassa è la linea difensiva
     val calo = when (line) { DefLine.BASSA -> 0.09f; DefLine.MEDIA -> 0.05f; DefLine.ALTA -> 0.02f }
@@ -499,6 +508,8 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
                 }
             }
+            // Frecce dei movimenti (25/12): gialle con la palla, celesti senza
+            movimenti.forEach { m -> pos[m.p.id]?.let { c -> frecciaMovimento(c, m.mossa, fase == FaseVista.SENZA) } }
         }
         // Valore dell'intesa a metà di ogni linea
         run {
@@ -623,6 +634,77 @@ private fun CampoFm(xi: List<Player>, formation: Formation, piano: PianoTattico,
             }
         }
     }
+    }
+}
+
+/** Freccia che parte dal bordo della carta: su o giù quanto sale o scende, di lato se si allarga o si accentra, curva se taglia dentro. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.frecciaMovimento(c: Offset, m: MovimentiRuolo.Mossa, senza: Boolean) {
+    val su = if (senza) m.dx else m.ax; val fuori = if (senza) m.dy else m.ay; val taglio = if (senza) 0f else m.taglio
+    if (kotlin.math.abs(su) < 0.03f && kotlin.math.abs(fuori) < 0.04f && taglio > -0.04f) return
+    val lato = if (c.x >= size.width / 2) 1f else -1f
+    val mezza = 26f * density
+    val passo = (su * 0.95f).let { if (kotlin.math.abs(it) < 0.045f) 0.045f * (if (it < 0f) -1f else 1f) else it.coerceIn(-0.11f, 0.13f) }
+    val inizio = Offset(c.x, if (passo >= 0f) c.y - mezza else c.y + mezza)
+    val meta = Offset((c.x + lato * fuori * size.width * 0.9f).coerceIn(12f * density, size.width - 12f * density), inizio.y - passo * size.height * 0.6f)
+    val fine = Offset((c.x + lato * (fuori + taglio) * size.width * 0.9f).coerceIn(10f * density, size.width - 10f * density), (inizio.y - passo * size.height).coerceIn(8f * density, size.height - 8f * density))
+    val colore = if (senza) Color(0xFF7FD4FF) else Fm.Oro
+    val via = androidx.compose.ui.graphics.Path().apply { moveTo(inizio.x, inizio.y); quadraticBezierTo(meta.x, meta.y, fine.x, fine.y) }
+    drawPath(via, Color.Black.copy(alpha = 0.45f), style = Stroke(5f * density, cap = StrokeCap.Round))
+    drawPath(via, colore, style = Stroke(3f * density, cap = StrokeCap.Round))
+    // punta, nella direzione d'arrivo
+    val da = if (hypot(fine.x - meta.x, fine.y - meta.y) > 4f) meta else inizio
+    val l = hypot(fine.x - da.x, fine.y - da.y).coerceAtLeast(1f); val ux = (fine.x - da.x) / l; val uy = (fine.y - da.y) / l; val k = 8f * density
+    drawPath(androidx.compose.ui.graphics.Path().apply {
+        moveTo(fine.x + ux * k * 0.7f, fine.y + uy * k * 0.7f)
+        lineTo(fine.x - ux * k * 0.5f - uy * k * 0.75f, fine.y - uy * k * 0.5f + ux * k * 0.75f)
+        lineTo(fine.x - ux * k * 0.5f + uy * k * 0.75f, fine.y - uy * k * 0.5f - ux * k * 0.75f); close()
+    }, colore)
+}
+
+/** Elenco di chi si muove e come: compito scelto da te o previsto dallo stile. */
+@Composable
+private fun ComeSiMuovono(posti: List<MovimentiRuolo.Posto>, senza: Boolean, onTocca: (Player) -> Unit) {
+    val righe = posti.map { it to MovimentiRuolo.parole(it.mossa, !senza) }.filter { it.second.isNotEmpty() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fm.Carta).border(1.dp, Fm.Bordo, RoundedCornerShape(8.dp)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(if (senza) "COME SI MUOVONO SENZA PALLA" else "COME SI MUOVONO CON LA PALLA", color = Fm.Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        if (righe.isEmpty()) Text("Nessun movimento particolare: scegli uno stile, oppure tocca un giocatore e dagli un compito.", color = Fm.Dim, fontSize = 12.sp)
+        righe.forEach { (m, cosa) ->
+            Row(Modifier.fillMaxWidth().clickable { onTocca(m.p) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(m.p.name.trim().substringAfterLast(' '), Modifier.width(84.dp), color = Fm.Testo, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.weight(1f)) {
+                    Compiti.trova(m.compito)?.let { Text(it.nome, color = if (m.scelto) Fm.Verde else Fm.Oro, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    cosa.forEach { Text(it, color = Fm.Testo, fontSize = 11.sp) }
+                }
+            }
+        }
+        Text("In giallo i compiti previsti dallo stile, in verde quelli scelti da te. Più la squadra interpreta bene, più li segue.", color = Fm.Dim, fontSize = 10.sp)
+    }
+}
+
+/** Domanda dopo un cambio di stile o modulo (25/12): i titolari cambiano solo se dici sì. */
+@Composable
+internal fun DomandaCambi(cambi: List<Lineup.Cambio>, modulo: Formation, onRisposta: (Boolean) -> Unit) {
+    Dialog(onDismissRequest = { onRisposta(false) }) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Fm.Sfondo).border(1.dp, Fm.Bordo, RoundedCornerShape(10.dp))
+            .padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Cambio i titolari?", color = Fm.Testo, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Modulo: ${modulo.label}", color = Fm.Oro, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("Qualcuno giocherebbe fuori ruolo, ma in panchina c'è chi sa farlo.", color = Fm.Dim, fontSize = 13.sp)
+            cambi.forEach { c ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fm.Carta).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(Triple("Esce", c.esce, Fm.Rosso), Triple("Entra", c.entra, Fm.Verde)).forEach { (verbo, p, colore) ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(verbo, Modifier.width(48.dp), color = colore, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(p.name, Modifier.weight(1f), color = Fm.Testo, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(TacticalRoles.label(p.pos.ifEmpty { p.role }), color = Fm.Dim, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            Pulsante("Sì, cambia", viola = true, modifier = Modifier.fillMaxWidth()) { onRisposta(true) }
+            Pulsante("No, lascia così", modifier = Modifier.fillMaxWidth()) { onRisposta(false) }
+        }
     }
 }
 
@@ -753,6 +835,7 @@ private fun DialogRuolo(
                         )
                     }
                     Compiti.trova(p.compito)?.let { Text(it.descrizione, color = Fm.Dim, fontSize = 12.sp) }
+                    if (p.compito.isEmpty()) Text("Senza un compito fa quello che prevede lo stile. In partita si muove come dice il compito.", color = Fm.Dim, fontSize = 12.sp)
                 }
             } else {
                 Text("Un ruolo senza palla più congeniale rende la difesa un po' più solida (al massimo +8%).", color = Fm.Dim, fontSize = 12.sp)

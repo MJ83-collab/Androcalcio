@@ -58,6 +58,7 @@ private val GessoGiallo = Color(0xFFFFE082)
 @Composable
 fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List<Int>,
                   piano: PosizioniFase.Piano = PosizioniFase.Piano(), onPiano: (PosizioniFase.Piano) -> Unit = {},
+                  squadra: it.androcalcio.engine.Interpretazione.Squadra? = null,   // 25/12: stile, compiti e istruzioni al singolo
                   onChiudi: () -> Unit) {
     var faseFissa by remember { mutableStateOf<Lavagna.Fase?>(null) }
     var frecce by remember { mutableStateOf(true) }
@@ -69,13 +70,13 @@ fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List
     var preso by remember { mutableStateOf(-1) }
     var dovePreso by remember { mutableStateOf(Offset.Zero) }
     val pianoOra = androidx.compose.runtime.rememberUpdatedState(piano)
-    val q0 = remember(formazione, tattica, faseFissa, piano, if (faseFissa == null) (tempo * 30).toInt() else 0) {
-        faseFissa?.let { f -> Lavagna.Quadro(f, Lavagna.posizioni(formazione, tattica, f, piano), f.bx, f.by) }
-            ?: Lavagna.quadro(formazione, tattica, tempo, piano = piano)
+    val q0 = remember(formazione, tattica, faseFissa, piano, squadra, if (faseFissa == null) (tempo * 30).toInt() else 0) {
+        faseFissa?.let { f -> Lavagna.Quadro(f, Lavagna.posizioni(formazione, tattica, f, piano, squadra), f.bx, f.by) }
+            ?: Lavagna.quadro(formazione, tattica, tempo, piano = piano, squadra = squadra)
     }
     val q = if (preso >= 0) q0.copy(pos = q0.pos.mapIndexed { i, p -> if (i == preso) dovePreso.x to dovePreso.y else p }) else q0
     val qOra = androidx.compose.runtime.rememberUpdatedState(q)
-    val movimenti = remember(formazione, tattica, piano) { Lavagna.frecce(formazione, tattica, piano) }
+    val movimenti = remember(formazione, tattica, piano, squadra) { Lavagna.frecce(formazione, tattica, piano, squadra) }
     val effetto = remember(formazione, tattica, piano) { PosizioniFase.effetto(piano, formazione, tattica) }
     val misura = rememberTextMeasurer()
 
@@ -160,7 +161,7 @@ fun LavagnaDialog(formazione: Formation, tattica: Cervello.Tattica, numeri: List
                 }
                 Text(q.fase.nome, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(q.fase.spiega, fontSize = 12.sp)
-                Text("Cerchi = la tua squadra (attacca verso destra), croci = avversario. Le posizioni seguono modulo, pressing, linea e ampiezza scelti.", fontSize = 11.sp)
+                Text("Cerchi = la tua squadra (attacca verso destra), croci = avversario. Le posizioni seguono modulo, stile, compiti e istruzioni scelti, come in partita.", fontSize = 11.sp)
                 Text(if (faseFissa == null) "Scegli una fase e trascina un tuo giocatore col dito: lo sposti solo in quella fase."
                     else "Trascina un tuo giocatore col dito: la posizione vale per questa fase, si salva e conta in partita. Cerchio giallo = spostato.", fontSize = 11.sp)
                 PosizioniFase.riassunto(effetto).takeIf { it.isNotEmpty() }?.let { Text("Effetto in partita: $it", fontSize = 12.sp, fontWeight = FontWeight.Bold) }

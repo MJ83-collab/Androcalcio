@@ -5,9 +5,32 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 24/12/2026: 0.9.184 / 193). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 25/12/2026: 0.9.185 / 194). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (24/12 sera, VALE QUESTO)
+## COMANDO PER RIPARTIRE (25/12, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.185" e "Tattica: blocchi che mancano". Marco ha detto si' alla pubblicazione (25/12 ore 12:04): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono, poi proponi il blocco 2. Chiedi prima di modificare.
+
+## 0.9.185 / 194 (25/12, Opus): i giocatori seguono la tattica del mister
+- **Regola di Marco**: in campo i giocatori devono cercare di seguire la tattica del mister.
+- **Compiti in campo**: `engine/MovimentiRuolo.kt`. Ogni compito (60) ha il suo movimento con e senza palla; prima dava solo il +3%. Senza compito vale quello previsto dallo stile (`daStile`), anche per gli avversari. Lo applica `Interpretazione.applica`; quanto lo seguono dipende dal `grado`.
+- **Istruzioni al singolo** visibili: sortite, posizione, pressing nei movimenti; dribbling e passaggi in `Interpretazione.scelta`.
+- **Marcatura a uomo** vera: `MovimentiRuolo.marcaAUomo`, chiamata DOPO `Comportamenti.applica` (prima veniva annullata).
+- **Compiti nuovi**: terzino di spinta, terzino a tutta fascia, esterno di centrocampo. FD, FS, AD, AS ora hanno compiti (prima nessuno).
+- **Titolari fuori ruolo** (Parker in difesa, Santini in panchina): `Lineup.cambiProposti`. Dopo un cambio di stile o modulo il gioco CHIEDE (`DomandaCambi`); senza si' non cambia nessuno (scelta di Marco). Corretto anche `Lineup.perRuoli`: con un reparto scoperto faceva scalare tutti.
+- **Tattica**: frecce sul campo (gialle con la palla, celesti senza) e riquadro "Come si muovono". **Lavagna**: usa lo stesso calcolo della partita, compreso lo stile.
+- **Fine partita**: "Chi ha seguito la tattica" (`LiveMatch.tatticaSeguita`; le giocate viste dal vivo si contano in `giocate`).
+- Banco di prova: trova da solo la versione di Gradle.
+- Provato: banco (fallisce solo il test noto), 34 test traduzioni, schermate Tattica, domanda e Lavagna su Android 14 in emulatore.
+- NON provato: telefono; i movimenti dentro una partita vera; il riquadro di fine partita; il "si'" dentro una carriera vera.
+- `feat/prova-tattica` e `feat/prova-schermate`: rami temporanei di prova, mai unirli, si possono cancellare.
+
+### Tattica: blocchi che mancano (piano visto con Marco il 25/12, riferimento FM27)
+2. Crea tattica guidata: stile da proattivo a reattivo, poi modulo con difesa a 3, 4 o 5, stelle sui consigliati, mini campo, motivi dalla rosa. Moduli nuovi da confermare (4-4-2 diamante, 4-2-2-2, 4-3-2-1, 5-2-1-2...). Sonnet; Opus per i moduli.
+3. Modulo diverso con e senza palla, sette mentalita', istruzioni mancanti (pazienza, tiri da fuori, cross, dribbling, sovrapposizioni, ricezione, trappola di pressing, difesa sui cross). Opus.
+4. Tattica a schede (Formazione, Disposizione, Difesa, Attacco, Calci piazzati, Capitano), Rapporto squadra (pro e contro, undici suggerito, rosa, statistiche, dinamiche), record del club. Sonnet.
+- Decisione aperta: quali moduli nuovi aggiungere.
+
+## COMANDO PER RIPARTIRE (24/12 sera, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.184". Marco ha detto si' alla pubblicazione (24/12 ore 18:06): e' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi l'esito della prova sul telefono. Chiedi prima di modificare.
 
 ## 0.9.184 / 193 (24/12 sera, Opus): tattica in campo, carte, foto di squadra

@@ -219,6 +219,7 @@ fun MangaPitch(
         it.androcalcio.engine.Comportamenti.applica(xs, ys, primaX, primaY, rep, bx, by, sp,
             sim?.azione(minuto, cicloGioco.intValue) ?: it.androcalcio.engine.Comportamenti.Azione(minuto = minuto, ciclo = cicloGioco.intValue),
             resistenzaGioc, tatticaCasa, tatticaOspiti)
+        tattiche?.let { tt -> it.androcalcio.engine.MovimentiRuolo.marcaAUomo(xs, ys, sp, tt.first, tt.second) }   // 25/12
         // Posizioni per fase trascinate sulla lavagna (Marco 09/12): in quella fase il giocatore va dove l'hai messo
         if (spostamentiCasa != null || spostamentiOspiti != null) {
             it.androcalcio.engine.PosizioniFase.applica(xs, ys, spostamentiCasa, true, bx, sp)
@@ -2295,7 +2296,8 @@ fun rememberPalla(
             if (sim.possessore !in sq) sim.passa(sq, Offset(sim.x, sim.y), 0.2f * ritmo)
             // la giocata la decide lo stile del mister, se chi ha la palla lo sa interpretare
             val squadra = tatticheOra.value?.let { t -> if (casaPalla) t.first else t.second }
-            val gioco = it.androcalcio.engine.Interpretazione.scelta(rnd, sim.x, sim.y, casaPalla, squadra, squadra?.gradi?.getOrNull(sim.possessore % 11) ?: 0.5f, appenaPresa)
+            val gioco = it.androcalcio.engine.Interpretazione.scelta(rnd, sim.x, sim.y, casaPalla, squadra, squadra?.gradi?.getOrNull(sim.possessore % 11) ?: 0.5f, appenaPresa, sim.possessore % 11)
+            squadra?.segna(sim.possessore % 11, gioco.seguita)
             appenaPresa = false
             if (!sim.persa && !veloce) {
                 sim.porta(Offset(gioco.metaX, gioco.metaY), 0.03f, gioco.durata)
