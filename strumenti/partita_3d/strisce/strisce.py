@@ -10,6 +10,6 @@ def striscia(A,sc,tempi,out,W=480,col=4,hz=30,crop=None):
     o.save(out,quality=86)
 if __name__=='__main__':
     D={q['n']:q for q in json.load(open('dump.json'))};A=App(900,640);R=lambda a,b,n:[a+(b-a)*i/(n-1) for i in range(n)]
-    P=dict(ferito=R(.3,9.8,16),parata=R(.3,4.6,16),alta=R(.7,3.6,12),fuori_largo=R(.5,2.4,8),ingresso=R(.4,3.8,8),rov=R(9.0,12.6,16),fine=[16.6,17.4,18.5,19.5])
+    P=dict(ferito=R(.3,9.8,16),parata=R(.3,4.6,16),alta=R(.7,3.6,12),fuori_largo=R(.5,2.4,8),lontano=R(.5,3.2,16),lontano_gol=R(.5,3.2,16),ingresso=R(.4,3.8,8),rov=R(9.0,12.6,16),fine=[16.6,17.4,18.5,19.5])
     for n in sys.argv[1:] or P:
         k={'ingresso':'gol','rov':'gol','fine':'gol'}.get(n,n);striscia(A,D[k],P[n],f's_{n}.jpg')

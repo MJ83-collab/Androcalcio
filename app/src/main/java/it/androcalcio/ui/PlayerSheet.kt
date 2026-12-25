@@ -118,6 +118,7 @@ fun PlayerSheet(
                     Tag("${p.age} anni", AC.ColGreen); Tag(p.nationality, AC.ColBlue, Modifier.apriNazione(p.nationality))
                     Tag(Attr.FOOT_NAMES[p.foot] ?: "Destro", AC.ColOrange)
                     if (it.androcalcio.engine.Tratti.cinico(p)) Tag("Cinico", AC.ColEn)
+                    if (it.androcalcio.engine.Icone.di(p.name) != null) Tag("★ Icona", AC.ColOrange)
                 }
                 it.androcalcio.engine.StelleManga.di(p.name)?.let { st ->
                     Column(Modifier.fillMaxWidth().background(Color(0xFFFFC107)).padding(6.dp)) {

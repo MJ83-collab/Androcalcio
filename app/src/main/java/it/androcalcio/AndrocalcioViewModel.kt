@@ -287,7 +287,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val primoAvvio = dao.teamCount() == 0
             if (primoAvvio) SeedData.insertInto(ctx, dao)
             if (dao.allTeams().none { it.nazione == "Giappone" }) SeedData.insertGiappone(ctx, dao)
-            if (primoAvvio) SeedData.insertEuropa(ctx, dao)   // v0.7: solo carriere nuove, non i salvataggi esistenti
+            if (primoAvvio) { SeedData.insertEuropa(ctx, dao); arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size) }   // v0.7: solo carriere nuove, non i salvataggi esistenti
             withContext(Dispatchers.IO) { assicuraAllStar() }
             caricaFormaPrezzi()
         }
@@ -1956,6 +1956,17 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Le squadre All Star esistono una volta sola: ogni decennio ha la sua, con i giocatori storpiati. */
+    /** Icone da giovani (25/12): al massimo [quante] nuove, in squadre a caso; chi è già arrivato non torna. */
+    private suspend fun arrivanoIcone(quante: Int) {
+        val k = it.androcalcio.engine.Icone.CHIAVE
+        val arrivate = it.androcalcio.engine.Icone.decode(dao.stato(k))
+        if (arrivate.size >= it.androcalcio.engine.Icone.TUTTE.size) return
+        val presenti = dao.allPlayersRaw().mapNotNullTo(HashSet()) { p -> p.name.takeIf { n -> it.androcalcio.engine.Icone.di(n) != null } }
+        val nuove = it.androcalcio.engine.Icone.arrivano(dao.allTeams(), arrivate, presenti, quante, kotlin.random.Random.Default)
+        if (nuove.isNotEmpty()) dao.insertPlayers(nuove)
+        dao.setStato(Stato(k, it.androcalcio.engine.Icone.encode(arrivate + presenti + nuove.map { p -> p.name })))
+    }
+
     private suspend fun assicuraAllStar() {
         val esistenti = dao.allTeams().filter { AllStar.isAllStar(it) }.map { it.name }.toSet()
         for (d in AllStar.DECENNI) {
@@ -2997,6 +3008,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun tifoSquadreFineStagione(me: Team, teamsPrima: List<Team>,
                                                 finals: Map<Pair<String, String>, List<it.androcalcio.engine.StandingRow>>) {
+        arrivanoIcone(it.androcalcio.engine.Icone.PER_STAGIONE)   // qui e non in closeSeason, che è al limite di grandezza
         val umori = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_SQUADRE)).toMutableMap()
         val ora = dao.allTeams().associateBy { it.id }
         val aggiornate = ArrayList<Team>()
@@ -5223,6 +5235,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             SeedData.insertInto(ctx, dao)
             SeedData.insertGiappone(ctx, dao)
             SeedData.insertEuropa(ctx, dao)
+            arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size)
         }
         assicuraAllStar()
         assegnaNumeri(0L)

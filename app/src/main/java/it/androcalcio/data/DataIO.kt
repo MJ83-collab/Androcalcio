@@ -20,7 +20,7 @@ object DataIO {
     /** Carriera dell'allenatore e del club: sopravvivono a "Nuovo campionato" (fama, titoli, storia, stadio, allenamento). */
     val CHIAVI_CARRIERA = listOf("reputazione", "achievement", "c_stagioni", "c_titoli", "c_coppe", "c_prom", "c_vittorie",
         "c_gol", "c_derby", "storia_rec", "storia_hall", "migliorie_fatte", "migliorie_cantieri", "liv_allenamento", "liv_vivaio", "carriera_all", "undici_storico")
-    val CHIAVI_STATO = listOf("biagio_amicizia", "biagio_visti", "biagio_ultimo", "spot_scelte", "carriera_all", "undici_storico", "incarico_inizio", "candidature", "fiducia", "tifosi", "reputazione", "clima", "liv_allenamento", "liv_vivaio",
+    val CHIAVI_STATO = listOf("icone", "biagio_amicizia", "biagio_visti", "biagio_ultimo", "spot_scelte", "carriera_all", "undici_storico", "incarico_inizio", "candidature", "fiducia", "tifosi", "reputazione", "clima", "liv_allenamento", "liv_vivaio",
         "stipendio_allenatore", "esonero", "sponsor",
         "migliorie_fatte", "migliorie_cantieri", "psicologo", "marketing", "prezzi", "obiettivo", "obiettivo_s", "obiettivo_pos",
         "prestiti", "achievement", "avanzate", "giornale", "premi", "conf_g", "giornata_mercato",

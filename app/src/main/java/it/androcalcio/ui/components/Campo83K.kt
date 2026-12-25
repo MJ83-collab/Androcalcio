@@ -322,7 +322,7 @@ private class Regista83K {
             if (squadra) o.num else 0, if (squadra) o.nome else "", if (squadra) (if (o.casa) hud.casa else hud.ospiti).sponsor else "",
             rgb(o.pelle), rgb(if (pelato) o.pelle else o.capelli), if (o.id == -1000L) 3 else FigureHD.taglio(o.aspetto?.taglio, abs(o.id)),
             if ((o.aspetto?.barba ?: 0) > 0) 0.65f else 0f, rgb(o.scarpe),
-            when (o.id) { -1000L -> 1; -1020L, -1015L, -1035L, MEDICO, MEDICO - 1 -> 2; else -> 0 })
+            when (o.id) { -1000L -> 1; -1020L, -1015L, -1035L, MEDICO, MEDICO - 1 -> 2; else -> if (squadra && o.ruolo == "P") 3 else 0 })
     }
 }
 

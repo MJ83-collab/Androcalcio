@@ -106,11 +106,11 @@ class LiveMatch(
         val sx = if (homeAtt) 0.28f + rngI.nextFloat() * 0.15f else 0.72f - rngI.nextFloat() * 0.15f
         // la strada verso il tiro segue lo stile: tanti tocchi corti, pochi lanci, oppure la fascia (24/12)
         val lv = (if (homeAtt) homePiano else awayPiano)?.passaggi?.livello ?: 0
-        val n = (2 + rngI.nextInt(3) - lv).coerceIn(if (lv < 0) 3 else 1, if (lv > 0) 2 else 5)
+        val n = (3 + rngI.nextInt(3) - lv).coerceIn(if (lv < 0) 4 else 2, if (lv > 0) 3 else 6)   // si costruisce: mai meno di due passaggi (25/12)
         val largo = (if (homeAtt) homeFasce else awayFasce) == Fasce.LATERALE; val lato = if (rngI.nextBoolean()) 0.10f else 0.90f
         val pts = ArrayList<Pair<Float, Float>>()
         pts += sx to (0.25f + rngI.nextFloat() * 0.5f)
-        for (i in 1..n) pts += (sx + (fine.first - sx) * i / (n + 1f)) to (0.15f + rngI.nextFloat() * 0.7f).let { y -> if (largo && i == n) lato else y }
+        pts += Conclusioni.tappe(homeAtt, sx, fine, List(n) { i -> (0.15f + rngI.nextFloat() * 0.7f).let { y -> if (largo && i == n - 1) lato else y } })
         pts += fine
         return pts
     }
@@ -499,8 +499,8 @@ class LiveMatch(
     }
 
     private fun pos(homeAttacks: Boolean): Pair<Float, Float> {
-        val x = 0.65f + rng.nextFloat() * 0.3f
-        return (if (homeAttacks) x else 1f - x) to (0.2f + rng.nextFloat() * 0.6f)
+        val a = rng.nextFloat(); val b = rng.nextFloat()   // due numeri come prima: la sequenza del motore non cambia
+        return Conclusioni.inCampo(Conclusioni.posto(a, b), homeAttacks)
     }
 
     /**
@@ -986,7 +986,8 @@ class LiveMatch(
         val lista = when { penalty -> tiri.rigori; angolo -> tiri.angoli; else -> tiri.punizioni }
         val taker = tiri.tiratore(lista, inCampo.filter { it.role != "P" }) ?: return
         val team = if (homeAtt) home else away
-        val (x, y) = if (penalty) Pair(if (homeAtt) 0.9f else 0.1f, 0.5f) else pos(homeAtt)
+        val (x, y) = if (penalty) Pair(if (homeAtt) 0.9f else 0.1f, 0.5f) else if (angolo || ((if (homeAtt) homePiazzati else awayPiazzati)?.punizione ?: PiazzatiPersonali.Punizione.DIRETTA) != PiazzatiPersonali.Punizione.DIRETTA) pos(homeAtt)
+            else { val a = rng.nextFloat(); val b = rng.nextFloat(); Conclusioni.inCampo(Conclusioni.punizione(a, b), homeAtt) }
         val kind = when { penalty -> "Rigore"; angolo -> "Calcio d'angolo"; else -> "Punizione" }
         if (homeAtt) hs++ else asht++
         val schema = if (homeAtt) homeSchema else awaySchema
@@ -1054,7 +1055,10 @@ class LiveMatch(
             else listOf(gx to band, c, fine)
         }
         if (piano != null && !penalty && piano.punizione != PiazzatiPersonali.Punizione.DIRETTA) {
-            val spot = (if (homeAtt) fine.first - 0.18f else fine.first + 0.18f) to (0.2f + rngI.nextFloat() * 0.6f)
+            // tocco corto e tiro: si batte dal limite, mai da metà campo (25/12)
+            val lontano = (if (homeAtt) 1f - fine.first else fine.first) + 0.18f
+            val d = if (piano.punizione == PiazzatiPersonali.Punizione.CROSS) lontano else lontano.coerceAtMost(Conclusioni.MASSIMA)
+            val spot = Conclusioni.inCampo(d to (0.2f + rngI.nextFloat() * 0.6f), homeAtt)
             return if (piano.punizione == PiazzatiPersonali.Punizione.CROSS) listOf(spot, PiazzatiPersonali.puntoCross(piano, false, homeAtt, 0.5f), fine)
             else listOf(spot, spot.first to (spot.second + if (spot.second < 0.5f) 0.05f else -0.05f), fine)
         }
@@ -1064,7 +1068,7 @@ class LiveMatch(
                 val alto = rngI.nextBoolean()
                 listOf(gx to (if (alto) 0.02f else 0.98f), (if (homeAtt) 0.9f else 0.1f) to (0.35f + rngI.nextFloat() * 0.3f), fine)
             }
-            else -> listOf((if (homeAtt) fine.first - 0.18f else fine.first + 0.18f) to (0.2f + rngI.nextFloat() * 0.6f), fine)
+            else -> listOf(fine, gx to 0.5f)   // si tira da dov'è il fallo (25/12: prima 19 metri più indietro, anche da metà campo)
         }
     }
 

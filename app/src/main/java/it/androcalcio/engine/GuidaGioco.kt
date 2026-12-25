@@ -25,6 +25,7 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Partita", "Come giocare o simulare le tue partite.",
             listOf(
+                "Le azioni si costruiscono con almeno due passaggi e su azione nessuno tira da oltre 29 metri. Sui tiri lunghi il portiere aspetta in guardia, si sposta e si tuffa all'ultimo. Nello stile 83Kfake ha i guantoni.",
                 "Il giorno della partita scegli: Simula partita (cronaca veloce a testo con «salta al risultato»), Simula in 2D oppure gioca dal vivo in 3D.",
                 "Puoi decidere ogni volta se giocare dal vivo o simulare, anche per le coppe europee. Le altre squadre sono simulate dal motore.",
                 "Prima delle partite dal vivo (2D e 3D), come in PC Calcio 6: le formazioni delle due squadre (titolari, panchina, allenatore e modulo, arbitro, stadio, meteo), poi le squadre in campo con numero, media e barra della condizione. Il pulsante Salta porta subito alla monetina.",
@@ -59,9 +60,10 @@ object GuidaGioco {
                 "Interpretazione (0-100%): quanto la squadra sa giocare lo stile. Cresce con le qualità adatte e con l'intesa; cala con gli stili complessi e con chi è fuori posto. Se è bassa, i giocatori sbagliano posizione e fanno di testa loro. Sul risultato pesa al massimo il 2%.",
                 "Prima della partita: foto di squadra abbracciati, poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione.",
                 "La telecronaca è solo scritta: la voce del telefono non andava a tempo con l'azione ed è stata tolta."),
-            "24/12/2026"),
+            "25/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
+                "Quattro moduli nuovi: 4-4-2 diamante, 4-2-2-2, 4-3-2-1 e 5-2-1-2.",
                 "Trascina i giocatori sul campo; un giocatore ha un ruolo diverso con e senza palla.",
                 "Ci sono 11 stili tattici (Gegenpress, Tiki-Taka, Catenaccio...) e puoi salvare tattiche personali. Le squadre del computer li usano in base all'allenatore.",
                 "Il vice allenatore consiglia undici e tattica, ma applichi tu: i consigli non cambiano nulla da soli.",
@@ -117,11 +119,12 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Vivaio e giovani", "Scoprire e far crescere i talenti.",
             listOf(
+                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 16-18 anni in squadre a caso. In una carriera nuova ci sono subito; in una già iniziata ne arrivano dieci a ogni fine stagione. Nella scheda hanno il segno ★ Icona.",
                 "Ogni squadra ha un vivaio con circa 10 giovani a stagione: confermi o scarti. Il parere dell'allenatore giovanili è in giudizi sintetici, più preciso se è bravo.",
                 "Gli scout seguono un campionato a tua scelta: costano in base a durata e livello.",
                 "I giovani crescono anche senza mentore; un mentore accelera la crescita del 25%.",
                 "Scuole calcio: 20 disponibili, al massimo 10 affiliate, con un limite legato alla reputazione. Squadra B e squadra satellite hanno regole proprie."),
-            "15/12/2026"),
+            "25/12/2026"),
         Voce("Stadio e strutture", "Migliorie, cantieri e parcheggi.",
             listOf(
                 "Dalla schermata Stadio e centro scegli le migliorie: ognuna ha costo, tempo di lavoro e ritorno. I cantieri sono lavori a giorni.",

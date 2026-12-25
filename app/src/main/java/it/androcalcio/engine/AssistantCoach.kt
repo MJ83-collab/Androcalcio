@@ -118,7 +118,7 @@ object AssistantCoach {
         if (s.lines.size == 3 && s.lines[1] >= 5) out += "Hanno cinque a centrocampo: allarga il gioco sulle fasce."
         if (s.lines.size == 3 && s.lines[0] == 5) out += "Con cinque in difesa si chiudono: cerca il tiro da fuori area."
         if (s.lines.size == 3 && s.lines[0] == 3) out += "Difesa a tre: attenzione alle sovrapposizioni sulle fasce."
-        if (s.lines.size == 4) out += "Con il doppio mediano coprono bene il centro: cerca gli inserimenti dei trequartisti."
+        if (s.lines.size >= 4) out += "Con il doppio mediano coprono bene il centro: cerca gli inserimenti dei trequartisti."
         return out
     }
 }

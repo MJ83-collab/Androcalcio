@@ -17,16 +17,19 @@ vec3 aria(vec3 c,vec3 p){float d=length(p-uCam);return mix(c,uCielo*.55+vec3(.05
 `;
 const VS_G=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in uvec4 b;layout(location=3)in vec4 w;
-uniform mat4 uVP;uniform vec4 uO[57];uniform float uGu;uniform vec4 uVolto;uniform vec2 uAbito;out vec3 rp,rn,wp,wn;out float ao;
+uniform mat4 uVP;uniform vec4 uO[57];uniform float uGu;uniform vec4 uVolto;uniform vec2 uAbito;uniform vec4 uGuanti;out vec3 rp,rn,wp,wn;out float ao;
 void main(){vec4 q=vec4(p,1.);
 // ogni giocatore ha la sua testa: larghezza, mascella, mento
 float te=smoothstep(1.55,1.62,p.y)*step(abs(p.x),.14),ma=te*(1.-smoothstep(1.64,1.70,p.y));q.x*=1.+te*uVolto.x*.055+ma*uVolto.y*.075;q.y-=ma*uVolto.w*.007;
 // il Mister ha la pancia
-if(uAbito.y>.5&&p.y<1.40&&p.y>.90&&abs(p.x)<.24){float b=exp(-pow((p.y-1.12)/.15,2.));q.z+=b*.125*smoothstep(-.04,.09,p.z);q.x*=1.+b*.14;}vec3 P=vec3(0.),N=vec3(0.);for(int i=0;i<4;i++){int k=int(b[i])*3;P+=w[i]*vec3(dot(uO[k],q),dot(uO[k+1],q),dot(uO[k+2],q));N+=w[i]*vec3(dot(uO[k].xyz,n.xyz),dot(uO[k+1].xyz,n.xyz),dot(uO[k+2].xyz,n.xyz));}
+if(uAbito.y>.5&&p.y<1.40&&p.y>.90&&abs(p.x)<.24){float b=exp(-pow((p.y-1.12)/.15,2.));q.z+=b*.125*smoothstep(-.04,.09,p.z);q.x*=1.+b*.14;}
+// guantoni del portiere: mano e polso piu' grossi (25/12)
+if(uGuanti.w>.5&&abs(p.x)>.42&&p.y<1.16)q.xyz+=n.xyz*.0125*smoothstep(-.075,-.055,dot(vec2(abs(p.x),p.y)-vec2(.504,1.019),vec2(.573,-.819)));
+vec3 P=vec3(0.),N=vec3(0.);for(int i=0;i<4;i++){int k=int(b[i])*3;P+=w[i]*vec3(dot(uO[k],q),dot(uO[k+1],q),dot(uO[k+2],q));N+=w[i]*vec3(dot(uO[k].xyz,n.xyz),dot(uO[k+1].xyz,n.xyz),dot(uO[k+2].xyz,n.xyz));}
 float W=w.x+w.y+w.z+w.w;P/=W;rp=p;rn=n.xyz;wn=N;P+=normalize(N)*uGu*.019-vec3(0.,uGu*uGu*.006,0.);wp=P;ao=n.w;gl_Position=uVP*vec4(P,1.);}`;
 const FS_G=`#version 300 es
 precision highp float;precision highp int;in vec3 rp,rn,wp,wn;in float ao;out vec4 o;${LUCE}
-uniform int uM;uniform vec3 uPelle,uCap,uC1,uC2,uC3,uC4;uniform float uBarba;uniform vec4 uVolto;uniform vec2 uAbito;uniform vec3 uTuta;uniform sampler2D uKit,uPieghe;
+uniform int uM;uniform vec3 uPelle,uCap,uC1,uC2,uC3,uC4;uniform float uBarba;uniform vec4 uVolto;uniform vec2 uAbito;uniform vec4 uGuanti;uniform vec3 uTuta;uniform sampler2D uKit,uPieghe;
 const vec3 H=vec3(0.,1.695,.012);
 float cap(vec2 p,vec2 a,vec2 b,float r){p-=a;b-=a;return length(p-b*clamp(dot(p,b)/dot(b,b),0.,1.))-r;}
 void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),m=normalize(rn),c=uPelle;float ru=.55,sp=.04,so=0.,occ=ao;vec3 h=rp-H;
@@ -61,6 +64,7 @@ void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),m=normalize(rn),c=uPelle;f
  else if(uM==5){c=uC1*.84;c=mix(c,uC2,smoothstep(.440,.437,abs(rp.y-.0)-0.)*0.);float y=rp.y;c=mix(c,uC2,step(.428,y)*step(y,.440)+step(.408,y)*step(y,.420));n=normalize(n+vec3(sin(rp.x*2600.),0.,0.)*.05*vic);ru=.8;}
  else if(uM==6){c=uC1;c=mix(c,uC2,smoothstep(.004,.0,abs(fract((rp.z*1.2+rp.y*1.8)*9.)-.5)-.12)*step(.02,rp.z)*step(rp.z,.10)*step(.028,rp.y));c=mix(c,uC2*.8,step(rp.y,.022));float lc=step(abs(abs(rp.x)-.104),.016)*step(.045,rp.z)*step(rp.z,.10)*step(.045,rp.y);c=mix(c,vec3(.75),lc*step(.55,fract(rp.z*95.)));ru=.32;sp=.05;}
  else {c=uC2*.7;ru=.4;}
+ if(uM==0&&uGuanti.w>.5&&abs(rp.x)>.42&&rp.y<1.16){float d=dot(vec2(abs(rp.x),rp.y)-vec2(.504,1.019),vec2(.573,-.819));if(d>-.065){c=uGuanti.rgb*(.90+.10*vn(rp.xy*900.));c=mix(c,vec3(.03),smoothstep(.004,.0,abs(d+.012)-.014)+.0);c=mix(c,vec3(.05),smoothstep(-.056,-.062,d));ru=.62;sp=.03;so=0.;}}
  // tuta: braccia e gambe coperte fino a polsi e caviglie, con la riga rossa sul lato
  if(uAbito.x>.5){bool br=rp.y>1.015&&rp.y<1.50&&abs(rp.x)>.14,ga=rp.y<.93&&rp.y>.09;
   if(uM==0&&(br||(rp.y<.81&&rp.y>.09))){c=uTuta*.84;ru=.8;sp=.02;so=0.;}

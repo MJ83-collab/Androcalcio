@@ -121,9 +121,30 @@ def da_fermo(f,w0=.12,w1=0.,gira=0.):
         if w1:w*=1-lisc((k-1+w1)/w1)
         r=tra(q,p,w);r['_y']=float(h[1]*(1-w)+y*w);r['_giro']=gira*lisc(k/.20);return r
     return g
+CICLO_CAMMINA=1.36
+def cammina(k):
+    """camminata vera (25/12: prima il bacino cadeva di 8 cm a ogni passo e sembrava zoppicare). Tallone, pianta, spinta sulla punta; il bacino oscilla di 3,5 cm"""
+    CY,Z0,ST=CICLO_CAMMINA,.325,.62
+    def appoggio(u):
+        """caviglia (z, y) e inclinazione del piede in gradi (+ punta in su) con il piede a terra"""
+        z=Z0-CY*u
+        if u<.09:a=16*(1-u/.09);return z,.082+.05*np.sin(np.radians(a)),a
+        if u<.36:return z,.082,0.
+        a=46*((u-.36)/(ST-.36))**1.5;c,s=np.cos(np.radians(a)),np.sin(np.radians(a));return z+.12-.12*c+.06*s,.022+.12*s+.06*c,-a
+    def piede(u):
+        u%=1
+        if u<ST:return appoggio(u)
+        q=(u-ST)/(1-ST);z0,y0,a0=appoggio(ST-1e-6);z1,y1,a1=appoggio(0.);T=(1-ST)*CY
+        h=lambda a,b,m,n:(2*q**3-3*q*q+1)*a+(q**3-2*q*q+q)*m+(-2*q**3+3*q*q)*b+(q**3-q*q)*n
+        return h(z0,z1,-.25*T,-1.*T),h(y0,y1,.10,-.06)+.035*float(np.sin(np.pi*q))**2,a0+(a1-a0)*lisc(q/.80)
+    p=dict(B);c=float(np.cos(2*np.pi*k));p.update(bacino=[.016*float(np.cos(2*np.pi*(k-.31))),.936-.0175*float(np.cos(4*np.pi*(k-.06))),0],rbacino=[2,-5*c,0],rbusto=[3,9*c,0],rtesta=[-1,-4*c,0])
+    for n,u,s in(('S',k,1),('D',k+.5,-1)):
+        z,y,a=piede(u);r=np.radians(a);p['piede'+n]=[s*.098,y,z];p['punta'+n]=[s*.10,float(np.sin(r)),float(np.cos(r))];p['ginocchio'+n]=[s*.10,.1,1]
+        w=-c*s;p['mano'+n]=[s*(.255-.02*max(0,w)),.925+.045*max(0,w)+.01*abs(w),.055+.19*w];p['gomito'+n]=[s*.25,-.15,-1]
+    return p
 # nome: (fotogrammi, funzione, si ripete)
 C,U=1,0
-M={'fermo':(16,PO.fermo,C),'cammina':(20,_passi(1.5,20),C),'corre':(20,_passi(6.2,20),C),'pronto':(12,PO.pronto,C),'tiro':(30,_calcio('tiro',30,-.36,.42),U),'passa':(24,_calcio('passa',24,-.32,.32),U),
+M={'fermo':(16,PO.fermo,C),'cammina':(20,cammina,C),'corre':(20,_passi(6.2,20),C),'pronto':(12,PO.pronto,C),'tiro':(30,_calcio('tiro',30,-.36,.42),U),'passa':(24,_calcio('passa',24,-.32,.32),U),
  'su':(10,DF.SU,C),'salto':(12,PO.salto,C),'corre_su':(16,PO.corre_su,C),'corre_pugno':(16,PO.corre_pugno,C),'aereo':(16,PO.aereo,C),'ginocchia':(10,PO.ginocchia,C),'capriola':(20,PO.capriola,C),'disteso':(10,PO.disteso,C),'culla':(12,PO.culla,C),'robot':(4,PO.robot,C),'gallina':(12,PO.gallina,C),'urlo':(8,PO.urlo,C),'deluso1':(6,PO.deluso1,C),'deluso2':(6,PO.deluso2,C),
  'tuffoS':(54,clip(DF.TUFFO),U),'tuffoD':(54,clip(DF.TUFFO,-1),U),'scivolata':(36,clip(DF.SCIVOLATA),U),'caduta':(42,clip(DF.CADUTA),U),'testa':(24,da_fermo(_t,.10,.16),U),'presa':(22,clip(DF.PRESA),U),'contrasto':(16,clip(DF.CONTRASTO),U),'spallata':(18,clip(DF.SPALLATA),U),'protesta':(12,protesta,C),'rovesciata':(32,da_fermo(_r,.16),U),'tuffo_testa':(20,testa_tuffo,U),'tacco':(14,tacco,U),'controllo':(12,controlla,U),'petto':(12,petto,U),
  'corsetta':(20,_passi(3.4,20),C),'volee':(30,_calcio('tiro',30,-.36,.42,.8),U),'doppio_passo':(34,_finta(34),U),'veronica':(26,_veronica(26),U),

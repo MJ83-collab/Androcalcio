@@ -30,8 +30,26 @@ object Portieri {
 
     private fun caso(t: ScenaTiro.Tiro, k: Int): Int = Math.floorMod(t.tiratoreId * 31L + (t.daY * 1000f).toLong() * 7L + k * 53L, 100L).toInt()
 
-    /** Metri di lato fra il portiere e il punto d'arrivo. */
-    fun lontano(t: ScenaTiro.Tiro): Float = abs(t.aY - t.gkY) * Falso3D.LARGHEZZA
+    /**
+     * Tiro da lontano (25/12, Marco: "il portiere dorme?"): prima si buttava appena partiva la palla ed era già a terra quando arrivava.
+     * Ora aspetta in guardia, si sposta di lato verso il punto d'arrivo e si tuffa all'ultimo. Secondi a cui parte il tuffo.
+     */
+    fun parte(t: ScenaTiro.Tiro): Float {
+        val rit = ritardo(t.portiere.riflessi)
+        val m = mossa(t)
+        return if (t.esito == ScenaTiro.Esito.PARATA) maxOf((t.volo - m.tocco / 1.9f).coerceIn(0f, rit), t.volo - m.tocco * 1.25f)
+            else maxOf(rit, t.volo - m.tocco * 0.9f)                                                       // un attimo tardi: non ci arriva
+    }
+    /** Sta ancora aspettando il tiro: in piedi, a piccoli passi. */
+    fun attende(t: ScenaTiro.Tiro): Boolean = t.t >= 0f && !guarda(t) && t.t < parte(t) && parte(t) > ritardo(t.portiere.riflessi) + 0.05f
+
+    /** Metri di lato fra il portiere e il punto d'arrivo quando parte il tiro. */
+    private fun distanza(t: ScenaTiro.Tiro): Float = abs(t.aY - t.gkY) * Falso3D.LARGHEZZA
+    /** Metri fatti a piccoli passi prima del tuffo: solo se c'è tempo, al massimo un metro e mezzo, e lascia sempre qualcosa al tuffo. */
+    private fun passi(t: ScenaTiro.Tiro): Float =
+        ((t.volo - 0.45f - ritardo(t.portiere.riflessi)) * 2.4f).coerceIn(0f, 1.5f).coerceAtMost((distanza(t) - 1.35f).coerceAtLeast(0f))
+    /** Metri di lato che restano al momento del tuffo. */
+    fun lontano(t: ScenaTiro.Tiro): Float = distanza(t) - passi(t)
 
     /** Che parata tenta: dipende da distanza, altezza, tempo e qualità del portiere. Sempre la stessa per lo stesso tiro. */
     fun mossa(t: ScenaTiro.Tiro): Mossa {
@@ -59,12 +77,11 @@ object Portieri {
      */
     fun secondi(t: ScenaTiro.Tiro): Float? {
         if (t.t < 0f) return null
-        val m = mossa(t); val rit = ritardo(t.portiere.riflessi)
+        val m = mossa(t); val parte = parte(t)
         val s = if (t.esito == ScenaTiro.Esito.PARATA) {
-            val parte = (t.volo - m.tocco / 1.9f).coerceIn(0f, rit)
             val tocco = t.volo.coerceAtLeast(parte + 0.05f)
             if (t.t <= parte) 0f else if (t.t < tocco) (t.t - parte) / (tocco - parte) * m.tocco else m.tocco + t.t - tocco
-        } else (t.t - rit).coerceAtLeast(0f)
+        } else (t.t - parte).coerceAtLeast(0f)
         return if (s >= m.durata) null else s
     }
 
@@ -79,7 +96,7 @@ object Portieri {
     private const val AL_TOCCO = 0.62f
 
     /** Tiro che esce largo: il portiere non si butta, fa due passi e lo accompagna con lo sguardo (24/12). */
-    fun guarda(t: ScenaTiro.Tiro): Boolean = t.esito == ScenaTiro.Esito.FUORI && lontano(t) > 5.0f
+    fun guarda(t: ScenaTiro.Tiro): Boolean = t.esito == ScenaTiro.Esito.FUORI && distanza(t) > 5.0f
 
     /**
      * Dove guarda il corpo (radianti, 0 = verso la porta di destra). Il tuffo va sempre lungo la linea di porta: con un tiro da posizione
@@ -103,12 +120,13 @@ object Portieri {
         if (guarda(t)) { val k = ((t.t - 0.15f) / 0.9f).coerceIn(0f, 1f); return t.gkX to t.gkY + lato(t) * 1.3f * k * k * (3f - 2f * k) / Falso3D.LARGHEZZA }
         val m = mossa(t); val s = secondi(t) ?: m.durata
         val l = lato(t); val d = lontano(t)
+        val via = passi(t) * (t.t / parte(t).coerceAtLeast(0.05f)).coerceIn(0f, 1f).let { k -> k * k * (3f - 2f * k) }   // passetti laterali
         val alTocco = if (t.esito == ScenaTiro.Esito.PARATA) (d - m.reach).coerceAtLeast(0f)
             else (d - m.reach - 0.45f - 0.6f * (1f - t.portiere.riflessi / 99f)).coerceIn(0f, 2.6f)          // non ci arriva
         val fine = if (m.lati) (alTocco / AL_TOCCO).coerceAtLeast(if (m == Mossa.RIFLESSO) 0f else 0.5f) else d
         val f = strada(s, m.tocco)
         val x = t.gkX + (t.portiereX - t.gkX) * (f * 0.8f)
-        return x to t.gkY + l * fine * f / Falso3D.LARGHEZZA
+        return x to t.gkY + l * (via + fine * f) / Falso3D.LARGHEZZA
     }
 
     /** Palla fra le mani: (x, y, altezza in metri). Segue il corpo mentre striscia, poi la stringe al petto. */

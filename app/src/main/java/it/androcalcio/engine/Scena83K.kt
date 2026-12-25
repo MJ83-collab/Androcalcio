@@ -128,7 +128,7 @@ object Scena83K {
     /** Come è vestito e com'è fatto un uomo: colori 0xRRGGBB, [taglio] come [FigureHD.taglio]. */
     data class Aspetto(val c1: Int, val c2: Int, val c3: Int, val stile: Maglie.Stile, val colNum: Int, val calzoncini: Int, val num: Int, val nome: String,
                        val sponsor: String, val pelle: Int, val capelli: Int, val taglio: Int, val barba: Float, val scarpe: Int,
-                       /** 0 giocatore, 1 il Mister (tuta, pancia, baffoni), 2 altro in tuta. */
+                       /** 0 giocatore, 1 il Mister (tuta, pancia, baffoni), 2 altro in tuta, 3 portiere (coi guantoni). */
                        val tipo: Int = 0)
 
     private fun esa(c: Int) = "\"#" + (c and 0xFFFFFF).toString(16).padStart(6, '0') + "\""

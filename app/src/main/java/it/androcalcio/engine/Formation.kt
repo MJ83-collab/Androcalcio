@@ -50,7 +50,17 @@ enum class Formation(
     F541("5-4-1", listOf(5, 4, 1), 0.90, 1.02, 1.09,
         listOf("TS", "CS", "DC", "CD", "TD", "FS", "INT", "INT", "FD", "CA")),
     F424("4-2-4", listOf(4, 2, 4), 1.12, 0.92, 0.92,
-        listOf("TS", "DC", "DC", "TD", "MED", "MED", "AS", "CA", "CA", "AD"));
+        listOf("TS", "DC", "DC", "TD", "MED", "MED", "AS", "CA", "CA", "AD")),
+
+    // Moduli aggiunti il 25/12 (Marco: "tutti i moduli"). Sempre in fondo.
+    F442D("4-4-2 diamante", listOf(4, 1, 2, 1, 2), 1.03, 1.04, 0.97,
+        listOf("TS", "DC", "DC", "TD", "MED", "INT", "INT", "MP", "CA", "CA")),
+    F4222("4-2-2-2", listOf(4, 2, 2, 2), 1.05, 1.00, 0.97,
+        listOf("TS", "DC", "DC", "TD", "MED", "MED", "MP", "MP", "CA", "CA")),
+    F4321("4-3-2-1", listOf(4, 3, 2, 1), 0.98, 1.06, 1.00,
+        listOf("TS", "DC", "DC", "TD", "INT", "MED", "INT", "MP", "MP", "CA")),
+    F5212("5-2-1-2", listOf(5, 2, 1, 2), 0.98, 0.98, 1.06,
+        listOf("TS", "CS", "DC", "CD", "TD", "MED", "MED", "MP", "CA", "CA"));
 
     init {
         require(posti.isEmpty() || posti.size == lines.sum()) { "Posti di $label: ${posti.size} invece di ${lines.sum()}" }

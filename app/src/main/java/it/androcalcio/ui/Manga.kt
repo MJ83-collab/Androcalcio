@@ -537,7 +537,7 @@ fun MangaPitch(
             return when {
                 t.acrobazia != null && o.id == t.tiratoreId -> o.copy(forza = t.gestoTipo, forzaT = t.acrobazia!!, forzaLato = if (t.aY >= o.y) 1f else -1f, verso = versoTiro, diSpalle = t.gestoTipo == it.androcalcio.engine.Animazioni.Gesto.ROVESCIATA || t.gestoTipo == it.androcalcio.engine.Animazioni.Gesto.SFORBICIATA)
                 k != null && o.id == t.tiratoreId -> o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.CALCIO, forzaT = k, verso = versoTiro)
-                o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && it.androcalcio.engine.Portieri.guarda(t) -> o.copy(marca = true, verso = it.androcalcio.engine.Portieri.direzione(t))
+                o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && (it.androcalcio.engine.Portieri.guarda(t) || it.androcalcio.engine.Portieri.attende(t)) -> o.copy(marca = true, verso = it.androcalcio.engine.Portieri.direzione(t))
                 o.ruolo == "P" && o.casa != t.casa && t.t >= 0f && t.t < it.androcalcio.engine.ScenaTiro.DURATA ->
                     it.androcalcio.engine.Portieri.secondi(t).let { sec -> val mo = it.androcalcio.engine.Portieri.mossa(t)
                     o.copy(forza = it.androcalcio.engine.Animazioni.Gesto.TUFFO, forzaT = sec ?: 2.7f,
@@ -2183,6 +2183,10 @@ fun rememberPalla(
                 val esito = it.androcalcio.engine.ScenaTiro.esitoDi(e.type)
                 val porta = if (e.home) 1f else 0f
                 val av = if (e.home) 1f else -1f
+                // 25/12: niente tiri da centrocampo. Se la palla è ancora lontana la squadra la gioca fino al punto del tiro
+                if (!veloce && tipo?.aereo != true && kotlin.math.abs(porta - sim.x) > it.androcalcio.engine.Conclusioni.MASSIMA + 0.02f) {
+                    sim.passa(sq, pt, 0.24f * ritmo, preferito = chiConclude); scia.add(Offset(sim.x, sim.y))
+                }
                 when {
                     tipo == null -> {
                         if (!veloce) sim.porta(pt, 0.04f, 1.8f)
@@ -2225,9 +2229,9 @@ fun rememberPalla(
                         sim.calcia(e.home, esito, Offset(ax, 0.5f + lato * 0.02f), 0.2f * ritmo, 0f, e.playerId, tipo)
                     }
                     else -> {
-                        // Da fuori e a giro: si calcia subito da lontano; pallonetto: palla lenta e alta; tap-in: fin sotto porta
+                        // Da fuori e a giro: due passi palla al piede e si calcia; pallonetto: palla lenta e alta; tap-in: fin sotto porta
                         val vicino = tipo == TG.TAP_IN
-                        if (!veloce && tipo != TG.DA_FUORI && tipo != TG.A_GIRO) sim.porta(if (vicino) Offset(porta - av * 0.045f, 0.5f + (pt.y - 0.5f) * 0.3f) else pt, 0.03f, 1.8f)
+                        if (!veloce) sim.porta(if (vicino) Offset(porta - av * 0.045f, 0.5f + (pt.y - 0.5f) * 0.3f) else pt, 0.03f, 1.8f)
                         val (ax, ay) = it.androcalcio.engine.ScenaTiro.bersaglio(esito, e.home, sim.y, Vista3D.attiva)
                         scia.add(Offset(sim.x, sim.y))
                         val (v, h) = when (tipo) {
