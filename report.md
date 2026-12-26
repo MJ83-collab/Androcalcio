@@ -8,7 +8,7 @@
 Androcalcio — report (aggiornato 26/12/2026: 0.9.190 / 199). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
 ## COMANDO PER RIPARTIRE (26/12 notte, VALE QUESTO)
-> Riparti da report.md del repo Androcalcio: leggi "0.9.190" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (elenco in fondo a "0.9.190"). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per grafica e gameplay serve Opus.
+> Riparti da report.md del repo Androcalcio: leggi "0.9.190" (anche "Decisioni di Marco"). E' su `main` e `feat/psicologo`, pubblicata. Chiedi prima l'esito della prova sul telefono (elenco "NON provato"). Ordine dei lavori: 1) volti e capelli, 2) corpi e divise, 3) rigori, parate e punizioni giocabili nel campo 3D. Per questi serve Opus. In alternativa il blocco 2 della tattica (anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata), basta Sonnet.
 
 **Norma di Marco (26/12): a fine lavoro la repo va sempre aggiornata, report.md compreso, cosi' si riparte da un'altra chat.**
 
@@ -26,7 +26,10 @@ Androcalcio — report (aggiornato 26/12/2026: 0.9.190 / 199). Lavori vecchi (da
 - **Detto a Marco**: il livello di FC Mobile (volti scansionati, motion capture) non e' raggiungibile qui; ci si avvicina a passi. Limite piu' visibile: volti e corpi (`corpo.py`, `testa_mh.py`).
 - **Provato**: banco 833 test (fallisce solo quello noto), 34 test traduzioni, compenetrazioni misurate a zero in 10 scene (`compen.py`), provini dei contatti e delle scene, schermate vere su emulatore Android 14 (`strumenti/prova_schermate`): formazioni, campo sdraiato con le carte, partita 2D, infortunio, menu iniziale, stelle anche in 83Kfake. Build e release verdi il 26/12.
 - **NON provato, da chiedere a Marco**: fps e righe sul telefono (si leggono in alto in partita), calore e batteria; pausa in 83Kfake; infortunio in una partita vera; le schermate della carriera col telefono steso (Rosa, Mercato, Tattica...); la finestra Cambi col giocatore infortunato; allenatori in 83Kfake nell'app; comandi col dito e col controller.
-- **Decisioni aperte**: 1) rigori, parate e punizioni giocabili nel campo 3D? 2) prossimo passo grafico: volti e capelli, o corpi e divise? 3) rami di prova da cancellare da GitHub (la sessione non puo'): `feat/prova-tattica`, `feat/prova-schermate`, `feat/diagnosi`, `feat/prova-orizzontale`.
+- **Decisioni di Marco (26/12 ore 03:09)**:
+  1. Grafica: PRIMA volti e capelli, POI corpi e divise. Serve Opus. Prima un'immagine da approvare, poi si mette nell'app. File: `testa_mh.py`, `corpo.py`, `liscia.py`, shader `FS_G` in `motore.js`; provini con `strisce/primo.py`.
+  2. Rigori, parate e punizioni nel campo 3D: SI', ma solo se lui sceglie di giocarli (restano i pulsanti Entra, Parate, Piazzati; spenti = come adesso). Stesso campo e stessi comandi di `ui/AzioneGiocabile.kt`. Serve Opus.
+  3. Rami di prova da cancellare: piu' avanti, li cancella lui. Non richiederlo a ogni chat.
 
 ## COMANDO PER RIPARTIRE (25/12 notte, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.189", "0.9.188" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (controller, corsa, portiere, azione giocata da lui). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per il gameplay serve Opus.
