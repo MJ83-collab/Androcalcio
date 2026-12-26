@@ -46,7 +46,7 @@ class ProvaSchermate : ComponentActivity() {
         }
         if (n == 15) lifecycleScope.launch {
             val ts = vm.teams.first { l -> l.any { it.name == "Valce" } }; delay(4000)
-            it.androcalcio.ui.Vista3D.imposta(this@ProvaSchermate, false)
+            it.androcalcio.ui.Vista3D.imposta(this@ProvaSchermate, false); it.androcalcio.ui.StilePartita.imposta(this@ProvaSchermate, false)
             vm.requestFriendly(ts.first { it.name == "Venezia AN" }.id); delay(2500)
             vm.friendlyMatches.value.lastOrNull { !it.played }?.let { vm.giocaAmichevoleLive(it.id) }; delay(6000); log("DAL VIVO ${vm.live.value != null}")
         }
