@@ -21,6 +21,8 @@ Androcalcio — report (aggiornato 26/12/2026: 0.9.191 / 200). Lavori vecchi (da
 - **Biagio** (`cane.py`, `cagnolino` in `partita.js`): trotto e galoppo nuovi, ciclo legato ai metri, orecchie, testa e coda a molla, sbatte gli occhi. Provini: `strisce/canecorre.py`, `can.py`. In retroHD le figure sono ancora quelle vecchie.
 - **100 battute** IT/EN: `engine/BiagioBattuteNuove.kt`. Escono per prime.
 - **Provato**: banco 837 test (fallisce solo quello noto), 34 test traduzioni, provini di corsa, ingresso, rovesciata, azione giocata.
+- **Pubblicata**: build e release verdi il 26/12.
+- **Modelli nuovi: IN ATTESA DEL SI' DI MARCO**, ramo `feat/modelli` (unire in `main` solo dopo). Foglio mostrato a Marco: `strumenti/anteprime/modelli_prima_dopo.jpg` nel ramo. Volto (naso, bocca, mascella), cinque capigliature rifatte, testa piu' grande del 6%, colletto a V vero, meno grinze su maglia e pantaloncini, Biagio con testa piu' grande, muso corto, occhi grandi, pompon. Dopo il si': alzare la versione, guida, banco, poi rifare le figure retroHD di Biagio e il ritratto (`biagio_figure.py`, circa 25 minuti; `ritratto.py`).
 - **NON provato**: telefono; la corsa nuova dentro una partita vera (nel banco la palla e' simulata), soprattutto chi riceve i passaggi e chi pressa; fluidita'.
 
 ## COMANDO PER RIPARTIRE (26/12 notte, sostituito)
