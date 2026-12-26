@@ -33,18 +33,14 @@ class ProvaSchermate : ComponentActivity() {
             val ts = vm.teams.first { l -> l.any { it.name == "Valce" } }
             vm.startGame(ts.first { it.name == "Valce" }, "Marco", "Jannino", true); delay(9000)
             vm.caricaTifo(); delay(2500)
-            for (i in 0 until 6) { vm.tifo.value.proposte.getOrNull(i * 7)?.let { log("propongo a ${it.squadra.name} ${it.probabilita}"); vm.proponiGemellaggio(it.squadra) }; delay(1500) }
-            vm.sciogliGemellaggio("Potenza"); delay(1500)
-            vm.requestFriendly(ts.first { it.name == "Venezia AN" }.id); delay(1500)
-            vm.requestFriendly(vm.teams.value.first { AllStar.isAllStar(it) }.id); delay(1500)
-            vm.requestFriendly(vm.teams.value.last { AllStar.isAllStar(it) }.id); delay(1500)
-            val m = vm.friendlyMatches.value
-            log("gioco dal vivo ${m.size}")
-            m.getOrNull(1)?.let { vm.giocaAmichevoleLive(it.id) }; delay(9000)
-            log("live ${vm.live.value?.m?.home?.name} ${vm.live.value?.m?.away?.name}")
-            vm.liveSkip(); delay(6000); log("salvata ${vm.live.value?.saved}"); vm.closeLive(); delay(2500)
-            m.getOrNull(0)?.let { vm.giocaAmichevoleLive(it.id) }; delay(9000); vm.liveSkip(); delay(6000); log("salvata ${vm.live.value?.saved}"); vm.closeLive(); delay(2000)
+            log("valce: ${vm.tifo.value.amiche} nuove ${vm.tifo.value.nuoveAmiche}")
             log("FINE")
+        }
+        if (n == 15) lifecycleScope.launch {
+            val ts = vm.teams.first { l -> l.any { it.name == "Valce" } }; delay(4000)
+            it.androcalcio.ui.Vista3D.imposta(this@ProvaSchermate, false)
+            vm.requestFriendly(ts.first { it.name == "Venezia AN" }.id); delay(2500)
+            vm.friendlyMatches.value.lastOrNull { !it.played }?.let { vm.giocaAmichevoleLive(it.id) }; delay(6000); log("DAL VIVO ${vm.live.value != null}")
         }
         setContent { it.androcalcio.ui.theme.AndrocalcioTheme { AdattaSchermo { Box(Modifier.fillMaxSize().background(it.androcalcio.ui.theme.AC.Bg)) {
             val team by vm.selectedTeam.collectAsState(); val players by vm.players.collectAsState(); val teams by vm.teams.collectAsState()
@@ -57,6 +53,11 @@ class ProvaSchermate : ComponentActivity() {
                 4 -> StaffScreen(team, vm.staff.collectAsState().value, emptyList(), {}, {}, {}, emptyList(), { _, _ -> }, "Marco Jannino")
                 5 -> DirigenzaScreen(team, vm.club.collectAsState().value, teams, { _, _ -> }, { _, _ -> })
                 6 -> AndrocalcioApp()
+                10 -> FinanzeScreen(team, players)
+                11 -> OpzioniScreen(vm.opzioni.collectAsState().value, {}, {})
+                12 -> EditorScreen(vm, team, players, null)
+                13 -> GuidaScreen()
+                15 -> vm.live.collectAsState().value?.let { LiveMatchScreen(it, vm) {} }
                 8 -> VivaioScreen(team, teams, players, emptyList(), emptyList(), emptyList(), null, "2026/27", {}, {}, {}, { _, _ -> }, {}, {})
                 9 -> CalendarioScreen(team, teams, vm.matches.collectAsState().value, {}, "2026/27", {}, friendlyMatches = vm.friendlyMatches.collectAsState().value)
                 7 -> AllenamentoScreen(players, vm.staff.collectAsState().value, TrainingPlan(TrainFocus.values()[0], TrainIntensity.values()[0]), {}, emptyMap(), { _, _ -> }, {}, {})

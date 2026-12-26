@@ -14,8 +14,11 @@ sfoglia() { adb shell input swipe 700 1300 120 1300 180; sleep 2; }
 python3 -c "import PIL" || python3 -m pip install -q --break-system-packages pillow
 apri 0; for i in $(seq 1 60); do sleep 3; adb logcat -d -s PROVA | grep -q FINE && break; done
 adb logcat -d -s PROVA AndroidRuntime | tail -8
-apri 1; sleep 9; foto t0; adb shell input swipe 330 760 520 1000 700; sleep 3; foto t0b
-adb shell input swipe 760 200 100 200 200; sleep 2; foto t0c
-apri 8; sleep 8; foto m0; sfoglia; foto m1; sfoglia; foto m2
-apri 9; sleep 8; foto k0; sfoglia; foto k1
+apri 10; sleep 7; foto f0; for i in 1 2 3 4 5; do sfoglia; foto f$i; done
+apri 11; sleep 7; foto o0; for i in 1 2 3 4 5; do sfoglia; foto o$i; done
+apri 12; sleep 7; foto e0; for i in 1 2 3; do sfoglia; foto e$i; done
+apri 13; sleep 7; foto g0; adb shell input tap 400 1100; sleep 3; foto g1; sfoglia; foto g2
+apri 2; sleep 8; sfoglia; foto w1; adb shell input swipe 400 1500 400 700 300; sleep 2; foto w2
+apri 15; sleep 16; for i in 0 1 2 3 4 5 6 7 8 9; do foto p$i; sleep 5; done
+adb logcat -d -s PROVA | tail -3
 adb logcat -d -s AndroidRuntime | tail -40
