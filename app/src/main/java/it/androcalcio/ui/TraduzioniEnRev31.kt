@@ -22,4 +22,5 @@ internal val EN_REV31: Map<String, String> = mapOf(
     "★ Icone" to "★ Icons",
     "I campioni del passato che ricominciano da ragazzi: tocca un nome per la scheda e l'offerta." to "Champions of the past starting again as kids: tap a name for the profile and an offer.",
     "Sono arrivate {} icone, ragazzi di 15 anni con un grande futuro: le trovi in Cerca › Icone." to "{} icons have arrived, 15-year-olds with a great future: find them in Search › Icons.",
+    "Stile 83Kfake: giocatori rifatti, con corpo, viso, mani, capelli e divisa veri; otto volti diversi. Il Mister ha i ricci grigi, i baffoni e la pancia. Biagio corre con zampe che si piegano nel modo giusto. Chi è lontano è disegnato in modo più leggero, per non rallentare." to "83Kfake style: players remade, with real bodies, faces, hands, hair and kits; eight different faces. The Boss has grey curls, a big moustache and a belly. Biagio runs with legs that bend the right way. Distant players are drawn lighter, so nothing slows down.",
 )

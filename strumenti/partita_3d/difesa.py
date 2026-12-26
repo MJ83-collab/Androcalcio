@@ -117,7 +117,10 @@ CARTELLINO=lambda k:fermo_((0,6,0),(-4,8,0),(10,5,6,12,0),G2,(166+on(k,3,2),4,0,
 VANTAGGIO=lambda k:fermo_((6,0,0),(10,0,0),(24,5,4,30,0),(-10,5,4,16,14),(74+on(k,8,2),16,0,14),(74+on(k,8,2),16,0,14),(-6,0),md='aperta',ms='aperta')
 CALMA=lambda k:fermo_((2,0,0),(8,0,0),G1,G2,(48+on(k,9,2),22,0,30),(48+on(k,9,2),22,0,30),(2,on(k,6)),md='aperta',ms='aperta')          # palmi in giu': state calmi
 CAPELLI=lambda k:fermo_((-4,0,0),(-10+on(k,2),on(k,5),0),G1,G2,(116,52,40,136),(116,52,40,136),(-14+on(k,4),on(k,8)))              # mani nei capelli
-FIANCHI=lambda k:fermo_((2,on(k,3),2),(10,on(k,5),0),G1,(0,10,10,4,0),(-22,44,52,96),(-22,44,52,96),(24,on(k,14)))                  # mani sui fianchi, scuote la testa
+def FIANCHI(k):                                                                                                                        # mani sui fianchi, scuote la testa (26/12 sera: dita lungo il fianco)
+    a=float(np.sin(2*np.pi*k));p=dict(bacino=[.010*a,.950,0],rbacino=[1,3*a,0],rbusto=[5,5*a,0],rtesta=[14,14*a,0],piedeS=[.16,.082,.03],piedeD=[-.15,.082,-.02],puntaS=[.24,-.02,1],puntaD=[-.22,-.02,1],ginocchioS=[.20,0,1],ginocchioD=[-.18,0,1])
+    for q,l in((1,'S'),(-1,'D')):p['mano'+l]=[q*.208+.010*a,1.050,-.010+q*-.012*a];p['gomito'+l]=[q,.05,-.45];p['dita'+l]=[-.16*q,-.42,.89]
+    return p
 PIEGATO=lambda k:fermo_((30,0,0),(48+on(k,3),0,0),(62,8,6,36,-10),(62,8,6,36,-10),(34,10,10,12),(34,10,10,12),(14+on(k,3),0))          # mani sulle ginocchia
 RABBIA=lambda k:fermo_((8,on(k,8,2),0),(14,on(k,14,2),0),(18,8,6,30,-4),(18,10,8,30,-4),(44-on(k,46,2),18,10,70),(30-on(k,30,2),18,10,80),(12,0))   # pugni giu' con rabbia
 def _battito(k):

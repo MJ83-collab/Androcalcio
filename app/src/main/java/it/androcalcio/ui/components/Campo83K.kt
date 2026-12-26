@@ -113,7 +113,7 @@ private class Motore83K(ctx: Context, qualita: Int) : WebView(ctx) {
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse {
                 val nome = req.url.lastPathSegment.orEmpty()
                 val tipo = if (req.url.host == SITO) TIPI[nome.substringAfterLast('.')] else null
-                val dati = if (tipo == null || !nome.matches(Regex("[a-z0-9]+\\.[a-z]+"))) null else runCatching { ctx.assets.open("k83/$nome") }.getOrNull()
+                val dati = if (tipo == null || !nome.matches(Regex("[a-z0-9_]+\\.[a-z]+"))) null else runCatching { ctx.assets.open("k83/$nome") }.getOrNull()
                 return if (dati != null) WebResourceResponse(tipo, if (tipo!!.startsWith("text")) "utf-8" else null, dati)
                     else WebResourceResponse("text/plain", "utf-8", 404, "Non trovato", emptyMap(), ByteArrayInputStream(ByteArray(0)))
             }
@@ -128,7 +128,7 @@ private class Motore83K(ctx: Context, qualita: Int) : WebView(ctx) {
 
     companion object {
         private const val SITO = "k83.androcalcio.invalid"
-        private val TIPI = mapOf("html" to "text/html", "js" to "text/javascript", "json" to "application/json", "bin" to "application/octet-stream")
+        private val TIPI = mapOf("webp" to "image/webp", "html" to "text/html", "js" to "text/javascript", "json" to "application/json", "bin" to "application/octet-stream")
     }
 }
 

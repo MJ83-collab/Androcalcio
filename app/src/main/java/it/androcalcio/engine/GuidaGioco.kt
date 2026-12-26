@@ -68,6 +68,7 @@ object GuidaGioco {
                 "Interpretazione (0-100%): quanto la squadra sa giocare lo stile. Cresce con le qualità adatte e con l'intesa; cala con gli stili complessi e con chi è fuori posto. Se è bassa, i giocatori sbagliano posizione e fanno di testa loro. Sul risultato pesa al massimo il 2%.",
                 "Prima della partita: foto di squadra sempre diversa (in ginocchio, accosciati, abbracciati, con le mani sulle spalle, in festa), poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione.",
                 "La difesa avversaria tiene il modulo: la linea sta a una ventina di metri dalla porta con la palla sulla trequarti e sale quando la palla è lontana. In 2D la linea tratteggiata è il fuorigioco: gialla quando attacchi tu, rossa quando attaccano loro. Chi è oltre ha un anello rosso e la scritta FUORIGIOCO.",
+                "Stile 83Kfake: giocatori rifatti, con corpo, viso, mani, capelli e divisa veri; otto volti diversi. Il Mister ha i ricci grigi, i baffoni e la pancia. Biagio corre con zampe che si piegano nel modo giusto. Chi è lontano è disegnato in modo più leggero, per non rallentare.",
                 "La telecronaca è solo scritta: la voce del telefono non andava a tempo con l'azione ed è stata tolta."),
             "26/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
