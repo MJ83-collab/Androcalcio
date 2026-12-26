@@ -167,7 +167,7 @@ private fun CartaAllenatore(squadra: Team, nome: String, stile: String, d: Andro
                 Box(Modifier.size(24.dp).background(when (e) { 'V' -> Color(0xFF2E9E57); 'N' -> Color(0xFF8A93A6); else -> Color(0xFFC83A3A) }, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Text(if (Lingua.inglese) (when (e) { 'V' -> "W"; 'N' -> "D"; else -> "L" }) else "$e", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black) } } }
         }
-        Riga("Posizione in campionato") { androidx.compose.material3.Text(if (d.posizione > 0) "${d.posizione}ª / ${d.squadre}" else "–", color = Oro, fontSize = 18.sp, fontWeight = FontWeight.Black) }
+        Riga("Posizione in campionato") { androidx.compose.material3.Text(if (d.posizione > 0) "${d.posizione}° ${if (Lingua.inglese) "of" else "su"} ${d.squadre}" else "–", color = Oro, fontSize = 18.sp, fontWeight = FontWeight.Black) }
         Riga("Fama") {
             val s = PrimaDelFischio.stelleFama(d.fama)
             Row(verticalAlignment = Alignment.CenterVertically) {
