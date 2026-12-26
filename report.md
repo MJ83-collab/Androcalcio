@@ -5,9 +5,30 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 25/12/2026: 0.9.189 / 198). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 26/12/2026: 0.9.190 / 199). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (25/12 notte, VALE QUESTO)
+## COMANDO PER RIPARTIRE (26/12 notte, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.190" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (elenco in fondo a "0.9.190"). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per grafica e gameplay serve Opus.
+
+**Norma di Marco (26/12): a fine lavoro la repo va sempre aggiornata, report.md compreso, cosi' si riparte da un'altra chat.**
+
+## 0.9.190 / 199 (26/12 notte, Opus, in autonomia): infortuni, pausa, telefono steso, contatti, grafica, stelle e allenatori
+- **Infortunio dei tuoi**: mai piu' cambio automatico. `engine/InfortunioLive.kt` (gravita', chi puo' restare, peggioramento), `LiveMatch.infortunioInAttesa` / `risolviInfortunio`, `ui/InfortunioDialog.kt`. In Cambi e' segnato col bordo colorato. Il referto vale anche a fine partita (`MatchReport.referti`). Acceso solo dal vivo (`infortuniAScelta`); simulazioni e squadre del computer come prima.
+- **Consiglio di cambio**: non propone piu' chi ha il 98% di energia (soglia 85), prima gli infortunati.
+- **Pausa vera**: `ui/PausaVera.kt`. Fermi giocatori, palla, pubblico; il 3D non disegna (`K83.pausa`), la telecamera si puo' cambiare. Bug collegato: dopo 7 secondi di pausa il gol si leggeva in anticipo.
+- **Telefono steso**: `ui/SchermoBasso.kt` (`AdattaSchermo` rimpicciolisce tutto fino al 20%, `schermoBasso()`). Intestazione su una riga, in partita sparisce col menu; comandi in una fila; formazione col campo sdraiato (`campoSteso`).
+- **Contatti** (`partita.js`): `corpi` (i corpi veri non si attraversano, in tutte le scene, intro compresa), `mani` (mano addosso all'avversario vicino), `palmi`, `tocco` (la scarpa arriva sul pallone e non ci entra). Palla ai piedi da fermo a 40 cm invece di 30.
+- **Grafica**: due fari alle spalle, pelle e occhi, pieghe della stoffa, nitidezza finale; nelle scene ravvicinate fili d'erba veri e sfondo sfocato (`ravv`).
+- **Risoluzione**: bug, un attimo di lentezza al caricamento la abbassava per sempre (le foto di Marco: 648p a 60 fps). Ora `K83.regola` scende dopo due misure lente e poi risale. Tetto 540/760/1000.
+- **Batteria**: 60 immagini al secondo anche sugli schermi a 120 Hz (`PASSO_NS`, `Schermo60`), niente conti fini per chi e' fuori inquadratura.
+- **Comandi dell'azione giocata**: leva a 36 m/s2 (era 26), giro piu' rapido.
+- **Scene nuove** dopo ingresso e foto: `ui/ScenePresentazione.kt`, `PrimaDelFischio` in `engine/Intro83K.kt`. Le stelle a confronto, poi i due allenatori alla panchina: ultime 5 di campionato, posizione, fama (`LiveInfo.pre.casa/ospiti`).
+- **Detto a Marco**: il livello di FC Mobile (volti scansionati, motion capture) non e' raggiungibile qui; ci si avvicina a passi. Limite piu' visibile: volti e corpi (`corpo.py`, `testa_mh.py`).
+- **Provato**: banco 833 test (fallisce solo quello noto), 34 test traduzioni, compenetrazioni misurate a zero in 10 scene (`compen.py`), provini dei contatti e delle scene, schermate vere su emulatore Android 14 steso e dritto in 2D (`strumenti/prova_schermate`).
+- **NON provato, da chiedere a Marco**: fps e righe sul telefono (si leggono in alto in partita), calore e batteria; pausa in 83Kfake; infortunio in una partita vera; altre schermate dei menu col telefono steso (viste solo formazioni, partita, infortunio e titolo); campo sdraiato con le carte; stelle e allenatori in 83Kfake; comandi col dito e col controller.
+- **Decisioni aperte**: 1) rigori, parate e punizioni giocabili nel campo 3D? 2) prossimo passo grafico: volti e capelli, o corpi e divise? 3) rami di prova da cancellare da GitHub (la sessione non puo'): `feat/prova-tattica`, `feat/prova-schermate`, `feat/diagnosi`, `feat/prova-orizzontale`.
+
+## COMANDO PER RIPARTIRE (25/12 notte, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.189", "0.9.188" e "Tattica: blocchi che mancano". E' su `main` e `feat/psicologo`, pubblicata se la release e' verde. Chiedi prima l'esito della prova sul telefono (controller, corsa, portiere, azione giocata da lui). Poi il blocco 2 della tattica: anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata, basta Sonnet. Per il gameplay serve Opus.
 
 ## 0.9.189 / 198 (25/12 notte, Opus): controller

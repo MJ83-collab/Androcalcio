@@ -18,3 +18,4 @@ Copiare la cartella in `/home/claude/prova3d`, più `motore.js` e `scena.js` da 
 
 - Ordine dopo `corpo.py`: `liscia.py` (una volta sola), `testa_mh.py`, `manica.py` (maniche strette e mezza spalla; si puo' ripetere).
 - `strisce/`: strisce di fotogrammi del codice vero dell'app. `dump.sh` + `strisce.py` per infortunio, parata, intro e rovesciata; `dumpfx.sh` + `fx.py fuoco razzo ...` per gli effetti. Copiarle in `/home/claude/lav`.
+- **26/12**, in `strisce/`: `primo.py` primi piani; `contatti.py` piede sul pallone e mano addosso; `compen.py dump.json giocata.json` misura i corpi che si attraversano (deve dare 0); `costo.py` millisecondi per passo; `dumppre.sh` poi `pre.py v` e `pre.py o` per stelle e allenatori. Gli script usano `/opt/gradle/lib`.

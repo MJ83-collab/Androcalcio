@@ -237,14 +237,14 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
         separa(); palla(dt)
     }
 
-    /** Leva: il corpo risponde subito. Cambia velocità a 26 m/s² (da fermo a piena corsa in un quarto di secondo), un po' meno in scatto con la palla. */
+    /** Leva: il corpo risponde subito. Cambia velocità a 36 m/s² (26/12: prima 26; da fermo a piena corsa in meno di due decimi), un po' meno in scatto con la palla. */
     private fun comanda(u: Uomo, dt: Float) {
         val l = hypot(levaX, levaY); val conPalla = possesso == u.posto
         val v = if (l < 0.12f || u.fermo > 0f) 0f else (if (tiene(Comandi.Azione.PROTEGGI) && conPalla) u.passo * 0.52f else if (tiene(Comandi.Azione.TEMPOREGGIA)) u.passo * (if (scatta) 0.95f else 0.66f)
             else if (scatta) u.scatto else if (tiene(Comandi.Azione.CONTROLLATA)) u.passo + (u.scatto - u.passo) * 0.55f else u.passo) * (if (conPalla) 0.93f else 1f) * min(1f, 0.35f + l * 0.75f)
-        val a = if (conPalla && scatta) 20f else 26f
+        val a = if (conPalla && scatta) 28f else 36f
         accelera(u, if (l < 0.12f) 0f else levaX / l * v, if (l < 0.12f) 0f else levaY / l * v, a, dt)
-        if (tiene(Comandi.Azione.TEMPOREGGIA)) gira(u, atan2(py - u.y, px - u.x), 14f, dt) else if (u.v > 0.8f) gira(u, atan2(u.vy, u.vx), 13f, dt)
+        if (tiene(Comandi.Azione.TEMPOREGGIA)) gira(u, atan2(py - u.y, px - u.x), 14f, dt) else if (u.v > 0.8f) gira(u, atan2(u.vy, u.vx), 18f, dt)
     }
     private fun accelera(u: Uomo, tx: Float, ty: Float, a: Float, dt: Float) { val dx = tx - u.vx; val dy = ty - u.vy; val l = hypot(dx, dy); val k = if (l < a * dt) 1f else a * dt / l
         u.vx += dx * k; u.vy += dy * k; u.x = (u.x + u.vx * dt).coerceIn(-1f, 106f); u.y = (u.y + u.vy * dt).coerceIn(-1f, 69f) }
