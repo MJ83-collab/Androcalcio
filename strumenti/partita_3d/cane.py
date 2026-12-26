@@ -54,7 +54,7 @@ def maglia_cane(passo=.0085,berretto=None):
     pe=Forma();n=22
     for i in range(n):
         a,b=[2*np.pi*(i+j)/n for j in(0,1)];q=lambda u:A(np.sin(u)*.137,.402+np.cos(u)*.146,.128+.055*np.cos(u));pe.c(q(a),q(b),.0150,.0150,.003)
-    pe.l(A(0,.285,.211),A(0,.455,.291),[(0,.032,.014),(.6,.062,.018),(1,.056,.015)],.01);R['pettorina']=estrai(pe,(-.18,.22,.0),(.18,.60,.36),.0058,'petto')
+    pe.l(A(0,.285,.221),A(0,.455,.300),[(0,.032,.014),(.6,.062,.018),(1,.056,.015)],.01);R['pettorina']=estrai(pe,(-.18,.22,.0),(.18,.60,.36),.0058,'petto')
     V,N,T,OC=berretto or cappello(t);R['cappello']=(V,N,T)
     B=b'';J=[]
     pzz=dict(naso='duro',lingua='duro',pettorina='petto')
