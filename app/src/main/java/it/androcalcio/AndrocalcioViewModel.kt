@@ -3069,7 +3069,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val passione: Int = 0, val rivali: List<Pair<String, Int>> = emptyList(), val rivaleAttuale: Pair<String, Int>? = null,
         val storico: List<Tifoserie.VoceStorico> = emptyList(), val eventi: List<Tifoserie.VoceStorico> = emptyList(),
         /** 26/12: squadre gemellate e squadre a cui si può proporre (con la probabilità del sì). */
-        val amiche: List<String> = emptyList(), val proposte: List<PropostaGemella> = emptyList()
+        val amiche: List<String> = emptyList(), val proposte: List<PropostaGemella> = emptyList(), val nuoveAmiche: Int = 0
     )
     data class PropostaGemella(val squadra: Team, val probabilita: Int, val attesa: Int)
 
@@ -3092,7 +3092,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun proponiGemellaggio(altra: Team) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
         val me = selectedTeam.value ?: return@launch
         val s = gemellaggi()
-        if (Gemellaggi.di(me.name, s).size >= Gemellaggi.MAX) { _notice.value = "La curva ha già ${Gemellaggi.MAX} gemellaggi: prima sciogline uno."; return@launch }
+        if (Gemellaggi.nuoviDi(me.name, s) >= Gemellaggi.MAX && !Gemellaggi.storico(me.name, altra.name)) { _notice.value = "La curva ha già ${Gemellaggi.MAX} gemellaggi nuovi: prima sciogline uno."; return@launch }
         val p = proposteGemellaggio(me, s, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))).firstOrNull { it.squadra.id == altra.id } ?: return@launch
         if (p.attesa > 0) { _notice.value = "${altra.name} ha già detto no: riprova tra ${p.attesa} giorni."; return@launch }
         val testo = if (kotlin.random.Random.nextInt(100) < p.probabilita) {
@@ -3143,7 +3143,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             curva = Tifoserie.curva(me.name, me.shortName), umore = umoreCurva(), sciopero = dao.statoInt(Tifoserie.KEY_SCIOPERO),
             serie = dao.statoInt(Tifoserie.KEY_SERIE), passione = Tifoserie.passione(dao.statoInt(StatoKeys.TIFOSI), me.stadiumCapacity),
             rivali = rivali, rivaleAttuale = Tifoserie.rivale(me.name, punt, amiche),
-            amiche = amiche, proposte = proposteGemellaggio(me, amici, punt),
+            amiche = amiche, nuoveAmiche = Gemellaggi.nuoviDi(me.name, amici), proposte = proposteGemellaggio(me, amici, punt),
             storico = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_STORICO)).reversed(),
             eventi = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_EVENTI)).reversed()
         )

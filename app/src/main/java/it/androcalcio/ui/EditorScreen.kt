@@ -146,104 +146,112 @@ fun EditorScreen(
     if (societaAperta) { EditorSocieta(vm) { societaAperta = false }; return }
     if (maglieAperte) { EditorMaglie(vm, team) { maglieAperte = false }; return }
 
-    LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item { Text("Editor dati", style = MaterialTheme.typography.headlineSmall) }
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Dati e salvataggio", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Le modifiche sono già nel database. \"Salva come personalizzati\" ne tiene una copia: " +
-                            "all'avvio potrai scegliere tra personalizzati, predefiniti o continuare. " +
-                            "Caricare personalizzati o predefiniti azzera calendario, risultati e giovani.",
-                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim
-                    )
-                    PcAction(
-                        onClick = { vm.saveCustom() }, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
-                    ) { Text("Salva come personalizzati") }
-                    Text("Database predefinito: le tue modifiche (squadre, giocatori, volti) diventano la base di ogni nuova carriera e di \"Ripristina\". Tocca un volto qui sotto per modificarlo.",
-                        style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PcAction(onClick = { vm.salvaComePredefinito() }) { Text("Usa come predefinito") }
-                        PcAction(onClick = { vm.tornaAlPredefinitoOriginale() }) { Text("Torna all'originale") }
-                    }
-                    PcAction(onClick = { exportEd.launch("androcalcio-database.json") }, modifier = Modifier.fillMaxWidth()) { Text("Esporta tutto il database (JSON)") }
-                    PcAction(onClick = { importEd.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importa tutto il database (JSON)") }
-                    Text("Salvataggio di gioco (carriera):", style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
-                    PcAction(onClick = { export.launch("androcalcio-dati.json") }, modifier = Modifier.fillMaxWidth()) { Text("Esporta salvataggio (JSON)") }
-                    PcAction(onClick = { import.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importa salvataggio (JSON)") }
-                    PcAction(onClick = { societaAperta = true }, modifier = Modifier.fillMaxWidth()) { Text("Editor di tutte le società, staff e giocatori") }
-                    PcAction(onClick = { maglieAperte = true }, modifier = Modifier.fillMaxWidth()) { Text("👕 Editor maglie (tutte le squadre)") }
-                    TextButton(onClick = { confirmReset = true }) { Text("Ripristina dati predefiniti") }
-                }
-            }
-        }
-        item { SectionTitle("Squadra") }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextF("Nome", name) { name = it }
-                TextF("Sigla (3 lettere)", sigla) { sigla = it.take(3) }
-                TextF("Sponsor", sponsor) { sponsor = it }
-                NumF("Budget (€)", budget) { budget = it }
-                NumF("Capienza stadio", stadium) { stadium = it }
-                NumF("Prezzo biglietto (€)", ticket) { ticket = it }
-                NumF("Abilità allenatore giovanili (1-99)", coach) { coach = it }
-                NumF("Abilità scout (1-99)", scout) { scout = it }
-                PcAction(onClick = {
-                    vm.saveTeam(team.copy(
-                        name = name.ifBlank { team.name },
-                        shortName = sigla.uppercase().ifBlank { team.shortName },
-                        sponsor = sponsor,
-                        budget = budget.toLongOrNull() ?: team.budget,
-                        stadiumCapacity = stadium.toIntOrNull() ?: team.stadiumCapacity,
-                        ticketPrice = ticket.toIntOrNull() ?: team.ticketPrice,
-                        youthCoachSkill = (coach.toIntOrNull() ?: team.youthCoachSkill).coerceIn(1, 99),
-                        scoutSkill = (scout.toIntOrNull() ?: team.scoutSkill).coerceIn(1, 99)
-                    ))
-                }) { Text("Salva squadra") }
-                PcAction(onClick = { proprietaAperta = true }) { Text("Proprietà") }
-            }
-        }
-        item { SectionTitle("Cerca un giocatore (tutto il gioco)") }
-        item {
-            val tutti by vm.allPlayers.collectAsStateWithLifecycle()
-            val squadre by vm.teams.collectAsStateWithLifecycle()
-            var cerca by rememberSaveable { mutableStateOf("") }
-            var perPot by rememberSaveable { mutableStateOf(false) }
-            val validi = remember(squadre) { squadre.filter { !AllStar.isAllStar(it) }.map { it.id }.toSet() }
-            val nomi = remember(squadre) { squadre.associate { it.id to it.name } }
-            val trovati = remember(tutti, validi, cerca, perPot) { RicercaEditor.cerca(tutti, validi, cerca, perPot) }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(cerca, { cerca = it }, Modifier.fillMaxWidth(), label = { Text("Nome del giocatore") }, singleLine = true)
-                PcChip(perPot, { perPot = !perPot }, { Text("Più potenziale") })
-                if (trovati.isEmpty()) Text("Scrivi almeno due lettere o tocca \"Più potenziale\".", color = AC.TextDim, fontSize = 12.sp)
-                else Text("Ruolo e nome · età · valore → potenziale · club", color = AC.TextDim, fontSize = 11.sp)
-                trovati.forEach { p ->
-                    GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
-                        Column(Modifier.padding(10.dp)) {
-                            Text("${p.role}  ${p.name}", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                            Text("${p.age} · ${p.overall} → ${p.potential} · ${nomi[p.teamId].orEmpty()}", color = AC.TextDim, fontSize = 12.sp)
+    // 26/12 sera: a pagine da sfogliare, richiesta di Marco
+    it.androcalcio.ui.components.Pagine(listOf("Dati", "Squadra", "Cerca", "Giocatori")) { pagina ->
+        when (pagina) {
+            0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text("Editor dati", style = MaterialTheme.typography.headlineSmall) }
+                item {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Dati e salvataggio", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Le modifiche sono già nel database. \"Salva come personalizzati\" ne tiene una copia: " +
+                                    "all'avvio potrai scegliere tra personalizzati, predefiniti o continuare. " +
+                                    "Caricare personalizzati o predefiniti azzera calendario, risultati e giovani.",
+                                style = MaterialTheme.typography.bodySmall, color = AC.TextDim
+                            )
+                            PcAction(
+                                onClick = { vm.saveCustom() }, modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = AC.Accent, contentColor = AC.Bg)
+                            ) { Text("Salva come personalizzati") }
+                            Text("Database predefinito: le tue modifiche (squadre, giocatori, volti) diventano la base di ogni nuova carriera e di \"Ripristina\". Tocca un volto qui sotto per modificarlo.",
+                                style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PcAction(onClick = { vm.salvaComePredefinito() }) { Text("Usa come predefinito") }
+                                PcAction(onClick = { vm.tornaAlPredefinitoOriginale() }) { Text("Torna all'originale") }
+                            }
+                            PcAction(onClick = { exportEd.launch("androcalcio-database.json") }, modifier = Modifier.fillMaxWidth()) { Text("Esporta tutto il database (JSON)") }
+                            PcAction(onClick = { importEd.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importa tutto il database (JSON)") }
+                            Text("Salvataggio di gioco (carriera):", style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
+                            PcAction(onClick = { export.launch("androcalcio-dati.json") }, modifier = Modifier.fillMaxWidth()) { Text("Esporta salvataggio (JSON)") }
+                            PcAction(onClick = { import.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Importa salvataggio (JSON)") }
+                            PcAction(onClick = { societaAperta = true }, modifier = Modifier.fillMaxWidth()) { Text("Editor di tutte le società, staff e giocatori") }
+                            PcAction(onClick = { maglieAperte = true }, modifier = Modifier.fillMaxWidth()) { Text("👕 Editor maglie (tutte le squadre)") }
+                            TextButton(onClick = { confirmReset = true }) { Text("Ripristina dati predefiniti") }
                         }
                     }
                 }
             }
-        }
-        item { SectionTitle("Giocatori (tocca per modificare)") }
-        item { PcAction(onClick = { vm.addPlayer() }) { Text("Aggiungi giocatore") } }
-        item { PcAction(onClick = { confermaIngaggi = true }) { Text("Ingaggi di giocatori e staff a 1") } }
-        items(players, key = { it.id }) { p ->
-            GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
-                Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalEditorAttivo provides true) {
-                        it.androcalcio.ui.components.Avatar(p.name, 40.dp)   // tocca il volto per modificarlo
+            1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { SectionTitle("Squadra") }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextF("Nome", name) { name = it }
+                        TextF("Sigla (3 lettere)", sigla) { sigla = it.take(3) }
+                        TextF("Sponsor", sponsor) { sponsor = it }
+                        NumF("Budget (€)", budget) { budget = it }
+                        NumF("Capienza stadio", stadium) { stadium = it }
+                        NumF("Prezzo biglietto (€)", ticket) { ticket = it }
+                        NumF("Abilità allenatore giovanili (1-99)", coach) { coach = it }
+                        NumF("Abilità scout (1-99)", scout) { scout = it }
+                        PcAction(onClick = {
+                            vm.saveTeam(team.copy(
+                                name = name.ifBlank { team.name },
+                                shortName = sigla.uppercase().ifBlank { team.shortName },
+                                sponsor = sponsor,
+                                budget = budget.toLongOrNull() ?: team.budget,
+                                stadiumCapacity = stadium.toIntOrNull() ?: team.stadiumCapacity,
+                                ticketPrice = ticket.toIntOrNull() ?: team.ticketPrice,
+                                youthCoachSkill = (coach.toIntOrNull() ?: team.youthCoachSkill).coerceIn(1, 99),
+                                scoutSkill = (scout.toIntOrNull() ?: team.scoutSkill).coerceIn(1, 99)
+                            ))
+                        }) { Text("Salva squadra") }
+                        PcAction(onClick = { proprietaAperta = true }) { Text("Proprietà") }
                     }
-                    Text("${p.role}  ${p.name}", Modifier.weight(1f).padding(start = 8.dp))
-                    Text("${p.overall}", color = AC.Accent)
+                }
+            }
+            2 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { SectionTitle("Cerca un giocatore (tutto il gioco)") }
+                item {
+                    val tutti by vm.allPlayers.collectAsStateWithLifecycle()
+                    val squadre by vm.teams.collectAsStateWithLifecycle()
+                    var cerca by rememberSaveable { mutableStateOf("") }
+                    var perPot by rememberSaveable { mutableStateOf(false) }
+                    val validi = remember(squadre) { squadre.filter { !AllStar.isAllStar(it) }.map { it.id }.toSet() }
+                    val nomi = remember(squadre) { squadre.associate { it.id to it.name } }
+                    val trovati = remember(tutti, validi, cerca, perPot) { RicercaEditor.cerca(tutti, validi, cerca, perPot) }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(cerca, { cerca = it }, Modifier.fillMaxWidth(), label = { Text("Nome del giocatore") }, singleLine = true)
+                        PcChip(perPot, { perPot = !perPot }, { Text("Più potenziale") })
+                        if (trovati.isEmpty()) Text("Scrivi almeno due lettere o tocca \"Più potenziale\".", color = AC.TextDim, fontSize = 12.sp)
+                        else Text("Ruolo e nome · età · valore → potenziale · club", color = AC.TextDim, fontSize = 11.sp)
+                        trovati.forEach { p ->
+                            GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("${p.role}  ${p.name}", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                    Text("${p.age} · ${p.overall} → ${p.potential} · ${nomi[p.teamId].orEmpty()}", color = AC.TextDim, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { SectionTitle("Giocatori (tocca per modificare)") }
+                item { PcAction(onClick = { vm.addPlayer() }) { Text("Aggiungi giocatore") } }
+                item { PcAction(onClick = { confermaIngaggi = true }) { Text("Ingaggi di giocatori e staff a 1") } }
+                items(players, key = { it.id }) { p ->
+                    GlassCard(Modifier.fillMaxWidth().clickable { editing = p }) {
+                        Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalEditorAttivo provides true) {
+                                it.androcalcio.ui.components.Avatar(p.name, 40.dp)   // tocca il volto per modificarlo
+                            }
+                            Text("${p.role}  ${p.name}", Modifier.weight(1f).padding(start = 8.dp))
+                            Text("${p.overall}", color = AC.Accent)
+                        }
+                    }
                 }
             }
         }

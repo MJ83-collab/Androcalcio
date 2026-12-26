@@ -9,15 +9,24 @@ import kotlin.random.Random
 class GemellaggiTest {
     @Test fun valceConPotenzaEVenezia() {
         assertEquals(listOf("Potenza", "Venezia AN"), Gemellaggi.di("Valce"))
-        assertEquals(listOf("Valce"), Gemellaggi.di("Potenza")); assertEquals(listOf("Valce"), Gemellaggi.di("Venezia AN"))
+        assertEquals(listOf("Valce"), Gemellaggi.di("Potenza")); assertEquals("Valce", Gemellaggi.di("Venezia AN").first())
         assertFalse(Gemellaggi.gemellate("Potenza", "Venezia AN")); assertFalse(Gemellaggi.gemellate("Valce", "Valce"))
     }
 
     @Test fun iNomiEsistonoDavvero() {
-        val f = listOf("src/main/assets/squadre.json", "app/src/main/assets/squadre.json").map { java.io.File(it) }.firstOrNull { it.exists() } ?: return
-        val nomi = Regex("\"squadra\"\\s*:\\s*\"([^\"]+)\"").findAll(f.readText()).map { it.groupValues[1] }.toSet()
-        for (n in nomi) for (a in Gemellaggi.di(n)) { assertTrue(a, a in nomi); assertFalse("$n $a", Rivalita.isDerby(n, a)) }
-        assertTrue("Valce" in nomi && "Potenza" in nomi && "Venezia AN" in nomi)
+        val dir = listOf("src/main/assets", "app/src/main/assets").map { java.io.File(it) }.firstOrNull { java.io.File(it, "squadre.json").exists() } ?: return
+        val nomi = dir.listFiles()!!.filter { it.name.startsWith("squadre") && it.name.endsWith(".json") }
+            .flatMap { f -> Regex("\"squadra\"\\s*:\\s*\"([^\"]+)\"").findAll(f.readText()).map { it.groupValues[1] }.toList() }.toSet()
+        val coppie = Gemellaggi.elenco().flatMap { (a, l) -> l.map { a to it } }
+        for ((a, b) in coppie) { assertTrue(a, a in nomi); assertTrue(b, b in nomi); assertFalse("$a $b", Rivalita.isDerby(a, b)); assertTrue(Gemellaggi.gemellate(b, a)) }
+        assertEquals("coppie ripetute", coppie.size, coppie.map { setOf(it.first, it.second) }.toSet().size)
+        assertEquals(coppie.size, Gemellaggi.quantiStorici); assertTrue("${coppie.size}", coppie.size > 60)
+    }
+
+    @Test fun ilLimiteValeSoloPerINuovi() {
+        assertTrue(Gemellaggi.di("Vicenza").size > Gemellaggi.MAX); assertEquals(0, Gemellaggi.nuoviDi("Vicenza", Gemellaggi.Stato()))
+        assertEquals(1, Gemellaggi.nuoviDi("Vicenza", Gemellaggi.aggiungi(Gemellaggi.Stato(), "Vicenza", "Padova")))
+        assertFalse("Pescara" in Gemellaggi.di("Vicenza", Gemellaggi.togli(Gemellaggi.Stato(), "Vicenza", "Pescara")))
     }
 
     @Test fun siAggiungonoSiSciolgonoESiSalvano() {
