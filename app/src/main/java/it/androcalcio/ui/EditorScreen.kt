@@ -150,7 +150,7 @@ fun EditorScreen(
     it.androcalcio.ui.components.Pagine(listOf("Dati", "Squadra", "Cerca", "Giocatori")) { pagina ->
         when (pagina) {
             0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("Editor dati", style = MaterialTheme.typography.headlineSmall) }
+                item { Text("Editor dati", color = AC.Text, style = MaterialTheme.typography.headlineSmall) }
                 item {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -28,16 +28,16 @@ fun GuidaScreen() {
             Text("Tocca una voce per aprirla, o sfoglia le pagine. Ultimo aggiornamento: ${GuidaGioco.VERSIONE_GUIDA}.", color = AC.Text, modifier = Modifier.padding(8.dp))
             GuidaGioco.VOCI.forEachIndexed { i, v ->
                 PaperPanel(Modifier.fillMaxWidth().clickable { salta.intValue = i + 1 }) {
-                    Text("▶ " + v.titolo, color = AC.PaperText, modifier = Modifier.padding(vertical = 4.dp))
-                    Text(v.serve, color = AC.PaperText, modifier = Modifier.padding(bottom = 2.dp))
+                    Text("▶ " + v.titolo, color = AC.PaperText, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    Text(v.serve, color = AC.PaperText, modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 5.dp))
                 }
             }
         } else GuidaGioco.VOCI.getOrNull(pagina - 1)?.let { v ->
             SectionTitle(v.titolo)
             PaperPanel(Modifier.fillMaxWidth()) {
-                Text(v.serve, color = AC.PaperText, modifier = Modifier.padding(vertical = 4.dp))
-                v.punti.forEach { Text("• $it", color = AC.PaperText, modifier = Modifier.padding(vertical = 3.dp)) }
-                Text("Voce aggiornata il ${v.agg}", color = AC.PaperText, modifier = Modifier.padding(top = 4.dp))
+                Text(v.serve, color = AC.PaperText, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                v.punti.forEach { Text("• $it", color = AC.PaperText, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) }
+                Text("Voce aggiornata il ${v.agg}", color = AC.PaperText, modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 6.dp))
             }
         }
     } }
