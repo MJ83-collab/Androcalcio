@@ -16,7 +16,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import it.androcalcio.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +71,7 @@ fun MonetinaScena(mia: Team, avversaria: Team, onFine: () -> Unit) {
     val c1 = Color(mia.colorPrimary)
 
     Box(Modifier.fillMaxSize().background(Color.White)) {
-        Column(Modifier.align(Alignment.Center).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Titolo("SORTEGGIO", Color(0xFFFFE23D), -4f)
             Text("${mia.name} – ${avversaria.name}", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center)
@@ -148,7 +150,7 @@ fun PresentazioneScena(info: it.androcalcio.engine.Presentazione.Info, casa: Tea
     }
     LaunchedEffect(Unit) { delay(12000); onFine() }
     Box(Modifier.fillMaxSize().background(Color(0xEE000000)).padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Titolo(info.turno.uppercase(), Color(0xFFFFD600), -3f, 36)
             Text(info.competizione, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 style = TextStyle(fontSize = 16.sp))

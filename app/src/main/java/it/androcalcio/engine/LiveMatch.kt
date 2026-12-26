@@ -296,11 +296,11 @@ class LiveMatch(
     private var intervallo = false
     /** Minuto da mostrare sull'orologio: 45+2, 90+3... */
     val etichetta: String get() = if (minute == 45 && oltre45 > 0) "45+$oltre45" else etichettaMinuto(minute)
-    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null
+    val finished get() = minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null && infortunioInAttesa == null
 
     /** Fischio finale scritto dopo l'ultima scelta (rigore o azione all'ultimo minuto), con il risultato giusto. */
     private fun fischioFinale() {
-        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null && events.none { it.type == EventType.FULLTIME })
+        if (minute >= fine && rigoreInAttesa == null && azioneInAttesa == null && parataInAttesa == null && piazzatoInAttesa == null && infortunioInAttesa == null && events.none { it.type == EventType.FULLTIME })
             events += MatchEvent(minute, EventType.FULLTIME, true, "Fine partita $hg-$ag", 0.5f, 0.5f)
     }
 
@@ -478,6 +478,7 @@ class LiveMatch(
         val used = if (homeSide) subsH else subsA
         if (finished || used >= MatchEngine.MAX_SUBS || out !in xi || inP !in bench || inP.id in usciti) return false
         doSub(homeSide, out, inP)
+        if (infortunioInAttesa?.giocatore?.id == out.id) infortunioInAttesa = null   // l'hai già cambiato dalla schermata Cambi
         return true
     }
 
@@ -691,10 +692,70 @@ class LiveMatch(
         if (lato >= 0) events += MatchEvent(minute, EventType.COMMENTO, r.casaTira, dove.trim().removePrefix("(").removeSuffix(")").replaceFirstChar { it.uppercase() }, 0.5f, 0.5f)
     }
 
+    // ---- Infortunio dei tuoi (26/12, Marco: "mi ha fatto il cambio in automatico, non va bene"): decide il mister ----
+    /** Un tuo giocatore è a terra: la partita aspetta la scelta di [risolviInfortunio]. */
+    class InfortunioInAttesa(val casa: Boolean, val giocatore: Player, val referto: InfortunioLive.Referto)
+    var infortunioInAttesa: InfortunioInAttesa? = null
+        private set
+    /** Acceso solo nella partita dal vivo con le schermate; spento, il cambio lo fa il vice come nelle simulazioni. */
+    var infortuniAScelta = false
+    private val referti = HashMap<Long, InfortunioLive.Referto>()
+    private val acciaccatoDal = HashMap<Long, Int>()
+    /** Referto di chi si è fatto male in questa partita (anche se è rimasto in campo). */
+    fun referto(id: Long): InfortunioLive.Referto? = referti[id]
+    fun cambiFiniti(casa: Boolean) = (if (casa) subsH else subsA) >= MatchEngine.MAX_SUBS
+
+    /** [entra] = chi lo sostituisce; [tieni] = resta in campo; né l'uno né l'altro = esce e si gioca con uno in meno. */
+    fun risolviInfortunio(entra: Player? = null, tieni: Boolean = false): Boolean {
+        val a = infortunioInAttesa ?: return false
+        val xi = if (a.casa) xiH else xiA; val bench = if (a.casa) benchH else benchA
+        val p = xi.firstOrNull { it.id == a.giocatore.id }
+        val t = if (a.casa) home else away
+        if (entra != null && (cambiFiniti(a.casa) || bench.none { it.id == entra.id } || entra.id in usciti)) return false
+        if (tieni && !a.referto.resta) return false
+        infortunioInAttesa = null
+        if (p == null) return true
+        if (tieni) {
+            acciaccatoDal[p.id] = minute
+            energy[p.id] = (energyOf(p) * a.referto.gravita.energia).coerceAtLeast(0.40)
+            events += MatchEvent(minute, EventType.COMMENTO, a.casa, "${p.name} stringe i denti e resta in campo (${a.referto.tipo.nome})", 0.5f, 0.5f, p.id)
+            refresh()
+        } else {
+            acciaccatoDal.remove(p.id)?.let { da -> referti[p.id] = InfortunioLive.dopoAverGiocato(a.referto, minute - da) }
+            events += MatchEvent(minute, EventType.INJURY, a.casa, "Infortunio per ${p.name} (${t.shortName}): ${a.referto.tipo.nome}", 0.5f, 0.5f, p.id)
+            if (entra != null) doSub(a.casa, p, bench.first { it.id == entra.id })
+            else { xi.remove(p); minOut[p.id] = minute; usciti += p.id; refresh() }
+        }
+        fischioFinale()
+        return true
+    }
+
+    /** Nessuno sceglie (partita finita in automatico): entra il migliore del ruolo, se c'è un cambio. */
+    private fun risolviDaSolo() {
+        val a = infortunioInAttesa ?: return; val b = if (a.casa) benchH else benchA
+        risolviInfortunio(if (cambiFiniti(a.casa)) null else b.filter { it.role == a.giocatore.role }.maxByOrNull { it.overall } ?: b.maxByOrNull { it.overall })
+    }
+
+    /** Chi gioca da infortunato può non farcela più: si torna dal mister. */
+    private fun controllaAcciaccati() {
+        for (id in acciaccatoDal.keys.toList()) {
+            val casa = xiH.any { it.id == id }
+            val p = (if (casa) xiH else xiA).firstOrNull { it.id == id }
+            if (p == null) { val da = acciaccatoDal.remove(id) ?: continue; referti[id]?.let { r -> referti[id] = InfortunioLive.dopoAverGiocato(r, minute - da) }; continue }
+            val r = referti[id] ?: continue
+            if (infortunioInAttesa == null && rngI.nextDouble() < r.gravita.rischioMinuto) {
+                val peggio = InfortunioLive.peggiora(r); referti[id] = peggio
+                infortunioInAttesa = InfortunioInAttesa(casa, p, peggio)
+                events += MatchEvent(minute, EventType.COMMENTO, casa, "$COLPO ${p.name} non ce la fa più: l'infortunio è peggiorato", 0.5f, 0.5f, p.id)
+                if (!infortuniAScelta) risolviDaSolo()
+            }
+        }
+    }
+
     /** Gioca un minuto. */
     fun step() {
         if (finished) return
-        if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null || piazzatoInAttesa != null) return   // si aspetta la tua scelta
+        if (rigoreInAttesa != null || azioneInAttesa != null || parataInAttesa != null || piazzatoInAttesa != null || infortunioInAttesa != null) return   // si aspetta la tua scelta
         controllaGol()   // gol arrivati da rigori, piazzati e azioni giocate da te
         val prima = events.size
         // Recupero del primo tempo: si resta al 45' per i minuti di recupero
@@ -837,6 +898,7 @@ class LiveMatch(
         if (rng.nextDouble() < 0.0006 * meteoH.infortuni) infortunio(rng.nextBoolean())
         // Colpo leggero (solo partita dal vivo, flusso separato): resta a terra qualche secondo, poi riprende zoppicando
         if (immersivo && rngI.nextDouble() < 0.004) colpo(rngI.nextBoolean())
+        if (acciaccatoDal.isNotEmpty()) controllaAcciaccati()
         if (minute == 45 && nuovoMinuto && immersivo) {
             // VAR, infortuni e colpi del primo tempo fanno recuperare il tempo perso
             val var1 = events.count { it.type == EventType.VAR && it.minute <= 45 }
@@ -1113,6 +1175,13 @@ class LiveMatch(
         val p = Fisio.sceltaPesata(ps, rng) { Infortuni.pesoScelta(it) }
         infortunati += p.id
         val t = if (homeSide) home else away
+        if (infortuniAScelta && (if (homeSide) manualHome else manualAway)) {
+            if (infortunioInAttesa != null || p.id in referti) return      // già a terra, o gioca già da infortunato: ci pensa controllaAcciaccati
+            val r = InfortunioLive.referto(Infortuni.inPartita(p, rngI)); referti[p.id] = r
+            infortunioInAttesa = InfortunioInAttesa(homeSide, p, r)
+            events += MatchEvent(minute, EventType.COMMENTO, homeSide, "$COLPO ${p.name} (${t.shortName}) resta a terra: entrano i medici", 0.5f, 0.5f, p.id)
+            return
+        }
         events += MatchEvent(minute, EventType.INJURY, homeSide, "Infortunio per ${p.name} (${t.shortName})", 0.5f, 0.5f, p.id)
         val bench = if (homeSide) benchH else benchA
         val sub = bench.filter { it.role == p.role }.maxByOrNull { it.overall } ?: bench.maxByOrNull { it.overall }
@@ -1126,7 +1195,8 @@ class LiveMatch(
 
     /** Gioca fino alla fine; i cambi rimasti li fa l'allenatore. */
     fun runToEnd() {
-        manualHome = false; manualAway = false
+        risolviDaSolo()
+        manualHome = false; manualAway = false; infortuniAScelta = false
         rigoriMiei = null; risolviRigore(-1)   // nessuno sceglie: rigori automatici
         azioniGiocabili = false; risolviAzione(-1)
         parateGiocabili = false; risolviParata(-1)
@@ -1138,7 +1208,8 @@ class LiveMatch(
         playedH.toSet(), playedA.toSet(), xiH.toList(), xiA.toList(),
         rated.values.toList(), finalRatings(), infortunati.toSet(), espulsi.toSet(),
         if (immersivo) extraH else null, if (immersivo) extraA else null,
-        conteggi(true), conteggi(false))
+        conteggi(true), conteggi(false),
+        referti.mapValues { (id, r) -> acciaccatoDal[id]?.let { da -> InfortunioLive.dopoAverGiocato(r, minute - da) } ?: r })
 
     private fun conteggi(casa: Boolean): Conteggi {
         val ev = events.filter { it.home == casa }

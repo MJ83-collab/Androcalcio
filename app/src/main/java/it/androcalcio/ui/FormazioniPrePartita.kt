@@ -54,19 +54,32 @@ private val GialloPc = Color(0xFFFFD54A)
 fun FormazioniPrePartita(info: AndrocalcioViewModel.LiveInfo, onFine: () -> Unit) {
     var pagina by remember { mutableStateOf(0) }
     val m = info.m
+    val basso = schermoBasso()
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BluPc, Color(0xFF06173D)))).clickable(remember { MutableInteractionSource() }, null) {}) {
-        Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize().padding(if (basso) 6.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(if (basso) 3.dp else 6.dp)) {
+            // telefono steso (26/12): titolo, partita e pulsanti su una riga, il resto è tutto campo
+            if (basso) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (pagina == 0) "FORMAZIONI" else "IN CAMPO · " + (if (pagina == 1) m.homeF else m.awayF).label, color = GialloPc, fontSize = 16.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.material3.Text(if (pagina == 0) "${m.home.name}  –  ${m.away.name}" else (if (pagina == 1) m.home else m.away).name.uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text("${info.pre.stadio} · Arbitro ${m.arbitro.nome}" + (if (info.meteo.isNotBlank()) " · ${info.meteo}" else ""), color = Color(0xFFB9C9F0), fontSize = 10.sp, maxLines = 1)
+                }
+                PcAction(onClick = onFine) { Text("Salta") }
+                if (pagina == 0) PcAction(onClick = { pagina = 1 }) { Text("In campo ▶") }
+                else if (pagina == 1) PcAction(onClick = { pagina = 2 }) { Text(if (info.userHome) "Avversari ▶" else "La tua squadra ▶") }
+                else PcAction(onClick = onFine) { Text("Avanti ▶") }
+            }
+            if (!basso) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (pagina == 0) "FORMAZIONI" else "IN CAMPO · " + (if (pagina == 1) m.homeF else m.awayF).label, color = GialloPc, fontSize = 20.sp,
                     fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                 PcAction(onClick = onFine) { Text("Salta") }
             }
-            Text("${m.home.name}  –  ${m.away.name}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+            if (!basso) Text("${m.home.name}  –  ${m.away.name}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text("${info.pre.stadio} (${info.pre.capienza} posti) · Arbitro ${m.arbitro.nome}" +
+            if (!basso) Text("${info.pre.stadio} (${info.pre.capienza} posti) · Arbitro ${m.arbitro.nome}" +
                 (if (info.meteo.isNotBlank()) " · ${info.meteo}" else ""),
                 color = Color(0xFFB9C9F0), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            if (info.pre.ex.isNotBlank()) Text(info.pre.ex, color = GialloPc, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            if (info.pre.ex.isNotBlank() && !basso) Text(info.pre.ex, color = GialloPc, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (pagina == 0) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +88,7 @@ fun FormazioniPrePartita(info: AndrocalcioViewModel.LiveInfo, onFine: () -> Unit
                 } else {
                     val casa = pagina == 1; val sq = if (casa) m.home else m.away; val f = if (casa) m.homeF else m.awayF; val xi = if (casa) m.xiH else m.xiA
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!basso) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Crest(sq, 30.dp)
                             Column(Modifier.weight(1f)) {
                                 Text(sq.name.uppercase(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
@@ -90,10 +103,10 @@ fun FormazioniPrePartita(info: AndrocalcioViewModel.LiveInfo, onFine: () -> Unit
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            if (!basso) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 if (pagina == 0) PcAction(onClick = { pagina = 1 }) { Text("In campo ▶") }
                 else if (pagina == 1) PcAction(onClick = { pagina = 2 }) { Text(if (info.userHome) "Avversari ▶" else "La tua squadra ▶") }
-                else PcAction(onClick = onFine) { Text("Calcio d'inizio ▶") }
+                else PcAction(onClick = onFine) { Text("Avanti ▶") }
             }
         }
     }

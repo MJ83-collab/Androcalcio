@@ -319,7 +319,8 @@ fun MangaPitch(
     val tempoCiclo = remember { FloatArray(4) }   // tempo del ciclo, palla di prima (x, y), velocità della palla verso la porta
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var prima = 0L
-        while (true) androidx.compose.runtime.withFrameNanos { ns ->
+        while (true) { PausaVera.attendi(); androidx.compose.runtime.withFrameNanos { ns ->
+            if (prima != 0L && ns - prima in 0L until PASSO_NS) return@withFrameNanos
             val dtVero = if (prima == 0L) 0.016f else ((ns - prima) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
             prima = ns
             val dt = dtVero * ritmoOra.value   // tempo di gioco: corsa e palla seguono la velocità scelta
@@ -446,7 +447,7 @@ fun MangaPitch(
                         it.androcalcio.engine.Arbitri.linea((0..10).map { j -> posiz[j].x }, pbx, false), dt)
             }
             if (dt > 0f) registraOra.value?.invoke(dt, posiz)
-        }
+        } }
     }
 
     val conosciuti = remember { HashMap<Long, it.androcalcio.ui.components.Omino3D>() }
@@ -581,7 +582,7 @@ fun MangaPitch(
     }
     // Vento: orologio che fa ridisegnare il campo (altrimenti le bandierine restano ferme quando nulla si muove)
     val orologioVento = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    if (!vento.calmo) androidx.compose.runtime.LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { ns -> orologioVento.longValue = ns } }
+    if (!vento.calmo) androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { PausaVera.attendi(); androidx.compose.runtime.withFrameNanos { ns -> orologioVento.longValue = ns } } }
     Canvas((riquadro ?: Modifier.fillMaxWidth().aspectRatio(1.45f)).border(3.dp, Inchiostro)) {
         val tVento = orologioVento.longValue / 1e9f   // letto qui: a ogni fotogramma il campo si ridisegna
         val w = size.width; val h = size.height
@@ -1966,7 +1967,7 @@ class PallonePista {
             val u = condFase
             val rilascia = rinvioChi == possessore && rinvioChi >= 0 && inMano
             val avanti = if (possessore % 11 == 0) (if (rilascia) 0.40f + 0.12f * ((rinvioT - LASCIA) / (CONTATTO_RINVIO - LASCIA)).coerceIn(0f, 1f) else if (inMano) 0f else 0.42f)
-                else 0.3f + (condCorsa / 7f).coerceIn(0f, 1f) * (if (u < 0.08f) 0.75f * (u / 0.08f) else 0.75f * (1f - (u - 0.08f) / 0.92f))
+                else 0.40f + (condCorsa / 7f).coerceIn(0f, 1f) * (if (u < 0.08f) 0.75f * (u / 0.08f) else 0.75f * (1f - (u - 0.08f) / 0.92f))
             val ln = hypot(condDirX, condDirY).coerceAtLeast(0.001f)
             x = h.x + condDirX / ln * avanti / it.androcalcio.engine.Falso3D.LUNGHEZZA
             y = h.y + condDirY / ln * avanti / it.androcalcio.engine.Falso3D.LARGHEZZA
@@ -2088,7 +2089,7 @@ fun rememberPalla(
     tattiche: Pair<it.androcalcio.engine.Interpretazione.Squadra, it.androcalcio.engine.Interpretazione.Squadra>? = null   // 24/12: giocate secondo lo stile del mister
 ): PallaAnimata {
     val scalaOra = androidx.compose.runtime.rememberUpdatedState(scalaTempo)
-    suspend fun aspetta(ms: Long) = kotlinx.coroutines.delay((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
+    suspend fun aspetta(ms: Long) = PausaVera.aspetta((ms / scalaOra.value.coerceAtLeast(0.25f)).toLong())
     val sim = remember { PallonePista() }
     sim.terreno = terreno
     sim.vento = vento
@@ -2370,7 +2371,8 @@ fun rememberPalla(
             // Grave: il giocatore è già uscito dalla formazione; la scena parte dove c'è la palla (il fischio la ferma lì)
             e.type == EventType.INJURY -> sim.soccorri(e.playerId, Offset(sim.x, sim.y), it.androcalcio.engine.Soccorsi.Caso.GRAVE, maglia)
             // Sembra grave (1 su 3, solo grafica): gioco fermo, barella, fuori e poi rientra al cenno dell'arbitro
-            it.androcalcio.engine.Soccorsi.sembraGrave(e.minute, e.playerId) -> {
+            // 26/12: un tuo giocatore con un infortunio da valutare resta a terra e basta, poi decidi tu
+            !e.text.contains("entrano i medici") && !e.text.contains("peggiorato") && it.androcalcio.engine.Soccorsi.sembraGrave(e.minute, e.playerId) -> {
                 sim.soccorri(e.playerId, null, it.androcalcio.engine.Soccorsi.Caso.SEMBRA_GRAVE, maglia)
                 sim.contrasti = false; scia.clear(); inVolo = false
                 sim.ferma("GIOCO FERMO · SOCCORSI", null, it.androcalcio.engine.Soccorsi.tempi(sim.soccorso?.punto?.y ?: sim.y).fermo, batte = !e.home)

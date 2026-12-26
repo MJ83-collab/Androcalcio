@@ -41,7 +41,8 @@ data class MatchReport(
     val extraCasa: StatExtra? = null,         // passaggi, duelli e km (solo partita dal vivo)
     val extraOspiti: StatExtra? = null,
     val contaCasa: Conteggi = Conteggi(),     // tiri, in porta, falli, angoli, fuorigioco, cartellini (sempre)
-    val contaOspiti: Conteggi = Conteggi()
+    val contaOspiti: Conteggi = Conteggi(),
+    val referti: Map<Long, InfortunioLive.Referto> = emptyMap()   // infortuni già visti dal medico in partita (26/12)
 )
 
 /**

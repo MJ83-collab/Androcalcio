@@ -131,8 +131,8 @@ object Intro83K {
         if (gol) {
             val c = liscio(t / 0.7f)
             l += Attore(0, 0f, z - 2.6f + 2.6f * c, 0f, 1f, "ginocchia", ciclo(t * 1.2f))
-            for (i in 1..5) l += Attore(i, floatArrayOf(-1.5f, 1.35f, -2.6f, 2.5f, 3.7f)[i - 1], z - 1.0f - 0.35f * (i / 3) , -0.05f * (i - 3), 1f, if (i % 2 == 0) "su" else "urlo", ciclo(t * 1.2f + i * 0.23f))
-            l += Attore(MISTER, -0.15f, z - 1.9f, 0.1f, 1f, "su", ciclo(t * 1.3f))
+            for (i in 1..5) l += Attore(i, floatArrayOf(-2.15f, 1.35f, -3.25f, 2.5f, 3.7f)[i - 1], z - 1.0f - 0.35f * (i / 3) , -0.05f * (i - 3), 1f, if (i % 2 == 0) "su" else "urlo", ciclo(t * 1.2f + i * 0.23f))
+            l += Attore(MISTER, -1.05f, z - 1.2f, 0.1f, 1f, "su", ciclo(t * 1.3f))
         } else {
             l += Attore(0, 1.0f, z - 0.2f, 0.1f, 1f, "deluso1", ciclo(t * 0.3f))
             l += Attore(1, 2.4f, z - 1.4f, -0.3f, 1f, "capelli", ciclo(t * 0.4f)); l += Attore(2, -2.6f, z - 1.2f, 0.3f, 1f, "piegato", ciclo(t * 0.3f)); l += Attore(3, 4f, z - 2.4f, 0f, 1f, "fianchi", ciclo(t * 0.3f))
@@ -163,13 +163,13 @@ object Intro83K {
     // --- titolo: l'eroe e un avversario si contendono la palla, il Mister dietro, Biagio seduto davanti
     private fun finale(t: Float, gol: Boolean): Quadro {
         val l = ArrayList<Attore>(); val z = -6f
-        l += Attore(0, -0.75f, z, 0.25f, 1f, if (gol) "pugno" else "fianchi", ciclo(t * (if (gol) 0.55f else 0.35f)))
-        l += Attore(7, 0.85f, z - 0.25f, -0.25f, 1f, if (gol) "conserte" else "indica", ciclo(t * (if (gol) 0.22f else 0.8f)))
+        l += Attore(0, -0.92f, z, 0.25f, 1f, if (gol) "pugno" else "fianchi", ciclo(t * (if (gol) 0.55f else 0.35f)))
+        l += Attore(7, 1.08f, z - 0.25f, -0.25f, 1f, if (gol) "conserte" else "indica", ciclo(t * (if (gol) 0.22f else 0.8f)))
         val (gesto, fase) = mister(t, gol); l += Attore(MISTER, 0.05f, z - 1.15f, 0f, 1f, gesto, fase)
         for (i in listOf(1, 2, 3, 4, 5, 6, 8, 9, 10)) l += Attore(i, -30f + i * 6f, z - 44f + 20f, 0f, 1f, "fermo", ciclo(t * 0.3f + i * 0.1f))
         val giro = 0.35f * sin(t * 0.35f)
-        return Quadro(l.sortedBy { it.chi }, floatArrayOf(-0.28f, 0.12f, z + 0.75f), floatArrayOf(giro, 1.05f, z + 6.4f, 0f, 2.05f, z, 41f), 26f to z - 20f,
-            Attore(0, 0.32f, z + 0.95f, 0f, 1f, "seduto", ciclo(t * 0.4f)), guardano = false)
+        return Quadro(l.sortedBy { it.chi }, floatArrayOf(-0.42f, 0.12f, z + 0.75f), floatArrayOf(giro, 1.05f, z + 6.4f, 0f, 2.05f, z, 41f), 26f to z - 20f,
+            Attore(0, 0.36f, z + 1.0f, 0f, 1f, "seduto", ciclo(t * 0.4f)), guardano = false)
     }
 
     // ---- Ingresso in campo prima della partita
@@ -204,4 +204,35 @@ object Intro83K {
     /** Migliore in campo: lui in primo piano a braccia conserte, la scheda gli sta accanto (telefono steso) o sotto (dritto). */
     fun cineMigliore(t: Float, dritto: Boolean): FloatArray { val k = liscio(t / 2.2f)
         return if (dritto) floatArrayOf(0.5f - 0.5f * k, 1.25f, -5.0f - 0.35f * (1 - k), 0f, 0.62f, -9.6f, 37f) else floatArrayOf(-0.9f + 0.4f * k, 1.15f, -5.3f - 0.5f * (1 - k), -0.60f, 1.10f, -9.6f, 34f) }
+}
+
+/**
+ * Prima del fischio (26/12, richiesta di Marco): dopo la foto di squadra le due stelle a confronto, poi i due allenatori davanti alla loro panchina.
+ * Solo conti: disegna ui/ScenePresentazione. Stesse coordinate di [Intro83K].
+ */
+object PrimaDelFischio {
+    const val STELLE = 7f
+    const val ALLENATORE = 5.5f
+    private fun liscio(q: Float): Float { val x = q.coerceIn(0f, 1f); return x * x * (3f - 2f * x) }
+
+    /** Posto della stella ([casa] a sinistra): x, z, verso x, verso z. Col telefono dritto stanno più vicine. */
+    fun posto(casa: Boolean, dritto: Boolean): FloatArray { val s = if (casa) -1f else 1f; return floatArrayOf(s * (if (dritto) 0.62f else 1.25f), -9.6f, -s * 0.16f, 1f) }
+    /** Gesto della stella: braccia conserte, poi le mani sui fianchi. */
+    fun gesto(casa: Boolean, t: Float): String = if ((t > 3.6f) == casa) "fianchi" else "conserte"
+    fun cineStelle(t: Float, dritto: Boolean): FloatArray { val k = liscio(t / 2.6f)
+        return if (dritto) floatArrayOf(0.5f - 0.5f * k, 1.15f, -4.7f - 0.45f * (1f - k), 0f, 0.74f, -9.6f, 37f)
+        else floatArrayOf(-0.8f + 0.8f * k, 1.05f, -4.9f - 0.6f * (1f - k), 0f, 1.02f, -9.6f, 36f) }
+
+    /** L'allenatore sta davanti alla sua panchina, sul bordo dell'area tecnica: x, z. */
+    fun allenatore(casa: Boolean): FloatArray = floatArrayOf(Panchina.centro(casa) - 0.35f, -34.75f)
+    fun cineAllenatore(casa: Boolean, t: Float, dritto: Boolean): FloatArray { val c = Panchina.centro(casa); val k = liscio(t / 3f); val v = if (casa) 1f else -1f
+        return if (dritto) floatArrayOf(c + v * (0.9f - 0.6f * k), 1.45f, -30.1f, c, 0.80f, -35f, 36f)
+        else floatArrayOf(c + v * (1.7f - 0.9f * k), 1.40f, -30.6f, c + 1.05f, 1.12f, -35f, 36f) }
+
+    /** La stella: il più forte fra chi gioca; a parità chi segna di più, poi il capitano del gruppo (il più anziano). Il portiere solo se nettamente migliore. */
+    fun stella(xi: List<it.androcalcio.data.Player>): it.androcalcio.data.Player? =
+        xi.maxWithOrNull(compareBy<it.androcalcio.data.Player> { it.overall - (if (it.role == "P") 3 else 0) }.thenBy { it.fi }.thenBy { it.age })
+
+    /** Stelle di fama da 0 a 5, a mezze stelle. */
+    fun stelleFama(fama: Int): Float = Math.round(fama.coerceIn(0, 100) / 10f) / 2f
 }

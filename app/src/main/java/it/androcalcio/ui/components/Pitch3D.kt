@@ -262,7 +262,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FigureVista.carica(ctxFigure); BiagioFigure.carica(ctxFigure) } }   // giocatori nuovi (23/12)
     LaunchedEffect(Unit) {
         var prima = 0L
-        while (true) withFrameNanos { ns ->
+        while (true) { it.androcalcio.ui.PausaVera.attendi(); withFrameNanos { ns ->
             val dtc = if (prima == 0L) 1f / 60f else ((ns - prima) / 1e9f).coerceIn(0.001f, 0.05f); prima = ns
             val (x, y) = palla.value
             val f = festaOra.value
@@ -279,7 +279,7 @@ fun Campo3D(omini: List<Omino3D>, arbitro: Offset, bx: Float, by: Float, quota: 
             // Dietro chi attacca: guarda un po' davanti alla palla, verso la porta attaccata
             camDietroDx.segui(x + 0.08f, y, dtc); camDietroSx.segui(x - 0.08f, y, dtc)
             fotogramma.longValue = ns
-        }
+        } }
     }
 
     // Il campo ha sempre le proporzioni dello schermo di ISS; a tutto schermo resta centrato con bande nere

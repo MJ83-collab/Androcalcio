@@ -2048,8 +2048,18 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val stileCasa: String = "", val stileOspiti: String = "",
         val stadio: String = "", val capienza: Int = 0,
         /** Ex della tua squadra fra gli avversari (vuoto = nessuno). */
-        val ex: String = ""
+        val ex: String = "",
+        /** 26/12: per la scheda degli allenatori prima del fischio. */
+        val casa: Momento = Momento(), val ospiti: Momento = Momento()
     )
+    /** Momento di una squadra: ultime cinque in campionato (V, N, P), posizione (0 = non ancora in classifica), fama dell'allenatore 0..100. */
+    data class Momento(val ultime: String = "", val posizione: Int = 0, val squadre: Int = 0, val fama: Int = 0)
+    private suspend fun momentoDi(t: Team, mia: Boolean): Momento {
+        val ms = dao.matchesOnce(key(t), _season.value).filter { !Cup.isCup(it.round) }
+        val fama = if (mia) dao.statoInt(StatoKeys.REPUTAZIONE) else Allenatori.decode(dao.stato(Allenatori.KEY))[t.id]?.fama ?: Allenatori.FAMA_INIZIALE
+        val sq = if (ms.any { it.played }) standings(dao.teamsOfLeague(t.nazione, t.campionato), ms) else emptyList()
+        return Momento(it.androcalcio.engine.ClassificaExtra.forma(t.id, ms), sq.indexOfFirst { r -> r.team.id == t.id } + 1, sq.size, fama.coerceIn(0, 100))
+    }
     private var pendingCup: MatchResult? = null
     private val _live = MutableStateFlow<LiveInfo?>(null)
     val live: StateFlow<LiveInfo?> = _live
@@ -2146,6 +2156,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         m.analistaMio = staffBy[if (userHome) home.id else away.id]?.firstOrNull { it.role == Staffing.ANALISTA }?.skill?.let { (it + IdeeStaff.attuale.analisi).coerceAtMost(99) } ?: -1   // lavoro 96
         m.azioniGiocabili = it.androcalcio.engine.ModoPartita.giocaTutto   // azioni giocabili (lavori 9 e 10)
         m.parateGiocabili = prefs.getBoolean("parate_giocabili", false)   // parate giocabili (miglioria 14)
+        m.infortuniAScelta = true   // 26/12: se si fa male un tuo giocatore decidi tu
         m.piazzatiGiocabili = prefs.getBoolean("piazzati_giocabili", true)   // piazzati giocabili (Marco 09/12): acceso di default
         val exOggi = exContro(me, if (userHome) away else home, opp)
         m.ex = exOggi
@@ -2160,7 +2171,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             atmosfera = "${Atmosfera.etichetta(atm)} ($atm%)",
             tempo = cond.tempo, prato = cond.campo, condizioni = cond,
             pre = PrePartita(allenatore(home), allenatore(away), stileDi(home), stileDi(away), stadio, home.stadiumCapacity,
-                exOggi.firstOrNull()?.let { e -> "Ex in campo · " + ExInCampo.riga(e) }.orEmpty()))
+                exOggi.firstOrNull()?.let { e -> "Ex in campo · " + ExInCampo.riga(e) }.orEmpty(),
+                casa = momentoDi(home, home.id == me.id), ospiti = momentoDi(away, away.id == me.id)))
     }
 
     /** Abilità di allenatore e vice (50 = neutro se manca): quanto sanno scuotere la squadra dopo un gol subito. */
@@ -2253,7 +2265,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val a = teamsById[mine.awayTeamId] ?: return@lavoroLungo
             val li = buildLive(h, a, h.id == t.id, mine)
             if (testo) {
-                li.m.azioniGiocabili = false; li.m.parateGiocabili = false; li.m.piazzatiGiocabili = false
+                li.m.azioniGiocabili = false; li.m.parateGiocabili = false; li.m.piazzatiGiocabili = false; li.m.infortuniAScelta = false
                 _live.value = li.copy(testo = true, speed = 1)
             } else _live.value = li
             startTicker()
@@ -2267,6 +2279,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun liveSub(out: Player, inP: Player) {
         val i = _live.value ?: return
         if (!i.m.substitute(i.userHome, out, inP)) _notice.value = "Cambio non possibile."
+        bump()
+    }
+    /** Infortunio di un tuo giocatore: [entra] lo sostituisce, [tieni] lo lascia in campo, altrimenti esce e si resta in meno. */
+    fun liveInfortunio(entra: Player? = null, tieni: Boolean = false) {
+        val i = _live.value ?: return
+        if (!i.m.risolviInfortunio(entra, tieni)) _notice.value = "Cambio non possibile."
         bump()
     }
     fun liveModulo(f: Formation) { val i = _live.value ?: return; i.m.setModulo(i.userHome, f); bump() }
@@ -2352,7 +2370,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     planFor(id, t?.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE), Infortuni.giorniDa(ultimoInf, id, giornoM)).also { accrueInsurance(id, beforeP, it); registraInfortuni(id, beforeP, it) }
                 val finali0 = if (id == t?.id) infortunioExtra(beforeP, aggiornati, played, rng) else aggiornati
                 // Chi si è fatto male durante la partita resta fuori qualche giorno
-                val finali = finali0.map { p -> if (p.id in r.infortunati && p.injuredRounds == 0) Infortuni.inPartita(p, rng) else p }
+                val finali = finali0.map { p -> if (p.id !in r.infortunati) p else r.referti[p.id]?.let { x -> p.copy(injuredRounds = maxOf(p.injuredRounds, x.giorni), infortunio = Infortuni.codifica(x.tipo, maxOf(p.injuredRounds, x.giorni))) }
+                    ?: if (p.injuredRounds == 0) Infortuni.inPartita(p, rng) else p }
                 scriviGiocatori(finali.map { p -> if (p.id in played) apprendiRuolo(p) else p })
             }
             dao.setStato(Stato(Infortuni.KEY_ULTIMO, Infortuni.scriviUltimo(ultimoInf)))

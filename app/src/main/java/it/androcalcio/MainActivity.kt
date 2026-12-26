@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val base = androidx.compose.foundation.LocalIndication.current
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides
-                        ((base as? androidx.compose.foundation.IndicationNodeFactory)?.let { b -> it.androcalcio.ui.BordoController(b) } ?: base)) { AndrocalcioApp() }
+                        ((base as? androidx.compose.foundation.IndicationNodeFactory)?.let { b -> it.androcalcio.ui.BordoController(b) } ?: base)) { it.androcalcio.ui.AdattaSchermo { AndrocalcioApp() } }
                 }
             }
         }

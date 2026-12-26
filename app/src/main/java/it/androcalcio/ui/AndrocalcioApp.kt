@@ -185,6 +185,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
     var menuAperto by rememberSaveable { mutableStateOf(false) }
     // Tablet e schermi larghi: menu sempre visibile e contenuto centrato
     val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+    val basso = schermoBasso()
     val teams by vm.teams.collectAsStateWithLifecycle()
     // Gli All Star esistono solo per le amichevoli: non compaiono in carriera, vivai, scouting, mercato, squadre e statistiche
     val teamsReali = remember(teams) { teams.filter { !AllStar.isAllStar(it) } }
@@ -377,7 +378,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(AC.Bg, AC.Surface)))
             }
         ) {
-        if (inDiretta == null || !SchermoPartita.intero) HeaderBar(team, season, screen)
+        if (inDiretta == null || (!SchermoPartita.intero && !basso)) HeaderBar(team, season, screen)   // telefono steso in partita: tutto lo spazio al campo
         // Notizie in alto: avviso lampeggiante finché non le leggi (non in partita e non nella casella stessa)
         run {
             val msgs = vm.posta.collectAsStateWithLifecycle().value
@@ -920,7 +921,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
         // Menu laterale a scomparsa: chiuso resta solo una linguetta, così le schermate hanno tutto lo spazio
         // v0.9: le coppe sudamericane compaiono solo nelle carriere con i paesi sudamericani nuovi
         val nascoste = if (it.androcalcio.engine.CoppaSudamericana.siGioca(teamsReali)) emptySet() else setOf(Screen.SUDAMERICA)
-        if (larga) SideMenu(screen, nascoste) { screen = it } else {
+        if (larga && !(basso && inDiretta != null)) SideMenu(screen, nascoste) { screen = it } else {
             MenuLinguetta(menuAperto) { menuAperto = !menuAperto }
             if (menuAperto) SideMenu(screen, nascoste) { screen = it; menuAperto = false }
         }
@@ -959,6 +960,18 @@ fun HeaderBar(team: Team?, season: String, screen: Screen) {
 @Composable
 fun HeaderBarPc7(team: Team?, season: String, screen: Screen) {
     val shape = RoundedCornerShape(3.dp)
+    if (schermoBasso()) {   // telefono steso (26/12): una riga sola
+        Row(Modifier.fillMaxWidth().background(AC.Surface).border(1.dp, AC.Border).padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (team != null) Crest(team, size = 22.dp)
+            Text(team?.name ?: "Androcalcio", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            FlagBox(team?.nazione ?: "")
+            Text(team?.campionato ?: "", Modifier.weight(1f), color = AC.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (screen == Screen.HOME) "ANDROCALCIO" else maiuscolo(screen.label), color = Color.White, fontSize = 15.sp, fontFamily = PcTitle, letterSpacing = 1.sp, maxLines = 1)
+            Text(season, Modifier.weight(1f), color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().background(AC.Surface).border(1.dp, AC.Border)
             .padding(horizontal = 6.dp, vertical = 6.dp),

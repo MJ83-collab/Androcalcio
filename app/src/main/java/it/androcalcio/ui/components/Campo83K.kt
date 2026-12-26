@@ -138,6 +138,8 @@ private fun rgb(c: Color) = ((c.red * 255f).roundToInt() shl 16) or ((c.green * 
 private const val VIA = -0.9f
 /** Primo dei due medici (il secondo e il ferito vengono dopo). */
 private const val MEDICO = -1101L
+/** Numero della telecamera per il motore (regia in partita.js). */
+private fun numeroCamera(t: Telecamera.Tipo) = when (t) { Telecamera.Tipo.ISS -> 0; Telecamera.Tipo.TV -> 1; Telecamera.Tipo.ALTA -> 2; Telecamera.Tipo.DIETRO -> 3; Telecamera.Tipo.VICINA -> 4 }
 private val FERMI = setOf("fermo", "pronto", "vigile")
 
 /** Traduce i dati della partita in messaggi per il motore grafico; tiene la memoria di corsa, gesti e direzioni. */
@@ -171,7 +173,7 @@ private class Regista83K {
             // allenatori nell'area tecnica; dopo un gol subito si alza anche il vice (sempre quattro posti: la formazione non cambia)
             allenatori(q, ns) + soccorritori(q, gioc)
         fun chi(o: Omino3D, i: Int) = if (o.id != 0L) o.id else -(i + 1L)
-        val dt = if (animazioni.ultimoNs == 0L) 0f else (ns - animazioni.ultimoNs) / 1e9f
+        val dt = if (animazioni.ultimoNs == 0L) 0f else ((ns - animazioni.ultimoNs) / 1e9f).coerceIn(0f, 0.1f)   // dopo una pausa si riparte da dove si era
         animazioni.finte = q.festa == null && q.piazzato == null
         Animazioni.aggiorna(animazioni, elenco.mapIndexed { i, o ->
             Animazioni.Giocatore(chi(o, i), o.x * Falso3D.LUNGHEZZA, o.y * Falso3D.LARGHEZZA, o.casa, o.ruolo == "P", attivo = o.id == 0L || o.id > -800L, verso = o.verso, guarda = o.marca, tecnica = it.androcalcio.engine.Tecnica.inCampo[o.id] ?: 0)
@@ -208,9 +210,7 @@ private class Regista83K {
             q.festa != null && q.tifo?.spettacolo != null && it.androcalcio.engine.Spettacolo.staccoCurva(q.festa.third) -> 7
             q.festa != null -> 6
             q.piazzato != null -> 5
-            else -> when (q.telecamera ?: Telecamera.tipo) {
-                Telecamera.Tipo.ISS -> 0; Telecamera.Tipo.TV -> 1; Telecamera.Tipo.ALTA -> 2; Telecamera.Tipo.DIETRO -> 3; Telecamera.Tipo.VICINA -> 4
-            }
+            else -> numeroCamera(q.telecamera ?: Telecamera.tipo)
         }
         val fuoco = q.festa?.second ?: Offset(q.bx, q.by)
         val stato = Scena83K.stato(q.bx, q.by, if (q.scenetta) -3f else q.quota.coerceIn(0f, 1f) * QUOTA_MAX, camera, q.festa != null, fuoco.x to fuoco.y, q.piazzato ?: q.attaccoCasa ?: true,
@@ -341,9 +341,18 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
     val io = remember { Any() }
     androidx.compose.runtime.DisposableEffect(Unit) { Davanti.pila += io; onDispose { Davanti.pila.remove(io) } }
     LaunchedEffect(Unit) {
-        var inizio = 0L; var controllo = 0L; var sosta = false
-        while (true) withFrameNanos { ns ->
+        var inizio = 0L; var controllo = 0L; var sosta = false; var ferma = false; var ultimo = 0L
+        while (true) {
+        // Pausa vera (26/12): il motore resta sull'ultima immagine e non disegna più; si può ancora cambiare telecamera
+        if (it.androcalcio.ui.PausaVera.ferma && pronto) {
+            if (!ferma) { ferma = true; vista[0]?.evaluateJavascript("if(window.K83)K83.pausa(true)", null) }
+            vista[0]?.evaluateJavascript("if(window.K83)K83.camera(${numeroCamera(quadro.value.telecamera ?: Telecamera.tipo)})", null)
+            kotlinx.coroutines.delay(150); continue
+        } else if (ferma) { ferma = false; vista[0]?.evaluateJavascript("if(window.K83)K83.pausa(false)", null) }
+        withFrameNanos { ns ->
             if (inizio == 0L) inizio = ns
+            if (ns - ultimo in 0L until it.androcalcio.ui.PASSO_NS) return@withFrameNanos
+            ultimo = ns
             orologio.longValue = ns
             val v = vista[0] ?: return@withFrameNanos
             if (ns - controllo > 1_000_000_000L || (!pronto && ns - controllo > 150_000_000L)) {
@@ -364,7 +373,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
             val dietro = Davanti.pila.lastOrNull() !== io
             if (dietro != sosta) { sosta = dietro; v.evaluateJavascript("if(window.K83)K83.sosta=$dietro", null) }
             if (pronto) v.evaluateJavascript((if (formazione != null) "K83.prepara($formazione);" else "") + "K83.stato([$stato])" + (regista.effetti?.let { e -> ";K83.effetti([$e])" } ?: ""), null)
-        }
+        } }
     }
     // finché lo stadio si prepara la partita aspetta (LiveMatchScreen e il ticker leggono StilePartita.prepara)
     androidx.compose.runtime.DisposableEffect(pronto) { val conta = !pronto; if (conta) StilePartita.inPreparazione++; onDispose { if (conta) StilePartita.inPreparazione-- } }
@@ -374,7 +383,7 @@ internal fun Campo83K(q: Quadro83K, meteo: Meteo.Tempo?, modifier: Modifier, rie
         var avanti by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { repeat(4) { withFrameNanos { } }; avanti = true }
         if (avanti) AndroidView(factory = { c -> Officina83K.prendi(c, Grafica.livello).also { vista[0] = it as WebView } }, modifier = Modifier.fillMaxSize(),
-            onRelease = { vista[0] = null; Officina83K.rendi(it) })
+            onRelease = { vista[0] = null; (it as WebView).evaluateJavascript("if(window.K83)K83.pausa(false)", null); Officina83K.rendi(it) })
         Canvas(Modifier.fillMaxSize()) {
             cielo3D(meteo, orologio.longValue, size.height / 26f)
             if (!q.pulito) radar(q.omini, q.bx, q.by, minOf(size.width, size.height * 256f / 224f))

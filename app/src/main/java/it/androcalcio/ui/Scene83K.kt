@@ -60,6 +60,9 @@ private val CAPELLI = listOf(Color(0xFF3A2A1A), Color(0xFF111111), Color(0xFFC9A
 
 /** Secondi della scena; fermo finché lo stadio si prepara. Riparte da zero quando cambia [chiave]. */
 @Composable
+internal fun secondiScena(chiave: Any): Float = secondi(chiave)
+
+@Composable
 private fun secondi(chiave: Any): Float {
     var t by remember(chiave) { mutableFloatStateOf(0f) }
     LaunchedEffect(chiave) {

@@ -57,9 +57,11 @@ internal fun FormazioneACarte(squadra: Team, xi: List<Player>, f: Formation, mod
         val w = maxWidth; val h = maxHeight; val righe = f.lines.size + 1
         val piu = (f.lines.maxOrNull() ?: 4).coerceAtLeast(4)
         // la carta più grande che ci sta: in larghezza (la riga più piena) e in altezza (le righe del modulo)
-        val largo = min(min(w / (piu + 0.35f), h / (righe * 1.42f)), 92.dp)
+        // telefono steso (26/12): il campo si gira, il portiere a sinistra e gli attaccanti a destra, così le carte restano grandi
+        val steso = w > h * 1.25f
+        val largo = if (steso) min(min(h / (piu * 1.38f), w / (righe * 1.12f)), 110.dp) else min(min(w / (piu + 0.35f), h / (righe * 1.42f)), 92.dp)
         androidx.compose.runtime.CompositionLocalProvider(it.androcalcio.ui.components.LocalMagliaSquadra provides (Color(squadra.colorPrimary) to Color(squadra.colorSecondary))) {
-        Canvas(Modifier.fillMaxSize()) { stadio(Color(squadra.colorPrimary), Color(squadra.colorSecondary)) }
+        Canvas(Modifier.fillMaxSize()) { if (steso) campoSteso() else stadio(Color(squadra.colorPrimary), Color(squadra.colorSecondary)) }
         posti.forEachIndexed { i, (n, p) ->
             // riga del modulo (0 portiere): righe a distanza uguale, così le carte non si coprono
             var riga = 0; var inizio = 0; var quanti = 1
@@ -67,11 +69,11 @@ internal fun FormazioneACarte(squadra: Team, xi: List<Player>, f: Formation, mod
             // da sinistra a destra come nel modulo, a distanza uguale: le carte non si toccano mai
             val ordine = (inizio until inizio + quanti).sortedBy { j -> coords.getOrNull(j)?.second ?: 0.5f }.indexOf(i)
             val su = riga / (righe - 1f)
-            val scala = 1f - 0.12f * su
+            val scala = if (steso) 1f else 1f - 0.12f * su
             val passo = min(w / (quanti + 0.12f), largo * (if (quanti <= 2) 1.75f else 1.30f))
-            val cx = w * 0.5f + passo * (ordine - (quanti - 1) / 2f)
             val alto = largo * 1.36f
-            val cy = h - alto * 0.52f - (h - alto * 1.06f) * su
+            val cx = if (steso) largo * 0.62f + (w - largo * 1.24f) * su else w * 0.5f + passo * (ordine - (quanti - 1) / 2f)
+            val cy = if (steso) h * 0.5f + min(h / quanti.toFloat(), alto * 1.35f) * (ordine - (quanti - 1) / 2f) else h - alto * 0.52f - (h - alto * 1.06f) * su
             val k by animateFloatAsState(if (via) 1f else 0f, tween(380, delayMillis = 60 * i, easing = FastOutSlowInEasing), label = "carta")
             Carta(n, p, squadra, largo, Modifier
                 .offset((cx - largo / 2).coerceIn(0.dp, (w - largo).coerceAtLeast(0.dp)), cy - alto / 2)
@@ -125,6 +127,17 @@ private fun Carta(numero: Int, p: Player, squadra: Team, largo: Dp, modifier: Mo
         }
         FlagBox(p.nationality, Modifier.align(Alignment.TopCenter).offset(y = largo * 1.075f).size(largo * 0.20f, largo * 0.13f))
     }
+}
+
+/** Campo visto dall'alto, sdraiato: per il telefono in orizzontale. */
+private fun DrawScope.campoSteso() {
+    val w = size.width; val h = size.height; val n = 12
+    for (i in 0 until n) drawRect(if (i % 2 == 0) Color(0xFF2F9444) else Color(0xFF27843A), Offset(w * i / n, 0f), Size(w / n + 1f, h))
+    val b = Color(0xB3FFFFFF); val st = Stroke(h * 0.009f); val m = h * 0.03f; val W = w - 2 * m; val H = h - 2 * m
+    fun r(x: Float, y: Float, l: Float, a: Float) = drawRect(b, Offset(m + W * x, m + H * y), Size(W * l, H * a), style = st)
+    r(0f, 0f, 1f, 1f); r(0f, 0.20f, 0.157f, 0.60f); r(0.843f, 0.20f, 0.157f, 0.60f); r(0f, 0.365f, 0.052f, 0.27f); r(0.948f, 0.365f, 0.052f, 0.27f)
+    drawLine(b, Offset(w / 2, m), Offset(w / 2, h - m), st.width); drawCircle(b, H * 0.135f, Offset(w / 2, h / 2), style = st)
+    drawRect(Brush.radialGradient(listOf(Color(0x30FFFFFF), Color(0x00FFFFFF), Color(0x55000000)), Offset(w * 0.5f, h * 0.45f), w * 0.62f))
 }
 
 /** Stadio di sera visto da dietro la porta: tribune ai lati, fari, campo che si stringe verso il fondo. */

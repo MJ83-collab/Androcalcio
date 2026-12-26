@@ -109,8 +109,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         if (tutti.size > mostrati) {
             val nuovi = tutti.subList(mostrati, tutti.size)
             if (info.speed < 4 && nuovi.any { it.percorso.isNotEmpty() }) {
-                val partita = kotlinx.coroutines.withTimeoutOrNull(900) { androidx.compose.runtime.snapshotFlow { pallaCorrente.value.inVolo }.first { it } }
-                if (partita != null) kotlinx.coroutines.withTimeoutOrNull(7000) { androidx.compose.runtime.snapshotFlow { pallaCorrente.value.inVolo }.first { !it } }
+                // il tempo passato in pausa non conta: prima, dopo 7 secondi di pausa, il gol si leggeva in anticipo (26/12)
+                if (PausaVera.finche(900) { pallaCorrente.value.inVolo }) PausaVera.finche(7000) { !pallaCorrente.value.inVolo }
                 kotlinx.coroutines.delay(200)
             }
             mostrati = tutti.size
@@ -181,6 +181,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         return
     }
 
+    Schermo60()
+    val basso = schermoBasso()   // telefono steso: comandi su una riga sola, campo alto quanto lo schermo
     // Prima del fischio d'inizio: monetina (solo scena). La partita resta ferma finché non finisce.
     var preMonetina by remember(m) { mutableStateOf(m.minute <= 1 && info.speed < 20) }
     // Partite importanti (finali di coppa, Supercoppa): prima la presentazione con gli inni, poi la monetina
@@ -189,6 +191,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     var presControllata by remember(m) { mutableStateOf(!preMonetina) }
     // Lavoro 6: formazioni e squadre in campo prima di tutto (saltabili), solo dal vivo 2D/3D
     var preIngresso by remember(m) { mutableStateOf(preMonetina && !info.testo && Vista3D.attiva && Grafica.livello >= 1) }   // 22/12: le squadre entrano in campo
+    var preStelle by remember(m) { mutableStateOf(preMonetina && !info.testo) }   // 26/12: stelle e allenatori
     var preFormazioni by remember(m) { mutableStateOf(preMonetina && !info.testo) }
     androidx.compose.runtime.LaunchedEffect(m) {
         if (preMonetina) vm.setLivePaused(true)
@@ -519,6 +522,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
     if (parlaAperto) ParlaDialog((if (info.userHome) m.xiH else m.xiA).toList(), { m.votoLive(it) }, { p, w -> vm.liveParla(p, w)?.testo }) { parlaAperto = false; chiudiInter() }
     Column(Modifier.fillMaxSize()) {
         val larga = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+        // spazio per il campo col telefono steso: lo schermo meno la fascia dei comandi
+        val altoCampo = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 0.84f - 92f).coerceIn(220f, 420f).dp
         val colA: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             item { Scoreboard(m.home, m.away, if (mostrati >= tutti.size) m.hg else events.count { it.type == EventType.GOAL && it.home }, if (mostrati >= tutti.size) m.ag else events.count { it.type == EventType.GOAL && !it.home }, orologio + if (info.paused) " · pausa" else "") }
             item { PossessoBar(m.possessoCasa) }
@@ -556,7 +561,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         val colC: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             // Pubblico solo per 3 secondi dopo il gol: il resto del tempo il campo sale
             if (pubblico) item { curva() }
-            item(key = "campo") { campo(null) }   // chiave fissa: se sopra compare o sparisce una riga, il campo 3D non si ricarica
+            item(key = "campo") { campo(if (basso) Modifier.fillMaxWidth().height(altoCampo) else null) }   // chiave fissa: se sopra compare o sparisce una riga, il campo 3D non si ricarica
             esultanza?.let { e ->
                 item {
                     Text("🎉 ${e.tipo.nome}!" + if (e.tipo.scritta.isNotEmpty()) "  ·  ${e.tipo.scritta}" else "", color = AC.Accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -675,37 +680,16 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                 }
             }
         } else if (larga) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { colA(); colC() }
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { colB(); colD() }
+            LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { if (!basso) colA(); colC() }
+            LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { if (basso) colA(); colB(); colD() }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             colA(); colB(); colC(); colD()
         }
         // Fascia comandi fissa in basso (nascosta nel tutto schermo orizzontale)
         if (!pienoOrizz) Column(Modifier.fillMaxWidth().background(AC.Night).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(0, 1, 2, 4, 20).forEach { x ->
-                    PcChip(selected = info.speed == x, onClick = { vm.setLiveSpeed(x) }, label = { Text(if (x == 0) "×½" else "×$x", fontSize = 12.sp) })
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NeonTile("Tattica", Icons.Filled.Edit, panel == LivePanel.TATTICA, Modifier.weight(1f)) {
-                    panel = if (panel == LivePanel.TATTICA) LivePanel.NESSUNO else LivePanel.TATTICA
-                    // Aprendo la tattica la partita si ferma; riparte solo quando premi "Riprendi"
-                    if (panel == LivePanel.TATTICA) vm.setLivePaused(true)
-                }
-                NeonTile("Cambi $mySubs/${MatchEngine.MAX_SUBS}", Icons.Filled.Refresh, false, Modifier.weight(1f),
-                    enabled = mySubs < MatchEngine.MAX_SUBS) { pausaPrima = info.paused; vm.setLivePaused(true); subOpen = true }
-                NeonTile(when (livello) { 0 -> "Vice"; 1 -> "Vice·"; else -> "Muto" }, Icons.Filled.Person,
-                    panel == LivePanel.ASSISTENTE, Modifier.weight(1f)) {
-                    panel = if (panel == LivePanel.ASSISTENTE) LivePanel.NESSUNO else LivePanel.ASSISTENTE
-                }
-                NeonTile("Stat", Icons.Filled.List, panel == LivePanel.STAT, Modifier.weight(1f)) {
-                    panel = if (panel == LivePanel.STAT) LivePanel.NESSUNO else LivePanel.STAT
-                }
-            }
-            // Due righe da quattro (22/12): con otto pulsanti in fila le scritte erano tagliate
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Due righe da quattro (22/12): con otto pulsanti in fila le scritte erano tagliate; col telefono steso ci stanno tutti
+            val altri: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                 NeonTile(if (m.azioniGiocabili) "In campo" else "Entra", Icons.Filled.PlayArrow, m.azioniGiocabili, Modifier.weight(1f), glifo = "🎮") {
                     vm.setAzioniGiocabili(!m.azioniGiocabili)
                 }
@@ -720,6 +704,28 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
                     vm.setLivePaused(!info.paused)
                 }
             }
+            RigaODue(basso, {
+                listOf(0, 1, 2, 4, 20).forEach { x ->
+                    PcChip(selected = info.speed == x, onClick = { vm.setLiveSpeed(x) }, label = { Text(if (x == 0) "×½" else "×$x", fontSize = 12.sp) })
+                }
+            }) {
+                NeonTile("Tattica", Icons.Filled.Edit, panel == LivePanel.TATTICA, Modifier.weight(1f)) {
+                    panel = if (panel == LivePanel.TATTICA) LivePanel.NESSUNO else LivePanel.TATTICA
+                    // Aprendo la tattica la partita si ferma; riparte solo quando premi "Riprendi"
+                    if (panel == LivePanel.TATTICA) vm.setLivePaused(true)
+                }
+                NeonTile("Cambi $mySubs/${MatchEngine.MAX_SUBS}", Icons.Filled.Refresh, false, Modifier.weight(1f),
+                    enabled = mySubs < MatchEngine.MAX_SUBS) { pausaPrima = info.paused; vm.setLivePaused(true); subOpen = true }
+                NeonTile(when (livello) { 0 -> "Vice"; 1 -> "Vice·"; else -> "Muto" }, Icons.Filled.Person,
+                    panel == LivePanel.ASSISTENTE, Modifier.weight(1f)) {
+                    panel = if (panel == LivePanel.ASSISTENTE) LivePanel.NESSUNO else LivePanel.ASSISTENTE
+                }
+                NeonTile("Stat", Icons.Filled.List, panel == LivePanel.STAT, Modifier.weight(1f)) {
+                    panel = if (panel == LivePanel.STAT) LivePanel.NESSUNO else LivePanel.STAT
+                }
+                if (basso) altri()
+            }
+            if (!basso) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { altri() }
         }
     }
     replay?.let { ev ->
@@ -730,6 +736,26 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         val ev = lista.getOrNull(k)
         if (ev == null) sintesi = null
         else it.androcalcio.ui.ReplayGol(ev, m, tifoVista) { sintesi = if (k + 1 < lista.size) lista to (k + 1) else null }
+    }
+    // Infortunio di un tuo giocatore (26/12): prima si vede la caduta, poi decidi tu
+    m.infortunioInAttesa?.let { a ->
+        var mostra by remember(a) { mutableStateOf(false) }
+        var scegli by remember(a) { mutableStateOf(false) }
+        val eraInPausa = remember(a) { info.paused }
+        androidx.compose.runtime.LaunchedEffect(a) {
+            if (info.speed < 20) PausaVera.aspetta(1900)
+            vm.setLivePaused(true); mostra = true
+        }
+        fun chiudi(entra: Player?, tieni: Boolean) { vm.liveInfortunio(entra, tieni); if (!eraInPausa) vm.setLivePaused(false) }
+        val panca = (if (a.casa) m.benchH else m.benchA).toList().filter { it.id !in m.usciti }
+        val rimasti = if (panca.isEmpty()) 0 else MatchEngine.MAX_SUBS - (if (a.casa) m.subsH else m.subsA)
+        if (mostra && replay == null && momento == null && esultanza == null) {
+            if (scegli) SubDialog(
+                xi = (if (a.casa) m.xiH else m.xiA).toList(), bench = panca, energy = { (m.energyOf(it) * 100).toInt() },
+                ammoniti = events.filter { it.type == EventType.YELLOW }.map { it.playerId }.toSet(), referti = { m.referto(it) }, esce = a.giocatore,
+                onDone = { _, entra -> scegli = false; if (entra != null) chiudi(entra, false) })
+            else InfortunioDialog(a, rimasti, { scegli = true }, { chiudi(null, true) }, { chiudi(null, false) })
+        }
     }
     // Discorso all'intervallo: la partita si ferma e scegli cosa dire alla squadra
     var discorsoFatto by remember { mutableStateOf(false) }
@@ -748,6 +774,11 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
             vm.proDiscorso(it); discorsoFatto = true; palla.sim?.secondoTempo(); vm.setLivePaused(false)
         }
     }
+    // Pausa vera (26/12): tutto fermo, tranne quando la partita aspetta una scena (esultanza, replay, intervallo, azione giocata)
+    val ferma = info.paused && replay == null && sintesi == null && esultanza == null && golPendente == null && momento == null && !preMonetina &&
+        !(intervalloVisto && !discorsoFatto) && m.azioneInAttesa == null
+    androidx.compose.runtime.SideEffect { PausaVera.ferma = ferma }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PausaVera.ferma = false } }
     // Controller durante la partita: pausa e telecamera (di partenza Menu e Vista)
     val ctxPad = androidx.compose.ui.platform.LocalContext.current
     val lettorePad = androidx.compose.runtime.remember { it.androcalcio.engine.Comandi.Lettore({ Controller.mappa }, { it.androcalcio.engine.Comandi.Fase.PARTITA }) { a, giu ->
@@ -787,6 +818,8 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         PresentazioneScena(presDaMostrare, m.home, m.away, suoniOn) { presInfo = null }
     } else if (preMonetina && preIngresso && presControllata && !garaFinale) {
         IngressoInCampo(m.home, m.away, m.xiH.toList(), m.xiA.toList()) { preIngresso = false }
+    } else if (preMonetina && preStelle && presControllata) {
+        PresentazioneSquadre(info) { preStelle = false }
     } else if (preMonetina && presControllata) MonetinaScena(if (info.userHome) m.home else m.away, if (info.userHome) m.away else m.home) {
         preMonetina = false; vm.setLivePaused(false)
     }
@@ -806,6 +839,7 @@ fun LiveMatchScreen(info: AndrocalcioViewModel.LiveInfo, vm: AndrocalcioViewMode
         bench = (if (info.userHome) m.benchH.toList() else m.benchA.toList()).filter { it.id !in m.usciti },
         energy = { (m.energyOf(it) * 100).toInt() },
         ammoniti = events.filter { it.type == EventType.YELLOW }.map { it.playerId }.toSet(),
+        referti = { m.referto(it) },
         // Dopo il cambio la partita resta in pausa: la fai ripartire tu con "Riprendi"
         onDone = { out, inP -> if (out != null && inP != null) vm.liveSub(out, inP); subOpen = false }
     )
@@ -838,6 +872,16 @@ private fun GolBanner(testo: String, minuto: Int) {
     }
 }
 
+/** Velocità e comandi: due righe col telefono dritto, una sola col telefono steso. */
+@Composable
+private fun RigaODue(unica: Boolean, prima: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit, dopo: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    if (unica) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { prima(); dopo() }
+    else {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { prima() }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { dopo() }
+    }
+}
+
 /** Pulsante della barra comandi: icona sopra, scritta sotto, bordo ciano se attivo. */
 @Composable
 private fun NeonTile(label: String, icon: ImageVector, on: Boolean, modifier: Modifier = Modifier,
@@ -847,7 +891,7 @@ private fun NeonTile(label: String, icon: ImageVector, on: Boolean, modifier: Mo
     Column(
         modifier.clip(shape).background(Brush.verticalGradient(listOf(AC.NightHi, AC.Night)))
             .border(1.5.dp, if (on) AC.Neon else AC.Neon.copy(alpha = 0.3f), shape)
-            .clickable(enabled = enabled, onClick = onClick).padding(vertical = 8.dp),
+            .clickable(enabled = enabled, onClick = onClick).padding(vertical = if (schermoBasso()) 3.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (glifo != null) Text(glifo, color = col, fontSize = 18.sp, fontWeight = FontWeight.Black)
@@ -908,21 +952,25 @@ private fun reparto(r: String) = when (r) { "P" -> "portiere"; "D" -> "difensore
 @Composable
 private fun SubDialog(
     xi: List<Player>, bench: List<Player>, energy: (Player) -> Int, ammoniti: Set<Long>,
+    /** Infortunati di oggi (26/12) e, se è un cambio per infortunio, chi deve uscire. */
+    referti: (Long) -> it.androcalcio.engine.InfortunioLive.Referto? = { null }, esce: Player? = null,
     onDone: (Player?, Player?) -> Unit
 ) {
-    var out by remember { mutableStateOf<Player?>(null) }
+    var out by remember { mutableStateOf<Player?>(esce?.let { e -> xi.firstOrNull { it.id == e.id } }) }
+    val basso = schermoBasso()
     var inP by remember { mutableStateOf<Player?>(null) }
     fun compat(p: Player, o: Player): Int = affinita(p, TacticalRoles.assigned(o)) ?: if (p.role == o.role) 60 else 0
     fun ordina(o: Player) = bench.sortedWith(compareByDescending<Player> { compat(it, o) }.thenByDescending { it.overall })
     // Consiglio del vice: il più stanco (non portiere) e il suo miglior sostituto compatibile
-    val stanco = xi.filter { it.role != "P" }.minByOrNull { energy(it) - if (it.id in ammoniti) 8 else 0 }
+    // 26/12: prima di tutti chi gioca infortunato; e niente consiglio se nessuno è davvero stanco (consigliava cambi al 98% di energia)
+    val stanco = xi.firstOrNull { referti(it.id) != null } ?: xi.filter { it.role != "P" }.minByOrNull { energy(it) - if (it.id in ammoniti) 8 else 0 }?.takeIf { energy(it) - (if (it.id in ammoniti) 8 else 0) < 85 }
     val sostituto = stanco?.let { s -> ordina(s).firstOrNull { compat(it, s) >= 60 } }
     val o = out
     AlertDialog(
         onDismissRequest = { onDone(null, null) },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.fillMaxWidth(0.96f),
-        title = { Text("CAMBI · partita in pausa (riparte con Riprendi)", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) },
+        title = { Text(if (esce != null) "CHI ENTRA AL SUO POSTO?" else "CAMBI · partita in pausa (riparte con Riprendi)", fontWeight = FontWeight.ExtraBold, fontSize = if (basso) 13.sp else 16.sp, maxLines = if (basso) 1 else 2) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (stanco != null && sostituto != null && o == null) {
@@ -943,7 +991,8 @@ private fun SubDialog(
                             val sel = p == o
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))
                                 .background(if (sel) AC.Danger.copy(alpha = 0.35f) else AC.Surface)
-                                .clickable { out = if (sel) null else p; inP = null }.padding(5.dp)) {
+                                .let { q -> referti(p.id)?.let { r -> q.border(2.dp, coloreGravita(r.gravita), RoundedCornerShape(4.dp)) } ?: q }
+                                .clickable(enabled = esce == null) { out = if (sel) null else p; inP = null }.padding(5.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     it.androcalcio.ui.components.RuoloChip(p.role, posTxt(p))
                                     Text(" ${p.name}", fontSize = 12.sp, color = AC.Text, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -953,6 +1002,8 @@ private fun SubDialog(
                                         .background(if (e < 80) AC.Danger else if (e < 90) AC.Warn else AC.Ok))
                                     if (e < 100) Box(Modifier.weight((100 - e).toFloat()).fillMaxHeight())
                                 }
+                                referti(p.id)?.let { r -> Text("🩹 INFORTUNATO · ${r.gravita.nome}", fontSize = 11.sp, color = coloreGravita(r.gravita), fontWeight = FontWeight.ExtraBold)
+                                    Text(r.testo, fontSize = 10.sp, color = AC.Text) }
                                 Text("liv ${p.overall} · energia $e%" + if (p.id in ammoniti) " · 🟨" else "", fontSize = 10.sp, color = AC.TextDim)
                             }
                         }
