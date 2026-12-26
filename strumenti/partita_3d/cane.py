@@ -64,25 +64,37 @@ def maglia_cane(passo=.0085):
 # ---- pose
 F0=dict(y=0.,dx=0.,bec=0.,roll=0.,schiena=0.,testa=[0,0,0],coda=[0,0,0],ore=[0,0],aS=[.076,.030,.130],aD=[-.076,.030,.130],pS=[.080,.030,-.255],pD=[-.080,.030,-.255])
 def fermo_c(k):
-    w=sin(k*3);return dict(F0,y=.003*sin(k),testa=[0,8*sin(k*.5),5*sin(k)],coda=[0,34*w,0],ore=[3*w,3*w])
+    """in piedi: respira, sposta il peso, guarda di qua e di la', inclina la testa come se capisse tutto; la coda fa a modo suo"""
+    w=sin(k*4);g=sin(k)+.35*sin(2*k+.13);i=max(0.,sin(k*1.-.30))**2;return dict(F0,y=-.004+.003*sin(k*3),dx=.007*sin(k),roll=1.2*sin(k),testa=[-2+3*sin(2*k),13*g,11*i-3*sin(2*k)],coda=[4+6*sin(k),30*w*(.55+.45*cos(k)),0],ore=[4*sin(3*k)+7*i,4*sin(3*k+.2)])
 def _zampa(c,x,z0,amp,alt,app):
     c=c%1
     if c<app:u=c/app;return [x,.030,z0+amp*(1-2*u)]
     u=(c-app)/(1-app);return [x,.030+alt*np.sin(np.pi*u),z0-amp*cos(u*.5)]
+def _passo(c,x,z0,amp,alt,app,picco=.42):
+    """zampa di un'andatura vera (26/12): a terra arretra alla velocita' del corpo; in aria parte e arriva con la stessa velocita', con il punto alto al momento [picco]"""
+    c=c%1
+    if c<app:u=c/app;return [x,.030,z0+amp*(1-2*u)]
+    q=(c-app)/(1-app);m=-2*amp/app*(1-app);z=(2*q**3-3*q*q+1)*(-amp)+(q**3-2*q*q+q)*m+(-2*q**3+3*q*q)*amp+(q**3-q*q)*m
+    e=np.log(.5)/np.log(picco);return [x,.030+alt*float(np.sin(np.pi*q**e))**1.3,z0+z]
+# metri per ciclo (scala 1): il motore fa avanzare il ciclo coi metri percorsi, cosi' le zampe non pattinano (CICLO_CANE in partita.js)
+TROTTO=dict(amp=.115,app=.46);GALOPPO=dict(amp=.155,app=.25)
 def trotta(k):
-    b=dict(F0,y=-.006+.012*abs(sin(k)),testa=[2+3*sin(2*k),0,0],coda=[8,18*sin(k),0],ore=[10*sin(2*k),10*sin(2*k)])
-    b.update(aS=_zampa(k,.066,.135,.12,.075,.5),pD=_zampa(k+.02,-.070,-.245,.12,.06,.5),aD=_zampa(k+.5,-.066,.135,.12,.075,.5),pS=_zampa(k+.52,.070,-.245,.12,.06,.5));return b
+    """trotto: zampe in diagonale, due piccoli voli per ciclo, testa ferma e corpo che molleggia, sedere che ondeggia"""
+    v=np.cos(4*np.pi*(k-.48));b=dict(F0,y=-.012+.013*v,roll=2.2*sin(k-.11),bec=-1.5+1.*v,schiena=2*v,testa=[-3-2.5*v,3*sin(k),2*sin(k)],coda=[14+4*v,20*sin(k),0],ore=[9*np.cos(4*np.pi*(k-.60)),9*np.cos(4*np.pi*(k-.58))])
+    P=lambda c,x,z,h:_passo(c,x,z,TROTTO['amp'],h,TROTTO['app']);b.update(aS=P(k,.060,.140,.085),pD=P(k+.03,-.064,-.235,.065),aD=P(k+.5,-.060,.140,.085),pS=P(k+.53,.064,-.235,.065));return b
 def galoppa(k):
-    """corsa vera del cane: raccolto, spinta dietro, volo disteso, appoggio davanti"""
-    r=cos(k);b=dict(F0,y=.030+.045*sin(k+.12),bec=-9*sin(k+.02),schiena=20*r,testa=[-4+10*sin(k),0,0],coda=[-30+26*sin(k),6*r,0],ore=[-46+44*sin(k+.2),-46+44*sin(k+.27)])
-    b.update(pS=_zampa(k+.88,.066,-.17,.25,.10,.30),pD=_zampa(k+.96,-.066,-.17,.25,.10,.30),aS=_zampa(k+.36,.060,.15,.25,.13,.30),aD=_zampa(k+.46,-.060,.15,.25,.13,.30));return b
+    """galoppo: spingono le zampe dietro, volo disteso, atterra davanti, si raccoglie come una molla (volo a palla) e riparte"""
+    c=lambda f:float(np.cos(2*np.pi*(k-f)));r=c(.93);vo=.5*float(np.cos(4*np.pi*(k-.36)))+.5*c(.40)
+    b=dict(F0,y=.004+.030*vo,bec=-10*c(.13),schiena=19*r,testa=[-2+9*c(.13),0,2*c(.3)],coda=[-14-24*c(.30),7*c(.1),0],ore=[-18+34*c(.62),-18+34*c(.65)])
+    P=lambda d,x,z,h,pk:_passo(k-d,x,z,GALOPPO['amp'],h,GALOPPO['app'],pk);b.update(pS=P(.00,.058,-.190,.085,.40),pD=P(.08,-.058,-.190,.085,.40),aS=P(.42,.050,.165,.115,.45),aD=P(.53,-.050,.165,.115,.45));return b
 def pipi(k):
     t=sin(k*6)*1.2;return dict(F0,dx=-.030,roll=-7,y=-.004,testa=[-14,-38+7*sin(k),6],coda=[24,8*sin(k*2),0],ore=[4,4],pS=[.235,.300+.004*t,-.250])
 def seduto(k):
-    w=sin(k*2);return dict(F0,y=-.155,bec=-40,schiena=-8,testa=[32+3*sin(k),7*sin(k*.5),14*sin(k*.5)],coda=[70,40*w,0],aS=[.064,.030,.095],aD=[-.064,.030,.095],pS=[.115,.030,-.110],pD=[-.115,.030,-.110],ore=[2*w,2*w])
-def gioca(k):   # inchino: "prendimi!"
-    b=abs(sin(k));return dict(F0,y=-.05,bec=24,testa=[-34,14*sin(k),8*sin(k)],coda=[-10,48*sin(k*3),0],aS=[.10,.030,.27],aD=[-.10,.030,.27],pS=[.085,.030+.03*b,-.245],pD=[-.085,.030,-.245],ore=[8*b,8*b])
-def annusa(k):return dict(F0,bec=8,y=-.02,testa=[50+4*sin(k*4),16*sin(k),0],coda=[-10,20*sin(k*2),0],ore=[-20,-20])
+    w=sin(k*4);i=max(0.,sin(k-.2))**2;return dict(F0,y=-.155+.003*sin(k*3),bec=-40,schiena=-8+1.5*sin(k*3),testa=[32+3*sin(k),12*sin(k),18*i-4],coda=[70,38*w,0],aS=[.064,.030,.095],aD=[-.064,.030,.095],pS=[.115,.030,-.110],pD=[-.115,.030,-.110],ore=[3*w+8*i,3*w])
+def gioca(k):
+    """inchino con rimbalzo: "prendimi!" """
+    b=abs(sin(k))**.7;t=sin(k);return dict(F0,y=-.05-.012*b,bec=24+3*b,roll=2*t,testa=[-34-5*b,16*t,12*t],coda=[-10+10*b,50*sin(k*4),0],aS=[.10,.030+.055*max(0,sin(2*k)),.27],aD=[-.10,.030+.055*max(0,-sin(2*k)),.27],pS=[.085,.030,-.245],pD=[-.085,.030,-.245],ore=[14*b,12*b])
+def annusa(k):return dict(F0,bec=8,y=-.02+.003*sin(6*k),testa=[50+3.5*sin(k*6),20*sin(k),4*sin(k)],coda=[-10,22*sin(k*3),0],ore=[-20+3*sin(6*k),-20+3*sin(6*k+.1)],aS=[.076,.030+.03*max(0,sin(k)),.130+.02*sin(k)])
 MOSSE=dict(fermo=(12,fermo_c),trotta=(12,trotta),galoppa=(16,galoppa),pipi=(8,pipi),seduto=(12,seduto),gioca=(12,gioca),annusa=(8,annusa))
 def misto(a,b,k):return {n:(np.array(a[n],float)*(1-k)+np.array(b[n],float)*k) for n in F0}
 def ossa_cane(p,pos=(0,0,0),yaw=0.,scala=1.):

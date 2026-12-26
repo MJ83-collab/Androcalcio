@@ -81,7 +81,7 @@ void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),m=normalize(rn),c=uPelle;f
  o=vec4(aria(col,wp),1.);}`;
 const FS_C=`#version 300 es
 precision highp float;precision highp int;in vec3 rp,rn,wp,wn;in float ao;out vec4 o;${LUCE}
-uniform int uM;uniform float uGu,uCapp;
+uniform int uM;uniform float uGu,uCapp,uBat;
 float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float v3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),c;float ru=.7,sp=.03,occ=ao;const vec3 T=vec3(0.,.640,.270);vec3 h=(rp-T)/1.16;
@@ -90,7 +90,7 @@ void main(){vec3 n=normalize(wn),v=normalize(uCam-wp),c;float ru=.7,sp=.03,occ=a
   float oro=clamp(mu*.8+orr*.62+cod*.55+za,0.,1.)*(.35+.65*uGu);c=mix(vec3(.030,.015,.009),vec3(.082,.040,.021),uGu);c=mix(c,vec3(.30,.145,.055),oro*(.45+.55*fi));
   float oc=length((vec2(abs(h.x),h.y)-vec2(.037,.022))/vec2(.0215,.0215));if(h.z>.03&&oc<1.12&&uGu>0.)discard;if(length((h-vec3(0.,-.004,.150))*vec3(1.,1.15,.8))<.031&&uGu>.12)discard;if(length((h-vec3(0.,-.085,.120))*vec3(1.,.6,.7))<.024&&uGu>.25)discard;c*=mix(.45,1.15,uGu)*(.72+.5*ri);occ*=mix(.55,1.,uGu);}
  else if(uM==1){if(h.z>.128){c=vec3(.030,.020,.018);ru=.22;sp=.06;float na=smoothstep(.0048,.0030,length(vec2(abs(h.x)-.0075,h.y+.013)));c*=1.-.7*na;}
-  else{vec2 e=vec2(abs(h.x)-.0375,h.y-.0225);float r=length(e);c=mix(vec3(.34,.17,.045),vec3(.15,.065,.018),smoothstep(.0060,.0115,r));c=mix(c,vec3(.006),smoothstep(.0066,.0056,r));c=mix(c,vec3(.55,.50,.45),smoothstep(.0120,.0128,abs(e.x)+max(0.,-e.y)*.4));c=mix(c,vec3(.02,.012,.01),smoothstep(.0128,.0140,r));c=mix(c,vec3(1.6),smoothstep(.0033,.0022,length(e-vec2(-.0038,.0030))));ru=.10;sp=.07;if(e.y>.0072-.14*(abs(h.x)-.0375)){c=vec3(.050,.025,.014)*(.8+.4*v3(rp*700.));ru=.8;sp=.02;}}}
+  else{vec2 e=vec2(abs(h.x)-.0375,h.y-.0225);float r=length(e);c=mix(vec3(.34,.17,.045),vec3(.15,.065,.018),smoothstep(.0060,.0115,r));c=mix(c,vec3(.006),smoothstep(.0066,.0056,r));c=mix(c,vec3(.55,.50,.45),smoothstep(.0120,.0128,abs(e.x)+max(0.,-e.y)*.4));c=mix(c,vec3(.02,.012,.01),smoothstep(.0128,.0140,r));c=mix(c,vec3(1.6),smoothstep(.0033,.0022,length(e-vec2(-.0038,.0030))));ru=.10;sp=.07;if(e.y>.0072-uBat*.021-.14*(abs(h.x)-.0375)){c=vec3(.050,.025,.014)*(.8+.4*v3(rp*700.));ru=.8;sp=.02;}}}
  else if(uM==2){if(h.y<-.118&&length(vec2(h.x/.0172,(h.y+.118)/.023))>1.)discard;c=vec3(.68,.20,.24)*(1.-.28*smoothstep(.0028,.0,abs(rp.x))*smoothstep(-.135,-.11,h.y))*(.92+.08*v3(rp*900.));ru=.34;sp=.05;}
  else if(uM==3){c=vec3(.030,.032,.036)*(.7+.6*step(.5,fract(rp.x*220.))*step(.5,fract(rp.y*220.)));float bo=smoothstep(.003,.0015,abs(abs(rp.x)-.030-.12*max(0.,rp.y-.34)));if(rn.z>.3)c=mix(c,vec3(.22,.42,.62),bo);ru=.8;}
  else{c=vec3(.50,.014,.022)*mix(.30,1.,ao);float tw=sin((rp.x+rp.y*.6+rp.z)*2600.);c*=.93+.07*tw+.10*(v3(rp*260.)-.5);ru=.92;sp=.015;   // cotone: spento, trama diagonale

@@ -309,6 +309,7 @@ fun MangaPitch(
         (awayXI.firstOrNull { p -> p.role == "P" }?.let { p -> it.androcalcio.engine.Portieri.dati(p) } ?: it.androcalcio.engine.Portieri.Dati()) }
     if (sim != null) { sim.atleti = atletiDuello; sim.pressingCasa = tatticaCasa.pressing; sim.pressingOspiti = tatticaOspiti.pressing }
     val velocita = remember { FloatArray(44) }
+    val passi = remember { Array(22) { _ -> it.androcalcio.engine.Passo.Stato() } }   // 26/12: corsa con un corpo vero (engine/Passo)
     val partiti = remember { BooleanArray(22) }
     // Arbitro (07/12): corre davvero dietro l'azione in diagonale, sempre nell'inquadratura
     val pallaOra = androidx.compose.runtime.rememberUpdatedState(bx to by)
@@ -407,6 +408,17 @@ fun MangaPitch(
                 if (sim != null && i == sim.inciampa && sim.inciampaT < 1.35f) vmax = 0.01f
                 // Entrate, scivolate, muri: slancio pieno fino al contatto, poi l'erba frena; a terra non ci si sposta
                 sim?.reazione(i)?.let { r -> if (r.attiva) { vx *= 2.6f; vy *= 2.6f; vmax = 0.095f * r.slancio } else if (r.t > -0.5f) { vx *= 2f; vy *= 2f } }
+                // Corsa libera (26/12): spinta, frenata e curve da persona; gli scontri, le cadute e il tiro restano con i loro tempi
+                val urto = sim != null && ((i == sim.spintaIdx && sim.spintaT < 0.45f) || i == sim.inciampa || sim.reazione(i) != null || sim.duello?.let { du -> !du.risolto && i == du.dif } == true)
+                if (!tiratore && !colpito && !urto && vmax > 0f) {
+                    val st = passi[i]
+                    st.vx = velocita[2 * i] * it.androcalcio.engine.Falso3D.LUNGHEZZA; st.vy = velocita[2 * i + 1] * it.androcalcio.engine.Falso3D.LARGHEZZA
+                    val (nx, ny) = it.androcalcio.engine.Passo.muovi(st, c.x, c.y, g.x, g.y, vmax * it.androcalcio.engine.Falso3D.LUNGHEZZA, dt, preciso = imposto != null, forza = if (imposto != null) 1.35f else 1f)
+                    velocita[2 * i] = st.vx / it.androcalcio.engine.Falso3D.LUNGHEZZA; velocita[2 * i + 1] = st.vy / it.androcalcio.engine.Falso3D.LARGHEZZA
+                    posiz[i] = Offset(nx, ny)
+                    continue
+                }
+                passi[i].fermo = false
                 val m = hypot(vx, vy)
                 if (m > vmax) { if (vmax <= 0f) { vx = 0f; vy = 0f } else { vx *= vmax / m; vy *= vmax / m } }
                 if (sim != null && i == sim.spintaIdx && sim.spintaT < 0.45f) { vx += sim.spintaVx; vy += sim.spintaVy }   // urto del contrasto (passo 4)

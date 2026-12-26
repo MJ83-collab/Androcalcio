@@ -25,7 +25,7 @@ class TraduzioniBiagioTest {
         val b = it.androcalcio.engine.BiagioBattute
         assertEquals(emptyList<String>(), b.TUTTE.filter { t -> Traduzioni.en(t) == t })
         assertEquals(b.TUTTE.size, b.TUTTE.toSet().size)
-        org.junit.Assert.assertTrue("${b.TUTTE.size}", b.TUTTE.size >= 200)
+        org.junit.Assert.assertTrue("${b.TUTTE.size}", b.TUTTE.size >= 300)
         val m = it.androcalcio.engine.BiagioBattute.Mazzo(kotlin.random.Random(3)); assertEquals(b.TUTTE.toSet(), List(b.TUTTE.size) { m.pesca() }.toSet())
     }
 

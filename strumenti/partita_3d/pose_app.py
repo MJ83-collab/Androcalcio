@@ -150,7 +150,7 @@ M={'fermo':(16,PO.fermo,C),'cammina':(20,cammina,C),'corre':(20,_passi(6.2,20),C
  'corsetta':(20,_passi(3.4,20),C),'volee':(30,_calcio('tiro',30,-.36,.42,.8),U),'doppio_passo':(34,_finta(34),U),'veronica':(26,_veronica(26),U),
  'tuffoaS':(54,clip(DF.TUFFO_ALTO),U),'tuffoaD':(54,clip(DF.TUFFO_ALTO,-1),U),'unamanoS':(54,clip(DF.UNA_MANO),U),'unamanoD':(54,clip(DF.UNA_MANO,-1),U),'riflessoS':(22,clip(DF.RIFLESSO),U),'riflessoD':(22,clip(DF.RIFLESSO,-1),U),'pugni':(24,clip(DF.PUGNI),U),
  'guardia':(20,DF.GUARDIA,C),'addosso':(8,DF.ADDOSSO,C),'affondo':(18,clip(DF.AFFONDO),U),'muro':(18,clip(DF.MURO),U),
- **{n:(q,getattr(DF,n.upper()),C) for n,q in(('fischio',6),('punizione',6),('cartellino',8),('vantaggio',8),('calma',10),('capelli',10),('fianchi',10),('piegato',8),('rabbia',14),('applauso',16),('incita',14),('indica',8),('consola',8),('seduto_gol',8))}}
+ **{n:(q,getattr(DF,n.upper()),C) for n,q in(('fischio',6),('punizione',6),('cartellino',8),('vantaggio',8),('calma',10),('capelli',10),('fianchi',10),('piegato',8),('rabbia',14),('applauso',36),('incita',14),('indica',8),('consola',8),('seduto_gol',8))}}
 def matrice(f,k):
     p=dict(f(k));x=p.pop('_x',0.);return ossa(p,(x,0,0),p.pop('_giro',0.))
 def tutte():
@@ -160,8 +160,8 @@ def tutte():
         for i in range(N):O.append(matrice(f,i/N if c else i/(N-1)))
         J.append(dict(n=n,da=pos,q=N,c=c));pos+=N
     for n,(N,f) in MOSSE.items():
-        for i in range(16):O.append(ossa_cane(f(i/16)))
-        J.append(dict(n='c_'+n,da=pos,q=16,c=1));pos+=16
+        for i in range(32):O.append(ossa_cane(f(i/32)))
+        J.append(dict(n='c_'+n,da=pos,q=32,c=1));pos+=32
     for i in range(8):O.append(matrice(DF.PANCHINA,i/8))      # in fondo: l'ordine e' quello di Scena83K.MOSSE
     J.append(dict(n='panchina',da=pos,q=8,c=1));pos+=8
     import pose_foto as PF

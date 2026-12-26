@@ -90,6 +90,8 @@ object Scena83K {
                val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
 
     private fun cx(x: Float) = (x * Falso3D.LUNGHEZZA * 100f).roundToInt()
+    /** Uomini al decimo di centimetro (26/12): col centimetro intero, a 60 fotogrammi al secondo, il passo tremava. */
+    private fun fine(v: Float, lato: Float): String { val q = (v * lato * 1000f).roundToInt(); return if (q % 10 == 0) (q / 10).toString() else (if (q < 0) "-" else "") + kotlin.math.abs(q / 10) + "." + kotlin.math.abs(q % 10) }
     private fun cy(y: Float) = (y * Falso3D.LARGHEZZA * 100f).roundToInt()
 
     /** Fotogramma: solo numeri interi (centimetri, millesimi). [camera] 0 ISS, 1 TV, 2 alta, 3 dietro, 4 vicina, 5 piazzato, 6 esultanza, 7 curva. */
@@ -103,7 +105,7 @@ object Scena83K {
         append(',').append(cx(fuoco.first)).append(',').append(cy(fuoco.second)).append(',').append(if (versoDestra) 1 else -1).append(',').append(portatore)
         append(',').append(uomini.size)
         for (u in uomini) {
-            append(',').append(cx(u.x)).append(',').append(cy(u.y)).append(',').append((u.salto * 100f).roundToInt())
+            append(',').append(fine(u.x, Falso3D.LUNGHEZZA)).append(',').append(fine(u.y, Falso3D.LARGHEZZA)).append(',').append((u.salto * 100f).roundToInt())
             append(',').append((u.ang * 1000f).roundToInt()).append(',').append(indice(u.mossa)).append(',').append((u.k * 1000f).roundToInt())
         }
         if (cane == null) { append(",0,0,0,").append(carta.size); carta.forEach { append(',').append(it.first).append(',').append(cx(it.second.first)).append(',').append(cy(it.second.second)).append(',').append((it.second.third * 100f).roundToInt()) }; append(",\"\",0,0,0") } else {

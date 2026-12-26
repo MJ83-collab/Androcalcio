@@ -3,7 +3,7 @@ package it.androcalcio.engine
 import kotlin.random.Random
 
 /**
- * Le battute di Biagio nel menu iniziale e in Home (Marco, 24/12): duecento, in italiano e in inglese.
+ * Le battute di Biagio nel menu iniziale e in Home (Marco, 24/12): trecento, in italiano e in inglese.
  * Per aggiungerne una basta una coppia: la traduzione viene letta da qui (ui/Traduzioni).
  */
 object BiagioBattute {
@@ -414,17 +414,19 @@ object BiagioBattute {
             "Our captain talks little and runs a lot. I eat a lot and talk more. We complete each other.",
     )
 
-    val COPPIE: List<Pair<String, String>> = PRIME + SECONDE
+    val COPPIE: List<Pair<String, String>> = PRIME + SECONDE + BIAGIO_NUOVE
     val TUTTE: List<String> = COPPIE.map { it.first }
 
+    private val NUOVE = BIAGIO_NUOVE.map { it.first }.toSet()
     /** Mazzo mescolato: si ripete solo quando sono finite tutte. */
     class Mazzo(private val rng: Random = Random.Default) {
         private val resto = ArrayList<String>()
-        private var ultima = ""
+        private var ultima = ""; private var prima = true
         fun pesca(): String {
-            if (resto.isEmpty()) { resto += TUTTE.shuffled(rng); if (resto.last() == ultima) resto.reverse() }
+            if (resto.isEmpty()) { resto += TUTTE.shuffled(rng).sortedBy { if (prima && it in NUOVE) 1 else 0 }; prima = false; if (resto.last() == ultima) resto.reverse() }
             return resto.removeAt(resto.lastIndex).also { ultima = it }
         }
     }
+    /** Le nuove escono per prime: chi gioca da tempo non deve aspettare di finire le altre. */
     val mazzo = Mazzo()
 }

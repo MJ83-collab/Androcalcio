@@ -28,6 +28,8 @@ def ossa(pose,pos=(0,0,0),yaw=0.):
         F0=tela(rg-rs,rp0);F=tela(e-sh,p);metti(5+i,F@F0.T,rs,sh);Fa0=tela(rp-rg,rp0);Fa=tela(w-e,p);Ra=Fa@Fa0.T;metti(7+i,Ra,rg,e);Rm_=Ra@rx(np.radians(-8))
         if 'dita'+n in pose:                                                   # verso delle dita (24/12): la mano si piega al polso
             u=nz(w-e);v=nz(np.array(pose['dita'+n],float));x=np.cross(u,v);c=u@v;K=np.array([[0,-x[2],x[1]],[x[2],0,-x[0]],[-x[1],x[0],0]]);Rm_=(np.eye(3)+K+K@K/(1+max(c,-.99)))@Rm_
+        if 'posa'+n in pose:                                                   # mano intera (26/12): (verso delle dita, verso del palmo) nel riferimento del corpo
+            F,N=(np.array(v,float) for v in pose['posa'+n]);F=nz(F);N=nz(N-F*(N@F));f0=nz(A(s*.406,-.908,-.10));n0=A(-s*.902,-.380,-.204);n0=nz(n0-f0*(n0@f0));Rm_=np.stack([F,N,np.cross(F,N)],1)@np.stack([f0,n0,np.cross(f0,n0)],1).T
         metti(9+i,Rm_,rp,w)
         ra,rk,rc=O['anca']*m,O['ginocchio']*m,O['caviglia']*m;q=pel+Rp@(ra-O['bacino']);f=g('piede'+n,[s*.12,.08,0]);k,f,p=ik(q,f,.4433,.4306,g('ginocchio'+n,[s*.12,0,1]))
         z=A(0,0,1.);metti(11+i,tela(k-q,p)@tela(rk-ra,z).T,ra,q);metti(13+i,tela(f-k,p)@tela(rc-rk,z).T,rk,k)

@@ -115,4 +115,8 @@ internal val EN_REV25: Map<String, String> = mapOf(
         "Market and youth",
     "Gioco" to
         "Game",
+    "Corsa vera: da fermo si accelera, in curva si rallenta e prima di arrivare si frena. Il piede che appoggia resta fermo sull'erba. Chi passa o stoppa la palla correndo continua a correre." to
+        "Real running: players build up speed, slow down in turns and brake before they arrive. The standing foot stays still on the grass. Whoever passes or controls the ball on the run keeps running.",
+    "Biagio ha trecento battute. Trotta o galoppa secondo la velocità, e orecchie e coda rimbalzano per conto loro." to
+        "Biagio has three hundred one-liners. He trots or gallops depending on his speed, and his ears and tail bounce on their own.",
 )

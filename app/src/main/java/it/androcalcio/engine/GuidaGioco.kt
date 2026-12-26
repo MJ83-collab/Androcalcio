@@ -56,6 +56,8 @@ object GuidaGioco {
                 "A fine partita dal vivo si premia il migliore in campo: voto più alto, a parità chi ha segnato di più. Un tocco porta ai voti.",
                 "Infortunio in partita: l'arbitro ferma il gioco, due medici entrano di corsa con la barella dalla linea più vicina, curano il giocatore in ginocchio e lo portano fuori. La sosta dura quanto serve per la strada da fare.",
                 "Se si fa male un tuo giocatore la partita si ferma e decidi tu: vedi tipo, gravità (lieve, media, grave, gravissima) e giorni di stop. Puoi cambiarlo o tenerlo in campo. Chi resta rende meno, può peggiorare e starà fuori più a lungo. Con fratture, crociato, spalla lussata o trauma cranico deve uscire. Nella schermata Cambi è segnato come infortunato.",
+                "Corsa vera: da fermo si accelera, in curva si rallenta e prima di arrivare si frena. Il piede che appoggia resta fermo sull'erba. Chi passa o stoppa la palla correndo continua a correre.",
+                "Biagio ha trecento battute. Trotta o galoppa secondo la velocità, e orecchie e coda rimbalzano per conto loro.",
                 "Pausa ferma tutto: giocatori, palla e pubblico. Puoi ancora cambiare telecamera.",
                 "Dopo l'ingresso e la foto si vedono le stelle delle due squadre, poi i due allenatori davanti alla panchina: ultime 5 partite, posizione in campionato e fama. Un tocco passa avanti.",
                 "Col telefono steso le schermate si adattano: intestazione su una riga, comandi della partita in una fila sola e formazione col campo sdraiato.",

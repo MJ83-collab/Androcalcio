@@ -5,9 +5,25 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 26/12/2026: 0.9.190 / 199). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 26/12/2026: 0.9.191 / 200). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (26/12 notte, VALE QUESTO)
+## COMANDO PER RIPARTIRE (26/12 mattina, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.191" e "Decisioni di Marco" nella 0.9.190. E' su `main` e `feat/psicologo`. Chiedi l'esito della prova sul telefono (elenchi "NON provato" di 0.9.191 e 0.9.190) e il si' sull'immagine dei modelli nuovi (Biagio, volti, divise), se non c'e' ancora. Poi corpi e divise, poi rigori, parate e punizioni nel campo 3D: serve Opus. In alternativa blocco 2 della tattica, basta Sonnet.
+
+## 0.9.191 / 200 (26/12, Opus): niente piu' pattinate, applauso, Biagio, cento battute
+- **Richiesta di Marco**: mani degli allenatori una dentro l'altra, giocatori che pattinano, fisica e grafica, Biagio (movenze e modello), 100 frasi nuove.
+- **Pattinata**: la vecchia misura provava solo corse a velocita' costante e non la vedeva. Misura nuova su un'azione intera: `strisce/dumppar.sh` + `pattina.py`. Fotogrammi con un piede che striscia oltre 0,5 m/s: da 33% a circa 6%; media da 1,28 a 0,15 m/s. Cause e rimedi:
+  - `engine/Passo.kt` (+test): spinta, frenata e curve umane, niente ritocchi di pochi centimetri. Prima da 0 a 10 m/s in due decimi. Usato in `ui/Manga.kt` per la corsa libera; scontri, cadute e tiro hanno i tempi di prima.
+  - `partita.js`, `piedi`: appoggio deciso dal ciclo del passo (`andatura`), punta compresa; se il piede deve spostarsi si alza; il bacino scende se la gamba non ci arriva. Gira DOPO `corpi`.
+  - Passaggi, stop e proteste in corsa (`IN_CORSA`): le gambe continuano a correre, il gesto lo fanno busto e gamba che calcia.
+  - Posizioni mandate al decimo di centimetro (`Scena83K.fine`): col centimetro intero il passo tremava.
+- **Applauso** (`difesa.py`, `APPLAUSO`): prima le mani erano sempre 2 cm una dentro l'altra e non si aprivano. Ora i palmi si toccano senza attraversarsi (`strisce/manimesh.py`). Chiave nuova `posaS/posaD` in `scheletro.py`: verso di dita e palmo.
+- **Biagio** (`cane.py`, `cagnolino` in `partita.js`): trotto e galoppo nuovi, ciclo legato ai metri, orecchie, testa e coda a molla, sbatte gli occhi. Provini: `strisce/canecorre.py`, `can.py`. In retroHD le figure sono ancora quelle vecchie.
+- **100 battute** IT/EN: `engine/BiagioBattuteNuove.kt`. Escono per prime.
+- **Provato**: banco 837 test (fallisce solo quello noto), 34 test traduzioni, provini di corsa, ingresso, rovesciata, azione giocata.
+- **NON provato**: telefono; la corsa nuova dentro una partita vera (nel banco la palla e' simulata), soprattutto chi riceve i passaggi e chi pressa; fluidita'.
+
+## COMANDO PER RIPARTIRE (26/12 notte, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.190" (anche "Decisioni di Marco"). E' su `main` e `feat/psicologo`, pubblicata. Chiedi prima l'esito della prova sul telefono (elenco "NON provato"). Ordine dei lavori: 1) volti e capelli, 2) corpi e divise, 3) rigori, parate e punizioni giocabili nel campo 3D. Per questi serve Opus. In alternativa il blocco 2 della tattica (anteprima `strumenti/anteprime/crea_tattica.png` gia' approvata), basta Sonnet.
 
 **Norma di Marco (26/12): a fine lavoro la repo va sempre aggiornata, report.md compreso, cosi' si riparte da un'altra chat.**

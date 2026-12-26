@@ -120,7 +120,17 @@ CAPELLI=lambda k:fermo_((-4,0,0),(-10+on(k,2),on(k,5),0),G1,G2,(116,52,40,136),(
 FIANCHI=lambda k:fermo_((2,on(k,3),2),(10,on(k,5),0),G1,(0,10,10,4,0),(-22,44,52,96),(-22,44,52,96),(24,on(k,14)))                  # mani sui fianchi, scuote la testa
 PIEGATO=lambda k:fermo_((30,0,0),(48+on(k,3),0,0),(62,8,6,36,-10),(62,8,6,36,-10),(34,10,10,12),(34,10,10,12),(14+on(k,3),0))          # mani sulle ginocchia
 RABBIA=lambda k:fermo_((8,on(k,8,2),0),(14,on(k,14,2),0),(18,8,6,30,-4),(18,10,8,30,-4),(44-on(k,46,2),18,10,70),(30-on(k,30,2),18,10,80),(12,0))   # pugni giu' con rabbia
-APPLAUSO=lambda k:fermo_((4,on(k,6),0),(6,on(k,10),0),G1,(8,8,8,12,0),(40,2+9*abs(on(k,1,2)),46-14*abs(on(k,1,2)),84),(40,2+9*abs(on(k,1,2)),46-14*abs(on(k,1,2)),84),(-4,on(k,22)),md='aperta',ms='aperta')   # batte le mani davanti al petto: forza!
+def _battito(k):
+    """0 = mani a contatto, 1 = aperte: si toccano un istante, si aprono in fretta, tornano piu' veloci"""
+    k%=1.;return 0. if k<.10 else float(np.sin(np.pi*((k-.10)/.90)**.80))**.85
+def APPLAUSO(k):
+    """batte le mani davanti al petto (rifatto il 26/12: prima le mani restavano una dentro l'altra e non si aprivano mai). Tre battute per giro"""
+    a=_battito(k*3);P=fermo_((3,on(k,3),0),(7+1.5*(1-a),on(k,5),0),G1,(8,8,8,12,0),(40,8,46,84),(40,8,46,84),(-3+2*(1-a),on(k,12)))
+    B=np.array([0.,1.225+.006*on(k,1),.375]);x=.105*a       # punto dove si incontrano i palmi (dal centro del petto) e apertura
+    for n,s in(('S',1),('D',-1)):
+        t=.30*a;P['posa'+n]=((s*(.10+.30*a),.62-s*.10,.76),(-s*np.cos(t),.10*a,s*0.-.35*a));P['mano'+n]=[s*(_PALMO+x),B[1]-.072-s*.010,B[2]-.075-.02*a+s*.004];P['gomito'+n]=[s*.55,-.75,-.35]
+    P['manoS'],P['manoD']=[list(np.array(P[m])+np.array([0,P0,0])) for m,P0 in(('manoS',-1.0),('manoD',-1.0))];return P
+_PALMO=.0145   # mezza mano: i palmi si toccano (2 mm) e non si attraversano mai
 INCITA=lambda k:fermo_((6,-6,0),(8,on(k,8),0),(14,8,6,20,0),(4,9,8,10,0),(84+on(k,22,2),26,6,84-on(k,20,2)),(62+on(k,14,2),26,6,72),(-6,on(k,18)),md='aperta',ms='aperta')   # su, su, avanti!
 INDICA=lambda k:fermo_((4,8,0),(6,12,0),(16,6,4,20,0),G2,(94+on(k,4,2),4,0,4),(18,16,10,52),(-2,-8),md='aperta')                       # indica il centrocampo: si riparte
 CONSOLA=lambda k:fermo_((8,0,0),(12,on(k,4),0),(12,6,4,16,0),G2,(66+on(k,6,2),14,16,30),(20,16,10,40),(12,-10),md='aperta')            # mano sulla spalla del compagno
