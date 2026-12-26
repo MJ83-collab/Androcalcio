@@ -18,4 +18,8 @@ internal val EN_REV31: Map<String, String> = mapOf(
     "Avete già {} gemellaggi nuovi: per farne un altro sciogline uno." to "You already have {} new twinnings: end one to make another.",
     "La curva ha già {} gemellaggi nuovi: prima sciogline uno." to "The fans already have {} new twinnings: end one first.",
     "🤝 La curva ha già {} gemellaggi nuovi: prima sciogline uno." to "🤝 The fans already have {} new twinnings: end one first.",
+    "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 15 anni in squadre a caso. Ci sono subito in ogni carriera, anche in quelle già iniziate e nei salvataggi vecchi. Le trovi tutte in Cerca › ★ Icone: da lì apri la scheda e fai un'offerta." to "Icons: a hundred champions of the past, with twisted names, start again as 15-year-olds at random clubs. They are there from the start in every career, including careers already under way and old saves. Find them all in Search › ★ Icons: from there you open the profile and make an offer.",
+    "★ Icone" to "★ Icons",
+    "I campioni del passato che ricominciano da ragazzi: tocca un nome per la scheda e l'offerta." to "Champions of the past starting again as kids: tap a name for the profile and an offer.",
+    "Sono arrivate {} icone, ragazzi di 15 anni con un grande futuro: le trovi in Cerca › Icone." to "{} icons have arrived, 15-year-olds with a great future: find them in Search › Icons.",
 )

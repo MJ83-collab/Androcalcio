@@ -7,7 +7,7 @@ import kotlin.random.Random
 /**
  * Icone (25/12, richiesta di Marco): cento campioni del passato che ricominciano da ragazzi, in squadre a caso.
  * Restano nazionalità, ruolo, piede, punti forti e valore massimo (diventa il potenziale); i nomi sono storpiati e i volti inventati.
- * Carriera nuova: arrivano tutti subito. Carriera già iniziata: dieci a ogni fine stagione, finché sono finiti.
+ * Arrivano tutti subito, anche nelle carriere già iniziate e nei salvataggi vecchi (dal 26/12 sera; prima dieci a stagione).
  */
 object Icone {
     /** [picco] il valore da campione, [forti] i parametri in cui eccelle. */

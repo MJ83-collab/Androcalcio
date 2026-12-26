@@ -129,12 +129,12 @@ object GuidaGioco {
             "15/12/2026"),
         Voce("Vivaio e giovani", "Scoprire e far crescere i talenti.",
             listOf(
-                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 15 anni in squadre a caso. In una carriera nuova ci sono subito; in una già iniziata ne arrivano dieci a ogni fine stagione. Nella scheda hanno il segno ★ Icona.",
+                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 15 anni in squadre a caso. Ci sono subito in ogni carriera, anche in quelle già iniziate e nei salvataggi vecchi. Le trovi tutte in Cerca › ★ Icone: da lì apri la scheda e fai un'offerta.",
                 "Ogni squadra ha un vivaio con circa 10 giovani a stagione: confermi o scarti. Il parere dell'allenatore giovanili è in giudizi sintetici, più preciso se è bravo.",
                 "Gli scout seguono un campionato a tua scelta: costano in base a durata e livello.",
                 "I giovani crescono anche senza mentore; un mentore accelera la crescita del 25%.",
                 "Scuole calcio: 20 disponibili, al massimo 10 affiliate, con un limite legato alla reputazione. Squadra B e squadra satellite hanno regole proprie."),
-            "25/12/2026"),
+            "26/12/2026"),
         Voce("Stadio e strutture", "Migliorie, cantieri e parcheggi.",
             listOf(
                 "Dalla schermata Stadio e centro scegli le migliorie: ognuna ha costo, tempo di lavoro e ritorno. I cantieri sono lavori a giorni.",
