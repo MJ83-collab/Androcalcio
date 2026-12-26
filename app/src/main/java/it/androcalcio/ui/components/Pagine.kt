@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +43,15 @@ import kotlinx.coroutines.launch
 fun Pagine(
     titoli: List<String>, modifier: Modifier = Modifier, iniziale: Int = 0,
     acceso: Color = AC.Accent, spento: Color = AC.TextDim,
+    /** Per saltare a una pagina da dentro un'altra: si scrive il numero, poi torna a -1. */
+    salta: MutableIntState? = null,
     linguetta: @Composable (String, Boolean, () -> Unit) -> Unit = { t, scelta, tocco -> PcChip(selected = scelta, onClick = tocco, label = { Text(t) }) },
     pagina: @Composable (Int) -> Unit
 ) {
     val stato = rememberPagerState(initialPage = iniziale.coerceIn(0, (titoli.size - 1).coerceAtLeast(0))) { titoli.size }
     val lista = rememberLazyListState(); val scope = rememberCoroutineScope()
     LaunchedEffect(stato.currentPage) { lista.animateScrollToItem((stato.currentPage - 1).coerceAtLeast(0)) }
+    if (salta != null) LaunchedEffect(salta.intValue) { val v = salta.intValue; if (v in titoli.indices) { stato.scrollToPage(v); salta.intValue = -1 } }
     Column(modifier.fillMaxSize()) {
         LazyRow(Modifier.fillMaxWidth(), state = lista, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(titoli) { i, t -> linguetta(t, stato.currentPage == i) { scope.launch { stato.animateScrollToPage(i) } } }

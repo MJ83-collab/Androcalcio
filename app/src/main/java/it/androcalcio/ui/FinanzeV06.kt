@@ -23,17 +23,19 @@ import it.androcalcio.ui.components.SectionTitle
 import it.androcalcio.ui.components.money
 import it.androcalcio.ui.theme.AC
 
-/** Finanze v0.6: proprietà, cessioni (rate e % di rivendita), plusvalenze e ammortamenti, nuovo stadio, prato. */
+/** Finanze v0.6. [parte]: 0 proprietà, 1 cessioni (rate e % di rivendita), plusvalenze e ammortamenti, 2 nuovo stadio e prato. A pagine dal 26/12. */
 @Composable
-fun FinanzeV06(team: Team, e: FinExtra, onRivendita: (Boolean) -> Unit, onNuovoStadio: (Int) -> Unit, onCura: (Int) -> Unit) {
+fun FinanzeV06(team: Team, e: FinExtra, onRivendita: (Boolean) -> Unit, onNuovoStadio: (Int) -> Unit, onCura: (Int) -> Unit, parte: Int = 0) {
     @Composable fun piccolo(t: String, c: androidx.compose.ui.graphics.Color = AC.TextDim) =
         Text(t, color = c, style = MaterialTheme.typography.bodySmall)
+    if (parte == 0 && e.proprietario.isEmpty()) return
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (e.proprietario.isNotEmpty()) {
+            if (parte == 0) {
                 SectionTitle("Proprietà")
                 piccolo("Proprietario: ${e.proprietario}" + if (e.salvataggi > 1) " (società salvata ${e.salvataggi} volte)" else "", AC.Text)
             }
+            if (parte == 1) {
             SectionTitle("Cessioni")
             piccolo("Con \"A rate\" attivo, anche le cessioni sopra 1 milione si incassano metà subito e metà a fine stagione." +
                 if (e.crediti > 0) " Da incassare: ${money(e.crediti)}." else "")
@@ -53,6 +55,8 @@ fun FinanzeV06(team: Team, e: FinExtra, onRivendita: (Boolean) -> Unit, onNuovoS
             }
             if (e.cartellini.isNotEmpty()) piccolo("Ammortamento annuo totale: ${money(Cartellini.ammortamentoAnnuo(e.cartellini.map { it.second }))}", AC.Text)
 
+            }
+            if (parte == 2) {
             SectionTitle("Nuovo stadio")
             val pr = e.stadio
             if (pr != null) piccolo("In costruzione: ${pr.posti} posti. Mancano ${pr.anniRimasti} rate da ${money(pr.rata)} (a fine stagione).", AC.ColOrange)
@@ -74,6 +78,7 @@ fun FinanzeV06(team: Team, e: FinExtra, onRivendita: (Boolean) -> Unit, onNuovoS
                 Prato.CURE.forEachIndexed { i, n ->
                     PcChip(e.cura == i, { onCura(i) }, { Text(if (i == 0) n else "$n · ${money(Prato.costoCura(i))}") })
                 }
+            }
             }
         }
     }

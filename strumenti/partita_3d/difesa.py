@@ -132,7 +132,10 @@ def APPLAUSO(k):
     P['manoS'],P['manoD']=[list(np.array(P[m])+np.array([0,P0,0])) for m,P0 in(('manoS',-1.0),('manoD',-1.0))];return P
 _PALMO=.0145   # mezza mano: i palmi si toccano (2 mm) e non si attraversano mai
 INCITA=lambda k:fermo_((6,-6,0),(8,on(k,8),0),(14,8,6,20,0),(4,9,8,10,0),(84+on(k,22,2),26,6,84-on(k,20,2)),(62+on(k,14,2),26,6,72),(-6,on(k,18)),md='aperta',ms='aperta')   # su, su, avanti!
-INDICA=lambda k:fermo_((4,8,0),(6,12,0),(16,6,4,20,0),G2,(94+on(k,4,2),4,0,4),(18,16,10,52),(-2,-8),md='aperta')                       # indica il centrocampo: si riparte
+def INDICA(k):                                                                                                                         # indica il centrocampo: si riparte (rifatta 26/12 sera: i piedi erano girati di lato)
+    a=float(np.sin(2*np.pi*k));b=.004*a
+    return dict(bacino=[-.012,.945+b*.5,0],rbacino=[1,3,0],rbusto=[2,7,0],rtesta=[-2,-6+2*a,0],piedeS=[.135,.082,-.03],piedeD=[-.135,.082,.05],puntaS=[.20,-.02,1],puntaD=[-.17,-.02,1],ginocchioS=[.17,0,1],ginocchioD=[-.15,0,1],
+        manoD=[-.30+.012*a,1.40+.016*a,.53],gomitoD=[-.55,-.75,-.1],manoS=[.265,.985+b,.10],gomitoS=[.55,-.1,-1],ditaD=[-.05,.02,1],mS='pugno',mD='aperta')
 CONSOLA=lambda k:fermo_((8,0,0),(12,on(k,4),0),(12,6,4,16,0),G2,(66+on(k,6,2),14,16,30),(20,16,10,40),(12,-10),md='aperta')            # mano sulla spalla del compagno
 def PANCHINA(k):                                                                                                                       # riserve sedute in panchina
     P=dict(bacino=[0,0,0],corpo=[0,0,0],rbacino=[-4,0,0],rbusto=[8+on(k,2),0,0],rtesta=[2,on(k,14),0]);gamba(P,'D',(88,9,4,86,4));gamba(P,'S',(88,9,4,86,4));braccio(P,'D',(34,8,14,56));braccio(P,'S',(34,8,14,56));P['_y']=-basso(P);return P

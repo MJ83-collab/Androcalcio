@@ -101,7 +101,7 @@ private fun PaginaGemellaggi(t: TifoStato, onProponi: (Team) -> Unit, onSciogli:
             confirmButton = { TextButton(onClick = { onSciogli(n); daSciogliere = null }) { Text("Sciogli") } },
             dismissButton = { TextButton(onClick = { daSciogliere = null }) { Text("Annulla") } })
     }
-    SectionTitle("Squadre gemellate (${t.amiche.size}/${Gemellaggi.MAX})")
+    SectionTitle("Squadre gemellate (${t.amiche.size})")
     if (t.amiche.isEmpty()) Riquadro { Text("Nessun gemellaggio: proponilo a un'altra curva qui sotto.", color = AC.TextDim, fontSize = 12.sp) }
     t.amiche.forEach { n ->
         Riquadro {
@@ -115,8 +115,19 @@ private fun PaginaGemellaggi(t: TifoStato, onProponi: (Team) -> Unit, onSciogli:
     Text("In partita le due curve cantano insieme: più morale e nessuna contestazione. L'amichevole è sempre accettata e rende di più. Sul mercato il club chiede il ${Gemellaggi.SCONTO_MERCATO}% in meno.",
         color = AC.TextDim, fontSize = 11.sp)
 
+    var tutti by rememberSaveable { mutableStateOf(false) }
+    PcButton(if (tutti) "Nascondi l'elenco" else "Tutti i gemellaggi veri (${Gemellaggi.quantiStorici})", { tutti = !tutti }, Modifier.fillMaxWidth())
+    if (tutti) PaperPanel(Modifier.fillMaxWidth()) {
+        Gemellaggi.elenco().forEachIndexed { i, (squadra, amiche) ->
+            PaperRow(i) {
+                Text(squadra, Modifier.weight(0.42f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(amiche.joinToString(" · "), Modifier.weight(0.58f), color = AC.ColBlue, fontSize = 12.sp)
+            }
+        }
+    }
+
     SectionTitle("Proponi un gemellaggio")
-    if (t.amiche.size >= Gemellaggi.MAX) { Text("Avete già ${Gemellaggi.MAX} gemellaggi: per farne un altro sciogline uno.", color = AC.TextDim, fontSize = 12.sp); return }
+    if (t.nuoveAmiche >= Gemellaggi.MAX) { Text("Avete già ${Gemellaggi.MAX} gemellaggi nuovi: per farne un altro sciogline uno.", color = AC.TextDim, fontSize = 12.sp); return }
     val nazioni = t.proposte.map { it.squadra.nazione }.distinct()
     val nat = if (nazione in nazioni) nazione else nazioni.firstOrNull() ?: return
     val leghe = t.proposte.filter { it.squadra.nazione == nat }.map { it.squadra.campionato }.distinct()

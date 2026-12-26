@@ -167,14 +167,16 @@ class Partita extends Scena3{
   *  e.app = quota del ciclo con il piede a terra (0 = in piedi: conta l'altezza). Il bacino scende di qualche centimetro se la gamba non ci arriva. */
  piedi(e,dt){const o=e.o,P=e.pp||(e.pp=[{h:0},{h:0}]),pt=(b,x,y,z)=>this.pt(o,b,x,y,z),F=[],T=Math.max(dt,.004),corre=e.app>0;
   for(let l=0;l<2;l++){const s=l?-1:1,p=P[l],r=(15+l)*12;
-   if(p.su){const a=giro(p.a-Math.atan2(o[r+2],o[r+10])),q=Math.max(-.75,Math.min(.75,a));if(Math.abs(q)>.004)this.gira(o,15+l,q,pt(15+l,s*.10,.082,-.018))}
+   if(p.su){const a=giro(p.a-Math.atan2(o[r+2],o[r+10])),mx=corre?.75:.40,q=Math.max(-mx,Math.min(mx,a));if(Math.abs(q)>.004)this.gira(o,15+l,q,pt(15+l,s*.10,.082,-.018))}
    const c=pt(15+l,s*.105,0,.05),y=Math.min(c[1],pt(15+l,s*.105,0,-.05)[1],pt(15+l,s*.105,0,.16)[1]),ph=(e.f+(l?.5:0))%1;
    let vuole=corre?(ph<e.app||ph>.955)&&y<.10&&!(l&&e.lib):y<.032;p.passo=Math.max(0,(p.passo||0)-dt);
    const altro=P[1-l];
-   if(p.su){const dx=p.x-c[0],dz=p.z-c[2],D=Math.hypot(dx,dz),lim=corre?.42:.15,ruota=Math.abs(giro(p.a-Math.atan2(o[r+2],o[r+10])));p.ox=dx;p.oz=dz;
-    if(!vuole)p.su=false;else if((D>lim||!corre&&ruota>.55)&&(corre||altro.su||D>lim*1.9)){p.su=false;p.passo=corre?.10:.24}}
+   if(p.su){const dx=p.x-c[0],dz=p.z-c[2],D=Math.hypot(dx,dz),lim=corre?.42:.15,ruota=Math.abs(giro(p.a-Math.atan2(o[r+2],o[r+10])));p.ox=dx;p.oz=dz;p.t=(p.t||0)+dt;
+    // 26/12 sera: da fermi i piedi non restano storti rispetto al corpo (allenatori): dopo mezzo secondo un passettino li rimette a posto, uno alla volta
+    const storto=!corre&&altro.su&&(ruota>.30||p.t>.5&&(ruota>.13||D>.06));
+    if(!vuole)p.su=false;else if(storto||D>lim&&(corre||altro.su||D>lim*1.9)){p.su=false;p.passo=corre?.10:.24}}
    if(!p.su){const k=Math.pow(corre?.0006:.00002,dt);p.ox=(p.ox||0)*k;p.oz=(p.oz||0)*k;
-    if(vuole&&!p.passo){p.su=true;p.x=c[0]+p.ox;p.z=c[2]+p.oz;p.a=Math.atan2(o[r+2],o[r+10])}}
+    if(vuole&&!p.passo){p.su=true;p.t=0;p.x=c[0]+p.ox;p.z=c[2]+p.oz;p.a=Math.atan2(o[r+2],o[r+10])}}
    const X=c[0]+p.ox,Z=c[2]+p.oz,v=p.px===undefined?0:Math.hypot(X-p.px,Z-p.pz)/T;p.px=X;p.pz=Z;
    const alto=p.su?0:Math.min(corre&&ph>.8?.034:.055,Math.max(0,v-.12)*.045);p.h+=(alto-p.h)*morb(p.su?.55:.50,dt);
    F.push([s,p,y])}

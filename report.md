@@ -5,9 +5,25 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 26/12/2026: 0.9.191 / 200). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 26/12/2026: 0.9.192 / 201). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (26/12 pomeriggio, VALE QUESTO)
+## COMANDO PER RIPARTIRE (26/12 ore 15, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.192" e "Modelli rifatti". Chiedi l'esito della prova sul telefono (elenco "NON provato" di 0.9.192 e 0.9.191) e il si' di Marco sull'immagine `strumenti/anteprime/modelli_atleta.jpg` (ramo `feat/atleta`). Dopo il si': portare i modelli nell'app (elenco "Manca"), serve Opus. In alternativa blocco 2 della tattica (Crea tattica, anteprima gia' approvata), basta Sonnet.
+
+## 0.9.192 / 201 (26/12 pomeriggio, Opus): pose, pagine da sfogliare, gemellaggi, amichevoli dal vivo
+- **Richieste di Marco** (con foto): niente braccia conserte, meglio l'allenatore che indica; pagine da sfogliare a sinistra e a destra invece di una sola che scorre; gemellaggi (Valce con Potenza e Venezia); foto di squadra con pose a caso. Domande: imprevisti stile Theme Hospital (ci sono gia': 100 in `ImprevistiCatalogo1..4`), amichevoli con le stelle (c'erano, solo simulate).
+- **Braccia conserte tolte** da allenatori, Mister sul titolo, stelle e migliore in campo. `PrimaDelFischio.gestoAllenatore` = "indica". La posa resta in `pose.bin` ma nessuno la usa: non rimetterla.
+- **Foto di squadra**: `engine/FotoSquadra.kt`, 7 schemi (inginocchiati, in ginocchio abbracciati, accosciati, piegati abbracciati, mani sulle spalle, festa, mista), portiere a destra o a sinistra, mai lo stesso schema per le due squadre. 14 pose nuove `foto_*` in `strumenti/partita_3d/pose_foto.py`. Il nome deve iniziare per `foto_`: `partita.js` non sposta chi e' in posa. Provini: `strisce/dump.sh` + `foto.py`; immagine `strumenti/anteprime/foto_squadra.jpg`.
+- **Pagine**: `ui/components/Pagine.kt` (`Pagine` con linguette e puntini, `PaginaScorrevole`, `Modifier.sfoglia` per le schermate con linguette gia' loro), `engine/Sfoglio.kt`. Pagine vere: Tattica (7), Tifoserie, Stadio, Dirigenza, Staff, Allenamento, Societa', Centro Pro, Profilo. Sfogliabili col dito: Mercato, Vivaio, Statistiche, Calendario, Campionati. "Altre impostazioni" della tattica e' l'ultima pagina, "Capitano e altro". Non ancora a pagine: Finanze, Strutture, Commerciale, Relazioni, Editor, Opzioni, Guida.
+- **Gemellaggi**: `engine/Gemellaggi.kt` (+test), chiavi `gemellaggi` e `gemellaggi_no` (in `CHIAVI_STATO`). Storici: Valce-Potenza, Valce-Venezia AN, e scelti da Claude Inter NA-Lazio BC, Genova BL-Parma CR, Firenze VI-Torino GT, Firenze VI-Verona GB. Massimo 4 a squadra; proposta con probabilita', dopo un no 90 giorni. Effetti: coro insieme (morale), rivalita' ferma, sconfitta meno pesante, amichevole sempre accettata con +25% d'incasso, 5% in meno sul mercato. Vale anche nelle carriere gia' iniziate. Schermata: Dirigenza > Tifoserie > Gemellaggi.
+- **Amichevoli dal vivo**: `giocaAmichevoleLive` / `chiudiAmichevole`. Prima si potevano solo simulare. Nella schermata Amichevoli: pulsante Gioca, "Sfida le All Star", "Festa con ...".
+- **Provato**: banco 846 test (fallisce solo quello noto), 34 test traduzioni, provini 3D di tutte le foto e degli allenatori; su emulatore Android 14 una carriera vera: gemellaggi proposti, accettati, rifiutati, sciolti; amichevole con Venezia e con All Star giocate dal vivo e salvate; schermate a pagine sfogliate, trascinamento dei giocatori in Tattica senza cambiare pagina.
+- **NON provato**: telefono; la partita di campionato contro una gemellata (coro, umore); lo sconto sul mercato; foto e allenatori in 83Kfake nell'app; pagine col telefono steso e col controller; Societa', Centro Pro e Stadio a pagine (compilano, non viste).
+- **Unendo `feat/atleta`**: `pose.bin`, `pose.json`, `Scena83K.MOSSE` e `partita.js` sono cambiati qui. Rilanciare `pose_foto.py` dopo l'unione e riguardare le foto.
+- `feat/prova-pagine`: ramo temporaneo di prova, non unire.
+- **Decisioni aperte**: 1) si' ai modelli di `feat/atleta`; 2) i quattro gemellaggi scelti da Claude vanno bene?; 3) quali altre schermate mettere a pagine.
+
+## COMANDO PER RIPARTIRE (26/12 pomeriggio, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "Modelli rifatti" e "0.9.191". Chiedi il si' di Marco sull'immagine `strumenti/anteprime/modelli_atleta.jpg` (ramo `feat/atleta`) e l'esito della prova sul telefono della 0.9.191. Dopo il si': portare i modelli nell'app (elenco "Manca"). Serve Opus.
 
 ## Modelli rifatti (26/12, Opus): ramo `feat/atleta`, NON nell'app

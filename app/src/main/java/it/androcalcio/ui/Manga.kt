@@ -220,6 +220,8 @@ fun MangaPitch(
             sim?.azione(minuto, cicloGioco.intValue) ?: it.androcalcio.engine.Comportamenti.Azione(minuto = minuto, ciclo = cicloGioco.intValue),
             resistenzaGioc, tatticaCasa, tatticaOspiti)
         tattiche?.let { tt -> it.androcalcio.engine.MovimentiRuolo.marcaAUomo(xs, ys, sp, tt.first, tt.second) }   // 25/12
+        // 26/12: linea difensiva a distanza vera dalla porta e modulo riconoscibile (engine/Assetto)
+        it.androcalcio.engine.Assetto.applica(xs, ys, rep, hf.coords(), af.coords(), bx, by, sp, tatticaCasa, tatticaOspiti, sim?.azione(minuto, 0)?.ricevente ?: -1)
         // Posizioni per fase trascinate sulla lavagna (Marco 09/12): in quella fase il giocatore va dove l'hai messo
         if (spostamentiCasa != null || spostamentiOspiti != null) {
             it.androcalcio.engine.PosizioniFase.applica(xs, ys, spostamentiCasa, true, bx, sp)
@@ -796,13 +798,16 @@ fun MangaPitch(
                 else -> {}
             }
         }
-        var lineaX = if (attaccoCasa == true) Float.MAX_VALUE else Float.MIN_VALUE   // ultimo difensore di chi non ha la palla
+        // Fuorigioco (rifatto il 26/12): la linea era sul giocatore piu' avanzato, non sul penultimo difensore. Ora vale per chi ha la palla davvero
+        val attacca = sim?.possessore?.takeIf { it in 0..21 }?.let { it < 11 } ?: attaccoCasa
+        val lineaFg = attacca?.let { c -> it.androcalcio.engine.Arbitri.linea((if (c) 11..21 else 0..10).mapNotNull { j -> posiz.getOrNull(j)?.x }, bx, c) }
+        val oltre = if (attacca != null && lineaFg != null && sim?.fermo == null) (if (attacca) 0..10 else 11..21).mapNotNull { j -> posiz.getOrNull(j)?.x }
+            .let { l -> it.androcalcio.engine.Assetto.inFuorigioco(l, lineaFg, attacca) }.map { it + (if (attacca) 0 else 11) } else emptyList()
         hf.coords().forEachIndexed { i, _ ->
             homeNums.firstOrNull { it.first == i + 1 }?.let { (pos, pl) ->
                 val n = posiz.getOrNull(i) ?: return@let
                 val c = p(n.x, n.y)
                 pallino(pl, c, mH, if (pl.numero > 0) pl.numero else pos, true)
-                if (i > 0 && attaccoCasa == false && c.x > lineaX) lineaX = c.x
             }
         }
         af.coords().forEachIndexed { i, _ ->
@@ -810,13 +815,22 @@ fun MangaPitch(
                 val n = posiz.getOrNull(11 + i) ?: return@let
                 val c = p(n.x, n.y)
                 pallino(pl, c, mA, if (pl.numero > 0) pl.numero else pos, false)
-                if (i > 0 && attaccoCasa == true && c.x < lineaX) lineaX = c.x
             }
         }
-        // Linea del fuorigioco: tratteggio rosso all'altezza dell'ultimo difensore di chi non ha la palla
-        if (attaccoCasa != null && lineaX != Float.MAX_VALUE && lineaX != Float.MIN_VALUE) {
-            drawLine(Color(0xFFFF3B6B).copy(alpha = 0.8f), Offset(lineaX, top), Offset(lineaX, bottom), 2.5f,
+        // Linea del fuorigioco: gialla quando attacchi tu, rossa quando attaccano loro. Chi e' oltre ha un anello rosso e la scritta
+        if (lineaFg != null) {
+            val lx = p(lineaFg, 0.5f).x
+            val mia = mioCasa != null && attacca == mioCasa
+            drawLine((if (mia) Color(0xFFFFE23D) else Color(0xFFFF3B6B)).copy(alpha = if (oltre.isEmpty()) 0.6f else 0.95f), Offset(lx, top), Offset(lx, bottom), if (oltre.isEmpty()) 2.5f else 4f,
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 9f)))
+            for (j in oltre) posiz.getOrNull(j)?.let { q ->
+                val c = p(q.x, q.y)
+                drawCircle(Color(0xFFFF2D2D), r * 1.5f, c, style = Stroke(width = r * 0.22f))
+                val mm = textMeasurer.measure(if (Lingua.inglese) "OFFSIDE" else "FUORIGIOCO", TextStyle(color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black))
+                val tl = Offset(c.x - mm.size.width / 2f, c.y + r * 1.6f)
+                drawRoundRect(Color(0xFFD01020), Offset(tl.x - 5f, tl.y - 1f), Size(mm.size.width + 10f, mm.size.height + 2f), CornerRadius(5f))
+                drawText(mm, topLeft = tl)
+            }
         }
 
         // Bomboletta (08/12): linea bianca davanti alla barriera e segno sul punto del pallone; sparisce piano dopo il calcio

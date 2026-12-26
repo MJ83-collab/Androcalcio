@@ -1460,191 +1460,204 @@ fun FinanzeScreen(
     if (team == null) return
     val wages = players.sumOf { it.salary }
     val gate = (team.stadiumCapacity * team.ticketPrice * 0.7).toLong()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Situazione: tabella a due colonne
-        PaperPanel(Modifier.fillMaxWidth()) {
-            listOf(
-                "Budget mercato" to money(team.budget),
-                "Budget ingaggi (annuo)" to money(team.wageBudget),
-                "Ingaggi della rosa (annui)" to money(wages),
-                "Incasso stimato a partita" to money(gate),
-                "Prezzo biglietto" to "€ ${team.ticketPrice}",
-                "Stadio" to "${team.stadiumCapacity} posti",
-                "Sponsor" to team.sponsor
-            ).forEachIndexed { i, (k, v) ->
-                PaperRow(i) {
-                    Text(k, Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(v, color = if (i == 0) AC.ColGreen else AC.ColBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-
-        fondiFm()
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle("Stadio")
-                Text(
-                    "+${Stadium.STEP} posti per ${money(Stadium.blockCost)}. Più posti, più incasso. Tetto ${Stadium.MAX_CAPACITY}.",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall
-                )
-                PcButton("Amplia stadio", onExpand, main = true,
-                    enabled = Stadium.canExpand(team.stadiumCapacity) && team.budget >= Stadium.blockCost)
-
-                SectionTitle("Strutture")
-                listOf(Strutture.ALLENAMENTO to livAllenamento, Strutture.VIVAIO to livVivaio).forEach { (tipo, liv) ->
-                    Text("${if (tipo == Strutture.ALLENAMENTO) "Centro di allenamento" else "Vivaio"} · livello $liv/${Strutture.MAX}",
-                        color = AC.Text, style = MaterialTheme.typography.titleSmall)
-                    Text(Strutture.descrizione(tipo, liv) + " · manutenzione " + money(Strutture.manutenzione(liv)) + " l'anno",
-                        color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                    PcButton(if (liv >= Strutture.MAX) "Livello massimo" else "Migliora · ${money(Strutture.costo(liv))}",
-                        { onUpgrade(tipo) }, main = true, enabled = liv < Strutture.MAX && team.budget >= Strutture.costo(liv))
-                }
-
-                SectionTitle("Sponsor e merchandising")
-                Text(
-                    "Incassati a fine stagione. Maglie e merchandising: vedi la schermata Maglie.",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall
-                )
-                Text("Gli sponsor si gestiscono in Dirigenza (fino a 5 contratti pluriennali).",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-
-                SectionTitle("Assicurazione infortuni")
-                Text(
-                    "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni settimana di stop.",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall
-                )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // 26/12 sera: a pagine da sfogliare, richiesta di Marco
+    it.androcalcio.ui.components.Pagine(listOf("Situazione", "Stadio", "Banca", "Cessioni", "Bilancio", "Cassa")) { pagina -> it.androcalcio.ui.components.PaginaScorrevole {
+        when (pagina) {
+            0 -> {
+                // Situazione: tabella a due colonne
+                PaperPanel(Modifier.fillMaxWidth()) {
                     listOf(
-                        Insurance.NONE to "Nessuna",
-                        Insurance.BASE to "Base · ${money(Insurance.premium(Insurance.BASE))} (50%)",
-                        Insurance.FULL to "Completa · ${money(Insurance.premium(Insurance.FULL))} (100%)"
-                    ).forEach { (lvl, label) -> PcButton(label, { onInsurance(lvl) }, main = insurance == lvl) }
-                }
-            }
-        }
-
-        // Mutui bancari
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle("Mutui bancari")
-                Text(
-                    "Soldi subito nel budget, rata a fine stagione (capitale + interessi). Una banca alla volta, debito massimo ${money(Mutui.TETTO_DEBITO)}. " +
-                        "Se a fine stagione non c'è budget, scatta la mora del ${(Mutui.MORA * 100).toInt()}%. Debito attuale: ${money(Mutui.debitoTotale(mutui))}.",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall
-                )
-                val deb = Mutui.debitoTotale(mutui)
-                Text("Fiducia del presidente: ${Mutui.fiducia(deb)}%" + if (Mutui.taglio(deb) > 0) " · taglio previsto ${money(Mutui.taglio(deb))}" else "",
-                    color = if (Mutui.fiducia(deb) < 60) AC.ColEn else AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                Text("Acquisti a rate: metà del prezzo subito, metà a fine stagione." + if (debitoRate > 0) " Da saldare: ${money(debitoRate)}." else "",
-                    color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PcChip(!rateMercato, { onRate(false) }, { Text("Pago tutto") })
-                    PcChip(rateMercato, { onRate(true) }, { Text("A rate") })
-                }
-                Mutui.banche.forEach { b ->
-                    val attivo = mutui.firstOrNull { it.banca == b.id }
-                    Text(b.nome, color = AC.Text, style = MaterialTheme.typography.titleSmall)
-                    Text("\"${b.slogan}\"", color = AC.TextDim, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
-                    Text("Tasso ${"%.1f".format(b.tasso * 100)}% · fino a ${money(b.tetto)} · ${b.anni} anni",
-                        color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                    if (attivo != null) {
-                        Text("In corso: residuo ${money(attivo.residuo)}, rata ${money(attivo.rata)}, ancora ${attivo.anni} anni.",
-                            color = AC.ColOrange, style = MaterialTheme.typography.bodySmall)
-                        PcButton("Estingui · ${money(Mutui.costoEstinzione(attivo))}", { onEstingui(b.id) },
-                            enabled = team.budget >= Mutui.costoEstinzione(attivo))
-                        val piuEconomiche = Mutui.banche.filter { x -> x.tasso < attivo.tasso && mutui.none { it.banca == x.id } && attivo.residuo <= x.tetto }
-                        if (piuEconomiche.isNotEmpty()) {
-                            Text("Rifinanzia (penale ${money(Mutui.penaleRifinanziamento(attivo))}):", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                piuEconomiche.forEach { x -> PcChip(false, { onRifinanzia(b.id, x.id) }, { Text("${x.nome.take(18)}… ${"%.1f".format(x.tasso * 100)}%") }) }
-                            }
+                        "Budget mercato" to money(team.budget),
+                        "Budget ingaggi (annuo)" to money(team.wageBudget),
+                        "Ingaggi della rosa (annui)" to money(wages),
+                        "Incasso stimato a partita" to money(gate),
+                        "Prezzo biglietto" to "€ ${team.ticketPrice}",
+                        "Stadio" to "${team.stadiumCapacity} posti",
+                        "Sponsor" to team.sponsor
+                    ).forEachIndexed { i, (k, v) ->
+                        PaperRow(i) {
+                            Text(k, Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(v, color = if (i == 0) AC.ColGreen else AC.ColBlue, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                    } else {
-                        val max = Mutui.massimo(b, mutui)
-                        val importi = listOf(1_000_000L, max / 2, max).map { (it / 100_000L) * 100_000L }
-                            .filter { it >= 500_000L && it <= max }.distinct()
-                        if (importi.isEmpty()) Text("Non disponibile (debito massimo raggiunto).", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
+                fondiFm()
+                FinanzeV06(team, extra, onRivendita, onNuovoStadio, onCuraPrato, parte = 0)
+            }
+            1 -> {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SectionTitle("Stadio")
+                        Text(
+                            "+${Stadium.STEP} posti per ${money(Stadium.blockCost)}. Più posti, più incasso. Tetto ${Stadium.MAX_CAPACITY}.",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall
+                        )
+                        PcButton("Amplia stadio", onExpand, main = true,
+                            enabled = Stadium.canExpand(team.stadiumCapacity) && team.budget >= Stadium.blockCost)
+
+                        SectionTitle("Strutture")
+                        listOf(Strutture.ALLENAMENTO to livAllenamento, Strutture.VIVAIO to livVivaio).forEach { (tipo, liv) ->
+                            Text("${if (tipo == Strutture.ALLENAMENTO) "Centro di allenamento" else "Vivaio"} · livello $liv/${Strutture.MAX}",
+                                color = AC.Text, style = MaterialTheme.typography.titleSmall)
+                            Text(Strutture.descrizione(tipo, liv) + " · manutenzione " + money(Strutture.manutenzione(liv)) + " l'anno",
+                                color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                            PcButton(if (liv >= Strutture.MAX) "Livello massimo" else "Migliora · ${money(Strutture.costo(liv))}",
+                                { onUpgrade(tipo) }, main = true, enabled = liv < Strutture.MAX && team.budget >= Strutture.costo(liv))
+                        }
+
+                        SectionTitle("Sponsor e merchandising")
+                        Text(
+                            "Incassati a fine stagione. Maglie e merchandising: vedi la schermata Maglie.",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall
+                        )
+                        Text("Gli sponsor si gestiscono in Dirigenza (fino a 5 contratti pluriennali).",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+
+                        SectionTitle("Assicurazione infortuni")
+                        Text(
+                            "Premio a fine stagione; rimborsa una quota dell'ingaggio per ogni settimana di stop.",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall
+                        )
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            importi.forEach { imp ->
-                                PcButton("${money(imp)} · rata ${money(Mutui.rata(imp, b.tasso, b.anni))}", { onMutuo(b.id, imp) })
+                            listOf(
+                                Insurance.NONE to "Nessuna",
+                                Insurance.BASE to "Base · ${money(Insurance.premium(Insurance.BASE))} (50%)",
+                                Insurance.FULL to "Completa · ${money(Insurance.premium(Insurance.FULL))} (100%)"
+                            ).forEach { (lvl, label) -> PcButton(label, { onInsurance(lvl) }, main = insurance == lvl) }
+                        }
+                    }
+                }
+
+                FinanzeV06(team, extra, onRivendita, onNuovoStadio, onCuraPrato, parte = 2)
+            }
+            2 -> {
+                // Mutui bancari
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SectionTitle("Mutui bancari")
+                        Text(
+                            "Soldi subito nel budget, rata a fine stagione (capitale + interessi). Una banca alla volta, debito massimo ${money(Mutui.TETTO_DEBITO)}. " +
+                                "Se a fine stagione non c'è budget, scatta la mora del ${(Mutui.MORA * 100).toInt()}%. Debito attuale: ${money(Mutui.debitoTotale(mutui))}.",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall
+                        )
+                        val deb = Mutui.debitoTotale(mutui)
+                        Text("Fiducia del presidente: ${Mutui.fiducia(deb)}%" + if (Mutui.taglio(deb) > 0) " · taglio previsto ${money(Mutui.taglio(deb))}" else "",
+                            color = if (Mutui.fiducia(deb) < 60) AC.ColEn else AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                        Text("Acquisti a rate: metà del prezzo subito, metà a fine stagione." + if (debitoRate > 0) " Da saldare: ${money(debitoRate)}." else "",
+                            color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PcChip(!rateMercato, { onRate(false) }, { Text("Pago tutto") })
+                            PcChip(rateMercato, { onRate(true) }, { Text("A rate") })
+                        }
+                        Mutui.banche.forEach { b ->
+                            val attivo = mutui.firstOrNull { it.banca == b.id }
+                            Text(b.nome, color = AC.Text, style = MaterialTheme.typography.titleSmall)
+                            Text("\"${b.slogan}\"", color = AC.TextDim, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
+                            Text("Tasso ${"%.1f".format(b.tasso * 100)}% · fino a ${money(b.tetto)} · ${b.anni} anni",
+                                color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                            if (attivo != null) {
+                                Text("In corso: residuo ${money(attivo.residuo)}, rata ${money(attivo.rata)}, ancora ${attivo.anni} anni.",
+                                    color = AC.ColOrange, style = MaterialTheme.typography.bodySmall)
+                                PcButton("Estingui · ${money(Mutui.costoEstinzione(attivo))}", { onEstingui(b.id) },
+                                    enabled = team.budget >= Mutui.costoEstinzione(attivo))
+                                val piuEconomiche = Mutui.banche.filter { x -> x.tasso < attivo.tasso && mutui.none { it.banca == x.id } && attivo.residuo <= x.tetto }
+                                if (piuEconomiche.isNotEmpty()) {
+                                    Text("Rifinanzia (penale ${money(Mutui.penaleRifinanziamento(attivo))}):", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        piuEconomiche.forEach { x -> PcChip(false, { onRifinanzia(b.id, x.id) }, { Text("${x.nome.take(18)}… ${"%.1f".format(x.tasso * 100)}%") }) }
+                                    }
+                                }
+                            } else {
+                                val max = Mutui.massimo(b, mutui)
+                                val importi = listOf(1_000_000L, max / 2, max).map { (it / 100_000L) * 100_000L }
+                                    .filter { it >= 500_000L && it <= max }.distinct()
+                                if (importi.isEmpty()) Text("Non disponibile (debito massimo raggiunto).", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    importi.forEach { imp ->
+                                        PcButton("${money(imp)} · rata ${money(Mutui.rata(imp, b.tasso, b.anni))}", { onMutuo(b.id, imp) })
+                                    }
+                                }
                             }
+                        }
+                    }
+                }
+
+            }
+            3 -> {
+                FinanzeV06(team, extra, onRivendita, onNuovoStadio, onCuraPrato, parte = 1)
+            }
+            4 -> {
+                // Bilancio di stagione
+                val righe = remember(bilancioStagione) { Bilancio.riepilogo(bilancioStagione) }
+                val entrate = righe.sumOf { it.entrate }
+                val uscite = righe.sumOf { it.uscite }
+                SectionTitle("Bilancio di stagione $stagione")
+                PaperPanel(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+                        HeadCell("CATEGORIA", AC.PaperText, Modifier.weight(1f), TextAlign.Start)
+                        HeadCell("ENTRATE", AC.ColGreen, Modifier.width(78.dp), TextAlign.End)
+                        HeadCell("USCITE", AC.ColEn, Modifier.width(78.dp), TextAlign.End)
+                    }
+                    if (righe.isEmpty()) {
+                        PaperRow(0) { Text("Nessun movimento in questa stagione.", color = AC.PaperText, fontSize = 12.sp) }
+                    }
+                    righe.forEachIndexed { i, r ->
+                        PaperRow(i) {
+                            Text(r.categoria, Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (r.entrate > 0) money(r.entrate) else "-", Modifier.width(78.dp), textAlign = TextAlign.End,
+                                color = AC.PaperText, fontSize = 12.sp)
+                            Text(if (r.uscite > 0) money(r.uscite) else "-", Modifier.width(78.dp), textAlign = TextAlign.End,
+                                color = AC.PaperText, fontSize = 12.sp)
+                        }
+                    }
+                    if (righe.isNotEmpty()) {
+                        val risultato = entrate - uscite
+                        PaperRow(righe.size) {
+                            Text("TOTALE", Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(money(entrate), Modifier.width(78.dp), textAlign = TextAlign.End, color = AC.ColGreen,
+                                fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(money(uscite), Modifier.width(78.dp), textAlign = TextAlign.End, color = AC.ColEn,
+                                fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        PaperRow(righe.size + 1) {
+                            Text("RISULTATO", Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text((if (risultato >= 0) "+" else "") + money(risultato), color = if (risultato >= 0) AC.ColGreen else AC.ColEn,
+                                fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+
+            }
+            else -> {
+                GraficoCassa(movimenti)
+
+                // Movimenti di cassa
+                SectionTitle("Movimenti di cassa")
+                PaperPanel(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+                        HeadCell("VOCE", AC.PaperText, Modifier.weight(1f), TextAlign.Start)
+                        HeadCell("IMPORTO", AC.ColBlue, Modifier.width(76.dp), TextAlign.End)
+                        HeadCell("SALDO", AC.ColOrange, Modifier.width(76.dp), TextAlign.End)
+                    }
+                    if (movimenti.isEmpty()) {
+                        PaperRow(0) { Text("Nessun movimento registrato.", color = AC.PaperText, fontSize = 12.sp) }
+                    }
+                    movimenti.forEachIndexed { i, m ->
+                        PaperRow(i) {
+                            Column(Modifier.weight(1f)) {
+                                Text(m.label, color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(m.season, color = AC.PaperLine, fontSize = 10.sp)
+                            }
+                            Text((if (m.importo >= 0) "+" else "") + money(m.importo), Modifier.width(76.dp), textAlign = TextAlign.End,
+                                color = if (m.importo >= 0) AC.ColGreen else AC.ColEn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(money(m.saldo), Modifier.width(76.dp), textAlign = TextAlign.End, color = AC.PaperText, fontSize = 11.sp)
                         }
                     }
                 }
             }
         }
-
-        FinanzeV06(team, extra, onRivendita, onNuovoStadio, onCuraPrato)
-
-        // Bilancio di stagione
-        val righe = remember(bilancioStagione) { Bilancio.riepilogo(bilancioStagione) }
-        val entrate = righe.sumOf { it.entrate }
-        val uscite = righe.sumOf { it.uscite }
-        SectionTitle("Bilancio di stagione $stagione")
-        PaperPanel(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
-                HeadCell("CATEGORIA", AC.PaperText, Modifier.weight(1f), TextAlign.Start)
-                HeadCell("ENTRATE", AC.ColGreen, Modifier.width(78.dp), TextAlign.End)
-                HeadCell("USCITE", AC.ColEn, Modifier.width(78.dp), TextAlign.End)
-            }
-            if (righe.isEmpty()) {
-                PaperRow(0) { Text("Nessun movimento in questa stagione.", color = AC.PaperText, fontSize = 12.sp) }
-            }
-            righe.forEachIndexed { i, r ->
-                PaperRow(i) {
-                    Text(r.categoria, Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(if (r.entrate > 0) money(r.entrate) else "-", Modifier.width(78.dp), textAlign = TextAlign.End,
-                        color = AC.PaperText, fontSize = 12.sp)
-                    Text(if (r.uscite > 0) money(r.uscite) else "-", Modifier.width(78.dp), textAlign = TextAlign.End,
-                        color = AC.PaperText, fontSize = 12.sp)
-                }
-            }
-            if (righe.isNotEmpty()) {
-                val risultato = entrate - uscite
-                PaperRow(righe.size) {
-                    Text("TOTALE", Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(money(entrate), Modifier.width(78.dp), textAlign = TextAlign.End, color = AC.ColGreen,
-                        fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(money(uscite), Modifier.width(78.dp), textAlign = TextAlign.End, color = AC.ColEn,
-                        fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                PaperRow(righe.size + 1) {
-                    Text("RISULTATO", Modifier.weight(1f), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text((if (risultato >= 0) "+" else "") + money(risultato), color = if (risultato >= 0) AC.ColGreen else AC.ColEn,
-                        fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-
-        GraficoCassa(movimenti)
-
-        // Movimenti di cassa
-        SectionTitle("Movimenti di cassa")
-        PaperPanel(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
-                HeadCell("VOCE", AC.PaperText, Modifier.weight(1f), TextAlign.Start)
-                HeadCell("IMPORTO", AC.ColBlue, Modifier.width(76.dp), TextAlign.End)
-                HeadCell("SALDO", AC.ColOrange, Modifier.width(76.dp), TextAlign.End)
-            }
-            if (movimenti.isEmpty()) {
-                PaperRow(0) { Text("Nessun movimento registrato.", color = AC.PaperText, fontSize = 12.sp) }
-            }
-            movimenti.forEachIndexed { i, m ->
-                PaperRow(i) {
-                    Column(Modifier.weight(1f)) {
-                        Text(m.label, color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(m.season, color = AC.PaperLine, fontSize = 10.sp)
-                    }
-                    Text((if (m.importo >= 0) "+" else "") + money(m.importo), Modifier.width(76.dp), textAlign = TextAlign.End,
-                        color = if (m.importo >= 0) AC.ColGreen else AC.ColEn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(money(m.saldo), Modifier.width(76.dp), textAlign = TextAlign.End, color = AC.PaperText, fontSize = 11.sp)
-                }
-            }
-        }
-    }
+    } }
 }
 
 @Composable

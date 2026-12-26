@@ -128,106 +128,118 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
                   testoPct: Int = 100, onTesto: (Int) -> Unit = {}, onTutorial: () -> Unit = {},
                   risparmio: Boolean = false, onRisparmio: (Boolean) -> Unit = {},
                   temaNero: Int = 0, onTemaNero: (Int) -> Unit = {}, onSuoni: (Boolean) -> Unit = {}, onMusica: (Boolean) -> Unit = {}) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        SectionTitle("Versione e aggiornamenti")
-        AggiornamentoSezione()
-        SectionTitle("Lingua")
-        val ctxL = androidx.compose.ui.platform.LocalContext.current
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PcChip(selected = !Lingua.inglese, onClick = { Lingua.imposta(ctxL, false) },
-                label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraItalia(); androidx.compose.material3.Text("Italiano") } })
-            PcChip(selected = Lingua.inglese, onClick = { Lingua.imposta(ctxL, true) },
-                label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraInglese(); androidx.compose.material3.Text("English") } })
-        }
-        SectionTitle("Grafica 3D")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Bassa", "Media", "Alta").forEachIndexed { i, nome ->
-                PcChip(selected = Grafica.livello == i, onClick = { Grafica.imposta(ctxL, i) }, label = { Text(nome) })
+    val ctxL = androidx.compose.ui.platform.LocalContext.current
+    // 26/12 sera: a pagine da sfogliare, richiesta di Marco
+    it.androcalcio.ui.components.Pagine(listOf("Generale", "Partita", "Effetti", "Difficoltà", "Suoni", "Aspetto")) { pagina -> it.androcalcio.ui.components.PaginaScorrevole {
+        when (pagina) {
+            0 -> {
+                SectionTitle("Versione e aggiornamenti")
+                AggiornamentoSezione()
+                SectionTitle("Lingua")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PcChip(selected = !Lingua.inglese, onClick = { Lingua.imposta(ctxL, false) },
+                        label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraItalia(); androidx.compose.material3.Text("Italiano") } })
+                    PcChip(selected = Lingua.inglese, onClick = { Lingua.imposta(ctxL, true) },
+                        label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { BandieraInglese(); androidx.compose.material3.Text("English") } })
+                }
+                PcChip(selected = false, onClick = onTutorial, label = { Text("Rivedi il tutorial") })
             }
-        }
-        SectionTitle("Stile della partita 3D")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = !StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, false) }, label = { Text("retroHD") })
-            PcChip(selected = StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, true) }, label = { Text("83Kfake") })
-        }
-        Text(if (StilePartita.moderno) "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." else "Pixel art: intro, ingresso in campo, partita e replay.", color = AC.TextDim, fontSize = 12.sp)
-        if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
-        StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
-        SectionTitle("Effetti speciali in campo")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, true) }, label = { Text("Accesi") })
-            PcChip(selected = !EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, false) }, label = { Text("Spenti") })
-        }
-        Text("Palla di fuoco, coriandoli, fuochi d'artificio e altri 38. Solo da vedere: il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
-        SectionTitle("Modalità Testoni")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = !EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, false) }, label = { Text("No, sono serio") })
-            PcChip(selected = EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, true) }, label = { Text("Sì, testoni!") })
-        }
-        Text("Teste giganti e assurdità in campo: palle pazze, giganti, dischi volanti. Il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
-        SectionTitle("Difficoltà")
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Difficolta.NOMI.forEachIndexed { i, nome ->
-                PcChip(selected = op.difficolta == i, onClick = { onDifficolta(i) }, label = { Text(nome) })
+            1 -> {
+                SectionTitle("Grafica 3D")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Bassa", "Media", "Alta").forEachIndexed { i, nome ->
+                        PcChip(selected = Grafica.livello == i, onClick = { Grafica.imposta(ctxL, i) }, label = { Text(nome) })
+                    }
+                }
+                SectionTitle("Stile della partita 3D")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = !StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, false) }, label = { Text("retroHD") })
+                    PcChip(selected = StilePartita.moderno, onClick = { StilePartita.imposta(ctxL, true) }, label = { Text("83Kfake") })
+                }
+                Text(if (StilePartita.moderno) "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." else "Pixel art: intro, ingresso in campo, partita e replay.", color = AC.TextDim, fontSize = 12.sp)
+                if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
+                StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
+                SectionTitle("Velocità partita dal vivo")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0, 1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text(if (x == 0) "×½" else "×$x") }) }
+                }
             }
-        }
-        DifficoltaBarra(op.difficolta)
-        Text(Difficolta.descrizione(op.difficolta, profilo), color = AC.TextDim, fontSize = 12.sp)
-        if (op.difficolta == Difficolta.PERSONALIZZATA) {
-            SectionTitle("Profilo personalizzato")
-            ProfiloSlider("Budget iniziale", profilo.budget, 30, 250) { onProfilo(profilo.copy(budget = it)) }
-            ProfiloSlider("Incassi", profilo.incassi, 50, 200) { onProfilo(profilo.copy(incassi = it)) }
-            ProfiloSlider("Infortuni", profilo.infortuni, 30, 250) { onProfilo(profilo.copy(infortuni = it)) }
-            ProfiloSlider("Severità dirigenza", profilo.dirigenza, 30, 250) { onProfilo(profilo.copy(dirigenza = it)) }
-        }
-        SectionTitle("Velocità partita dal vivo")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(0, 1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text(if (x == 0) "×½" else "×$x") }) }
-        }
-        SectionTitle("Suoni e musica in partita")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = op.suoni, onClick = { onSuoni(true) }, label = { Text("Accesi") })
-            PcChip(selected = !op.suoni, onClick = { onSuoni(false) }, label = { Text("Spenti") })
-        }
-        SectionTitle("Musica nei menu")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = op.musicaMenu, onClick = { onMusica(true) }, label = { Text("Accesa") })
-            PcChip(selected = !op.musicaMenu, onClick = { onMusica(false) }, label = { Text("Spenta") })
-        }
-        SectionTitle("Dimensione del testo")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(85, 100, 115, 130).forEach { p -> PcChip(selected = testoPct == p, onClick = { onTesto(p) }, label = { Text("$p%") }) }
-        }
-        SectionTitle("Risparmio batteria")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = !risparmio, onClick = { onRisparmio(false) }, label = { Text("Normale") })
-            PcChip(selected = risparmio, onClick = { onRisparmio(true) }, label = { Text("Risparmio") })
-        }
-        SectionTitle("Tema")
-        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PcChip(selected = temaNero == 0, onClick = { onTemaNero(0) }, label = { Text("Blu") })
-            PcChip(selected = temaNero == 1, onClick = { onTemaNero(1) }, label = { Text("Nero (meno batteria)") })
-            PcChip(selected = temaNero == 2, onClick = { onTemaNero(2) }, label = { Text("Chiaro") })
-            PcChip(selected = temaNero == 3, onClick = { onTemaNero(3) }, label = { Text("Manga") })
-        }
-        PcChip(selected = false, onClick = onTutorial, label = { Text("Rivedi il tutorial") })
-        SectionTitle("Informazione")
-        PaperPanel(Modifier.fillMaxWidth()) {
-            listOf(
-                "Difficoltà" to Difficolta.descrizione(op.difficolta),
-                "Quando vale" to "Dalla prossima nuova carriera (scelta della squadra).",
-                "Velocità" to "Velocità di partenza delle partite dal vivo; durante la gara puoi cambiarla."
-            ).forEachIndexed { i, (k, v) ->
-                PaperRow(i) {
-                    Text(k, Modifier.padding(end = 8.dp), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(v, Modifier.weight(1f), color = AC.ColBlue, fontSize = 12.sp)
+            2 -> {
+                SectionTitle("Effetti speciali in campo")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, true) }, label = { Text("Accesi") })
+                    PcChip(selected = !EffettiScelti.attivi, onClick = { EffettiScelti.impostaEffetti(ctxL, false) }, label = { Text("Spenti") })
+                }
+                Text("Palla di fuoco, coriandoli, fuochi d'artificio e altri 38. Solo da vedere: il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
+                SectionTitle("Modalità Testoni")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = !EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, false) }, label = { Text("No, sono serio") })
+                    PcChip(selected = EffettiScelti.testoni, onClick = { EffettiScelti.impostaTestoni(ctxL, true) }, label = { Text("Sì, testoni!") })
+                }
+                Text("Teste giganti e assurdità in campo: palle pazze, giganti, dischi volanti. Il risultato non cambia.", color = AC.TextDim, fontSize = 12.sp)
+            }
+            3 -> {
+                SectionTitle("Difficoltà")
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Difficolta.NOMI.forEachIndexed { i, nome ->
+                        PcChip(selected = op.difficolta == i, onClick = { onDifficolta(i) }, label = { Text(nome) })
+                    }
+                }
+                DifficoltaBarra(op.difficolta)
+                Text(Difficolta.descrizione(op.difficolta, profilo), color = AC.TextDim, fontSize = 12.sp)
+                if (op.difficolta == Difficolta.PERSONALIZZATA) {
+                    SectionTitle("Profilo personalizzato")
+                    ProfiloSlider("Budget iniziale", profilo.budget, 30, 250) { onProfilo(profilo.copy(budget = it)) }
+                    ProfiloSlider("Incassi", profilo.incassi, 50, 200) { onProfilo(profilo.copy(incassi = it)) }
+                    ProfiloSlider("Infortuni", profilo.infortuni, 30, 250) { onProfilo(profilo.copy(infortuni = it)) }
+                    ProfiloSlider("Severità dirigenza", profilo.dirigenza, 30, 250) { onProfilo(profilo.copy(dirigenza = it)) }
+                }
+                SectionTitle("Informazione")
+                PaperPanel(Modifier.fillMaxWidth()) {
+                    listOf(
+                        "Difficoltà" to Difficolta.descrizione(op.difficolta),
+                        "Quando vale" to "Dalla prossima nuova carriera (scelta della squadra).",
+                        "Velocità" to "Velocità di partenza delle partite dal vivo; durante la gara puoi cambiarla."
+                    ).forEachIndexed { i, (k, v) ->
+                        PaperRow(i) {
+                            Text(k, Modifier.padding(end = 8.dp), color = AC.PaperText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(v, Modifier.weight(1f), color = AC.ColBlue, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            4 -> {
+                SectionTitle("Suoni e musica in partita")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = op.suoni, onClick = { onSuoni(true) }, label = { Text("Accesi") })
+                    PcChip(selected = !op.suoni, onClick = { onSuoni(false) }, label = { Text("Spenti") })
+                }
+                SectionTitle("Musica nei menu")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = op.musicaMenu, onClick = { onMusica(true) }, label = { Text("Accesa") })
+                    PcChip(selected = !op.musicaMenu, onClick = { onMusica(false) }, label = { Text("Spenta") })
+                }
+            }
+            else -> {
+                SectionTitle("Dimensione del testo")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(85, 100, 115, 130).forEach { p -> PcChip(selected = testoPct == p, onClick = { onTesto(p) }, label = { Text("$p%") }) }
+                }
+                SectionTitle("Risparmio batteria")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = !risparmio, onClick = { onRisparmio(false) }, label = { Text("Normale") })
+                    PcChip(selected = risparmio, onClick = { onRisparmio(true) }, label = { Text("Risparmio") })
+                }
+                SectionTitle("Tema")
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcChip(selected = temaNero == 0, onClick = { onTemaNero(0) }, label = { Text("Blu") })
+                    PcChip(selected = temaNero == 1, onClick = { onTemaNero(1) }, label = { Text("Nero (meno batteria)") })
+                    PcChip(selected = temaNero == 2, onClick = { onTemaNero(2) }, label = { Text("Chiaro") })
+                    PcChip(selected = temaNero == 3, onClick = { onTemaNero(3) }, label = { Text("Manga") })
                 }
             }
         }
-    }
+    } }
 }
 
 /** Barra a tacche verde-rossa come nella schermata opzioni originale. */

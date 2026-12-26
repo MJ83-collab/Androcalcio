@@ -16,7 +16,7 @@ object Gemellaggi {
     const val KEY = "gemellaggi"
     /** Proposte già fatte: "nome squadra=giorno" (epoch), per non riprovare subito dopo un no. */
     const val KEY_NO = "gemellaggi_no"
-    /** Quante curve amiche può avere una squadra. */
+    /** Quanti gemellaggi nuovi può fare il mister, oltre a quelli storici della squadra. */
     const val MAX = 4
     /** Giorni prima di poter richiedere a chi ha detto no. */
     const val ATTESA = 90
@@ -31,10 +31,62 @@ object Gemellaggi {
     /** Morale di tutta la rosa quando la curva canta con gli amici. */
     const val MORALE = 1
 
-    /** Nomi come in squadre.json. */
-    private val STORICI = listOf(
-        "Valce" to "Potenza", "Valce" to "Venezia AN",
-        "Inter NA" to "Lazio BC", "Genova BL" to "Parma CR", "Firenze VI" to "Torino GT", "Firenze VI" to "Verona GB")
+    /**
+     * Gemellaggi veri fra tifoserie, con i nomi delle squadre del gioco (ricerca del 26/12: elenco del 2014 di Rincon del Curvero, voci di Wikipedia
+     * su Vicenza, Alessandria, Pescara e Genoa, hellas1903.it, sky.de e joyn.de). Lasciati fuori quelli finiti (Cagliari-Foggia, Napoli-Genoa,
+     * Sampdoria-Marsiglia, Hertha-Union) e quelli con squadre che nel gioco non ci sono. Valce-Potenza e Valce-Venezia sono di Marco.
+     */
+    private val STORICI: List<Pair<String, String>> = listOf(
+        g("Valce", "Potenza", "Venezia AN"),
+        g("Inter NA", "Lazio BC", "Varese", "Valencio NB2"),
+        g("Milano RN", "Brescia BC2", "Sivilla NB"),
+        g("Piemonte BN", "Avellino", "Den Haag Zee", "Varsavia Grifone"),
+        g("Lazio BC", "Trieste", "Royal Madril"),
+        g("Partenope AZ", "Ancona"),
+        g("Firenze VI", "Torino GT", "Verona GB", "Catanzaro GR3"),
+        g("Torino GT", "Genova GF", "Alessandria"),
+        g("Verona GB", "Genova BL", "Trieste"),
+        g("Genova BL", "Parma CR", "Bari BR2", "Terni RV", "Bergamo DA"),
+        g("Genova GF", "Cosenza RB2", "Ancona", "Reggio EM", "Alessandria", "Pisa NA2"),
+        g("Bergamo DA", "Terni RV", "Eintrach FR2"),
+        g("Bologna RB", "Ravenna"),
+        g("Parma CR", "Empoli CE", "Spezia AQ"),
+        g("Udine ZB", "Vicenza"),
+        g("Sassuolo NV", "Bolzano SU"),
+        g("Palermo RN2", "Lecce SA", "Padova", "Cesena"),
+        g("Lecce SA", "Foggia"),
+        g("Venezia AN", "Modena GC", "Pistoia", "Cosenza RB2", "Vienna Verde"),
+        g("Modena GC", "Pistoia"),
+        g("Siena", "Pistoia"),
+        g("Vicenza", "Pescara", "Reggio EM", "Cremona GR2", "Como", "Ravenna"),
+        g("Pisa NA2", "Carrara MA", "Cosenza RB2", "Reggio EM", "Karlsruhn KSC", "Nissa OGC"),
+        g("Brescia BC2", "Cesena", "Mantova VG", "Catanzaro GR3", "Salerno GR5", "StEtienn ASSE"),
+        g("Cesena", "Mantova VG", "Osasuna RJ3", "StEtienn ASSE"),
+        g("Mantova VG", "Prato"),
+        g("Bari BR2", "Salerno GR5", "Spezia AQ"),
+        g("Empoli CE", "Perugia GR4"),
+        g("Terni RV", "Livorno", "StPauli FC4"),
+        g("Livorno", "Marsiglia OM2"),
+        g("Alessandria", "Trento", "Cosenza RB2"),
+        g("Foggia", "Latina", "Monza BR"),
+        g("Novara", "Rimini"),
+        g("Baviera MO", "Bochium VF"),
+        g("Schalka GZ", "Norimberg FCN"),
+        g("Herta BC4", "Karlsruhn KSC"),
+        g("Glabach FH", "Liverpoole RD2", "Union BE"),
+        g("Amburgo HSV", "Bielefeld DSC")
+    ).flatten()
+    private fun g(a: String, vararg b: String): List<Pair<String, String>> = b.map { a to it }
+    private val PER_NOME: Map<String, List<String>> by lazy {
+        val m = HashMap<String, ArrayList<String>>()
+        for ((a, b) in STORICI) { m.getOrPut(a) { ArrayList() } += b; m.getOrPut(b) { ArrayList() } += a }
+        m.mapValues { it.value.distinct() }
+    }
+    /** Quanti gemellaggi storici ci sono in tutto. */
+    val quantiStorici: Int get() = STORICI.size
+
+    /** L'elenco completo, una riga per squadra: "Squadra" to le sue amiche. Ogni coppia compare una volta sola. */
+    fun elenco(): List<Pair<String, List<String>>> = STORICI.groupBy({ it.first }, { it.second }).toList()
 
     /** Modifiche del mister: gemellaggi [nuovi] e gemellaggi [sciolti]. */
     data class Stato(val nuovi: Set<Set<String>> = emptySet(), val sciolti: Set<Set<String>> = emptySet())
@@ -60,17 +112,19 @@ object Gemellaggi {
     fun gemellate(a: String, b: String, s: Stato = Stato()): Boolean {
         if (a == b) return false
         val c = setOf(a, b)
-        return c in s.nuovi || (c !in s.sciolti && STORICI.any { it.first in c && it.second in c })
+        return c in s.nuovi || (c !in s.sciolti && storico(a, b))
     }
 
     /** Le squadre amiche di [nome]: prima quelle storiche. */
     fun di(nome: String, s: Stato = Stato()): List<String> {
-        val storiche = STORICI.filter { it.first == nome || it.second == nome }.map { if (it.first == nome) it.second else it.first }
-            .filter { setOf(nome, it) !in s.sciolti }
+        val storiche = PER_NOME[nome].orEmpty().filter { setOf(nome, it) !in s.sciolti }
         return (storiche + s.nuovi.filter { nome in it }.map { c -> c.first { it != nome } }.sorted()).distinct()
     }
 
-    fun storico(a: String, b: String): Boolean = STORICI.any { setOf(it.first, it.second) == setOf(a, b) }
+    fun storico(a: String, b: String): Boolean = PER_NOME[a]?.contains(b) == true
+
+    /** Quanti ne ha fatti il mister con questa squadra, oltre a quelli storici. */
+    fun nuoviDi(nome: String, s: Stato): Int = s.nuovi.count { nome in it }
 
     fun aggiungi(s: Stato, a: String, b: String): Stato { val c = setOf(a, b); return Stato(if (storico(a, b)) s.nuovi else s.nuovi + setOf(c), s.sciolti - setOf(c)) }
     fun togli(s: Stato, a: String, b: String): Stato { val c = setOf(a, b); return Stato(s.nuovi - setOf(c), if (storico(a, b)) s.sciolti + setOf(c) else s.sciolti) }
