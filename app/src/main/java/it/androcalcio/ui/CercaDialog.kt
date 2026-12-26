@@ -122,7 +122,7 @@ fun CercaContenuto(squadre: List<Team>, giocatori: List<Player>, onClose: () -> 
                 verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p.name, 30.dp)
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(p.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    Text(p.name, color = AC.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                     Text("${siglaRuolo(p.role)} · ${p.age} anni · ${nomi[p.teamId]?.name ?: "Svincolato"}",
                         fontSize = 11.sp, color = AC.TextDim, maxLines = 1)
                 }
