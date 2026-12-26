@@ -7,7 +7,19 @@
 
 Androcalcio — report (aggiornato 26/12/2026: 0.9.191 / 200). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (26/12 mattina, VALE QUESTO)
+## COMANDO PER RIPARTIRE (26/12 pomeriggio, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "Modelli rifatti" e "0.9.191". Chiedi il si' di Marco sull'immagine `strumenti/anteprime/modelli_atleta.jpg` (ramo `feat/atleta`) e l'esito della prova sul telefono della 0.9.191. Dopo il si': portare i modelli nell'app (elenco "Manca"). Serve Opus.
+
+## Modelli rifatti (26/12, Opus): ramo `feat/atleta`, NON nell'app
+- **Marco ha bocciato i modelli di `feat/modelli`**: giocatori "assemblati", MakeHuman usato male, cane con pose impossibili. Aveva ragione: di MakeHuman c'era solo la testa. Quel ramo non va unito.
+- **Giocatori**: corpo intero MakeHuman, otto volti inventati, divisa ritagliata dal corpo e simulata come stoffa, girocollo, capelli a strati, pelle nuova. Circa 50-60 mila triangoli a giocatore (prima 44 mila).
+- **Biagio**: aggiunto il polso, ginocchio e garretto si piegano insieme, tutte le pose rifatte, limiti degli angoli controllati da `cane2.py`.
+- Tutto in `strumenti/partita_3d/atleta/` (vedi LEGGIMI.md).
+- **Provato**: solo immagini al banco e angoli di Biagio.
+- **Manca, dopo il si'**: portiere (guanti), Mister, arbitro; applauso e compenetrazioni con le mani nuove; piedi che strisciano; fluidita' e peso (versioni leggere da lontano); `scena.js`; retroHD di Biagio; versione, guida, traduzioni, banco, release.
+- **Difetti noti**: sponsor poco leggibile da lontano, capelli lunghi da rifinire dietro l'orecchio.
+
+## COMANDO PER RIPARTIRE (26/12 mattina, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.191" e "Decisioni di Marco" nella 0.9.190. E' su `main` e `feat/psicologo`. Chiedi l'esito della prova sul telefono (elenchi "NON provato" di 0.9.191 e 0.9.190) e il si' sull'immagine dei modelli nuovi (Biagio, volti, divise), se non c'e' ancora. Poi corpi e divise, poi rigori, parate e punizioni nel campo 3D: serve Opus. In alternativa blocco 2 della tattica, basta Sonnet.
 
 ## 0.9.191 / 200 (26/12, Opus): niente piu' pattinate, applauso, Biagio, cento battute
