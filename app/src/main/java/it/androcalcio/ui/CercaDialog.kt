@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.androcalcio.data.Player
 import it.androcalcio.data.Team
+import it.androcalcio.engine.Icone
 import it.androcalcio.engine.AllStar
 import it.androcalcio.engine.Market
 import it.androcalcio.ui.components.Avatar
@@ -79,13 +80,18 @@ fun CercaContenuto(squadre: List<Team>, giocatori: List<Player>, onClose: () -> 
     val nazioniTrovate = remember(chiave, nazioni) {
         if (!pronto) emptyList() else nazioni.filter { normalizzaRicerca(it).contains(chiave) }.take(6)
     }
-    val giocatoriTrovati = remember(chiave, giocatori, nomi) {
-        if (!pronto) emptyList() else giocatori.filter {
+    var soloIcone by rememberSaveable { mutableStateOf(false) }
+    val giocatoriTrovati = remember(chiave, giocatori, nomi, soloIcone) {
+        if (soloIcone) giocatori.filter { Icone.di(it.name) != null && (it.teamId in nomi || it.teamId == Market.SVINCOLATO_ID) && normalizzaRicerca(it.name).contains(chiave) }
+            .sortedByDescending { it.potential }
+        else if (!pronto) emptyList() else giocatori.filter {
             (it.teamId in nomi || it.teamId == Market.SVINCOLATO_ID) && normalizzaRicerca(it.name).contains(chiave)
         }.sortedByDescending { it.overall }.take(20)
     }
     OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), label = { Text("Nome di squadra, nazionale o giocatore") }, singleLine = true)
-    if (!pronto) Text("Scrivi almeno due lettere. Cerco in tutti i club.", color = AC.TextDim, fontSize = 12.sp)
+    it.androcalcio.ui.components.PcChip(soloIcone, { soloIcone = !soloIcone }, { Text("★ Icone") })
+    if (soloIcone) Text("I campioni del passato che ricominciano da ragazzi: tocca un nome per la scheda e l'offerta.", color = AC.TextDim, fontSize = 12.sp)
+    else if (!pronto) Text("Scrivi almeno due lettere. Cerco in tutti i club.", color = AC.TextDim, fontSize = 12.sp)
     else if (squadreTrovate.isEmpty() && nazioniTrovate.isEmpty() && giocatoriTrovati.isEmpty()) Text("Nessun risultato.", color = AC.TextDim, fontSize = 12.sp)
     if (squadreTrovate.isNotEmpty()) {
         SectionTitle("Squadre")

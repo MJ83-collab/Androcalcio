@@ -288,7 +288,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val primoAvvio = dao.teamCount() == 0
             if (primoAvvio) SeedData.insertInto(ctx, dao)
             if (dao.allTeams().none { it.nazione == "Giappone" }) SeedData.insertGiappone(ctx, dao)
-            if (primoAvvio) { SeedData.insertEuropa(ctx, dao); arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size) }   // v0.7: solo carriere nuove, non i salvataggi esistenti
+            if (primoAvvio) SeedData.insertEuropa(ctx, dao)   // v0.7: solo carriere nuove, non i salvataggi esistenti
+            iconeSubito(avvisa = !primoAvvio)                 // 26/12 sera: le icone ci sono anche nelle carriere e nei salvataggi vecchi (dopo Carica l'app riparte e passa di qui)
             withContext(Dispatchers.IO) { assicuraAllStar() }
             caricaFormaPrezzi()
         }
@@ -1968,6 +1969,18 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val nuove = it.androcalcio.engine.Icone.arrivano(dao.allTeams(), arrivate, presenti, quante, kotlin.random.Random.Default)
         if (nuove.isNotEmpty()) dao.insertPlayers(nuove)
         dao.setStato(Stato(k, it.androcalcio.engine.Icone.encode(arrivate + presenti + nuove.map { p -> p.name })))
+    }
+
+    /**
+     * Fa arrivare tutte le icone che mancano (26/12 sera, richiesta di Marco): carriere già iniziate, salvataggi caricati e partite importate.
+     * Non tocca chi c'è già; chi è arrivato e si è ritirato non torna.
+     */
+    private suspend fun iconeSubito(avvisa: Boolean) {
+        val I = it.androcalcio.engine.Icone
+        val prima = I.decode(dao.stato(I.CHIAVE)).size
+        db.withTransaction { arrivanoIcone(I.TUTTE.size) }
+        val nuove = I.decode(dao.stato(I.CHIAVE)).size - prima
+        if (avvisa && nuove > 0) salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, "Sono arrivate $nuove icone, ragazzi di 15 anni con un grande futuro: le trovi in Cerca › Icone.", "MERCATO")))
     }
 
     private suspend fun assicuraAllStar() {
@@ -5265,6 +5278,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     0 -> try {
                         // un blocco unico: se qualcosa va storto il database resta com'era
                         importaAtomico { DataIO.import(dao, DataIO.soloDati(customFile.readText())) }
+                        iconeSubito(avvisa = false)
                         // carriera nuova: squadra, stagione e scelte in memoria ripartono da zero
                         applicaStatoReset(dao.stato("avatar").orEmpty())
                         _notice.value = "Dati personalizzati caricati."
@@ -5324,8 +5338,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             SeedData.insertInto(ctx, dao)
             SeedData.insertGiappone(ctx, dao)
             SeedData.insertEuropa(ctx, dao)
-            arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size)
         }
+        arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size)
         assicuraAllStar()
         assegnaNumeri(0L)
         return avatar
@@ -5413,6 +5427,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("vuoto")
                 val n = importaAtomico { DataIO.importEditor(dao, text) }
+                iconeSubito(avvisa = false)
                 _notice.value = "Importate $n squadre dal database editor."
             } catch (e: Exception) {
                 _notice.value = "File editor non valido: nessuna modifica."
@@ -5426,6 +5441,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("vuoto")
                 val n = importaAtomico { DataIO.import(dao, text) }
+                iconeSubito(avvisa = true)
                 _notice.value = "Importate $n squadre."
             } catch (e: Exception) {
                 _notice.value = "File non valido: nessuna modifica."
