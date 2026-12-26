@@ -48,11 +48,11 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                     onDimettiti: () -> Unit = {}, onTifoserie: () -> Unit = {}) {
     var confermaDimissioni by remember { mutableStateOf(false) }
     if (team == null) return
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        PcButton("Tifoserie: curva, rivalità, scioperi", onTifoserie, Modifier.fillMaxWidth())
+    val conOfferte = c.offerte.isNotEmpty()
+    // 26/12 (Marco): pagine da sfogliare a sinistra e a destra
+    it.androcalcio.ui.components.Pagine(listOf("Fiducia", "Fondi", "Sponsor") + (if (conOfferte) listOf("Panchine (${c.offerte.size})") else emptyList())) { pagina -> it.androcalcio.ui.components.PaginaScorrevole {
+        if (pagina == 0) {
+        PcButton("Tifoserie: curva, gemellaggi, rivalità", onTifoserie, Modifier.fillMaxWidth())
         PcButton("Dimettiti e cambia squadra", { confermaDimissioni = true }, Modifier.fillMaxWidth())
         if (confermaDimissioni) {
             AlertDialog(
@@ -84,7 +84,8 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                     Modifier.padding(10.dp), color = AC.Danger, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        GlassCard(Modifier.fillMaxWidth()) {
+        }
+        if (pagina == 1) GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionTitle("Richiesta fondi")
                 Text(
@@ -105,7 +106,7 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                 }
             }
         }
-        GlassCard(Modifier.fillMaxWidth()) {
+        if (pagina == 2) GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionTitle("Sponsor (${c.sponsor.size}/${Sponsors.MAX_ATTIVI})")
                 if (c.sponsor.isEmpty()) Text("Nessun contratto attivo.", color = AC.TextDim, style = MaterialTheme.typography.bodySmall)
@@ -131,7 +132,7 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                 }
             }
         }
-        if (c.offerte.isNotEmpty()) {
+        if (pagina == 3 && conOfferte) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionTitle("Offerte di panchina")
@@ -150,7 +151,7 @@ fun DirigenzaScreen(team: Team?, c: ClubState, teams: List<Team>, onRequest: (St
                 }
             }
         }
-    }
+    } }
 }
 
 /** Scheda "Proprietà" (sola lettura): tipo, parametri e che cosa chiede il proprietario. Si modifica dall'editor. */

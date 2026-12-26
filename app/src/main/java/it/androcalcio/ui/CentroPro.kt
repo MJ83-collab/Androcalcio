@@ -70,19 +70,11 @@ fun CentroProScreen(vm: AndrocalcioViewModel, apri: (Screen) -> Unit) {
     val club by vm.club.collectAsStateWithLifecycle()
     val advice by vm.assistantAdvice.collectAsStateWithLifecycle()
     val pos by vm.posizioneOggi.collectAsStateWithLifecycle()
-    var scheda by remember { mutableStateOf(Scheda.DATI) }
     LaunchedEffect(team?.id) { vm.caricaPro(); vm.aggiornaExtra() }
     LaunchedEffect(ex.giornata, pos) { vm.proVerifica(ex.giornata, pos) }
 
-    Column(Modifier.fillMaxSize()) {
-        androidx.compose.foundation.lazy.LazyRow(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items(Scheda.values().toList()) { s ->
-                PcChip(scheda == s, { scheda = s }, { Text(s.nome, fontSize = 12.sp) })
-            }
-        }
+    it.androcalcio.ui.components.Pagine(Scheda.values().map { it.nome }) { qui ->
+        val scheda = Scheda.values()[qui]
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (scheda) {
                 Scheda.DATI -> {

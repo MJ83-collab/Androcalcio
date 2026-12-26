@@ -56,7 +56,11 @@ fun AllenamentoScreen(
     fun allenatore(spec: String) = staff.firstOrNull { it.role == Staffing.TECNICO && it.specialita == spec }
     fun occupati(spec: String) = attivi.values.count { it == Fondamentali.perSpec(spec)?.attr }
 
+    val reparti = listOf("P" to "Portieri", "D" to "Difensori", "C" to "Mediani", "A" to "Attaccanti").filter { (r, _) -> players.any { it.role == r } }
+    // 26/12 (Marco): pagine da sfogliare a sinistra e a destra, una per reparto
+    it.androcalcio.ui.components.Pagine(listOf("Programma") + reparti.map { it.second }) { pagina ->
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (pagina == 0) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Allenamento", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
@@ -80,9 +84,9 @@ fun AllenamentoScreen(
                 "Tocca un posto vacante per assumere dallo Staff.", style = MaterialTheme.typography.bodySmall, color = AC.TextDim)
         }
 
-        listOf("P" to "Portieri", "D" to "Difensori", "C" to "Mediani", "A" to "Attaccanti").forEach { (r, titolo) ->
+        } else {
+            val (r, titolo) = reparti.getOrNull(pagina - 1) ?: return@LazyColumn
             val gruppo = players.filter { it.role == r }.sortedByDescending { it.overall }
-            if (gruppo.isEmpty()) return@forEach
             item { SectionTitle(titolo) }
             item {
                 PaperPanel(Modifier.fillMaxWidth()) {
@@ -106,9 +110,11 @@ fun AllenamentoScreen(
                     }
                 }
             }
-            val p = gruppo.firstOrNull { it.id == scelto } ?: return@forEach
-            item { SchedaParametri(p, attivi[p.id], ::allenatore, ::occupati, onAssegna) }
+            gruppo.firstOrNull { it.id == scelto }?.let { p ->
+                item { SchedaParametri(p, attivi[p.id], ::allenatore, ::occupati, onAssegna) }
+            }
         }
+    }
     }
 }
 

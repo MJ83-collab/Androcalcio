@@ -147,13 +147,8 @@ fun ProfiloContenuto(s: AndrocalcioViewModel.SchedaAllenatore) {
 /** Schermata Profilo allenatore: il tuo profilo e la ricerca di una nuova panchina. */
 @Composable
 fun ProfiloAllenatoreScreen(vm: AndrocalcioViewModel, teamId: Long) {
-    var tab by remember { mutableIntStateOf(0) }
     var giro by remember { mutableIntStateOf(0) }
-    Column {
-        TabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("Profilo") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("Cerca lavoro") })
-        }
+    it.androcalcio.ui.components.Pagine(listOf("Profilo", "Cerca lavoro")) { tab ->
         if (tab == 0) {
             val s by produceState<AndrocalcioViewModel.SchedaAllenatore?>(null, teamId) { value = vm.schedaAllenatore(teamId) }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

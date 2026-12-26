@@ -46,6 +46,7 @@ fun SquadraSchedaDialog(t: Team, carica: suspend (Team) -> InfoSquadra, onClose:
                     Text("Capitano: ${i.capitano?.let { "${it.name} (${it.overall})" } ?: "—"}", i.capitano?.let { cap -> Modifier.apriScheda(cap) } ?: Modifier)
                     Text("👔 Scheda dell'allenatore ⓘ", Modifier.apriAllenatore(t.id), color = AC.Accent)
                     i.rivale?.let { Text("Derby con $it", color = AC.Danger) }
+                    if (i.gemelle.isNotEmpty()) Text("🤝 Gemellata con: ${i.gemelle.joinToString(", ")}", color = AC.Ok)
                 }
             }
         },

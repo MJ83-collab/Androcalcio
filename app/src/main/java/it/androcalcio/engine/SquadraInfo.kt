@@ -15,7 +15,9 @@ data class InfoSquadra(
     val monteIngaggi: Long,
     val ruoliCarenti: List<String>,
     val capitano: Player?,
-    val rivale: String?
+    val rivale: String?,
+    /** 26/12: squadre gemellate. */
+    val gemelle: List<String> = emptyList()
 )
 
 object SquadraInfo {

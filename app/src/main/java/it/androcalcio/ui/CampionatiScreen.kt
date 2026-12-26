@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.androcalcio.ui.components.sfoglia
 import it.androcalcio.AndrocalcioViewModel
 import it.androcalcio.data.MatchResult
 import it.androcalcio.data.Team
@@ -87,7 +88,7 @@ fun CampionatiScreen(
                 listOf("Classifica", "Risultati", "Marcatori").forEachIndexed { i, n -> PcChip(tab == i, { tab = i }, { Text(n) }) }
             }
             val v = vista
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().sfoglia(listOf(0, 1, 2), tab) { tab = it }.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 when {
                     v == null -> Text("Carico…", color = AC.TextDim)
                     tab == 0 -> {

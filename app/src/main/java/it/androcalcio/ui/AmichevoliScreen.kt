@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.androcalcio.data.MatchResult
 import it.androcalcio.data.Team
+import it.androcalcio.engine.AllStar
 import it.androcalcio.engine.Friendlies
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -52,8 +53,28 @@ fun AmichevoliScreen(
     onChiudi: () -> Unit,
     inviti: List<Long> = emptyList(),
     onInvito: (Long) -> Unit = {},
-    forza: Map<Long, Int> = emptyMap()
+    forza: Map<Long, Int> = emptyMap(),
+    onDalVivo: (Long) -> Unit = {},
+    gemelle: List<String> = emptyList()
 ) {
+    // 26/12: un'amichevole fissata si può giocare dal vivo, come le partite di campionato
+    var daGiocare by androidx.compose.runtime.remember { mutableStateOf<MatchResult?>(null) }
+    daGiocare?.let { m ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        fun via(in3D: Boolean, gioco: Boolean) { daGiocare = null; it.androcalcio.engine.ModoPartita.giocaTutto = gioco; Vista3D.imposta(ctx, in3D); onDalVivo(m.id) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { daGiocare = null },
+            title = { Text("Amichevole dal vivo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PcButton("Guarda in 2D", { via(false, false) }, Modifier.fillMaxWidth())
+                    PcButton("Guarda in 3D", { via(true, false) }, Modifier.fillMaxWidth())
+                    PcButton("Gioca in 3D", { via(true, true) }, Modifier.fillMaxWidth(), main = true)
+                }
+            },
+            confirmButton = {}, dismissButton = { androidx.compose.material3.TextButton({ daGiocare = null }) { Text("Annulla") } }
+        )
+    }
     val nazioni = teams.map { it.nazione }.distinct()
     var nazione by rememberSaveable { mutableStateOf(team.nazione) }
     val nat = if (nazione in nazioni) nazione else team.nazione
@@ -79,7 +100,7 @@ fun AmichevoliScreen(
                 HeadCell("N°", AC.PaperText, Modifier.width(24.dp))
                 HeadCell("AVVERSARIO", AC.PaperText, Modifier.weight(1f), TextAlign.Start)
                 HeadCell("DOVE", AC.ColBlue, Modifier.width(62.dp))
-                HeadCell("STATO", AC.ColGreen, Modifier.width(62.dp))
+                HeadCell("STATO", AC.ColGreen, Modifier.width(76.dp))
             }
             if (amichevoli.isEmpty()) PaperRow(0) { Text("Nessuna amichevole fissata.", color = AC.PaperText, fontSize = 12.sp) }
             amichevoli.sortedBy { it.round }.forEachIndexed { i, m ->
@@ -90,17 +111,26 @@ fun AmichevoliScreen(
                     if (avv != null) FlagBox(avv.nazione, Modifier.size(width = 20.dp, height = 13.dp))
                     Text("  " + (avv?.name.orEmpty()), Modifier.weight(1f), maxLines = 1, fontSize = 12.sp, color = AC.PaperText, fontWeight = FontWeight.Bold)
                     Text(if (casa) "in casa" else "trasferta", Modifier.width(62.dp), textAlign = TextAlign.Center, fontSize = 11.sp, color = AC.ColBlue)
-                    Text(if (m.played) "${m.homeGoals}-${m.awayGoals}" else "da giocare", Modifier.width(62.dp), textAlign = TextAlign.Center,
-                        fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = if (m.played) AC.ColGreen else AC.ColOrange)
+                    if (m.played) Text("${m.homeGoals}-${m.awayGoals}", Modifier.width(76.dp), textAlign = TextAlign.Center, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AC.ColGreen)
+                    else Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { PcButton("Gioca", { daGiocare = m }, compatto = true, main = true) }
                 }
             }
         }
-        if (amichevoli.any { !it.played }) PcButton("Gioca le amichevoli fissate", onGioca, Modifier.fillMaxWidth())
+        if (amichevoli.any { !it.played }) PcButton("Simula tutte le amichevoli fissate", onGioca, Modifier.fillMaxWidth())
         val daInvito = inviti.mapNotNull { id -> teams.firstOrNull { it.id == id } }.filter { o -> amichevoli.none { it.homeTeamId == o.id || it.awayTeamId == o.id } }
         if (daInvito.isNotEmpty()) {
             Text("Inviti ricevuti questo mese", style = MaterialTheme.typography.labelLarge, color = AC.Text)
             daInvito.forEach { o -> PcButton("Accetta l'invito di ${o.name}", { onInvito(o.id) }, Modifier.fillMaxWidth()) }
         }
+
+        // Scorciatoie (26/12): le leggende e le squadre gemellate, senza cercarle fra le nazioni
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (AllStar.NAZIONE in nazioni) PcButton("⭐ Sfida le All Star", { nazione = AllStar.NAZIONE; campionato = "" }, Modifier.weight(1f), main = nat == AllStar.NAZIONE)
+            teams.firstOrNull { it.name in gemelle && it.id !in prenotate }?.let { g ->
+                if (liberi > 0) PcButton("🤝 Festa con ${g.name}", { onRichiedi(g.id) }, Modifier.weight(1f))
+            }
+        }
+        if (nat == AllStar.NAZIONE) Text("Una squadra di leggende per ogni decennio: accettano sempre.", fontSize = 11.sp, color = AC.TextDim)
 
         Text("1. Nazione", style = MaterialTheme.typography.labelLarge, color = AC.Text)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -125,7 +155,7 @@ fun AmichevoliScreen(
                 items(squadre, key = { it.id }) { t ->
                     PaperRow(squadre.indexOf(t)) {
                         FlagBox(t.nazione, Modifier.size(width = 20.dp, height = 13.dp))
-                        Text("  " + t.name, Modifier.weight(1f), maxLines = 1, fontSize = 12.sp, color = AC.PaperText, fontWeight = FontWeight.Bold)
+                        Text((if (t.name in gemelle) " 🤝 " else "  ") + t.name, Modifier.weight(1f), maxLines = 1, fontSize = 12.sp, color = AC.PaperText, fontWeight = FontWeight.Bold)
                         val f = forza[t.id]; val mia = forza[team.id]
                         Text(f?.toString() ?: "–", Modifier.width(44.dp), textAlign = TextAlign.Center, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
                             color = if (f == null || mia == null) AC.PaperText else if (f > mia + 2) AC.ColEn else if (f < mia - 2) AC.ColGreen else AC.ColOrange)

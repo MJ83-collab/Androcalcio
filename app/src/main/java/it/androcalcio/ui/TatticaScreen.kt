@@ -312,6 +312,7 @@ fun TatticaScreen(
             }
         }
         item {
+            if (!soloExtra) {      // nella Tattica a pagine stanno già in Attacco, Difesa e Calci piazzati
             SectionTitle("Pressing")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Pressing.values().forEach { p -> PcChip(press == p, { onPress(p) }, { Text(p.label) }) }
@@ -334,6 +335,7 @@ fun TatticaScreen(
                 it.androcalcio.engine.SchemaPiazzati.values().forEach { s -> PcChip(schema == s, { onSchema(s) }, { Text(s.label) }) }
             }
             Text(schema.descrizione, color = AC.TextDim, fontSize = 12.sp)
+            }
             SectionTitle("Cambio programmato")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0 to "Spento", 60 to "60'", 70 to "70'", 80 to "80'").forEach { (m, l) -> PcChip(cambioPronto == m, { onCambioPronto(m) }, { Text(l) }) }
@@ -346,6 +348,7 @@ fun TatticaScreen(
                     PcChip(on, { onCambioCond(if (on) cambioCond and bit.inv() else cambioCond or bit) }, { Text(l) }, Modifier.fillMaxWidth())
                 }
             }
+            if (!soloExtra) {
             SectionTitle("Trappola del fuorigioco")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PcChip(!trappola, { onTrappola(false) }, { Text("No") })
@@ -353,6 +356,7 @@ fun TatticaScreen(
             }
             Text(if (line != DefLine.ALTA) "Funziona solo con la linea alta." else "Ferma molte azioni, ma se salta l'avversario va in porta da solo.",
                 color = AC.TextDim, fontSize = 12.sp)
+            }
             SectionTitle("Premio partita")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PcChip(!premio, { onPremio(false) }, { Text("Nessuno") })

@@ -188,6 +188,7 @@ import it.androcalcio.engine.Youths
 import it.androcalcio.engine.Market
 import it.androcalcio.engine.OfferResult
 import it.androcalcio.engine.InfoSquadra
+import it.androcalcio.engine.Gemellaggi
 import it.androcalcio.engine.Rivalita
 import it.androcalcio.engine.Missioni
 import it.androcalcio.data.PlayerStat
@@ -1650,9 +1651,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         if (gf > gs) { inc("c_vittorie"); if (derby) inc("c_derby") }
         // Tifoserie: rivalità che cresce con gli incontri, coreografia automatica della curva di casa
         val punteggiPrima = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))
-        val rivaleAttuale = Tifoserie.rivale(me.name, punteggiPrima)
-        val conRivale = rivaleAttuale?.first == opp.name
-        dao.setStato(Stato(Tifoserie.KEY_RIVALI, Tifoserie.encodePunteggi(Tifoserie.aggiorna(punteggiPrima, opp.name, gf, gs))))
+        val amici = gemellaggi()
+        val gemella = Gemellaggi.gemellate(me.name, opp.name, amici)   // 26/12: con gli amici la rivalità non cresce
+        val conRivale = Tifoserie.rivale(me.name, punteggiPrima, Gemellaggi.di(me.name, amici))?.first == opp.name
+        if (!gemella) dao.setStato(Stato(Tifoserie.KEY_RIVALI, Tifoserie.encodePunteggi(Tifoserie.aggiorna(punteggiPrima, opp.name, gf, gs))))
         val tifosi = dao.statoInt(StatoKeys.TIFOSI)
         val curvaCasa = if (mioHome) Tifoserie.curva(me.name, me.shortName) else Tifoserie.curva(opp.name, opp.shortName)
         val passioneCasa = if (mioHome) Tifoserie.passione(tifosi, me.stadiumCapacity) else 60
@@ -1665,9 +1667,10 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA,
                 "$curvaCasa in sciopero: curva vuota e nessun coro" + (if (scioperoPrima > 1) " (ancora ${scioperoPrima - 1} giornate)." else ", da domani si torna allo stadio."), "DIRIGENZA")))
         } else {
-            val coreo = Tifoserie.coreografia(curvaCasa, passioneCasa, conRivale, derby, kotlin.random.Random.Default)
+            val coreo = if (gemella) Gemellaggi.coreografia(curvaCasa, passioneCasa, kotlin.random.Random.Default)
+                else Tifoserie.coreografia(curvaCasa, passioneCasa, conRivale, derby, kotlin.random.Random.Default)
             val miei = dao.playersOnce(me.id)
-            val delta = if (mioHome) coreo.moraleCasa else if (conRivale) -coreo.pressioneOspiti else 0
+            val delta = if (mioHome) coreo.moraleCasa else if (gemella) Gemellaggi.MORALE else if (conRivale) -coreo.pressioneOspiti else 0
             if (delta != 0 && miei.isNotEmpty()) dao.updatePlayers(miei.map { it.copy(morale = (it.morale + delta).coerceIn(0, 100)) })
             if (coreo.multa > 0) dao.team(me.id).let { dao.updateTeam(it.copy(budget = it.budget - coreo.multa)) }
             salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, coreo.testo, "DIRIGENZA")))
@@ -1685,7 +1688,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val curvaMia = Tifoserie.curva(me.name, me.shortName)
         val penPrezzi = if (mioHome) Tifoserie.penalitaPrezzi(me.ticketPrice.toLong(),
             dao.teamsOfLeague(me.nazione, me.campionato).map { it.ticketPrice.toLong() }.average().toLong()) else 0
-        val es = Tifoserie.dopoPartita(umoreCurva(), dao.statoInt(Tifoserie.KEY_SERIE), gf, gs, derby, penPrezzi,
+        val es = Tifoserie.dopoPartita(umoreCurva() + (if (gemella) Gemellaggi.sconto(gf, gs) else 0), dao.statoInt(Tifoserie.KEY_SERIE), gf, gs, derby, penPrezzi,
             dao.statoInt(Tifoserie.KEY_SCIOPERO) > 0, curvaMia)
         dao.setStato(Stato(Tifoserie.KEY_UMORE, es.umore.toString()))
         dao.setStatoInt(Tifoserie.KEY_SERIE, es.serie)
@@ -2438,6 +2441,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 if (pari()) avviso("Parità: passa la squadra meglio piazzata in campionato.")
             }
         }
+        if (mr == null && gs == null) chiudiAmichevole(i)
         _live.value = _live.value?.copy(saved = true, tick = i.tick + 1, esito = esito, rigori = serie)
     }
 
@@ -2799,7 +2803,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         // Con reputazione alta il club chiede un po' meno. Le contropartite valgono come soldi (lavoro 5)
         val valoreContro = MercatoMondo.valoreTotale(0L, contro)
         val price = soldi + valoreContro
-        val d = Market.richiestaClub(p, dao.statoInt(StatoKeys.REPUTAZIONE))
+        val gemella = dao.allTeams().firstOrNull { it.id == p.teamId }?.let { Gemellaggi.gemellate(buyer.name, it.name, gemellaggi()) } == true
+        val d = Market.richiestaClub(p, dao.statoInt(StatoKeys.REPUTAZIONE)) * (if (gemella) 100 - Gemellaggi.SCONTO_MERCATO else 100) / 100   // società gemellata: chiede meno
         val squadraVenditrice = dao.playersOnce(p.teamId)
         val titolareChiave = squadraVenditrice.sortedByDescending { it.overall }.take(3).any { it.id == p.id }
         return when {
@@ -2980,7 +2985,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         // Curva: un big fa festa, un giocatore preso da un club rivale no
         val venditore = runCatching { dao.team(p.teamId) }.getOrNull()
         val daRivale = venditore != null && venditore.id != buyer.id &&
-            (Rivalita.isDerby(buyer.name, venditore.name) || Tifoserie.rivale(buyer.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)))?.first == venditore.name)
+            (Rivalita.isDerby(buyer.name, venditore.name) || Tifoserie.rivale(buyer.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)), Gemellaggi.di(buyer.name, gemellaggi()))?.first == venditore.name)
         val ev = Tifoserie.acquisto(p.name, p.overall, daRivale)
         if (ev.delta != 0) dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + ev.delta).coerceIn(0, 100).toString()))
         ev.testo?.let { note += it.removeSuffix("."); logTifo(Tifoserie.EV_MERCATO, it) }
@@ -3062,19 +3067,83 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     data class TifoStato(
         val curva: String = "", val umore: Int = Tifoserie.UMORE_INIZIALE, val sciopero: Int = 0, val serie: Int = 0,
         val passione: Int = 0, val rivali: List<Pair<String, Int>> = emptyList(), val rivaleAttuale: Pair<String, Int>? = null,
-        val storico: List<Tifoserie.VoceStorico> = emptyList(), val eventi: List<Tifoserie.VoceStorico> = emptyList()
+        val storico: List<Tifoserie.VoceStorico> = emptyList(), val eventi: List<Tifoserie.VoceStorico> = emptyList(),
+        /** 26/12: squadre gemellate e squadre a cui si può proporre (con la probabilità del sì). */
+        val amiche: List<String> = emptyList(), val proposte: List<PropostaGemella> = emptyList()
     )
+    data class PropostaGemella(val squadra: Team, val probabilita: Int, val attesa: Int)
+
+    // ---- Gemellaggi (26/12, richiesta di Marco): regole in engine/Gemellaggi ----
+    private suspend fun gemellaggi(): Gemellaggi.Stato = Gemellaggi.decode(dao.stato(Gemellaggi.KEY))
+
+    /** Le squadre gemellate con la mia, sempre aggiornate. */
+    val gemelleMie: StateFlow<List<String>> = combine(selectedTeam, osserva("stato") { gemellaggi() }) { t, s -> t?.let { Gemellaggi.di(it.name, s) }.orEmpty() }
+        .sicuro().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private suspend fun proposteGemellaggio(me: Team, s: Gemellaggi.Stato, punti: Map<String, Int>): List<PropostaGemella> {
+        val umore = umoreCurva(); val oggi = oggiEpoch(); val no = Gemellaggi.decodeNo(dao.stato(Gemellaggi.KEY_NO))
+        val mia = Tifoserie.rivale(me.name, punti, Gemellaggi.di(me.name, s))?.first
+        return dao.allTeams().filter { it.id != me.id && !AllStar.isAllStar(it) }.map { t ->
+            PropostaGemella(t, Gemellaggi.probabilita(me.name, t.name, umore, punti[t.name] ?: 0, t.nazione == me.nazione, s, mia), Gemellaggi.attesa(no, t.name, oggi))
+        }.filter { it.probabilita > 0 }.sortedWith(compareBy({ it.squadra.nazione != me.nazione }, { it.squadra.campionato != me.campionato }, { it.squadra.name }))
+    }
+
+    /** Propone il gemellaggio a un'altra curva: può dire di no, e allora si aspetta un po' prima di riprovare. */
+    fun proponiGemellaggio(altra: Team) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val me = selectedTeam.value ?: return@launch
+        val s = gemellaggi()
+        if (Gemellaggi.di(me.name, s).size >= Gemellaggi.MAX) { _notice.value = "La curva ha già ${Gemellaggi.MAX} gemellaggi: prima sciogline uno."; return@launch }
+        val p = proposteGemellaggio(me, s, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))).firstOrNull { it.squadra.id == altra.id } ?: return@launch
+        if (p.attesa > 0) { _notice.value = "${altra.name} ha già detto no: riprova tra ${p.attesa} giorni."; return@launch }
+        val testo = if (kotlin.random.Random.nextInt(100) < p.probabilita) {
+            dao.setStato(Stato(Gemellaggi.KEY, Gemellaggi.encode(Gemellaggi.aggiungi(s, me.name, altra.name))))
+            dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + Gemellaggi.UMORE_NUOVO).coerceIn(0, 100).toString()))
+            "Nuovo gemellaggio: ${me.name} e ${altra.name} si scambiano le sciarpe (umore della curva +${Gemellaggi.UMORE_NUOVO})."
+        } else {
+            dao.setStato(Stato(Gemellaggi.KEY_NO, Gemellaggi.encodeNo(Gemellaggi.decodeNo(dao.stato(Gemellaggi.KEY_NO)) + (altra.name to oggiEpoch()))))
+            "La curva di ${altra.name} ha detto no al gemellaggio. Si può riprovare tra ${Gemellaggi.ATTESA} giorni."
+        }
+        chiudiGemellaggio(testo)
+    } }
+
+    fun sciogliGemellaggio(altra: String) { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
+        val me = selectedTeam.value ?: return@launch
+        val s = gemellaggi()
+        if (!Gemellaggi.gemellate(me.name, altra, s)) return@launch
+        dao.setStato(Stato(Gemellaggi.KEY, Gemellaggi.encode(Gemellaggi.togli(s, me.name, altra))))
+        dao.setStato(Stato(Gemellaggi.KEY_NO, Gemellaggi.encodeNo(Gemellaggi.decodeNo(dao.stato(Gemellaggi.KEY_NO)) + (altra to oggiEpoch()))))
+        dao.setStato(Stato(Tifoserie.KEY_UMORE, (umoreCurva() + Gemellaggi.UMORE_ROTTO).coerceIn(0, 100).toString()))
+        chiudiGemellaggio("Gemellaggio con $altra sciolto: la curva non l'ha presa bene (umore ${Gemellaggi.UMORE_ROTTO}).")
+    } }
+
+    private suspend fun chiudiGemellaggio(testo: String) {
+        _notice.value = "🤝 $testo"
+        logTifo(Tifoserie.EV_CORO, testo)
+        salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.PARTITA, testo, "DIRIGENZA")))
+        caricaTifo()
+    }
+
+    /** Amichevole con una squadra gemellata: è una festa. Restituisce l'incasso in più. */
+    private suspend fun festaGemellaggio(me: Team, avversari: List<Team>, incasso: Map<Long, Long>): Long {
+        val s = gemellaggi(); val amiche = avversari.filter { Gemellaggi.gemellate(me.name, it.name, s) }
+        if (amiche.isEmpty()) return 0L
+        dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + Gemellaggi.FESTA_TIFOSI * amiche.size)
+        logTifo(Tifoserie.EV_CORO, "Festa del gemellaggio con ${amiche.joinToString { it.name }}: cori insieme e tifosi in più.")
+        return amiche.sumOf { incasso[it.id] ?: 0L } * Gemellaggi.FESTA_INCASSO / 100
+    }
     private val _tifo = MutableStateFlow(TifoStato())
     val tifo: StateFlow<TifoStato> = _tifo
 
     fun caricaTifo() { viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
         val me = selectedTeam.value ?: return@launch
         val punt = Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI))
-        val rivali = punt.entries.sortedByDescending { it.value }.take(5).map { it.key to it.value }
+        val amici = gemellaggi(); val amiche = Gemellaggi.di(me.name, amici)
+        val rivali = punt.entries.filter { it.key !in amiche }.sortedByDescending { it.value }.take(5).map { it.key to it.value }
         _tifo.value = TifoStato(
             curva = Tifoserie.curva(me.name, me.shortName), umore = umoreCurva(), sciopero = dao.statoInt(Tifoserie.KEY_SCIOPERO),
             serie = dao.statoInt(Tifoserie.KEY_SERIE), passione = Tifoserie.passione(dao.statoInt(StatoKeys.TIFOSI), me.stadiumCapacity),
-            rivali = rivali, rivaleAttuale = Tifoserie.rivale(me.name, punt),
+            rivali = rivali, rivaleAttuale = Tifoserie.rivale(me.name, punt, amiche),
+            amiche = amiche, proposte = proposteGemellaggio(me, amici, punt),
             storico = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_STORICO)).reversed(),
             eventi = Tifoserie.decodeStorico(dao.stato(Tifoserie.KEY_EVENTI)).reversed()
         )
@@ -3428,7 +3497,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             monteIngaggi = ps.sumOf { it.salary },
             ruoliCarenti = SquadraInfo.ruoliCarenti(ps),
             capitano = SquadraInfo.capitano(ps),
-            rivale = Rivalita.rivaleDi(t.name)
+            rivale = Rivalita.rivaleDi(t.name),
+            gemelle = Gemellaggi.di(t.name, gemellaggi())
         )
     }
 
@@ -6782,11 +6852,12 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
             val opp = dao.allTeams().firstOrNull { it.id == opponentId } ?: return@launch
             val strength = strengthOf()
-            if (!AllStar.isAllStar(opp) && !Friendlies.accepts(strength[me.id] ?: 0.0, strength[opp.id] ?: 0.0, kotlin.random.Random.Default)) {
+            val gemella = Gemellaggi.gemellate(me.name, opp.name, gemellaggi())   // gli amici accettano sempre
+            if (!gemella && !AllStar.isAllStar(opp) && !Friendlies.accepts(strength[me.id] ?: 0.0, strength[opp.id] ?: 0.0, kotlin.random.Random.Default)) {
                 _notice.value = "${opp.name} ha rifiutato l'amichevole."; return@launch
             }
             dao.insertMatches(listOf(Friendlies.fixture(me.id, opp.id, booked.size, s)))
-            _notice.value = "${opp.name} ha accettato: amichevole fissata."
+            _notice.value = if (gemella) "🤝 ${opp.name} è gemellata: festa del gemellaggio fissata." else "${opp.name} ha accettato: amichevole fissata."
         }
     }
 
@@ -6811,13 +6882,14 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val booked = dao.matchesOnce(Friendlies.key(me.id), s).toMutableList()
             val forza = strengthOf()
             val mia = forza[me.id] ?: 0.0
+            val amiche = Gemellaggi.di(me.name, gemellaggi())      // prima le squadre gemellate, poi quelle di forza simile
             val candidati = dao.allTeams().filter { it.id != me.id && it.nazione == me.nazione && !AllStar.isAllStar(it) }
-                .sortedBy { Math.abs((forza[it.id] ?: 0.0) - mia) }.toMutableList()
+                .sortedWith(compareBy({ it.name !in amiche }, { Math.abs((forza[it.id] ?: 0.0) - mia) })).toMutableList()
             var fissate = 0
             for (opp in candidati) {
                 if (booked.size >= Friendlies.COUNT) break
                 if (booked.any { it.homeTeamId == opp.id || it.awayTeamId == opp.id }) continue
-                if (!Friendlies.accepts(mia, forza[opp.id] ?: 0.0, kotlin.random.Random.Default)) continue
+                if (opp.name !in amiche && !Friendlies.accepts(mia, forza[opp.id] ?: 0.0, kotlin.random.Random.Default)) continue
                 val m = Friendlies.fixture(me.id, opp.id, booked.size, s)
                 dao.insertMatches(listOf(m)); booked += m; fissate++
             }
@@ -6855,6 +6927,51 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun incassoAmichevole(t: Team): Long = t.stadiumCapacity.toLong() * t.ticketPrice * 7 / 10
+
+    /** 26/12: amichevole in corso dal vivo (null = nessuna). Prima si potevano solo simulare. */
+    private var amicaLive: MatchResult? = null
+
+    /** Gioca dal vivo (2D o 3D) un'amichevole già fissata, anche contro le All Star. */
+    fun giocaAmichevoleLive(id: Long) {
+        lavoroLungo("Preparazione dell'amichevole…") {
+            val t = selectedTeam.value ?: return@lavoroLungo
+            val m = dao.matchesOnce(Friendlies.key(t.id), _season.value).firstOrNull { it.id == id && !it.played } ?: return@lavoroLungo
+            ripristinaAllStar()
+            val squadre = squadreInGioco(t, listOf(m))
+            val h = squadre[m.homeTeamId] ?: return@lavoroLungo
+            val a = squadre[m.awayTeamId] ?: return@lavoroLungo
+            amicaLive = m
+            _live.value = buildLive(h, a, h.id == t.id, null)
+            startTicker()
+        }
+    }
+
+    /** Fine dell'amichevole dal vivo: risultato, incasso, stanchezza e infortuni come in quelle simulate. Non tocca classifica, forma e statistiche. */
+    private suspend fun chiudiAmichevole(i: LiveInfo) {
+        val m = amicaLive ?: return
+        amicaLive = null
+        val me = selectedTeam.value ?: return
+        val r = i.m.report()
+        dao.updateMatch(m.copy(homeGoals = r.homeGoals, awayGoals = r.awayGoals, played = true))
+        val staffBy = dao.allStaff().groupBy { it.teamId }; val rng = kotlin.random.Random.Default
+        for (id in listOf(m.homeTeamId, m.awayTeamId)) {
+            val giocato = if (id == m.homeTeamId) r.homePlayed else r.awayPlayed
+            val prima = dao.playersOnce(id)
+            val dopo = Medical.afterMatch(prima, giocato, Staffing.cura(staffBy, id), rng, planFor(id, me.id), Staffing.skill(staffBy, id, Staffing.ALLENATORE))
+            scriviGiocatori(dopo.map { p -> if (p.id !in r.infortunati) p else r.referti[p.id]?.let { x ->
+                p.copy(injuredRounds = maxOf(p.injuredRounds, x.giorni), infortunio = Infortuni.codifica(x.tipo, maxOf(p.injuredRounds, x.giorni))) } ?: p })
+        }
+        ripristinaAllStar()
+        val casa = m.homeTeamId == me.id; val altra = dao.team(if (casa) m.awayTeamId else m.homeTeamId)
+        val base = if (casa) mapOf(altra.id to incassoAmichevole(me)) else emptyMap()
+        val gate = base.values.sum() + festaGemellaggio(me, listOf(altra), base)
+        if (gate > 0) {
+            val nt = dao.team(me.id).let { it.copy(budget = it.budget + gate) }
+            dao.updateTeam(nt); registra(me.id, "Incasso amichevole di precampionato", gate, nt.budget)
+        }
+    }
+
     /** Gioca le amichevoli di precampionato fissate e ancora da giocare. */
     fun playFriendlies() {
         viewModelScope.launch(Dispatchers.IO + gestoreErrori) {
@@ -6877,8 +6994,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             }
             dao.updateMatches(done)
             scriviGiocatori(fresh.values.flatten())
-            val gate = done.filter { it.homeTeamId == me.id }
-                .sumOf { myTeam.stadiumCapacity.toLong() * myTeam.ticketPrice * 7 / 10 }
+            val inCasa = done.filter { it.homeTeamId == me.id }.associate { it.awayTeamId to incassoAmichevole(myTeam) }
+            val gate = inCasa.values.sum() + festaGemellaggio(myTeam, done.mapNotNull { byIdAll[if (it.homeTeamId == me.id) it.awayTeamId else it.homeTeamId] }, inCasa)
             if (gate > 0) {
                 val nt = myTeam.copy(budget = myTeam.budget + gate)
                 dao.updateTeam(nt)
@@ -8998,7 +9115,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         ?: ExInCampo.daStatistiche(me.id, dao.allStats().filter { it.teamId == me.id }.sortedBy { it.season }.map { Triple(it.playerId, it.presenze, it.gol) })
 
     private suspend fun exContro(me: Team, opp: Team, loro: List<Player>): List<ExInCampo.Ex> {
-        val rivale = Rivalita.isDerby(me.name, opp.name) || Tifoserie.rivale(me.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)))?.first == opp.name
+        val rivale = Rivalita.isDerby(me.name, opp.name) || Tifoserie.rivale(me.name, Tifoserie.decodePunteggi(dao.stato(Tifoserie.KEY_RIVALI)), Gemellaggi.di(me.name, gemellaggi()))?.first == opp.name
         val prestati = Prestiti.decode(dao.stato("prestiti")).filter { it.inUscita }.map { it.playerId }.toSet()
         return ExInCampo.trova(memoriaEx(me), loro.map { it.id to it.name }, rivale, prestati)
     }

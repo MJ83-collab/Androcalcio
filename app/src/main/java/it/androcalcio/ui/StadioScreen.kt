@@ -69,12 +69,11 @@ fun StadioScreen(
 ) {
     var sel by rememberSaveable { mutableStateOf<String?>(null) }
     val attivi = Cartelloni.attivi(cart.dati, cart.anno)
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        val (nomeColore, argb) = StadioPersonale.colore(st.colore)
-        val seggiolini = Color(argb)
+    val (nomeColore, argb) = StadioPersonale.colore(st.colore)
+    val seggiolini = Color(argb)
+    // 26/12 (Marco): pagine da sfogliare a sinistra e a destra
+    it.androcalcio.ui.components.Pagine(listOf("Stadio e cartelloni", "Prezzi", "Nome e colori", "Atmosfera e strutture")) { pagina -> it.androcalcio.ui.components.PaginaScorrevole {
+        if (pagina == 0) {
 
         // Intestazione con la pianta dello stadio
         GlassCard(Modifier.fillMaxWidth()) {
@@ -144,6 +143,8 @@ fun StadioScreen(
             }
         }
 
+        }
+        if (pagina == 2) {
         // Nome
         SectionTitle("Nome dello stadio")
         GlassCard(Modifier.fillMaxWidth()) {
@@ -175,6 +176,8 @@ fun StadioScreen(
             }
         }
 
+        }
+        if (pagina == 1) {
         // Settori e prezzi
         SectionTitle("Settori e prezzi")
         Text("Prezzo in % del biglietto standard. La curva è sensibile al prezzo, il VIP poco. Stime a partita, a metà classifica. Abbonati stimati: ${st.abbonatiPct}% dei posti.",
@@ -198,6 +201,8 @@ fun StadioScreen(
         Text("Totale stimato a partita: ${money(st.stime.sumOf { it.incassoPartita })}. L'effetto dei prezzi si somma agli incassi a fine stagione.",
             color = AC.TextDim, fontSize = 11.sp)
 
+        }
+        if (pagina == 3) {
         // Atmosfera
         SectionTitle("Atmosfera")
         GlassCard(Modifier.fillMaxWidth()) {
@@ -228,7 +233,8 @@ fun StadioScreen(
                 PcButton("Migliorie e cantieri", onMigliorie, compatto = true, main = true)
             }
         }
-    }
+        }
+    } }
 }
 
 private fun segno(v: Int) = if (v > 0) "+$v" else "$v"

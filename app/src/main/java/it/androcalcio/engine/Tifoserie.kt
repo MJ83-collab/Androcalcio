@@ -40,9 +40,9 @@ object Tifoserie {
     }
 
     /** Rivale attuale: la storica (intensità 100) oppure la squadra con il punteggio più alto sopra soglia. */
-    fun rivale(nome: String, punteggi: Map<String, Int>): Pair<String, Int>? =
+    fun rivale(nome: String, punteggi: Map<String, Int>, amiche: List<String> = emptyList()): Pair<String, Int>? =
         Rivalita.rivaleDi(nome)?.let { it to 100 }
-            ?: punteggi.maxByOrNull { it.value }?.takeIf { it.value >= SOGLIA_RIVALITA }?.toPair()
+            ?: punteggi.filterKeys { it !in amiche }.maxByOrNull { it.value }?.takeIf { it.value >= SOGLIA_RIVALITA }?.toPair()
 
     data class Coreografia(val testo: String, val qualita: Int, val moraleCasa: Int, val pressioneOspiti: Int, val multa: Long)
 

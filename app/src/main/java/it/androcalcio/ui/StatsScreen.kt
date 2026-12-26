@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.ui.components.sfoglia
 import it.androcalcio.ui.components.PcAction
 import it.androcalcio.ui.components.PcChip
 
@@ -69,7 +70,7 @@ fun StatsScreen(
     val byTeam = teams.associateBy { it.id }
     val byPlayer = players.associateBy { it.id }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().sfoglia(listOf(0, 1, 2, 3), tab) { tab = it }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("${team.campionato} $season", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PcChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("Marcatori") })

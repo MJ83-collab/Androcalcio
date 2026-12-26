@@ -96,7 +96,7 @@ fun StaffScreen(
         AlertDialog(
             onDismissRequest = onFocusUsato,
             title = { Text("Cerca: ${Staffing.roleName(f.role, f.specialita)}") },
-            text = { Text(if (gia) "Hai già un annuncio attivo: guarda le risposte più in basso, in Annunci e candidati."
+            text = { Text(if (gia) "Hai già un annuncio attivo: le risposte sono nella pagina Annunci."
                 else "Pubblica un annuncio (${money(Annunci.COSTO)}): i professionisti interessati rispondono subito. Le risposte cambiano ogni mese.") },
             confirmButton = { if (!gia) PcAction(onClick = { onPubblica(f.role, f.specialita); onFocusUsato() }) { Text("Pubblica annuncio") }
                 else TextButton(onClick = onFocusUsato) { Text("Ok") } },
@@ -154,12 +154,15 @@ fun StaffScreen(
         "Allenatori dei fondamentali (6)" to Staffing.POSTI_FONDAMENTALI
     )
 
+    // 26/12 (Marco): pagine da sfogliare a sinistra e a destra
+    it.androcalcio.ui.components.Pagine(listOf("Tecnici", "Preparatori e medici", "Fondamentali", "Osservatori", "Idee", "Annunci", "Deleghe e corsi"), iniziale = if (focus != null) 5 else 0) { pagina ->
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item { Text("Staff", style = MaterialTheme.typography.headlineSmall) }
+        val osservatori = staff.filter { it.role == Staffing.SCOUT }
+        if (pagina == 6) {
         item {
             PcAction(onClick = { legenda = true }, modifier = Modifier.fillMaxWidth()) { Text(LegendaStaff.TITOLO_PULSANTE, fontWeight = FontWeight.Bold) }
         }
@@ -192,7 +195,9 @@ fun StaffScreen(
                 style = MaterialTheme.typography.bodySmall, color = AC.TextDim
             )
         }
-        gruppi.forEach { (titolo, posti) ->
+        }
+        val quali = when (pagina) { 0 -> listOf(0, 3, 4, 5); 1 -> listOf(1, 2); 2 -> listOf(6); else -> emptyList() }
+        quali.map { gruppi[it] }.forEach { (titolo, posti) ->
             item { SectionTitle(titolo) }
             if (posti.firstOrNull()?.role == Staffing.TECNICO) item {
                 Text("Ognuno segue un giocatore per stella, che cresce il 50% in più in quel fondamentale. " +
@@ -234,7 +239,7 @@ fun StaffScreen(
             }
         }
 
-        val osservatori = staff.filter { it.role == Staffing.SCOUT }
+        if (pagina == 3) {
         item { SectionTitle("Osservatori (${osservatori.size}/${Staffing.MAX_OSSERVATORI})") }
         item {
             Text(
@@ -263,8 +268,9 @@ fun StaffScreen(
             }
         }
 
-        item { idee() }
-
+        }
+        if (pagina == 4) item { idee() }
+        if (pagina == 5) {
         item { SectionTitle("Annunci e candidati") }
         item {
             Text("Pubblica un annuncio (${money(Annunci.COSTO)}) per un posto: rispondono i professionisti interessati, " +
@@ -315,6 +321,8 @@ fun StaffScreen(
                 }
             }
         }
+        }
+    }
     }
 }
 

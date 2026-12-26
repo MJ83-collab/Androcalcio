@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.ui.components.sfoglia
 import it.androcalcio.engine.CoppeEuropee
 import it.androcalcio.engine.DateGiornate
 import it.androcalcio.engine.Divisioni
@@ -90,7 +91,9 @@ fun CalendarioScreen(
     sceltaAmichevoli: String? = "IO",
     onSceltaAmichevoli: (Boolean) -> Unit = {},
     forza: Map<Long, Int> = emptyMap(),
-    onAmichevoleSosta: () -> Unit = {}
+    onAmichevoleSosta: () -> Unit = {},
+    onAmichevoleLive: (Long) -> Unit = {},
+    gemelle: List<String> = emptyList()
 ) {
     var askNext by remember { mutableStateOf(false) }
     var chiediAmichevoli by remember { mutableStateOf(false) }
@@ -116,7 +119,7 @@ fun CalendarioScreen(
     )
     if (team == null) return
     if (amichevoliAperte) {
-        AmichevoliScreen(team, teams, friendlyMatches, { onRequestFriendly(it) }, onPlayFriendlies, { amichevoliAperte = false }, inviti, onInvito, forza)
+        AmichevoliScreen(team, teams, friendlyMatches, { onRequestFriendly(it) }, onPlayFriendlies, { amichevoliAperte = false }, inviti, onInvito, forza, onAmichevoleLive, gemelle)
         return
     }
     val byId = teams.associateBy { it.id }
@@ -135,7 +138,7 @@ fun CalendarioScreen(
     val bloccoAmichevoli = false   // le amichevoli non sono obbligatorie
 
     // Tutta la pagina scorre (Marco 07/12: la lista delle partite restava tagliata)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().sfoglia(listOf(0, 1, 2, 3), tab) { tab = it }.verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PcButton("Calendario", { tab = 0 }, Modifier.weight(1f), main = tab == 0)
             PcButton("Campionato", { tab = 1 }, Modifier.weight(1f), main = tab == 1)

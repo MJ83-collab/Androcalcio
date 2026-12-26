@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -73,6 +74,7 @@ import it.androcalcio.engine.SchemaPiazzati
 import it.androcalcio.engine.StileTattico
 import it.androcalcio.engine.TacticalRoles
 import it.androcalcio.engine.Transizione
+import it.androcalcio.ui.components.Pagine
 import it.androcalcio.ui.components.Stelle
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -160,12 +162,12 @@ fun TatticaFmScreen(
     onPosizioniFase: (it.androcalcio.engine.PosizioniFase.Piano) -> Unit = {},
     mie: List<it.androcalcio.engine.TattichePersonali.Tattica> = emptyList(),
     onSalvaMia: (String) -> Unit = {}, onCaricaMia: (String) -> Unit = {}, onEliminaMia: (String) -> Unit = {},
-    onModuloAuto: (Formation) -> Unit = onFormation
+    onModuloAuto: (Formation) -> Unit = onFormation,
+    /** Ultima pagina: rigoristi, capitano, premio, cambi programmati, formazioni salvate. */
+    altro: (@Composable () -> Unit)? = null
 ) {
     val xi = orderedXI(Lineup.resolve(players, formation).xi, formation)
-    var tab by remember { mutableStateOf(0) }
     var fase by remember { mutableStateOf(FaseVista.COMBINATA) }
-    var istrSenza by remember { mutableStateOf(false) }
     var sceltaStile by remember { mutableStateOf(false) }
     var mieAperte by remember { mutableStateOf(false) }
     if (mieAperte) DialogMieTattiche(mie, onSalvaMia, onCaricaMia, onEliminaMia) { mieAperte = false }
@@ -196,11 +198,44 @@ fun TatticaFmScreen(
         }
     }
 
-    LazyColumn(
-        Modifier.fillMaxWidth().background(Fm.Sfondo),
-        contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Testata: stile, modulo, etichette
+    // 26/12 (Marco): pagine da sfogliare a sinistra e a destra, non più tutto in una pagina che scorre in giù
+    val titoli = listOf("Formazione", "Stile", "Movimenti", "Attacco", "Difesa", "Calci piazzati") + (if (altro != null) listOf("Capitano e altro") else emptyList())
+    Pagine(titoli, linguetta = { t, scelta, tocco -> Scheda(t, scelta, onClick = tocco) }) { pagina ->
+        when (pagina) {
+        0 -> PaginaFm {
+            item { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Formation.values().forEach { f -> Scheda(f.label, formation == f) { onFormation(f) } }
+                }
+                // Modulo vero in campo, dai ruoli dei titolari: cambia se sposti i giocatori fra le linee
+                val inCampo = ModuloEffettivo.nome(xi.map { TacticalRoles.assigned(it) }, formation)
+                Text("In campo: $inCampo", color = if (inCampo.startsWith("Personalizzata")) Fm.Oro else Fm.Dim,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            } }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
+                }
+            }
+            item {
+                val panchina = players.filter { q -> Infortuni.convocabile(q) && xi.none { it.id == q.id } }
+                    .sortedWith(compareBy<Player>({ listOf("P", "D", "C", "A").indexOf(it.role) }, { -it.overall }))
+                CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onModuloAuto,
+                    panchina, postiMovimenti) { entra, esce -> onScambia(xi.map { it.id }, esce, entra) }
+            }
+            item {
+                Text(
+                    when (fase) {
+                        FaseVista.COMBINATA -> "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, trascinalo sulla carta di un altro per scambiare le posizioni, o lascialo dove vuoi nel campo: prende il ruolo di quella zona."
+                        FaseVista.POSSESSO -> "Ruoli con la palla: posizione e stelle dipendono da quanto il giocatore conosce il ruolo."
+                        FaseVista.SENZA -> "Ruoli senza palla: la linea si abbassa con la linea difensiva bassa. Un ruolo più congeniale rende la difesa un po' più solida."
+                    },
+                    color = Fm.Dim, fontSize = 12.sp
+                )
+            }
+        }
+        1 -> PaginaFm {
+        // Testata: stile, etichette, interpretazione
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Fm.Carta).border(1.dp, Fm.Bordo, RoundedCornerShape(8.dp)).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,63 +262,26 @@ fun TatticaFmScreen(
                 }
                 val faticano = Interpretazione.gradi(st, xi, formation, intesa).filter { it.second < 0.42f }.sortedBy { it.second }.take(3)
                 if (faticano.isNotEmpty()) Text("Fanno più fatica: " + faticano.joinToString(", ") { it.first.name.trim().substringAfterLast(' ') }, color = Fm.Oro, fontSize = 11.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Formation.values().forEach { f -> Scheda(f.label, formation == f) { onFormation(f) } }
-                }
-                // Modulo vero in campo, dai ruoli dei titolari: cambia se sposti i giocatori fra le linee
-                val inCampo = ModuloEffettivo.nome(xi.map { TacticalRoles.assigned(it) }, formation)
-                Text("In campo: $inCampo", color = if (inCampo.startsWith("Personalizzata")) Fm.Oro else Fm.Dim,
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
-        // Schede principali
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Scheda("Disposizione in campo", tab == 0, Modifier.weight(1f)) { tab = 0 }
-                Scheda("Istruzioni squadra", tab == 1, Modifier.weight(1f)) { tab = 1 }
+            piano.stile?.let { st ->
+                if (st.pregi.isNotEmpty()) item { ValutazioneStaff(st) }
             }
         }
-        if (tab == 0) {
+        2 -> PaginaFm {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FaseVista.values().forEach { f -> Scheda(f.label, fase == f, Modifier.weight(1f)) { fase = f } }
                 }
             }
-            item {
-                val panchina = players.filter { q -> Infortuni.convocabile(q) && xi.none { it.id == q.id } }
-                    .sortedWith(compareBy<Player>({ listOf("P", "D", "C", "A").indexOf(it.role) }, { -it.overall }))
-                CampoFm(xi, formation, piano, line, fase, intesa, istruzioni, { giocatoreId = it.id }, onScambiaPosti, onZona, onModuloAuto,
-                    panchina, postiMovimenti) { entra, esce -> onScambia(xi.map { it.id }, esce, entra) }
-            }
             item { ComeSiMuovono(postiMovimenti, fase == FaseVista.SENZA) { giocatoreId = it.id } }
-            item {
-                Text(
-                    when (fase) {
-                        FaseVista.COMBINATA -> "Il ruolo con la palla e, se diverso, quello senza palla. Tocca un giocatore per cambiarli, trascinalo sulla carta di un altro per scambiare le posizioni, o lascialo dove vuoi nel campo: prende il ruolo di quella zona."
-                        FaseVista.POSSESSO -> "Ruoli con la palla: posizione e stelle dipendono da quanto il giocatore conosce il ruolo."
-                        FaseVista.SENZA -> "Ruoli senza palla: la linea si abbassa con la linea difensiva bassa. Un ruolo più congeniale rende la difesa un po' più solida."
-                    },
-                    color = Fm.Dim, fontSize = 12.sp
-                )
-            }
             item { it.androcalcio.ui.components.PcAction(onClick = { lavagna = true }, modifier = Modifier.fillMaxWidth()) { Text("📋 Lavagna tattica: come si muove la squadra") } }
-            item { it.androcalcio.ui.components.PcAction(onClick = { schemiPiazzati = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (piazzati == null) "⚽ Calci piazzati: crea i tuoi schemi" else "⚽ Calci piazzati: ${piazzati.angolo.nome.lowercase()} · ${piazzati.punizione.nome.lowercase()}") } }
             item { it.androcalcio.ui.components.PcAction(onClick = onAllenaIntesa, modifier = Modifier.fillMaxWidth()) { Text("Allenamento di intesa (+${Intesa.PASSO_ALLENAMENTO} all'undici, ogni ${Intesa.GIORNI_ALLENAMENTO} giorni)") } }
             item { Text("Frecce: gialle con la palla, celesti senza palla. Terzino con la freccia: sale quando la palla è dalla sua parte.", color = Fm.Dim, fontSize = 11.sp) }
             item { Text("Linee di intesa: verde forte 70+, verde 50-69, giallo 30-49, tratteggiata sotto 30. Il numero è l'intesa tra i due. Cresce giocando insieme.", color = Fm.Dim, fontSize = 11.sp) }
             item { LegendaPallini() }
-        } else {
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Scheda("In possesso", !istrSenza, Modifier.weight(1f)) { istrSenza = false }
-                    Scheda("Non in possesso", istrSenza, Modifier.weight(1f)) { istrSenza = true }
-                }
-            }
-            piano.stile?.let { st ->
-                if (st.pregi.isNotEmpty()) item { ValutazioneStaff(st) }
-            }
-            if (!istrSenza) {
+        }
+        3 -> PaginaFm {
                 val st = piano.stile
                 item {
                     Griglia(listOf(
@@ -307,14 +305,12 @@ fun TatticaFmScreen(
                         },
                         Istr("Gioco sulle fasce", fasce.label, st != null && fasce != st.fasce) {
                             onFasce(Fasce.values().toList().prossimo(fasce))
-                        },
-                        Istr("Calci piazzati", schema.label, st != null && schema != st.schema) {
-                            onSchema(SchemaPiazzati.values().toList().prossimo(schema))
                         }
                     ))
                 }
                 item { Text("Tocca una casella per cambiare il valore. Il punto giallo segna le modifiche rispetto allo stile.", color = Fm.Dim, fontSize = 11.sp) }
-            } else {
+        }
+        4 -> PaginaFm {
                 val st = piano.stile
                 item {
                     Griglia(listOf(
@@ -346,9 +342,29 @@ fun TatticaFmScreen(
                         color = Fm.Dim, fontSize = 11.sp
                     )
                 }
-            }
+        }
+        5 -> PaginaFm {
+                val st = piano.stile
+                item {
+                    Griglia(listOf(
+                        Istr("Schema calci piazzati", schema.label, st != null && schema != st.schema) {
+                            onSchema(SchemaPiazzati.values().toList().prossimo(schema))
+                        }
+                    ))
+                }
+                item { Text(schema.descrizione, color = Fm.Dim, fontSize = 12.sp) }
+            item { it.androcalcio.ui.components.PcAction(onClick = { schemiPiazzati = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (piazzati == null) "⚽ Calci piazzati: crea i tuoi schemi" else "⚽ Calci piazzati: ${piazzati.angolo.nome.lowercase()} · ${piazzati.punizione.nome.lowercase()}") } }
+        }
+        else -> altro?.invoke()
         }
     }
+}
+
+/** Una pagina della tattica: se non ci sta tutta scorre in giù. */
+@Composable
+private fun PaginaFm(contenuto: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().background(Fm.Sfondo), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = contenuto)
 }
 
 // ------------------------------------------------------------------ pezzi piccoli

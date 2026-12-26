@@ -1,6 +1,8 @@
 package it.androcalcio.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,9 +46,18 @@ class Intro83KTest {
 
 class FotoEPremioTest {
     @Test fun nessunoSovrappostoNellaFoto() {
-        val p = (0..10).map { Intro83K.postoFoto(it) }
-        for (i in p.indices) for (j in i + 1 until p.size) assertTrue("$i $j", hypot(p[i].x - p[j].x, p[i].z - p[j].z) > 0.6f)
-        assertTrue(p.all { it.mossa in Scena83K.MOSSE })
+        for (seme in 0 until 400) for (casa in listOf(true, false)) {
+            val p = FotoSquadra.posti(seme, casa)
+            assertEquals((0..10).toList(), p.map { it.chi })
+            for (i in p.indices) for (j in i + 1 until p.size) assertTrue("$seme $i $j", hypot(p[i].x - p[j].x, p[i].z - p[j].z) > 0.6f)
+            assertTrue(p.all { it.mossa in Scena83K.MOSSE && it.mossa.startsWith("foto_") })
+            assertTrue("il portiere sta a un lato", p[10].x == p.subList(5, 11).minOf { it.x } || p[10].x == p.subList(5, 11).maxOf { it.x })
+        }
+    }
+
+    @Test fun fotoSempreDiverse() {
+        assertEquals(FotoSquadra.Schema.values().toSet(), (0 until 200).map { FotoSquadra.schema(it) }.toSet())
+        for (seme in 0 until 300) assertNotEquals("$seme", FotoSquadra.schema(seme, true), FotoSquadra.schema(seme, false))
     }
 
     @Test fun migliorePerVotoPoiGol() {
@@ -65,13 +76,26 @@ class FotoEPremioTest {
             v.forEach { assertTrue(it.second in 0f..1f && it.first in Scena83K.MOSSE); if (fila.lastOrNull() != it.first) fila += it.first }
             assertTrue("$fila", fila.toSet().size >= 6); val g = fila.filterIndexed { i, _ -> i % 2 == 0 }
             assertTrue("$g", g.zipWithNext().all { it.first != it.second })
-            assertTrue("quasi sempre calmo", v.count { it.first in listOf("conserte", "fianchi", "vigile") } > v.size * 0.6)
+            assertTrue("quasi sempre calmo", v.count { it.first in listOf("indica", "fianchi", "vigile") } > v.size * 0.6)
         }
     }
 
-    @Test fun nellaFotoSiAbbracciano() {
-        val p = (0..10).map { Intro83K.postoFoto(it) }
-        assertEquals("foto_giuD", p[0].mossa); assertEquals("foto_giuS", p[4].mossa); assertTrue(p.subList(1, 4).all { it.mossa == "foto_giu" })
-        assertTrue(p.subList(0, 5).zipWithNext().all { it.second.x - it.first.x in 0.60f..0.80f })
+    @Test fun chiAbbracciaHaUnVicino() {
+        // chi allunga il braccio (S = a destra di chi guarda, D = a sinistra) ha accanto un compagno in piedi o in ginocchio come lui
+        for (seme in 0 until 400) { val p = FotoSquadra.posti(seme)
+            for (fila in listOf(p.subList(0, 5), p.subList(5, 11).sortedBy { it.x })) {
+                assertTrue(fila.zipWithNext().all { it.second.x - it.first.x in 0.60f..0.80f })
+                assertFalse("$seme", fila.first().mossa in listOf("foto_abb", "foto_abbS", "foto_ginA", "foto_ginAS", "foto_giu", "foto_giuS"))
+                assertFalse("$seme", fila.last().mossa in listOf("foto_abb", "foto_abbD", "foto_ginA", "foto_ginAD", "foto_giu", "foto_giuD"))
+            } }
+    }
+
+    @Test fun nienteBracciaConserte() {
+        for (gol in listOf(true, false)) for (t in 0 until 900) {
+            assertNotEquals("conserte", Intro83K.mister(t / 20f, gol).first)
+            Intro83K.quadro(t / 30f, gol).attori.forEach { assertNotEquals("conserte", it.mossa) }
+        }
+        for (c in listOf(true, false)) for (t in 0..70) { assertNotEquals("conserte", PrimaDelFischio.gesto(c, t / 10f)); assertTrue(PrimaDelFischio.gestoAllenatore(c, t / 10f) in Scena83K.MOSSE) }
+        assertEquals("indica", PrimaDelFischio.gestoAllenatore(true, 0f)); assertEquals("indica", PrimaDelFischio.gestoAllenatore(false, 0f))
     }
 }

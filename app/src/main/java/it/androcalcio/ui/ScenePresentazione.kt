@@ -115,7 +115,7 @@ private fun Scena(info: AndrocalcioViewModel.LiveInfo, casa: Player?, ospite: Pl
         fun chi(id: Long, x: Float, z: Float, col: Color, pelle: Long, mossa: String?, k: Float, seduto: Boolean = false) =
             Omino3D(if (qui) qx(x) else FUORI, qy(z), col, Color.White, col, Color(pelle), Color(if (id == -1000L) 0xFFB4B6C0 else 0xFF2A1F14), c, id = id, scarpe = Color.White,
                 mossa = mossa, mossaK = k, seduto = seduto, verso = Intro83K.angolo(0f, 1f))
-        listOf(chi(id0, a[0], a[1], tuta, 0xFFEFB58E, if (t < 2.8f) "conserte" else if (c) "indica" else "applauso", (t * (if (t < 2.8f) 0.22f else 0.7f)) % 1f)) +
+        listOf(chi(id0, a[0], a[1], tuta, 0xFFEFB58E, PrimaDelFischio.gestoAllenatore(c, t), (t * 0.7f) % 1f)) +
             (0 until it.androcalcio.engine.Panchina.SEDUTI).map { i -> chi(id0 - 1 - i, centro - 2.6f + i * 1.3f, -36.35f, maglia, listOf(0xFFF1C9A0, 0xFFC68B5E, 0xFF8D5A3B)[i % 3], null, 0f, true) }
     }
     Campo3D(stelle + panchine, Offset(FUORI, 0.5f), qx(if (fase == 0) 0f else it.androcalcio.engine.Panchina.centro(fase == 1) + 0.6f), qy(if (fase == 0) -9.0f else -34.4f), 0f,

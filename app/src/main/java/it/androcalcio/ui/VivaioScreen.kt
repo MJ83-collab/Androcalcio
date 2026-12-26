@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.ui.components.sfoglia
 import it.androcalcio.ui.components.Stelle
 import it.androcalcio.engine.Conoscenza
 import it.androcalcio.engine.VivaioClub
@@ -128,7 +129,7 @@ fun VivaioScreen(
     val active = if (league in leagues) league else "${team.nazione}|${team.campionato}"
 
     // Nella scheda Vivai tutta la pagina scorre (prima la lista in fondo restava schiacciata)
-    Column(Modifier.fillMaxSize().then(if (tab == 2 || tab == 3) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().sfoglia(listOf(0, 1, 2, 3), tab) { tab = it }.then(if (tab == 2 || tab == 3) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Vivaio e scouting", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatChip("Allenatore giovanili", "${team.youthCoachSkill}", Modifier.weight(1f))

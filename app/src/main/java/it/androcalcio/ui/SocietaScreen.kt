@@ -85,15 +85,12 @@ fun SocietaScreen(
     onChiedi: () -> Unit = {}
 ) {
     if (team == null) return
-    var tab by rememberSaveable { mutableStateOf(0) }
     val nomiSquadra = teams.associate { it.id to it.name }
     val titoli = listOf("Disciplina", "Spogliatoio", "Scambi", "Fair play", "Storia", "Analisi", "Cerca")
     Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Società", style = MaterialTheme.typography.headlineSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(titoli.indices.toList()) { i -> PcChip(selected = tab == i, onClick = { tab = i }, label = { Text(titoli[i]) }) }
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        it.androcalcio.ui.components.Pagine(titoli, Modifier.weight(1f)) { tab ->
+          Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (tab) {
                 0 -> TabDisciplina(rosa, s)
                 1 -> TabSpogliatoio(rosa, s, onRichiesta, onChiedi)
@@ -103,6 +100,7 @@ fun SocietaScreen(
                 5 -> TabAnalisi(team, rosa, s, onRiposo, teams, tutti)
                 else -> TabCerca(teams, tutti, nomiSquadra)
             }
+          }
         }
     }
 }

@@ -1,5 +1,6 @@
 package it.androcalcio.ui
 
+import it.androcalcio.ui.components.sfoglia
 import it.androcalcio.ui.components.Stelle
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -118,7 +119,7 @@ fun MercatoScreen(
     var target by remember { mutableStateOf<Player?>(null) }
     var sellTarget by remember { mutableStateOf<Player?>(null) }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().sfoglia(listOf(0, 1, 3, 2), tab) { tab = it }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Mercato", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatChip("Budget", money(team.budget), Modifier.weight(1f))

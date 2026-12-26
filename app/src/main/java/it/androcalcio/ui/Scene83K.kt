@@ -103,24 +103,26 @@ internal fun Ingresso83K(casa: Team, ospiti: Team, undiciCasa: List<Player>, und
     val v = remember(casa.id, ospiti.id, mappa) { Vestiti(casa, ospiti, mappa) }
     val rose = remember(undiciCasa, undiciOspiti) { ordine(undiciCasa) to ordine(undiciOspiti) }
     val davanti = Intro83K.angolo(0f, 1f)
+    val seme = remember { kotlin.random.Random.nextInt(1_000_000) }           // 26/12: ogni partita una foto diversa
+    val posti = remember(seme, fase) { it.androcalcio.engine.FotoSquadra.posti(seme, fase == 1) }
     val omini = listOf(true, false).flatMap { c -> (0 until 11).map { i ->
         val p = (if (c) rose.first else rose.second)[i]
         if (fase == 0) { val s = Intro83K.schieramento(i, c, t); v.omino(p, i, c, px(s[0]), py(s[1]), Intro83K.mossaPer(s[4]), (t * 0.3f + i * 0.09f) % 1f, Intro83K.angolo(s[2], s[3])) }
-        else if (c == (fase == 1)) { val s = Intro83K.postoFoto(i); v.omino(p, i, c, px(s.x), py(s.z), s.mossa, (t * 0.22f + i * 0.13f) % 1f, davanti) }
+        else if (c == (fase == 1)) { val s = posti[i]; v.omino(p, i, c, px(s.x), py(s.z), s.mossa, (t * 0.22f + i * 0.13f) % 1f, davanti) }
         else v.omino(p, i, c, VIA, 0.5f, "fermo", 0f, davanti)
     } }
     val hud = remember(casa.id, ospiti.id) { Hud3D(casa, ospiti, 0, 0, "", "", stemmi = false) }
     val z = (-20.5f + 2.5f * t).coerceAtMost(-12.2f)      // l'arbitro cammina davanti alle due file, col pallone
     Box(modifier) {
         Campo3D(omini, if (fase == 0) Offset(0.5f, py(z)) else Offset(VIA, 0.5f), px(if (fase == 0) 0.2f else 0.02f), py(if (fase == 0) z + 0.30f else -11.45f), if (fase == 0) 0.80f / QUOTA_MAX else 0f,
-            Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, tiene = if (fase == 0) -999L else 0L, guardano = false, cinepresa = if (fase == 0) Intro83K.cineIngresso(t) else Intro83K.cineFoto(t, dritto))
+            Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, tiene = if (fase == 0) -999L else 0L, guardano = false, cinepresa = if (fase == 0) Intro83K.cineIngresso(t) else Intro83K.cineFoto(t, dritto, it.androcalcio.engine.FotoSquadra.centro(posti)))
         // lampo dello scatto
         if (fase > 0 && t > Intro83K.SCATTO) { val k = 1f - (t - Intro83K.SCATTO) / 0.45f; if (k > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.9f * k))) }
     }
 }
 
 /**
- * Migliore in campo (24/12, richiesta di Marco): a fine partita il giocatore col voto più alto, a braccia conserte davanti alla curva,
+ * Migliore in campo (24/12, richiesta di Marco): a fine partita il giocatore col voto più alto, davanti alla curva,
  * con la sua scheda. In retroHD c'è la scheda senza la scena 3D. Dopo qualche secondo, o con un tocco, si passa ai voti.
  */
 @Composable
@@ -138,7 +140,7 @@ fun MiglioreInCampo(rep: it.androcalcio.engine.MatchReport, onFine: () -> Unit) 
             val altri = remember(rep) { (if (scelto.casa) rep.homeXI else rep.awayXI).filter { it.id != scelto.giocatore.id && it.role != "P" }.take(3) }
             val hud = remember(rep) { Hud3D(rep.home, rep.away, rep.homeGoals, rep.awayGoals, "", "", stemmi = false) }
             val davanti = Intro83K.angolo(0.10f, 1f)
-            val omini = listOf(v.omino(scelto.giocatore, 0, scelto.casa, px(0f), py(-9.6f), "conserte", (t * 0.22f) % 1f, davanti)) +
+            val omini = listOf(v.omino(scelto.giocatore, 0, scelto.casa, px(0f), py(-9.6f), if (t < 2.4f) "pugno" else "fianchi", (t * (if (t < 2.4f) 0.55f else 0.22f)) % 1f, davanti)) +
                 // tre compagni sullo sfondo, che tornano verso la panchina applaudendo
                 altri.mapIndexed { i, p -> v.omino(p, i + 1, scelto.casa, px(-3.4f + i * 3.1f + (if (i == 1) 3.2f else 0f) + 0.25f * t), py(-19f - i * 2.2f), if (i == 1) "applauso" else "cammina", (t * 0.8f + i * 0.3f) % 1f, if (i == 1) davanti else 0f) }
             Campo3D(omini, Offset(VIA, 0.5f), px(0.55f), py(-9.0f), 0f, Modifier.fillMaxSize(), riempi = true, hud = hud, proporzioniIss = false, sera = true, guardano = false, cinepresa = Intro83K.cineMigliore(t, dritto))

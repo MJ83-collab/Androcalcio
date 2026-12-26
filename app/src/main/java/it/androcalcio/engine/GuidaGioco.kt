@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "24/12/2026"
+    const val VERSIONE_GUIDA = "26/12/2026"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -66,11 +66,12 @@ object GuidaGioco {
                 "Modalità Testoni (Opzioni): teste giganti e undici assurdità, come la palla che diventa un'anguria, giocatori giganti, l'arbitro tascabile, una mucca a bordo campo e un disco volante. Il risultato non cambia.",
                 "La tattica si vede in campo: passaggi, corse e posizioni seguono lo stile scelto. Tiki-Taka: tocchi corti e compagni vicini. Palla lunga: lanci. Fasce: palla larga e terzini che salgono. Contropiede: due punte restano alte. Autobus: tutti chiusi davanti all'area.",
                 "Interpretazione (0-100%): quanto la squadra sa giocare lo stile. Cresce con le qualità adatte e con l'intesa; cala con gli stili complessi e con chi è fuori posto. Se è bassa, i giocatori sbagliano posizione e fanno di testa loro. Sul risultato pesa al massimo il 2%.",
-                "Prima della partita: foto di squadra abbracciati, poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione.",
+                "Prima della partita: foto di squadra sempre diversa (in ginocchio, accosciati, abbracciati, con le mani sulle spalle, in festa), poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione.",
                 "La telecronaca è solo scritta: la voce del telefono non andava a tempo con l'azione ed è stata tolta."),
             "26/12/2026"),
         Voce("Tattica e formazione", "Undici, moduli e istruzioni.",
             listOf(
+                "La Tattica è a pagine, da sfogliare col dito a sinistra e a destra: Formazione, Stile, Movimenti, Attacco, Difesa, Calci piazzati, Capitano e altro. Anche Stadio, Staff, Dirigenza, Tifoserie, Allenamento e le altre schermate con le linguette si sfogliano così.",
                 "Quattro moduli nuovi: 4-4-2 diamante, 4-2-2-2, 4-3-2-1 e 5-2-1-2. Li usano anche le squadre del computer.",
                 "Trascina i giocatori sul campo; un giocatore ha un ruolo diverso con e senza palla.",
                 "Ci sono 11 stili tattici (Gegenpress, Tiki-Taka, Catenaccio...) e puoi salvare tattiche personali. Le squadre del computer li usano in base all'allenatore.",
@@ -84,7 +85,7 @@ object GuidaGioco {
                 "Quando cambi stile o modulo, se un titolare è fuori ruolo e in panchina c'è chi sa farlo, il gioco ti chiede se cambiarlo. Senza il tuo sì non cambia nessuno.",
                 "A fine partita vedi chi ha seguito la tattica: contano bravura, intesa e posto giusto, più le giocate fatte come chiesto se l'hai vista dal vivo.",
                 "Tocca il nome di un giocatore (ⓘ) per aprire la sua scheda completa."),
-            "25/12/2026"),
+            "26/12/2026"),
         Voce("Profilo allenatore e cerca lavoro", "La tua carriera, come in Football Manager.",
             listOf(
                 "Nel menu, Profilo allenatore mostra reputazione a stelle, stile preferito (l'ultimo stile tattico applicato), modulo, mentalità, pressing, linea difensiva e filosofia, anni sulla panchina, titoli, carriera per anno e il miglior undici di sempre (4-4-2, chi ha giocato almeno 10 partite in una stagione con te).",
@@ -185,16 +186,18 @@ object GuidaGioco {
                 "Il giornale dopo ogni partita cambia testata, tono e foto (tiro, parata, esultanza, abbraccio, cartellino, panchina, presentazione di un acquisto o addio di una cessione) e ha un articolo di spalla: mercato, bomber del giorno o curiosità.",
                 "La dirigenza ha fiducia in te in base a risultati e obiettivi; chiede e concede fondi in base al tipo di club.",
                 "Le tifoserie hanno rivalità e derby che pesano su tifosi e dirigenza; una curva può anche scioperare.",
+                "Gemellaggi (Dirigenza › Tifoserie): la Valce è gemellata con Potenza e Venezia. Con una squadra amica le curve cantano insieme e il morale sale, l'amichevole è sempre accettata e rende il 25% in più, sul mercato il club chiede il 5% in meno. Puoi proporne altri, fino a quattro, o scioglierli. Con la rivale storica non si può.",
                 "La Stampa fa domande in conferenza: risposte diverse cambiano reputazione e popolarità.",
                 "I trofei vinti restano nella memoria del club per 3 stagioni (il ricordo cala piano): a ogni fine stagione alzano fiducia della dirigenza, umore dei tifosi, clima dello spogliatoio e morale dei giocatori, e lo staff rinnova chiedendo meno. Scudetto e coppe europee contano di più."),
-            "24/12/2026"),
+            "26/12/2026"),
         Voce("Campionati, coppe e nazionali", "Dove si gioca.",
             listOf(
                 "Se vinci la massima serie, a fine stagione la squadra fa il giro di campo sotto la curva.",
                 "Italia (dalla A alla D), Spagna, Inghilterra, Germania e altre massime serie (Olanda, Portogallo, Belgio, Scozia, Turchia, Grecia e altri). Tutti i campionati sono simulati ogni giornata.",
                 "Coppe europee giocabili solo per i paesi europei; Coppe sudamericane e coppe nazionali. Playoff e playout con regole reali.",
-                "Nazionali: convocazioni e tornei (Europei, Mondiali), con Under 21. Le squadre All Star servono solo per le amichevoli e non sono ingaggiabili."),
-            "15/12/2026"),
+                "Nazionali: convocazioni e tornei (Europei, Mondiali), con Under 21. Le squadre All Star, una per decennio, servono solo per le amichevoli e non sono ingaggiabili.",
+                "Amichevoli: Calendario, scegli Amichevole nel giorno oppure la linguetta Coppa. Il pulsante «Sfida le All Star» porta alle leggende. Ogni amichevole fissata si può giocare dal vivo in 2D o 3D, oppure simulare."),
+            "26/12/2026"),
         Voce("Editor, salvataggi e opzioni", "Modificare i dati e conservare la partita.",
             listOf(
                 "Musica nei menu: tre brani originali. Si spegne da Opzioni › Musica nei menu; in partita tace sempre.",

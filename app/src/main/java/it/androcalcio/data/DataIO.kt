@@ -39,7 +39,9 @@ object DataIO {
         // 16/12: studio grafico delle maglie e memoria dei trofei
         "maglie_studio", "trofei_memoria",
         // 24/12: memoria degli ex (engine/ExInCampo)
-        "ex_rosa")
+        "ex_rosa",
+        // 26/12: gemellaggi fra tifoserie
+        "gemellaggi", "gemellaggi_no")
 
     /** Stato che appartiene ai dati dell'editor (non alla carriera). */
     private val CHIAVI_DATI = listOf("avatar", "maglie", "tratti", "mente", "stadio_nome", "stadio_colore",

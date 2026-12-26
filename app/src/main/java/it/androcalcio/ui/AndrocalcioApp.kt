@@ -649,6 +649,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         friendlyMatches = friendlyMatches,
                         onRequestFriendly = { vm.requestFriendly(it) },
                         onPlayFriendlies = { vm.playFriendlies() },
+                        onAmichevoleLive = { vm.giocaAmichevoleLive(it) },
+                        gemelle = vm.gemelleMie.collectAsStateWithLifecycle().value,
                         inviti = vm.extra.collectAsStateWithLifecycle().value.inviti,
                         onInvito = { vm.accettaInvito(it) },
                         forza = vm.teamInfo.collectAsStateWithLifecycle().value.mapValues { it.value.strength },
@@ -760,7 +762,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                 }
                 Screen.TIFOSERIE -> {
                     LaunchedEffect(team?.id) { vm.caricaTifo() }
-                    TifoserieScreen(vm.tifo.collectAsStateWithLifecycle().value)
+                    TifoserieScreen(vm.tifo.collectAsStateWithLifecycle().value, { vm.proponiGemellaggio(it) }, { vm.sciogliGemellaggio(it) }, { screen = Screen.CALENDARIO })
                 }
                 Screen.STAFF -> {
                     val staffList by vm.staff.collectAsStateWithLifecycle()
@@ -803,21 +805,12 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     val linea by vm.line.collectAsStateWithLifecycle()
                     val consigli by vm.assistantAdvice.collectAsStateWithLifecycle()
                     val tiriU by vm.tiriUser.collectAsStateWithLifecycle()
-                    var stileFm by remember { mutableStateOf(true) }
                     val piano by vm.piano.collectAsStateWithLifecycle()
                     val intesa by vm.intesaMia.collectAsStateWithLifecycle()
                     val istruzioni by vm.istruzioni.collectAsStateWithLifecycle()
                     val avversariIstr by vm.avversariIstr.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(Unit) { vm.caricaIntesa(); vm.caricaIstruzioni() }
                     vm.cambiProposti.collectAsStateWithLifecycle().value.takeIf { it.isNotEmpty() }?.let { c -> DomandaCambi(c, modulo) { si -> vm.rispondiCambi(si) } }
-                    Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            // Una sola vista tattica (Stile FM); le impostazioni che solo la vecchia Classica aveva stanno in "Altre impostazioni"
-                            if (stileFm) PcButton("Altre impostazioni: rigoristi, premio, cambi, formazioni salvate ›", { stileFm = false }, Modifier.fillMaxWidth())
-                            else PcButton("‹ Torna alla tattica", { stileFm = true }, Modifier.fillMaxWidth())
-                        }
-                        Box(Modifier.weight(1f)) {
-                            if (stileFm) {
                                 androidx.compose.runtime.LaunchedEffect(Unit) { vm.pulisciPanchina() }
                                 TatticaFmScreen(
                                     players, modulo, { vm.cambiaModulo(it) },
@@ -839,9 +832,9 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                                     vm.posizioniFase.collectAsStateWithLifecycle().value, { vm.setPosizioniFase(it) },
                                     vm.tattichePersonali.collectAsStateWithLifecycle().value,
                                     { vm.salvaTatticaMia(it) }, { vm.caricaTatticaMia(it) }, { vm.eliminaTatticaMia(it) },
-                                    onModuloAuto = { vm.setFormation(it) }
-                                )
-                            } else {
+                                    onModuloAuto = { vm.setFormation(it) },
+                                    // 26/12: rigoristi, capitano, premio e cambi sono l'ultima pagina, non più una schermata a parte
+                                    altro = {
                                 TatticaScreen(players, modulo, { vm.setFormation(it) }, { vm.coachLineup() },
                         press, linea, { vm.setPressing(it) }, { vm.setLine(it) },
                         { p, r -> vm.setRuoloPartita(p, r) },
@@ -857,9 +850,8 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                         fasce = vm.fasce.collectAsStateWithLifecycle().value, onFasce = { vm.setFasce(it) },
                         schema = vm.schemaPiazzati.collectAsStateWithLifecycle().value, onSchema = { vm.setSchemaPiazzati(it) },
                         intesa = intesa, libera = vm.istruzioni.collectAsStateWithLifecycle().value.libera, soloExtra = true)
-                            }
-                        }
-                    }
+                                    }
+                                )
                 }
                 Screen.AVVERSARIO -> {
                     val consigli by vm.assistantAdvice.collectAsStateWithLifecycle()
