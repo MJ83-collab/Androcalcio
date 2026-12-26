@@ -1,0 +1,4 @@
+Giocatori da corpo intero MakeHuman e Biagio con articolazioni vere. NELL'APP dalla 0.9.193.
+Per lavorarci: copiare questa cartella in /home/claude/at, con dentro `k83/` = copia di app/src/main/assets/k83. Sorgenti MakeHuman (dati CC0, programma mai nell'app) in /home/claude/mh/src (makehumancommunity/makehuman) e /home/claude/mh/mpfb (makehumancommunity/mpfb2).
+Ordine: pose_n.py (sempre, dopo ogni modifica alle pose: le altezze di spalle e testa sono diverse da pose_app.py), viso_tex.py, atleta.py, monta.py, lod.py (versioni leggere _b 30% e _c 9%), cane2.py (serve cane_mv.bin/json = cane dell'app 0.9.192: git show 0.9.192). Poi copiare k83 negli asset.
+Provini: mis.py (il Mister), sei.py, viso.py, canv.py, canecorre.py, lodv.py. Se si importa da strumenti/partita_3d, attenzione: prova_app.py di quella cartella guarda gli asset dell'app, non at/k83.

@@ -55,7 +55,7 @@ def su(k,sin,des):
     for q,come in((1,sin),(-1,des)):
         if come=='abbraccio':m,g=([.565,1.475+b,.045],[.15,-.8,-.6]) if q>0 else ([-.50,1.17+b,-.15],[-.7,-.6,-.4])
         elif come=='schiena':m,g=[q*.05,.98+b,-.17],[q*1,-.1,-.6]
-        elif come=='fianco':m,g=[q*.195,1.055+b,.045],[q*1,.05,-.45]
+        elif come=='fianco':m,g=[q*.205,1.050+b,-.015],[q*1,.05,-.45];p['dita'+('S' if q>0 else 'D')]=[-.16*q,-.42,.89]   # 26/12 sera: le dita seguono il fianco, non bucano la maglia
         elif come=='pugno':m,g=[q*.36,1.74+.03*s(k),.13],[q*1,-.3,.15]
         elif come=='spalle':m,g=[q*.21,1.075+b,.46],[q*.9,-.6,-.2]
         else:m,g=[q*.275,.93,.03],[q*.6,0,-1]
