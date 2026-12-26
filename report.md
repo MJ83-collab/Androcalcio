@@ -5,9 +5,25 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 26/12/2026: 0.9.192 / 201). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 26/12/2026: 0.9.193 / 202). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (26/12 ore 15, VALE QUESTO)
+## COMANDO PER RIPARTIRE (26/12 ore 20, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.193". Chiedi l'esito della prova sul telefono (elenco "NON provato"), soprattutto velocita' del 3D coi giocatori nuovi e fuorigioco in 2D. Poi blocco 2 della tattica (Crea tattica, anteprima gia' approvata): basta Sonnet. Per ritocchi ai modelli 3D serve Opus.
+
+## 0.9.193 / 202 (26/12 sera, Opus): difesa e fuorigioco, modelli nuovi, gemellaggi veri, icone nelle carriere vecchie
+- **Difesa avversaria sulla linea di fondo** (foto di Marco): le correzioni si sommavano (blocco, linea bassa, marcatura, distratto). Nuovo `engine/Assetto.kt` (+test), chiamato in `Manga.kt` dopo `marcaAUomo` e prima di `PosizioniFase`: linea a distanza vera dalla porta secondo la palla, modulo riconoscibile, attaccanti in linea. Solo movimento, i risultati non cambiano.
+- **Fuorigioco in 2D**: la linea era sul giocatore piu' avanzato. Ora `Arbitri.linea` (penultimo difensore o palla): gialla quando attacchi tu, rossa quando attaccano loro; chi e' oltre ha anello rosso e scritta.
+- **Piedi degli allenatori**: posa `indica` rifatta in `difesa.py`; in `partita.js` `piedi()` da fermi rimette i piedi a posto con un passettino (prima restavano storti fino a 31 gradi dalla posa di prima). Rifatta anche `fianchi`.
+- **Modelli MakeHuman e Biagio nell'app**: `assets/k83/atleta.js`, `corpo1.*`, `cane*`, `viso_*.webp`. Versioni leggere `_b` e `_c` per chi e' lontano (`atleta/lod.py`): 63 mila, 19 mila e 6 mila triangoli. Il Mister ha baffoni e pancia. Biagio ritoccato dalla foto del cane vero (la foto non e' nel repo): pelo, orecchie lunghe, occhi ambra, pettorina azzurra. `Campo83K` ora serve anche i `.webp`. Come rigenerare: `strumenti/partita_3d/atleta/LEGGIMI.md`. ATTENZIONE: le pose si generano con `atleta/pose_n.py`, non piu' con `pose_app.py`.
+- **Gemellaggi**: 82 coppie in `Gemellaggi.STORICI` (Rincon del Curvero 2014, Wikipedia, hellas1903, sky.de, joyn.de). Fuori quelli finiti o senza squadra nel gioco; Spagna, Inghilterra e Francia fra loro: nessun elenco affidabile trovato. Il limite di 4 vale solo per i nuovi. Elenco completo nella pagina Gemellaggi.
+- **Icone** (richiesta di Marco): arrivano tutte e 100 anche nelle carriere gia' iniziate, nei salvataggi caricati e nelle partite importate (`iconeSubito`, all'avvio e dopo ogni importazione), con un messaggio in posta. Cerca ha il filtro "Icone".
+- **Pagine**: Finanze (6), Opzioni (6), Editor (4), Guida (indice e una pagina per voce).
+- **Provato**: banco 852 test (fallisce solo quello noto), 34 traduzioni; provini 3D di foto, allenatori, partita, Biagio; su emulatore Android 14: tutte le pagine nuove, elenco gemellaggi, carriera senza icone riaperta con 100 icone, scena degli allenatori coi modelli nuovi; una partita 2D dal vivo (otto minuti): difesa in linea, fuorigioco segnalato. Dopo quella prova corretto un punto: solo chi riceve il passaggio scatta oltre la linea (provato solo sul banco).
+- **NON provato**: telefono; velocita' del 3D coi modelli nuovi su un telefono vero; caricamento di uno slot vecchio vero; una partita intera in 2D.
+- **Difetti noti**: Biagio e i giocatori retroHD (pixel art) sono ancora quelli vecchi (`biagio_figure.py`, `ritratto.py`); sponsor poco leggibile da lontano; piccoli punti di pelle sul bordo del colletto da vicinissimo.
+- `feat/prova-pagine`: ramo temporaneo di prova, non unire.
+
+## COMANDO PER RIPARTIRE (26/12 ore 15, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.192" e "Modelli rifatti". Chiedi l'esito della prova sul telefono (elenco "NON provato" di 0.9.192 e 0.9.191) e il si' di Marco sull'immagine `strumenti/anteprime/modelli_atleta.jpg` (ramo `feat/atleta`). Dopo il si': portare i modelli nell'app (elenco "Manca"), serve Opus. In alternativa blocco 2 della tattica (Crea tattica, anteprima gia' approvata), basta Sonnet.
 
 ## 0.9.192 / 201 (26/12 pomeriggio, Opus): pose, pagine da sfogliare, gemellaggi, amichevoli dal vivo
@@ -26,7 +42,7 @@ Androcalcio — report (aggiornato 26/12/2026: 0.9.192 / 201). Lavori vecchi (da
 ## COMANDO PER RIPARTIRE (26/12 pomeriggio, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "Modelli rifatti" e "0.9.191". Chiedi il si' di Marco sull'immagine `strumenti/anteprime/modelli_atleta.jpg` (ramo `feat/atleta`) e l'esito della prova sul telefono della 0.9.191. Dopo il si': portare i modelli nell'app (elenco "Manca"). Serve Opus.
 
-## Modelli rifatti (26/12, Opus): ramo `feat/atleta`, NON nell'app
+## Modelli rifatti (26/12, Opus): NELL'APP dalla 0.9.193 (il ramo `feat/atleta` non serve piu')
 - **Marco ha bocciato i modelli di `feat/modelli`**: giocatori "assemblati", MakeHuman usato male, cane con pose impossibili. Aveva ragione: di MakeHuman c'era solo la testa. Quel ramo non va unito.
 - **Giocatori**: corpo intero MakeHuman, otto volti inventati, divisa ritagliata dal corpo e simulata come stoffa, girocollo, capelli a strati, pelle nuova. Circa 50-60 mila triangoli a giocatore (prima 44 mila).
 - **Biagio**: aggiunto il polso, ginocchio e garretto si piegano insieme, tutte le pose rifatte, limiti degli angoli controllati da `cane2.py`.

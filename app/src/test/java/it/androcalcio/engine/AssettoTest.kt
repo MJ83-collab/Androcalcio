@@ -58,6 +58,15 @@ class AssettoTest {
         assertTrue(Assetto.linea(0.3f, false, Cervello.Tattica(linea = 1f)) > Assetto.linea(0.3f, false)); assertTrue(Assetto.linea(0.02f, false) < 0.08f)
     }
 
+    @Test fun soloChiRiceveScattaOltre() {
+        val f = Formation.F442.coords(); val x = FloatArray(22) { if (it < 11) f[it].first else 1f - f[it - 11].first }; val y = FloatArray(22) { f[it % 11].second }
+        val rep = IntArray(22); Cervello.reparti(Formation.F442.lines).forEachIndexed { i, v -> rep[i] = v; rep[11 + i] = v }
+        x[9] = 0.92f; x[10] = 0.92f
+        Assetto.applica(x, y, rep, f, f, 0.5f, 0.5f, 1f, ricevente = 10)
+        val linea = Arbitri.linea((11..21).map { x[it] }, 0.5f, true)
+        assertTrue("${x[9]} $linea", x[9] < linea); assertTrue("${x[10]} $linea", x[10] > linea)
+    }
+
     @Test fun fuorigiocoGiusto() {
         val dif = listOf(0.97f, 0.80f, 0.78f, 0.82f, 0.60f); val linea = Arbitri.linea(dif, 0.6f, true)
         assertEquals(0.82f, linea, 1e-4f)
