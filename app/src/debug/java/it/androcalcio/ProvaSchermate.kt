@@ -34,7 +34,15 @@ class ProvaSchermate : ComponentActivity() {
             vm.startGame(ts.first { it.name == "Valce" }, "Marco", "Jannino", true); delay(9000)
             vm.caricaTifo(); delay(2500)
             log("valce: ${vm.tifo.value.amiche} nuove ${vm.tifo.value.nuoveAmiche}")
+            // carriera vecchia finta: via tutte le icone, poi si riapre l'app
+            val c = AndrocalcioViewModel::class.java.getDeclaredField("dao"); c.isAccessible = true; val dao = c.get(vm) as it.androcalcio.data.AndrocalcioDao
+            val v = dao.allPlayersRaw().filter { Icone.di(it.name) != null }; dao.deletePlayers(v); dao.setStato(it.androcalcio.data.Stato(Icone.CHIAVE, ""))
+            log("tolte ${v.size}, restano ${dao.allPlayersRaw().count { Icone.di(it.name) != null }}")
             log("FINE")
+        }
+        if (n == 14) lifecycleScope.launch {
+            delay(9000); val c = AndrocalcioViewModel::class.java.getDeclaredField("dao"); c.isAccessible = true; val dao = c.get(vm) as it.androcalcio.data.AndrocalcioDao
+            log("dopo la riapertura: icone ${dao.allPlayersRaw().count { Icone.di(it.name) != null }}, posta ${dao.stato("posta")?.takeLast(200)}")
         }
         if (n == 15) lifecycleScope.launch {
             val ts = vm.teams.first { l -> l.any { it.name == "Valce" } }; delay(4000)
@@ -57,6 +65,7 @@ class ProvaSchermate : ComponentActivity() {
                 11 -> OpzioniScreen(vm.opzioni.collectAsState().value, {}, {})
                 12 -> EditorScreen(vm, team, players, null)
                 13 -> GuidaScreen()
+                14 -> androidx.compose.foundation.layout.Column { CercaContenuto(teams, vm.allPlayers.collectAsState().value) {} }
                 15 -> vm.live.collectAsState().value?.let { LiveMatchScreen(it, vm) {} }
                 8 -> VivaioScreen(team, teams, players, emptyList(), emptyList(), emptyList(), null, "2026/27", {}, {}, {}, { _, _ -> }, {}, {})
                 9 -> CalendarioScreen(team, teams, vm.matches.collectAsState().value, {}, "2026/27", {}, friendlyMatches = vm.friendlyMatches.collectAsState().value)
