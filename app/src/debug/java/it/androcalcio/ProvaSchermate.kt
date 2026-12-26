@@ -57,6 +57,8 @@ class ProvaSchermate : ComponentActivity() {
                 4 -> StaffScreen(team, vm.staff.collectAsState().value, emptyList(), {}, {}, {}, emptyList(), { _, _ -> }, "Marco Jannino")
                 5 -> DirigenzaScreen(team, vm.club.collectAsState().value, teams, { _, _ -> }, { _, _ -> })
                 6 -> AndrocalcioApp()
+                8 -> VivaioScreen(team, teams, players, emptyList(), emptyList(), emptyList(), null, "2026/27", {}, {}, {}, { _, _ -> }, {}, {})
+                9 -> CalendarioScreen(team, teams, vm.matches.collectAsState().value, {}, "2026/27", {}, friendlyMatches = vm.friendlyMatches.collectAsState().value)
                 7 -> AllenamentoScreen(players, vm.staff.collectAsState().value, TrainingPlan(TrainFocus.values()[0], TrainIntensity.values()[0]), {}, emptyMap(), { _, _ -> }, {}, {})
             }
         } } } }

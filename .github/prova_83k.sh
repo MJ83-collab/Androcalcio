@@ -11,12 +11,11 @@ adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)" || exit 1
 adb shell wm size 864x1890; adb shell wm density 352; adb logcat -c
 apri() { adb shell am force-stop it.androcalcio; adb shell am start -W -n it.androcalcio/.ProvaSchermate --ei n $1; }
 sfoglia() { adb shell input swipe 700 1300 120 1300 180; sleep 2; }
+python3 -c "import PIL" || python3 -m pip install -q --break-system-packages pillow
 apri 0; for i in $(seq 1 60); do sleep 3; adb logcat -d -s PROVA | grep -q FINE && break; done
-adb logcat -d -s PROVA AndroidRuntime | tail -90
-apri 1; sleep 9; foto t0; for i in 1 2 3 4 5 6; do sfoglia; foto t$i; done
-apri 2; sleep 7; foto c0; sfoglia; foto c1; sfoglia; foto c2
-apri 3; sleep 7; foto a0
-apri 4; sleep 7; foto s0; sfoglia; foto s1
-apri 5; sleep 7; foto d0; sfoglia; foto d1
-apri 7; sleep 7; foto l0; sfoglia; foto l1
+adb logcat -d -s PROVA AndroidRuntime | tail -8
+apri 1; sleep 9; foto t0; adb shell input swipe 330 760 520 1000 700; sleep 3; foto t0b
+adb shell input swipe 760 200 100 200 200; sleep 2; foto t0c
+apri 8; sleep 8; foto m0; sfoglia; foto m1; sfoglia; foto m2
+apri 9; sleep 8; foto k0; sfoglia; foto k1
 adb logcat -d -s AndroidRuntime | tail -40
