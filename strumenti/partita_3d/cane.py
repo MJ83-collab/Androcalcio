@@ -13,22 +13,25 @@ def pelo(P,amp,f=1.):
     """riccioli: rilievo a grumi"""
     q=P*95*f;w=np.sin(q[:,0]+1.7*np.sin(q[:,1]*.7)+.8*np.sin(q[:,2]*1.3))*np.sin(q[:,1]*1.1+1.5*np.sin(q[:,2]*.8))*np.sin(q[:,2]*.95+1.6*np.sin(q[:,0]*.9))
     return -amp*(np.abs(w)**.6)
+TESTA=1.27                                                       # ingrandimento della testa (uguale in motore.js, FS_C)
 def corpo_f():
+    """26/12: petto pieno, vita che rientra, cosce tonde e zampe a campana (il taglio da orsetto dei barboncini)"""
     f=Forma();g=G
-    f.l((0,.402,-.300),(0,.425,.205),[(0,.056,.060),(.12,.090,.102),(.35,.086,.090,0,.006),(.6,.098,.112,0,-.012),(.85,.098,.118,0,-.010),(1,.062,.078)],.02)
-    f.c(g['col']+A(0,-.02,-.02),g['tes']+A(0,-.045,-.025),.078,.066,.06)
-    f.c(g['spa']+A(0,.02,-.01),g['gom'],.058,.040,.05).c(g['gom'],g['zaA']+A(0,.02,-.005),.040,.036,.02).e(g['zaA']+A(0,.006,.012),(.036,.032,.046),.02)
-    f.c(g['anc']+A(-.006,.01,0),g['gin'],.074,.050,.05).c(g['gin'],g['gar'],.047,.034,.025).c(g['gar'],g['zaP']+A(0,.02,0),.033,.034,.02).e(g['zaP']+A(0,.006,.012),(.036,.032,.046),.02)
+    f.l((0,.402,-.300),(0,.425,.205),[(0,.060,.062),(.12,.096,.106),(.35,.084,.086,0,.010),(.6,.102,.112,0,-.010),(.85,.108,.126,0,-.014),(1,.070,.088)],.02)
+    f.c(g['col']+A(0,-.045,-.010),g['tes']+A(0,-.045,-.030),.092,.080,.07).e(A(0,.395,.205),(.070,.080,.046),.05)      # collo folto e pettorale
+    f.c(g['spa']+A(0,.02,-.01),g['gom'],.060,.041,.05).c(g['gom'],g['zaA']+A(0,.030,-.004),.041,.045,.025).e(g['zaA']+A(0,.006,.014),(.036,.030,.048),.012)
+    f.c(g['anc']+A(-.006,.01,0),g['gin'],.082,.055,.05).c(g['gin'],g['gar'],.050,.037,.025).c(g['gar'],g['zaP']+A(0,.030,.002),.037,.045,.022).e(g['zaP']+A(0,.006,.014),(.036,.030,.048),.012)
     return f
 def testa_f():
     f=Forma();t=G['tes'];h=lambda x,y,z:t+A(x,y,z)
-    f.e(h(0,.022,-.012),(.080,.080,.084),0).e(h(0,.075,-.005),(.060,.034,.060),.04)                      # cranio e ciuffo
-    f.c(h(0,-.018,.050),h(0,-.026,.118),.050,.042,.035).e(h(.020,-.032,.105),(.037,.038,.042),.025)        # muso e baffi
-    f.e(h(0,-.070,.070),(.028,.020,.052),.02)                                                              # mento
+    f.e(h(0,.022,-.012),(.082,.080,.084),0).e(h(0,.075,-.005),(.060,.034,.060),.04)                      # cranio e ciuffo
+    f.e(h(.030,-.034,.048),(.046,.046,.052),.035)                                                          # guance piene
+    f.c(h(0,-.020,.050),h(0,-.026,.098),.050,.044,.030).e(h(.020,-.033,.092),(.036,.034,.040),.022)        # muso corto e baffi tondi
+    f.e(h(0,-.066,.066),(.034,.024,.044),.02)                                                              # mento
     return f
 _OR=A(.072,.700,.255)
-def orecchio_f():return Forma().c(_OR,_OR+A(.020,-.080,.004),.022,.036,0).c(_OR+A(.020,-.080,.004),_OR+A(.020,-.185,.016),.040,.034,.02)
-def coda_f():return Forma().c(G['coda'],G['coda']+A(0,.075,-.060),.024,.030,0).c(G['coda']+A(0,.075,-.060),G['coda']+A(0,.170,-.050),.036,.034,.03)
+def orecchio_f():return Forma().c(_OR,_OR+A(.022,-.070,.004),.024,.038,0).c(_OR+A(.022,-.070,.004),_OR+A(.022,-.150,.014),.044,.046,.02)
+def coda_f():return Forma().c(G['coda'],G['coda']+A(0,.070,-.056),.024,.026,0).e(G['coda']+A(0,.128,-.066),(.050,.054,.050),.02)   # pompon
 def con(f,amp,k=1.):return lambda P:f(P)+pelo(P,amp,k)+amp*.45
 def pesi_cane(V,pz):
     n=len(V);W=np.zeros((n,17));x,y,z=V.T;L=x>=0;s=ss(-.02,.02,x)
@@ -42,21 +45,21 @@ def pesi_cane(V,pz):
     G1=ss(.225,.175,y);k1=ss(.245,.195,y);k2=ss(.150,.105,y);U=T*(1-co)[:,None];i=np.arange(n)
     U[i,np.where(L,7,9)]+=np.where(ant,co*(1-G1),0);U[i,np.where(L,8,10)]+=np.where(ant,co*G1,0)
     U[i,np.where(L,11,14)]+=np.where(ant,0,co*(1-k1));U[i,np.where(L,12,15)]+=np.where(ant,0,co*k1*(1-k2));U[i,np.where(L,13,16)]+=np.where(ant,0,co*k1*k2);return U
-def maglia_cane(passo=.0085):
+def maglia_cane(passo=.0085,berretto=None):
     R={};co,te,oe,cd=con(corpo_f(),.010),con(testa_f(),.009,1.05),con(orecchio_f(),.012,.9),con(coda_f(),.012,.9);t=G['tes']
     R['corpo']=estrai(co,(-.19,-.03,-.42),(.19,.72,.36),passo,'corpo');R['testa']=estrai(te,(-.13,.50,.13),(.13,.82,.45),passo*.75,'testa')
     R['orecchie']=estrai(oe,(-.17,.48,.18),(.17,.76,.34),passo*.85,'orecchie');R['coda']=estrai(cd,(-.09,.40,-.42),(.09,.69,-.22),passo,'coda')
-    duro=Forma().e(t+A(0,-.004,.166),(.0205,.0160,.0150),0).e(t+A(.037,.022,.074),(.0165,.0170,.0130),0);R['naso']=estrai(duro,(-.07,.60,.32),(.07,.70,.45),.0045,'duro')
-    li=Forma().l(t+A(0,-.060,.095),t+A(0,-.140,.152),[(0,.0195,.0060),(.5,.0220,.0065),(1,.0170,.0055,0,.004)],0,1,2.4);R['lingua']=estrai(li,(-.03,.47,.33),(.03,.62,.45),.0040,'duro')
+    duro=Forma().e(t+A(0,-.003,.137),(.0195,.0150,.0150),0).e(t+A(.0385,.0165,.077),(.0205,.0215,.0150),0);R['naso']=estrai(duro,(-.07,.60,.30),(.07,.70,.45),.0042,'duro')
+    li=Forma().l(t+A(0,-.058,.078),t+A(0,-.122,.122),[(0,.0195,.0060),(.5,.0220,.0065),(1,.0170,.0055,0,.004)],0,1,2.4);R['lingua']=estrai(li,(-.03,.47,.31),(.03,.62,.45),.0040,'duro')
     pe=Forma();n=22
     for i in range(n):
-        a,b=[2*np.pi*(i+j)/n for j in(0,1)];q=lambda u:A(np.sin(u)*.121,.410+np.cos(u)*.130,.128+.055*np.cos(u));pe.c(q(a),q(b),.0150,.0150,.003)
-    pe.l(A(0,.295,.198),A(0,.470,.268),[(0,.030,.012),(.6,.056,.015),(1,.050,.012)],.01);R['pettorina']=estrai(pe,(-.16,.25,.0),(.16,.58,.32),.0058,'petto')
-    V,N,T,OC=cappello(t);R['cappello']=(V,N,T)
+        a,b=[2*np.pi*(i+j)/n for j in(0,1)];q=lambda u:A(np.sin(u)*.137,.402+np.cos(u)*.146,.128+.055*np.cos(u));pe.c(q(a),q(b),.0150,.0150,.003)
+    pe.l(A(0,.285,.211),A(0,.455,.291),[(0,.032,.014),(.6,.062,.018),(1,.056,.015)],.01);R['pettorina']=estrai(pe,(-.18,.22,.0),(.18,.60,.36),.0058,'petto')
+    V,N,T,OC=berretto or cappello(t);R['cappello']=(V,N,T)
     B=b'';J=[]
     pzz=dict(naso='duro',lingua='duro',pettorina='petto')
     for n,(V,N,T) in R.items():
-        if n in('testa','orecchie','naso','lingua','cappello'):V=t+(V-t)*1.16
+        if n in('testa','orecchie','naso','lingua','cappello'):V=t+(V-t)*TESTA
         W=pesi_cane(V,pzz.get(n,n));o=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,o,1);w/=w.sum(1,keepdims=True);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1)
         occ=np.clip(.55+.45*ss(.02,.30,V[:,1])+(.0),0,1);occ=OC if n=='cappello' else occ;z=np.zeros(len(V),np.dtype([('p','<f4',3),('n','i1',4),('b','u1',4),('w','u1',4)]));z['p']=V;z['n'][:,:3]=np.round(N*127);z['n'][:,3]=np.round(occ*127);z['b']=o;z['w']=w8.astype(np.uint8)
         J.append(dict(nome=n,v=len(V),t=len(T),ov=len(B)));B+=z.tobytes();J[-1]['oi']=len(B);B+=T.astype('<u4').tobytes();print('cane',n,len(V),len(T))
