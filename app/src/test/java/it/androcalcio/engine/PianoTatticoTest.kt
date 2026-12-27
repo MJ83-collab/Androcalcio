@@ -132,7 +132,7 @@ class PianoTatticoTest {
         val rng = Random(2026)
         var gol = 0
         repeat(partite) { k ->
-            val (h, hp) = squadra(1, 70, rng); val (a, ap) = squadra(2, 70, rng)
+            val (h, hp) = squadra(1, 55, rng); val (a, ap) = squadra(2, 55, rng)
             val r = MatchEngine.simulate(h, hp, a, ap, Formation.F442, Formation.F442, homePiano = pianoCasa, rng = Random(k.toLong()))
             gol += r.homeGoals + r.awayGoals
         }

@@ -74,7 +74,7 @@ object MatchEngine {
     const val MAX_SUBS = 5
 
     /** Energia persa al minuto dopo il 55': da ~0,0045 (RE bassa) a ~0,002 (RE 99). */
-    internal fun drain(p: Player): Double = 0.0045 - 0.0025 * p.re / 99.0
+    internal fun drain(p: Player): Double = 0.0045 - 0.0025 * Scala.piena(p.re) / 99.0
 
     /**
      * Fatica di un minuto: dipende da resistenza, forma (condizione prima della partita), età e ruolo.
@@ -82,7 +82,7 @@ object MatchEngine {
      * Pressing, ritmo e stile moltiplicano questo valore.
      */
     internal fun faticaMinuto(p: Player): Double {
-        val resistenza = 0.0012 + 0.0030 * (1.0 - p.re.coerceIn(1, 99) / 99.0)
+        val resistenza = 0.0012 + 0.0030 * (1.0 - Scala.piena(p.re) / 99.0)
         val forma = 1.0 + (100 - p.condition.coerceIn(0, 100)) / 100.0 * 0.9
         val eta = 1.0 + (p.age - 30).coerceAtLeast(0) * 0.03
         val ruolo = if (p.role == "P") 0.3 else 1.0
@@ -91,9 +91,9 @@ object MatchEngine {
 
     /** Sceglie a caso un giocatore, con più probabilità per chi ha l'aggressività alta. */
     internal fun aggressive(ps: List<Player>, rng: Random): Player {
-        val total = ps.sumOf { it.ag.coerceAtLeast(1) }
+        val total = ps.sumOf { Scala.piena(it.ag) }
         var r = rng.nextInt(total)
-        for (p in ps) { r -= p.ag.coerceAtLeast(1); if (r < 0) return p }
+        for (p in ps) { r -= Scala.piena(p.ag); if (r < 0) return p }
         return ps.last()
     }
 
@@ -109,7 +109,7 @@ object MatchEngine {
             mid = top(ps, "C", 4) { Attr.mid(it) * e(it) } * m.mid * k,
             def = top(ps, "D", 4) { Attr.def(it) * e(it) } * m.def * k,
             gk = top(ps, "P", 1) { Attr.gk(it) * e(it) },
-            stamina = if (ps.isEmpty()) 60.0 else ps.map { it.re }.average(),
+            stamina = if (ps.isEmpty()) 60.0 else ps.map { Scala.piena(it.re) }.average(),
             players = ps
         )
     }
@@ -117,9 +117,9 @@ object MatchEngine {
     internal fun shooter(ps: List<Player>, rng: Random, peso: (Player) -> Double = { 1.0 }): Player? {
         val weights = ps.map {
             (when (ModuloEffettivo.lineaPartita(it)) {
-                "A" -> (it.fi + it.ti) / 2.0 * 3.0
-                "C" -> (it.fi + it.ti + it.pa) / 3.0 * 1.5
-                "D" -> it.ti * 0.4
+                "A" -> (it.fi + it.ti + 2 * Scala.PUNTI) / 2.0 * 3.0
+                "C" -> (it.fi + it.ti + it.pa + 3 * Scala.PUNTI) / 3.0 * 1.5
+                "D" -> Scala.piena(it.ti) * 0.4
                 else -> 0.0
             }) * Tratti.pesoTiro(it) * peso(it)
         }

@@ -41,11 +41,13 @@ object DataIO {
         // 24/12: memoria degli ex (engine/ExInCampo)
         "ex_rosa",
         // 26/12: gemellaggi fra tifoserie
-        "gemellaggi", "gemellaggi_no")
+        "gemellaggi", "gemellaggi_no",
+        // 27/12: abilita' gia' sulla scala nuova (engine/Scala); idee dello staff gia' provate
+        it.androcalcio.engine.Scala.CHIAVE, "ini_provate")
 
     /** Stato che appartiene ai dati dell'editor (non alla carriera). */
     private val CHIAVI_DATI = listOf("avatar", "maglie", "tratti", "mente", "stadio_nome", "stadio_colore",
-        "inf_giorni")   // dice che gli infortuni sono già in giorni: senza, verrebbero moltiplicati di nuovo
+        it.androcalcio.engine.Scala.CHIAVE, "inf_giorni")   // dice che gli infortuni sono già in giorni: senza, verrebbero moltiplicati di nuovo
 
     /** Toglie da un file completo tutto ciò che è carriera: restano squadre, giocatori, staff e modifiche dell'editor. */
     fun soloDati(text: String): String {
@@ -115,7 +117,7 @@ object DataIO {
                 .put("youthCoachSkill", t.youthCoachSkill).put("scoutSkill", t.scoutSkill)
                 .put("giocatori", ga).put("staff", sa))
         }
-        return JSONObject().put("formato", FORMAT_EDITOR).put("versione", 1)
+        return JSONObject().put("formato", FORMAT_EDITOR).put("scala", 15).put("versione", 1)
             .put("serie", serie).put("squadre", squadre).toString(1)
     }
 
@@ -225,6 +227,14 @@ object DataIO {
         wageBudget = o.optLong("wageBudget", old?.wageBudget ?: 0L)
     )
 
+    /** Un giocatore scritto con la scala vecchia (engine/Scala): si abbassano solo i valori presenti nel file. */
+    private fun allaScalaNuova(g: JSONObject) {
+        val S = it.androcalcio.engine.Scala
+        if (S.intoccabile(g.optString("name"))) return
+        for (k in listOf("overall", "potential", "ve", "re", "ag", "qu", "en", "pa", "dr", "fi", "ti", "ri") + (if (g.optString("role") == "P") listOf("gm") else emptyList()))
+            if (g.has(k)) g.put(k, (g.getInt(k) - S.PUNTI).coerceAtLeast(10))
+    }
+
     private fun giocatoreDa(o: JSONObject, teamId: Long, old: Player?): Player = Player(
         id = old?.id ?: 0L, teamId = teamId,
         name = o.optString("name", old?.name ?: "Giocatore"),
@@ -287,6 +297,7 @@ object DataIO {
     suspend fun importEditor(dao: AndrocalcioDao, text: String): Int {
         val root = JSONObject(text)
         require(root.optString("formato") == FORMAT_EDITOR) { "formato sconosciuto" }
+        val scalaVecchia = root.optInt("scala", 0) == 0   // file dell'editor salvato prima del 27/12
         val arr = root.getJSONArray("squadre")
         val squadreEsist = dao.allTeams().associateBy { it.id }
         val giocatoriEsist = dao.allPlayersRaw().associateBy { it.id }
@@ -320,6 +331,7 @@ object DataIO {
             o.optJSONArray("giocatori")?.let { ga ->
                 for (j in 0 until ga.length()) {
                     val g = ga.getJSONObject(j)
+                    if (scalaVecchia) allaScalaNuova(g)
                     val esist = giocatoriEsist[g.optLong("id", 0L)]
                     giocatori += giocatoreDa(g, squadra, esist) to g
                 }

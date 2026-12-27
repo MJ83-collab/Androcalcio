@@ -19,7 +19,7 @@ object Scouting {
 
     /** Scala di costo del club dalla forza media della rosa (la stessa degli stipendi dello staff): 0,3 .. 1. */
     fun scala(rosa: List<Player>): Double =
-        Staffing.scalaCategoria(rosa.map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0)
+        Staffing.scalaCategoria(rosa.map { it.overall }.average().takeIf { !it.isNaN() } ?: 40.0)
 
     /** Stima del livello: più larga con scout scarso, si stringe a ogni osservazione. */
     fun range(p: Player, skill: Int, observations: Int): IntRange {
@@ -51,8 +51,8 @@ object Youths {
         return roles.map { role ->
             // Allenatore delle giovanili: abilità alta = potenziale più alto (da -4 a +4 circa); più la qualità del vivaio
             val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team)
-            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 17)).coerceIn(45, 92)
-            val ov = (pot - rng.nextInt(15, 36)).coerceIn(30, 80)
+            val pot = Scala.nuovoPotenziale(38 + q * 2 / 5 + vivaio + bonusVivaio, rng)
+            val ov = (pot - rng.nextInt(12, 30)).coerceIn(12, 65)
             val nazY = if (rng.nextInt(100) >= spec.estero) nat else SeedData.codes.keys.random(rng)
             Youth(
                 teamId = team.id, season = season,
@@ -64,10 +64,10 @@ object Youths {
     }
 
     fun judge(v: Int): String = when {
-        v < 55 -> "Scarso"
-        v < 65 -> "Discreto"
-        v < 75 -> "Buono"
-        v < 85 -> "Ottimo"
+        v < 40 -> "Scarso"
+        v < 50 -> "Discreto"
+        v < 60 -> "Buono"
+        v < 70 -> "Ottimo"
         else -> "Fuoriclasse"
     }
 
@@ -75,7 +75,7 @@ object Youths {
     fun perceived(y: Youth, coachSkill: Int): Int {
         val amp = (100 - (coachSkill + IdeeStaff.attuale.scout).coerceAtMost(100)) / 5
         val noise = Random(y.id * 17 + 3).nextInt(-amp, amp + 1)
-        return (y.potential + noise).coerceIn(30, 99)
+        return (y.potential + noise).coerceIn(15, 99)
     }
 }
 
@@ -89,14 +89,14 @@ object Missioni {
     data class Area(val nome: String, val nazioni: List<String>, val min: Int, val max: Int, val giovani: Boolean = false)
 
     val AREE = listOf(
-        Area("Europa occidentale", listOf("Francia", "Spagna", "Inghilterra", "Germania"), 62, 80),
-        Area("Sud America", listOf("Brasile", "Argentina"), 60, 80),
-        Area("Europa orientale", listOf("Polonia", "Serbia", "Croazia"), 55, 74),
-        Area("Africa", listOf("Nigeria", "Senegal", "Marocco", "Egitto"), 52, 72),
-        Area("Nord America", listOf("Stati Uniti", "Messico", "Canada"), 55, 72),
-        Area("Asia e Oceania", listOf("Giappone", "Corea del Sud", "Australia"), 50, 70)
+        Area("Europa occidentale", listOf("Francia", "Spagna", "Inghilterra", "Germania"), 47, 65),
+        Area("Sud America", listOf("Brasile", "Argentina"), 45, 65),
+        Area("Europa orientale", listOf("Polonia", "Serbia", "Croazia"), 40, 59),
+        Area("Africa", listOf("Nigeria", "Senegal", "Marocco", "Egitto"), 37, 57),
+        Area("Nord America", listOf("Stati Uniti", "Messico", "Canada"), 40, 57),
+        Area("Asia e Oceania", listOf("Giappone", "Corea del Sud", "Australia"), 35, 55)
     ) + listOf("Brasile", "Argentina", "Francia", "Nigeria", "Giappone", "Polonia").map {
-        Area("Promesse: $it", listOf(it), 45, 62, giovani = true)   // giovani 16-20 anni con potenziale alto
+        Area("Promesse: $it", listOf(it), 30, 47, giovani = true)   // giovani 16-20 anni con potenziale alto
     }
 
     /** Giornate di missione: un osservatore bravo rientra prima. */
@@ -107,8 +107,8 @@ object Missioni {
         val a = AREE.firstOrNull { it.nome == area } ?: return emptyList()
         val n = skill / 40 + rng.nextInt(0, 3)
         return List(n) {
-            val ovr = (rng.nextInt(a.min, a.max + 1) + (skill - 50) / 10).coerceIn(40, 90)
-            val pot = if (a.giovani) (rng.nextInt(68, 86) + (skill - 50) / 8).coerceIn(60, 92) else (ovr + rng.nextInt(0, 9)).coerceAtMost(95)
+            val ovr = (rng.nextInt(a.min, a.max + 1) + (skill - 50) / 10).coerceIn(25, 74)
+            val pot = if (a.giovani) maxOf(ovr, Scala.nuovoPotenziale(56 + (skill - 50) / 8, rng, gemme = 4)) else (ovr + rng.nextInt(0, 9)).coerceAtMost(Scala.TETTO)
             val nazA = a.nazioni[rng.nextInt(a.nazioni.size)]
             Player(
                 teamId = Market.SVINCOLATO_ID,

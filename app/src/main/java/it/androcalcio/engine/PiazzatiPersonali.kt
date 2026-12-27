@@ -43,20 +43,20 @@ object PiazzatiPersonali {
         xi.firstOrNull { it.id == piano.riferimentoId && it.id != battitore?.id && it.role != "P" }
             ?: xi.filter { it.role != "P" && it.id != battitore?.id }.maxByOrNull { testa(it) }
 
-    private fun adatto(v: Int) = ((v - 60) / 100.0)   // 40 → -0,2 ; 80 → +0,2
+    private fun adatto(v: Int) = ((v - 45) / 100.0)   // 40 → -0,2 ; 80 → +0,2
 
     /** Fattore sulla probabilità di gol del piazzato (0,85..1,15). */
     fun fattore(piano: Piano, angolo: Boolean, battitore: Player, rif: Player?): Double {
         val v = if (angolo) when (piano.angolo) {
-            Angolo.PRIMO_PALO -> adatto(((rif?.ve ?: 50) + (rif?.ag ?: 50)) / 2) * 0.5 + adatto(battitore.pa) * 0.4
-            Angolo.SECONDO_PALO -> adatto(rif?.let { testa(it) } ?: 50) * 0.6 + adatto(battitore.pa) * 0.3
-            Angolo.CENTRO -> adatto(rif?.let { testa(it) } ?: 50) * 0.7 + adatto(battitore.pa) * 0.2
-            Angolo.CORTO -> adatto(battitore.pa) * 0.6 + adatto(rif?.let { testa(it) } ?: 50) * 0.3
-            Angolo.LIMITE -> adatto(rif?.ti ?: 50) * 0.8
+            Angolo.PRIMO_PALO -> adatto(((rif?.ve ?: 35) + (rif?.ag ?: 35)) / 2) * 0.5 + adatto(battitore.pa) * 0.4
+            Angolo.SECONDO_PALO -> adatto(rif?.let { testa(it) } ?: 35) * 0.6 + adatto(battitore.pa) * 0.3
+            Angolo.CENTRO -> adatto(rif?.let { testa(it) } ?: 35) * 0.7 + adatto(battitore.pa) * 0.2
+            Angolo.CORTO -> adatto(battitore.pa) * 0.6 + adatto(rif?.let { testa(it) } ?: 35) * 0.3
+            Angolo.LIMITE -> adatto(rif?.ti ?: 35) * 0.8
         } else when (piano.punizione) {
             Punizione.DIRETTA -> adatto(battitore.ti) * 0.5
-            Punizione.CROSS -> adatto(rif?.let { testa(it) } ?: 50) * 0.6 + adatto(battitore.pa) * 0.3
-            Punizione.DUE_TOCCHI -> adatto(rif?.ti ?: 50) * 0.5 + adatto(battitore.pa) * 0.3
+            Punizione.CROSS -> adatto(rif?.let { testa(it) } ?: 35) * 0.6 + adatto(battitore.pa) * 0.3
+            Punizione.DUE_TOCCHI -> adatto(rif?.ti ?: 35) * 0.5 + adatto(battitore.pa) * 0.3
         }
         return (1.0 + v * 0.75).coerceIn(0.85, 1.15)
     }

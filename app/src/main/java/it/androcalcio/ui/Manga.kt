@@ -185,7 +185,7 @@ fun MangaPitch(
     val resistenzaGioc = remember(homeXI, awayXI, hf, af) {
         FloatArray(22) { i ->
             val pl = (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second
-            ((pl?.re ?: 50).coerceIn(1, 99) - 1) / 98f
+            (it.androcalcio.engine.Scala.piena(pl?.re ?: 35) - 1) / 98f
         }
     }
     // Senza palla ogni giocatore scivola verso il suo ruolo di non possesso, tanto più quanto più la squadra difende
@@ -295,7 +295,7 @@ fun MangaPitch(
     val atletiDuello = remember(homeXI, awayXI, hf, af) {
         Array<it.androcalcio.engine.Duelli.Atleta?>(22) { i ->
             val pl = (if (i < 11) homeNums else awayNums).firstOrNull { it.first == (i % 11) + 1 }?.second
-            pl?.let { q -> it.androcalcio.engine.Duelli.Atleta(q.en, q.dr, q.ag, q.ve, q.qu, it.androcalcio.engine.Fisico.altezza(q), it.androcalcio.engine.Fisico.pesoForma(q)) }
+            pl?.let { q -> it.androcalcio.engine.Duelli.Atleta(it.androcalcio.engine.Scala.piena(q.en), it.androcalcio.engine.Scala.piena(q.dr), it.androcalcio.engine.Scala.piena(q.ag), it.androcalcio.engine.Scala.piena(q.ve), it.androcalcio.engine.Scala.piena(q.qu), it.androcalcio.engine.Fisico.altezza(q), it.androcalcio.engine.Fisico.pesoForma(q)) }
         }
     }
     val idOra = androidx.compose.runtime.rememberUpdatedState(idPerIndice)

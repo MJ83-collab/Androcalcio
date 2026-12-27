@@ -25,9 +25,9 @@ class MercatoMondoTest {
 
     @Test fun offertaNelBudgetEConMassimo() {
         val rng = Random(1)
-        val rosa = (10L..30L).map { gioc(it, 70, team = 9) }
+        val rosa = (10L..30L).map { gioc(it, 55, team = 9) }
         repeat(200) { i ->
-            val o = MercatoMondo.crea(i.toLong(), gioc(3, 78), club(9, 60_000_000), rosa, null, 100, rng)
+            val o = MercatoMondo.crea(i.toLong(), gioc(3, 63), club(9, 60_000_000), rosa, null, 100, rng)
             assertNotNull(o); o!!
             assertTrue(o.soldi <= 60_000_000 && o.massimo >= o.soldi && o.massimo <= 60_000_000)
             assertTrue(o.contropartite.size <= MercatoMondo.MAX_CONTROPARTITE)

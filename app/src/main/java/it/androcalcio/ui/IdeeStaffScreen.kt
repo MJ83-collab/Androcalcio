@@ -1,6 +1,16 @@
 package it.androcalcio.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import it.androcalcio.engine.AlberoIdee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,11 +66,11 @@ class AzioniIniziative(
 
 /**
  * Lavoro 108: "Idee e iniziative" di un collaboratore (giardiniere, fisioterapisti, marketing).
- * In cima l'evento che aspetta una risposta; sotto i gruppi (servizi, strutture, azioni, scelte, schede) da aprire con un tocco.
+ * In cima l'evento che aspetta una risposta; sotto l'albero delle idee ([AlberoDelRuolo]).
  */
 @Composable
 fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>, az: AzioniIniziative) {
-    SectionTitle("Idee e iniziative · ${r.nome}")
+    SectionTitle("Idee: ${r.nome}")
     if (!u.presente(r)) {
         Text(if (r == Ruolo.MARKETING) "Assumi un addetto marketing (qui sopra) per usare le idee del marketing."
             else "Serve un collaboratore in questo ruolo: assumilo dalla schermata Staff.", color = AC.TextDim, fontSize = 12.sp)
@@ -77,6 +87,7 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
         val i = IdeeStaff.trova(id) ?: return@let
         PaperPanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                DisegnoIdea(id, 56.dp); Text("  ", fontSize = 6.sp)
                 if (marchio != null) { LogoInventato(marchio, 40.dp); Text("  ", fontSize = 4.sp) }
                 Column(Modifier.weight(1f)) {
                     Text("📩 ${i.nome}", color = AC.PaperText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -91,29 +102,112 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
         }
     }
 
-    val gruppi = listOf(Tipo.SERVIZIO, Tipo.STRUTTURA, Tipo.AZIONE, Tipo.SCELTA, Tipo.INFO)
-    var aperto by remember(r) { mutableStateOf<Tipo?>(null) }
-    gruppi.forEach { g ->
-        val idee = IdeeStaff.di(r).filter { it.tipo == g }
-        if (idee.isEmpty()) return@forEach
-        val attivi = idee.count { i -> when (g) {
-            Tipo.SERVIZIO -> i.id in u.stato.servizi; Tipo.STRUTTURA -> i.id in u.stato.strutture
-            Tipo.AZIONE -> u.stato.azioneFatta(i.id, u.stagione); Tipo.SCELTA -> u.stato.scelta(i.id) != 0; else -> false } }
-        Row(Modifier.fillMaxWidth().clickable { aperto = if (aperto == g) null else g }.heightIn(min = 40.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(g.nome, color = AC.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (g != Tipo.INFO) Text("$attivi/${idee.size}  ", color = AC.TextDim, fontSize = 12.sp)
-            Text(if (aperto == g) "▲" else "▼", color = AC.TextDim, fontSize = 12.sp)
-        }
-        if (aperto == g) PaperPanel(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                idee.forEach { i -> if (g == Tipo.INFO) SchedaInfo(i, u, rosa) else RigaIdea(i, u, az) }
-            }
-        }
-    }
+    AlberoDelRuolo(r, u, rosa, az)
     if (u.report.isNotBlank() && r == Ruolo.MARKETING) {
         SectionTitle("Report mensile (M33)")
         PaperPanel(Modifier.fillMaxWidth()) { u.report.lines().forEach { Text(it, color = AC.PaperText, fontSize = 12.sp) } }
+    }
+}
+
+/**
+ * Le idee di un ruolo come albero (27/12, richiesta di Marco): un riquadro per ramo, un disegno per idea, linee dorate dove la strada è aperta.
+ * Un tocco apre la scheda con descrizione, costo, effetto e pulsante. Regole in engine/AlberoIdee.
+ */
+@Composable
+private fun AlberoDelRuolo(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>, az: AzioniIniziative) {
+    var aperta by remember(r) { mutableStateOf<String?>(null) }
+    val idee = remember(r) { IdeeStaff.di(r).filter { it.tipo != Tipo.EVENTO && it.tipo != Tipo.INFO } }
+    Text("Provate ${idee.count { AlberoIdee.provata(it.id, u.stato) }} su ${idee.size}. Tocca un disegno: ogni idea provata apre quelle sotto.", color = AC.Text, fontSize = 12.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("● attiva", color = OroAlbero, fontSize = 11.sp); Text("● da usare", color = Color(0xFFEEF2FF), fontSize = 11.sp); Text("● chiusa", color = Color(0xFF8A92B4), fontSize = 11.sp)
+    }
+    AlberoIdee.rami(r).forEach { ramo -> RamoIdee(ramo, u) { aperta = it } }
+    val eventi = remember(r) { IdeeStaff.di(r).filter { it.tipo == Tipo.EVENTO } }
+    if (eventi.isNotEmpty()) {
+        Text("Eventi: capitano da soli", color = AC.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        eventi.chunked(4).forEach { riga ->
+            Row(Modifier.fillMaxWidth()) {
+                riga.forEach { e -> Column(Modifier.weight(1f).clickable { aperta = e.id }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DisegnoIdea(e.id, 52.dp); Text(e.nome, color = AC.TextDim, fontSize = 10.sp, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 12.sp) } }
+                repeat(4 - riga.size) { Column(Modifier.weight(1f)) {} }
+            }
+        }
+    }
+    aperta?.let { id -> IdeeStaff.trova(id)?.let { i ->
+        Dialog({ aperta = null }) {
+            PaperPanel(Modifier.fillMaxWidth()) {
+                Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val padre = AlberoIdee.padre(id)?.let { IdeeStaff.trova(it) }
+                    val libera = AlberoIdee.aperta(id, u.stato)
+                    DisegnoIdea(id, 120.dp, Modifier.align(Alignment.CenterHorizontally), spento = !libera, anello = if (accesa(i, u)) OroAlbero else null)
+                    if (i.tipo != Tipo.INFO) Text(TIPI_IDEA[i.tipo].orEmpty(), color = AC.PaperDim, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    when {
+                        i.tipo == Tipo.INFO -> SchedaInfo(i, u, rosa)
+                        i.tipo == Tipo.EVENTO -> {
+                            Text(i.nome, color = AC.PaperText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(i.descr, color = AC.PaperText, fontSize = 13.sp)
+                            i.opzioni.forEach { o -> Text("• ${o.nome}: ${descrEff(o.eff, u.scala)}", color = AC.PaperText, fontSize = 12.sp) }
+                        }
+                        libera -> RigaIdea(i, u, az)
+                        else -> {
+                            Text(i.nome, color = AC.PaperText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(i.descr, color = AC.PaperText, fontSize = 13.sp)
+                            Text(descrEff(i.eff, u.scala).takeIf { i.opzioni.isEmpty() } ?: i.opzioni.drop(1).joinToString(" · ") { it.nome }, color = AC.PaperText, fontSize = 12.sp)
+                            Text("🔒 Si apre dopo «${padre?.nome.orEmpty()}».", color = AC.ColEn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    PcButton("CHIUDI", { aperta = null }, Modifier.fillMaxWidth(), compatto = true)
+                }
+            }
+        }
+    } }
+}
+
+private val OroAlbero = Color(0xFFFFD54A)
+private val TIPI_IDEA = mapOf(Tipo.SERVIZIO to "Servizio: costo ogni mese", Tipo.STRUTTURA to "Struttura: si paga una volta", Tipo.AZIONE to "Azione: una a stagione",
+    Tipo.SCELTA to "Scelta: si cambia quando vuoi", Tipo.EVENTO to "Evento: capita da solo")
+
+/** L'idea sta lavorando adesso. */
+private fun accesa(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi) = when (i.tipo) {
+    Tipo.SERVIZIO -> i.id in u.stato.servizi; Tipo.STRUTTURA -> i.id in u.stato.strutture
+    Tipo.AZIONE -> u.stato.azioneFatta(i.id, u.stagione); Tipo.SCELTA -> u.stato.scelta(i.id) != 0; else -> false
+}
+
+@Composable
+private fun RamoIdee(ramo: AlberoIdee.Ramo, u: AndrocalcioViewModel.IniziativeUi, tocca: (String) -> Unit) {
+    val posti = remember(ramo) { AlberoIdee.disponi(ramo) }
+    val righe = ramo.radice.altezza; val foglie = ramo.radice.foglie
+    Column(Modifier.fillMaxWidth().background(Color(0x3310142E), RoundedCornerShape(8.dp)).padding(8.dp)) {
+        Text(ramo.nome, color = AC.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            val largo = maxWidth; val colonna = minOf(largo / foglie, 132.dp); val lato = minOf(colonna * 0.78f, 66.dp); val passo = lato + 56.dp
+            val inizio = (largo - colonna * foglie) / 2
+            fun cx(p: AlberoIdee.Posto): Dp = inizio + colonna * foglie * p.x
+            Canvas(Modifier.fillMaxWidth().height(passo * righe)) {
+                val perId = posti.associateBy { it.id }
+                for (p in posti) {
+                    val q = p.padre?.let { perId[it] } ?: continue
+                    val x0 = cx(q).toPx(); val y0 = (passo * q.riga + lato).toPx(); val x1 = cx(p).toPx(); val y1 = (passo * p.riga).toPx(); val ym = y1 - 9.dp.toPx()
+                    val c = if (AlberoIdee.aperta(p.id, u.stato)) OroAlbero else Color(0xFF6A7298)
+                    val tratto = Path().apply { moveTo(x0, y0 - 2.dp.toPx()); lineTo(x0, ym); lineTo(x1, ym); lineTo(x1, y1) }
+                    drawPath(tratto, c, style = Stroke(3.dp.toPx()))
+                }
+            }
+            posti.sortedBy { AlberoIdee.aperta(it.id, u.stato) }.forEach { p ->
+                val i = IdeeStaff.trova(p.id) ?: return@forEach
+                val libera = AlberoIdee.aperta(p.id, u.stato); val piena = accesa(i, u)
+                val largoNodo = minOf(colonna, 118.dp)
+                Column(Modifier.offset(cx(p) - largoNodo / 2, passo * p.riga).width(largoNodo).clickable { tocca(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box { DisegnoIdea(p.id, lato, spento = !libera, anello = if (piena) OroAlbero else null)
+                        if (!libera) Text("🔒", fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomEnd))
+                        else if (piena) Text("✓", color = Color(0xFF14162B), fontSize = 12.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+                            modifier = Modifier.align(Alignment.TopEnd).background(OroAlbero, RoundedCornerShape(9.dp)).width(18.dp)) }
+                    // lo sfondo copre la linea che scende dal centro: il nome resta leggibile
+                    Text(i.nome, color = if (libera) AC.Text else AC.TextDim, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 3, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.background(Color(0xE0232B66), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 1.dp))
+                }
+            }
+        }
     }
 }
 
@@ -122,7 +216,7 @@ private fun RigaIdea(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, az
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (i.marchio != null) { LogoInventato(i.marchio, 30.dp); Text(" ", fontSize = 4.sp) }
-            Text("${i.id} · ${i.nome}", color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(i.nome, color = AC.PaperText, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
         Text(i.descr, color = AC.PaperDim, fontSize = 11.sp)
         val e = descrEff(i.eff, u.scala)
@@ -163,7 +257,7 @@ private fun RigaIdea(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, az
 @Composable
 private fun SchedaInfo(i: IdeeStaff.Idea, u: AndrocalcioViewModel.IniziativeUi, rosa: List<Player>) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("${i.id} · ${i.nome}", color = AC.PaperText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(i.nome, color = AC.PaperText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(i.descr, color = AC.PaperDim, fontSize = 11.sp)
         val t = 11.sp
         when (i.id) {

@@ -119,10 +119,10 @@ class ArchivioScoutTest {
         assertEquals(20_000L, Scouting.followCost(1.0))
         assertEquals(8_000L, Scouting.followCost(0.4))
         // La scala viene dalla forza media della rosa: rosa forte = 1, rosa debole = 0,3..0,5
-        val forte = (1L..11L).map { g(it, ov = 80) }
-        val debole = (1L..11L).map { g(it, ov = 52) }
+        val forte = (1L..11L).map { g(it, ov = 65) }
+        val debole = (1L..11L).map { g(it, ov = 37) }
         assertEquals(1.0, Scouting.scala(forte), 0.001)
         assertTrue(Scouting.scala(debole) < 0.5)
-        assertEquals(0.375, Scouting.scala(emptyList()), 0.001)   // rosa vuota: media 55
+        assertEquals(0.375, Scouting.scala(emptyList()), 0.001)   // rosa vuota: media 40
     }
 }

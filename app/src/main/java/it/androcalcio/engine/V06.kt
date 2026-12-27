@@ -228,7 +228,7 @@ object Cartellini {
 
     /** Probabilità che il club che lo ha comprato lo rivenda in una stagione: più alta per i giovani forti. */
     fun probRivendita(p: Player): Double = when {
-        p.age <= 23 && p.overall >= 75 -> 0.35
+        p.age <= 23 && p.overall >= 60 -> 0.35
         p.age <= 26 -> 0.25
         p.age <= 30 -> 0.15
         else -> 0.05
@@ -327,7 +327,7 @@ enum class Caratteristica(val etichetta: String, val valore: (Player) -> Int) {
     TECNICO("Tecnico", { it.qu }), DRIBBLATORE("Dribblatore", { it.dr }), REGISTA("Regista", { it.pa }),
     FINALIZZATORE("Finalizzatore", { it.fi }), TIRATORE("Tiro da fuori", { it.ti }), MARCATORE("Marcatore", { it.en }),
     RIGORISTA("Rigorista", { it.ri });
-    companion object { const val SOGLIA = 78 }
+    companion object { const val SOGLIA = 63 }
 }
 
 /** Esportazione del riepilogo di stagione in CSV (separatore ;). */

@@ -65,8 +65,8 @@ object Disciplina {
 
     data class Esito(val gialli: List<Long>, val rossi: List<Long>)
 
-    fun probGiallo(p: Player, severita: Int): Double = (0.03 + p.ag / 1500.0) * (0.7 + 0.3 * severita)
-    fun probRosso(p: Player, severita: Int): Double = (0.002 + p.ag / 30000.0) * (0.7 + 0.3 * severita)
+    fun probGiallo(p: Player, severita: Int): Double = (0.03 + Scala.piena(p.ag) / 1500.0) * (0.7 + 0.3 * severita)
+    fun probRosso(p: Player, severita: Int): Double = (0.002 + Scala.piena(p.ag) / 30000.0) * (0.7 + 0.3 * severita)
 
     /** Cartellini di una partita per gli 11 che sono scesi in campo. */
     fun sorteggia(inCampo: List<Player>, severita: Int, rng: Random): Esito {

@@ -15,7 +15,7 @@ class EconomiaV06Test {
         val json = File("src/main/assets/squadre.json").readText()
         val nomi = Regex("\"nazione\": \"Italia\",\\s*\"campionato\": \"$campionato\",\\s*\"squadra\": \"([^\"]*)\"")
             .findAll(json).map { it.groupValues[1] }.toList()
-        val forza = nomi.associateWith { n -> righe.filter { it[0] == n }.map { it[3].toInt() }.sortedDescending().take(11).average() }
+        val forza = nomi.associateWith { n -> righe.filter { it[0] == n }.map { it[3].toInt() - Scala.PUNTI }.sortedDescending().take(11).average() }
         return nomi.map { n ->
             val rel = Economia.forzaRelativa(forza.getValue(n), forza.values)
             val cap = 50_000 - divisione * 9_000 + 2_000

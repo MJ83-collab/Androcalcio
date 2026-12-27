@@ -290,7 +290,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             if (dao.allTeams().none { it.nazione == "Giappone" }) SeedData.insertGiappone(ctx, dao)
             if (primoAvvio) SeedData.insertEuropa(ctx, dao)   // v0.7: solo carriere nuove, non i salvataggi esistenti
             iconeSubito(avvisa = !primoAvvio)                 // 26/12 sera: le icone ci sono anche nelle carriere e nei salvataggi vecchi (dopo Carica l'app riparte e passa di qui)
-            withContext(Dispatchers.IO) { assicuraAllStar() }
+            withContext(Dispatchers.IO) { assicuraAllStar(); scalaNuova(carrieraVecchia = !primoAvvio) }   // 27/12: abilita' -15
             caricaFormaPrezzi()
         }
     }
@@ -1235,7 +1235,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val divisa = Maglie.Divisa.decode(dao.stato(Maglie.KEY))
         return Maglie.vendite(
             t.stadiumCapacity, div, dao.statoInt(Maglie.KEY_PREZZO), dao.statoInt(StatoKeys.TIFOSI), frac,
-            dao.playersOnce(t.id).count { it.overall >= 84 }, dao.stato(Maglie.KEY_NOVITA) == _season.value,
+            dao.playersOnce(t.id).count { it.overall >= 69 }, dao.stato(Maglie.KEY_NOVITA) == _season.value,
             divisa?.let { Maglie.bellezzaEffettiva(it, qualitaMaglie()) } ?: 30, StadioPersonale.negozi(fatte), StadioPersonale.livelloSito(fatte)
         )
     }
@@ -1786,7 +1786,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val ultima = mie.filter { it.played }.maxByOrNull { it.round }
         val prossima = mie.filter { !it.played }.minByOrNull { it.round }
         val rosa = dao.playersOnce(t.id)
-        val forzaMia = rosa.filter { it.injuredRounds == 0 }.sortedByDescending { it.overall }.take(11).map { it.overall }.ifEmpty { listOf(60) }.average().toInt()
+        val forzaMia = rosa.filter { it.injuredRounds == 0 }.sortedByDescending { it.overall }.take(11).map { it.overall }.ifEmpty { listOf(45) }.average().toInt()
         val nomeAvv: suspend (MatchResult) -> String = { m -> dao.team(if (m.homeTeamId == t.id) m.awayTeamId else m.homeTeamId).name }
         val voti = if (ultima == null) emptyList() else rosa.mapNotNull { p ->
             dao.stato(Forma.key(p.id)).orEmpty().split(",").mapNotNull { it.toIntOrNull() }.lastOrNull()?.let { p to it / 10.0 }
@@ -1804,7 +1804,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             },
             prossimo = prossima?.let { nomeAvv(it) },
             divario = if (avvId == null) 0 else dao.playersOnce(avvId).filter { it.injuredRounds == 0 }.sortedByDescending { it.overall }
-                .take(11).map { it.overall }.ifEmpty { listOf(60) }.average().toInt() - forzaMia,
+                .take(11).map { it.overall }.ifEmpty { listOf(45) }.average().toInt() - forzaMia,
             migliore = voti.maxByOrNull { it.second }, peggiore = voti.minByOrNull { it.second },
             giovane = giovane, posizione = pos, squadre = squadre.size,
             attesa = dao.statoInt("obiettivo_pos").takeIf { it > 0 },
@@ -1980,7 +1980,39 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val prima = I.decode(dao.stato(I.CHIAVE)).size
         db.withTransaction { arrivanoIcone(I.TUTTE.size) }
         val nuove = I.decode(dao.stato(I.CHIAVE)).size - prima
-        if (avvisa && nuove > 0) salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, "Sono arrivate $nuove icone, ragazzi di 15 anni con un grande futuro: le trovi in Cerca › Icone.", "MERCATO")))
+        if (avvisa && nuove > 0) salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO, "Sono arrivate $nuove icone, ragazzi di 10 anni con un grande futuro: le trovi in Cerca › Icone.", "MERCATO")))
+    }
+
+    /**
+     * Abilità e potenziale sulla scala nuova ([it.androcalcio.engine.Scala], 27/12): una volta sola per ogni database (carriera nuova, vecchia,
+     * slot caricato, file importato). Nelle carriere già iniziate prima si copia tutto nello slot "prima della modifica".
+     */
+    private suspend fun scalaNuova(carrieraVecchia: Boolean) {
+        val S = it.androcalcio.engine.Scala
+        if (dao.stato(S.CHIAVE) != null) return
+        val mia = prefs.getLong("team_id", -1L)
+        if (carrieraVecchia) runCatching {
+            val t = dao.allTeams().firstOrNull { t -> t.id == mia }
+            if (t != null) SaveSlots.save(ctx, db, SaveSlots.PRIMA, t.id, t.name, prefs.getInt("season_year", 2026), seasonName(prefs.getInt("season_year", 2026)))
+            _slots.value = SaveSlots.list(ctx)
+        }
+        val rng = kotlin.random.Random.Default
+        db.withTransaction {
+            dao.allPlayersRaw().map { p -> (if (p.teamId != mia) S.icona(p, rng) else null) ?: S.giocatore(p) }.chunked(500).forEach { l -> dao.updatePlayers(l) }
+            dao.allYouths().map { y -> S.ragazzo(y) }.chunked(500).forEach { l -> dao.updateYouths(l) }
+            val scuole = it.androcalcio.engine.ScuoleCalcio
+            dao.stato(scuole.CHIAVE)?.let { testo ->
+                val st = scuole.decode(testo, mia)
+                if (st.bambini.isNotEmpty()) dao.setStato(Stato(scuole.CHIAVE, scuole.encode(st.copy(bambini = st.bambini.map { b -> S.bambino(b) }))))
+            }
+            // confronti "com'era un mese fa": ripartono da oggi, altrimenti sembrerebbero tutti calati
+            for (k in listOf(PreparatoreCapo.KEY_SNAP, PreparatoreCapo.KEY_SNAP_VIV)) dao.stato(k)?.let { v ->
+                dao.setStato(Stato(k, PreparatoreCapo.codifica(PreparatoreCapo.decodifica(v).mapValues { e -> (e.value - S.PUNTI).coerceAtLeast(S.MINIMO) }))) }
+            for (y in dao.youthsOnce(mia)) dao.stato("viv_prev_${y.id}")?.toIntOrNull()?.let { v -> dao.setStato(Stato("viv_prev_${y.id}", (v - S.PUNTI).coerceAtLeast(S.MINIMO).toString())) }
+            dao.setStato(Stato(S.CHIAVE, "1"))
+        }
+        if (carrieraVecchia && mia > 0) salvaPosta(listOf(Posta.Messaggio(oggiEpoch(), Posta.Cat.MERCATO,
+            "Abilità riviste: tutti i giocatori valgono 15 punti in meno, le gemme sono rare. Le icone e Gabriele Jannino restano com'erano. I prezzi e gli ingaggi non cambiano.", "MERCATO")))
     }
 
     private suspend fun assicuraAllStar() {
@@ -1988,7 +2020,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         for (d in AllStar.DECENNI) {
             if (d.nome in esistenti) continue
             val id = dao.insertTeams(listOf(AllStar.squadra(d))).first()
-            dao.insertPlayers(AllStar.rosa(d, id))
+            // se la scala nuova e' gia' applicata, la squadra arriva gia' convertita
+            dao.insertPlayers(AllStar.rosa(d, id).let { l -> if (dao.stato(it.androcalcio.engine.Scala.CHIAVE) != null) l.map { p -> it.androcalcio.engine.Scala.giocatore(p) } else l })
         }
     }
 
@@ -2572,7 +2605,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     fun clearOffer() { _offer.value = null }
 
     private fun myStrengthNow(): Int =
-        players.value.map { it.overall }.sortedDescending().take(11).average().takeIf { !it.isNaN() }?.toInt() ?: 60
+        players.value.map { it.overall }.sortedDescending().take(11).average().takeIf { !it.isNaN() }?.toInt() ?: 45
 
     private fun appealFor(p: Player): Double {
         val c = _club.value
@@ -2977,8 +3010,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
         val migliore = rosa.filter { it.role == p.role }.maxOfOrNull { it.overall } ?: 0
         val bonus = when {
-            p.overall >= 90 -> 4
-            p.overall >= 84 -> 2
+            p.overall >= 75 -> 4
+            p.overall >= 69 -> 2
             p.overall >= migliore + 5 && migliore > 0 -> 1
             else -> 0
         }
@@ -2986,7 +3019,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             rosa.forEach { delta[it.id] = (delta[it.id] ?: 0) + bonus }
             note += "L'arrivo di ${p.name} dà fiducia a tutta la rosa (morale +$bonus)"
         }
-        if (p.overall >= 90) {
+        if (p.overall >= 75) {
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) + 6)
             dao.setStatoInt(StatoKeys.CLIMA, dao.statoInt(StatoKeys.CLIMA) + 5)
             val premio = (SponsorDeal.decode(dao.stato("sponsor")).sumOf { it.annual } / 20).coerceAtLeast(100_000L)
@@ -3193,7 +3226,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val amici = rosa.filter { it.nationality == p.nationality }.take(3)
         amici.forEach { delta[it.id] = (delta[it.id] ?: 0) - 3 }
         if (amici.isNotEmpty()) note += "${amici.joinToString { it.name }} perdono un amico (morale -3)"
-        if (p.overall >= 84) {
+        if (p.overall >= 69) {
             rosa.forEach { delta[it.id] = (delta[it.id] ?: 0) - 2 }
             dao.setStatoInt(StatoKeys.TIFOSI, dao.statoInt(StatoKeys.TIFOSI) - 4)
             note += "La cessione di un campione delude squadra e tifosi (morale -2, tifosi -4)"
@@ -4647,7 +4680,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         var offerte = DirittiTv.decodeOfferte(dao.stato(DirittiTv.KEY_OFFERTE), s)
         if (offerte == null) {
             val lega = dao.teamsOfLeague(t.nazione, t.campionato)
-            val forze = lega.map { x -> dao.playersOnce(x.id).map { it.overall }.sortedDescending().take(11).average().let { if (it.isNaN()) 55.0 else it } to x.id }
+            val forze = lega.map { x -> dao.playersOnce(x.id).map { it.overall }.sortedDescending().take(11).average().let { if (it.isNaN()) 40.0 else it } to x.id }
             val frac = Economia.forzaRelativa(forze.firstOrNull { it.second == t.id }?.first ?: 55.0, forze.map { it.first })
             offerte = DirittiTv.offerte(quotaTvMia(t, frac), mesi, kotlin.random.Random.Default)
             dao.setStato(Stato(DirittiTv.KEY_OFFERTE, DirittiTv.encodeOfferte(s, offerte)))
@@ -4754,7 +4787,8 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         IdeeStaff.decodeSet(dao.stato(IdeeStaff.KEY_SERVIZI)), IdeeStaff.decodeSet(dao.stato(IdeeStaff.KEY_STRUTTURE)),
         IdeeStaff.decodeMap(dao.stato(IdeeStaff.KEY_SCELTE)).mapValues { it.value.toIntOrNull() ?: 0 },
         IdeeStaff.decodeMap(dao.stato(IdeeStaff.KEY_AZIONI)), IdeeStaff.decodeEventi(dao.stato(IdeeStaff.KEY_EVENTI)),
-        IdeeStaff.decodeMap(dao.stato(IdeeStaff.KEY_SKILL)).mapNotNull { (k, v) -> IdeeStaff.Ruolo.values().firstOrNull { it.name == k }?.let { r -> r to (v.toIntOrNull() ?: 0) } }.toMap())
+        IdeeStaff.decodeMap(dao.stato(IdeeStaff.KEY_SKILL)).mapNotNull { (k, v) -> IdeeStaff.Ruolo.values().firstOrNull { it.name == k }?.let { r -> r to (v.toIntOrNull() ?: 0) } }.toMap(),
+        IdeeStaff.decodeSet(dao.stato(IdeeStaff.KEY_PROVATE)))
 
     /** Bravura per ruolo (-1 = nessun collaboratore). Marketing: dal livello dell'addetto (0 = nessuno). */
     private suspend fun skillIniziative(teamId: Long, st: IdeeStaff.Stato): Map<IdeeStaff.Ruolo, Int> {
@@ -4807,6 +4841,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun salvaStatoIniziative(st: IdeeStaff.Stato) {
         dao.setStato(Stato(IdeeStaff.KEY_SERVIZI, IdeeStaff.encodeSet(st.servizi)))
+        dao.setStato(Stato(IdeeStaff.KEY_PROVATE, IdeeStaff.encodeSet(it.androcalcio.engine.AlberoIdee.provate(st))))
         dao.setStato(Stato(IdeeStaff.KEY_STRUTTURE, IdeeStaff.encodeSet(st.strutture)))
         dao.setStato(Stato(IdeeStaff.KEY_SCELTE, IdeeStaff.encodeMap(st.scelte.mapValues { it.value.toString() })))
         dao.setStato(Stato(IdeeStaff.KEY_AZIONI, IdeeStaff.encodeMap(st.azioni)))
@@ -4922,7 +4957,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             l.filter { it.role == "P" }.take(1) + l.filter { it.role != "P" }.take(10) }
         val gialli = Disciplina.decode(dao.stato("gialli"))
         val altri = dao.allPlayersRaw().filter { it.teamId != t.id }
-        val media = rosa.map { it.overall }.average().takeIf { !it.isNaN() }?.toInt() ?: 60
+        val media = rosa.map { it.overall }.average().takeIf { !it.isNaN() }?.toInt() ?: 45
         fun nome(p: Player) = "${p.name} (${p.role}, ${p.overall})"
         fun alla(p: Player) = if (p.teamId in tutte) "${nome(p)} · ${tutte.getValue(p.teamId).name}" else "${nome(p)} · svincolato"
         val ultime = partite.filter { it.played }.sortedByDescending { Turni.chiave(it) }.take(8).map {
@@ -4975,21 +5010,29 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Avviso se l'idea è ancora chiusa nell'albero (engine/AlberoIdee), null se si può usare. */
+    private fun ideaChiusa(id: String, st: IdeeStaff.Stato): String? = if (it.androcalcio.engine.AlberoIdee.aperta(id, st)) null
+        else "Prima prova «${it.androcalcio.engine.AlberoIdee.padre(id)?.let { p -> IdeeStaff.trova(p)?.nome }.orEmpty()}»."
+
     fun setServizio(id: String, on: Boolean) = azioneIniziativa { _, st, _ ->
         val i = IdeeStaff.trova(id) ?: return@azioneIniziativa null
-        salvaStatoIniziative(st.copy(servizi = if (on) st.servizi + id else st.servizi - id))
+        if (on) ideaChiusa(id, st)?.let { return@azioneIniziativa it }
+        // sospeso: resta fra le provate, così le idee sotto non si richiudono
+        salvaStatoIniziative(st.copy(servizi = if (on) st.servizi + id else st.servizi - id, provate = st.provate + id))
         if (on) "${i.nome}: attivo." else "${i.nome}: sospeso."
     }
 
     fun setSceltaIniziativa(id: String, idx: Int) = azioneIniziativa { _, st, _ ->
         val i = IdeeStaff.trova(id) ?: return@azioneIniziativa null
-        salvaStatoIniziative(st.copy(scelte = st.scelte + (id to idx)))
+        if (idx != 0) ideaChiusa(id, st)?.let { return@azioneIniziativa it }
+        salvaStatoIniziative(st.copy(scelte = st.scelte + (id to idx), provate = it.androcalcio.engine.AlberoIdee.provate(st)))
         "${i.nome}: ${i.opzioni.getOrNull(idx)?.nome}."
     }
 
     fun compraStruttura(id: String) = azioneIniziativa { t, st, sc ->
         val i = IdeeStaff.trova(id) ?: return@azioneIniziativa null
         if (id in st.strutture) return@azioneIniziativa null
+        ideaChiusa(id, st)?.let { return@azioneIniziativa it }
         val costo = IdeeStaff.euro(i.costo, sc)
         if (t.budget < costo) return@azioneIniziativa "Servono ${money(costo)}: in cassa non bastano."
         salvaStatoIniziative(st.copy(strutture = st.strutture + id))
@@ -5001,6 +5044,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val i = IdeeStaff.trova(id) ?: return@azioneIniziativa null
         val stag = _season.value
         if (st.azioneFatta(id, stag)) return@azioneIniziativa "${i.nome}: già fatto in questa stagione."
+        ideaChiusa(id, st)?.let { return@azioneIniziativa it }
         val costo = IdeeStaff.euro(i.costo, sc)
         if (costo > 0 && t.budget < costo) return@azioneIniziativa "Servono ${money(costo)}: in cassa non bastano."
         val skill = skillIniziative(t.id, st)[i.ruolo]?.coerceAtLeast(0) ?: 40
@@ -5278,7 +5322,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     0 -> try {
                         // un blocco unico: se qualcosa va storto il database resta com'era
                         importaAtomico { DataIO.import(dao, DataIO.soloDati(customFile.readText())) }
-                        iconeSubito(avvisa = false)
+                        iconeSubito(avvisa = false); scalaNuova(carrieraVecchia = false)
                         // carriera nuova: squadra, stagione e scelte in memoria ripartono da zero
                         applicaStatoReset(dao.stato("avatar").orEmpty())
                         _notice.value = "Dati personalizzati caricati."
@@ -5341,6 +5385,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         }
         arrivanoIcone(it.androcalcio.engine.Icone.TUTTE.size)
         assicuraAllStar()
+        scalaNuova(carrieraVecchia = false)
         assegnaNumeri(0L)
         return avatar
     }
@@ -5441,7 +5486,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("vuoto")
                 val n = importaAtomico { DataIO.import(dao, text) }
-                iconeSubito(avvisa = true)
+                iconeSubito(avvisa = true); scalaNuova(carrieraVecchia = false)
                 _notice.value = "Importate $n squadre."
             } catch (e: Exception) {
                 _notice.value = "File non valido: nessuna modifica."
@@ -5659,7 +5704,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         val altre = dao.allTeams().filter { it.id != meId && it.nazione == dao.team(meId).nazione && !AllStar.isAllStar(it) }
         for (p in rosa) {
             val clausola = dao.stato("resc_${p.id}")?.toLongOrNull() ?: continue
-            if (p.overall >= 72 && altre.isNotEmpty() && rng.nextDouble() < 0.2) {
+            if (p.overall >= 57 && altre.isNotEmpty() && rng.nextDouble() < 0.2) {
                 dao.updatePlayer(p.copy(teamId = altre[rng.nextInt(altre.size)].id, starter = false))
                 incasso += clausola
                 registra(meId, "Rescissoria: ${p.name}", clausola, budget + incasso)
@@ -5697,7 +5742,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     private var candidatiScalati = false
 
     private suspend fun scalaDi(me: Team): Double {
-        val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0
+        val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 40.0
         return Staffing.scalaCategoria(media).also { _scalaStipendi.value = it }
     }
 
@@ -5944,7 +5989,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
     /** Risposte agli annunci; [nuove] = nuova pubblicazione (persone casuali). Chi è già nel tuo staff non risponde. */
     private suspend fun generaRisposte(me: Team, lista: List<Annunci.Annuncio>, nuove: Boolean = false): List<Staff> {
         val mese = meseChiave()
-        val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 55.0
+        val media = dao.playersOnce(me.id).map { it.overall }.average().takeIf { !it.isNaN() } ?: 40.0
         val f = Annunci.fascino(media, me.budget)
         val sc = scalaDi(me)
         return senzaGiaVisti(me.id, lista.flatMap { a ->
@@ -7239,7 +7284,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
         dao.stato("stipendio_allenatore")?.toLongOrNull() ?: (200_000L + dao.statoInt(StatoKeys.REPUTAZIONE) * 20_000L)
 
     private suspend fun myStrength(teamId: Long): Int =
-        dao.playersOnce(teamId).map { it.overall }.sortedDescending().take(11).average().takeIf { !it.isNaN() }?.toInt() ?: 60
+        dao.playersOnce(teamId).map { it.overall }.sortedDescending().take(11).average().takeIf { !it.isNaN() }?.toInt() ?: 45
 
     /** Nuove offerte sponsor per lo slot libero (se ce n'è uno). */
     private suspend fun refreshSponsorOffers(teamId: Long) {

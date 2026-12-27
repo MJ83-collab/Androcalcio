@@ -17,8 +17,8 @@ object GestionalePro {
 
     fun avanzati(p: Player, presenze: Int, gol: Int): Avanzati {
         val pesoTiro = when (p.role) { "A" -> 3.4; "C" -> 1.5; "D" -> 0.5; else -> 0.0 }
-        val tiri = (presenze * pesoTiro * (0.6 + p.ti / 150.0)).roundToInt().coerceAtLeast(gol)
-        val xg = tiri * (0.06 + p.fi / 1200.0)
+        val tiri = (presenze * pesoTiro * (0.6 + Scala.piena(p.ti) / 150.0)).roundToInt().coerceAtLeast(gol)
+        val xg = tiri * (0.06 + Scala.piena(p.fi) / 1200.0)
         val pesoChiave = when (p.role) { "C" -> 1.7; "A" -> 1.0; "D" -> 0.5; else -> 0.05 }
         val chiave = (presenze * pesoChiave * (0.3 + (p.pa + p.qu) / 250.0)).roundToInt()
         val pesoRec = when (p.role) { "D" -> 5.5; "C" -> 4.5; "A" -> 2.0; else -> 1.0 }
@@ -100,13 +100,13 @@ object GestionalePro {
         fun media(ruoli: Set<String>, f: (Player) -> Int): Double? =
             xi.filter { it.role in ruoli }.map(f).takeIf { it.isNotEmpty() }?.average()
         val l = mutableListOf<String>()
-        media(setOf("D")) { it.ve }?.let { if (it < 58) l += "Difesa lenta: punta sul contropiede e sui lanci lunghi." }
-        media(setOf("P")) { it.gm }?.let { if (it < 55) l += "Portiere insicuro: tira da fuori area." }
-        media(setOf("C")) { it.en }?.let { if (it < 55) l += "Centrocampo poco fisico: pressa alto e vinci i contrasti." }
-        media(setOf("A")) { it.fi }?.let { if (it < 55) l += "Attacco poco concreto: concede poco, difendi con ordine." }
+        media(setOf("D")) { it.ve }?.let { if (it < 43) l += "Difesa lenta: punta sul contropiede e sui lanci lunghi." }
+        media(setOf("P")) { it.gm }?.let { if (it < 40) l += "Portiere insicuro: tira da fuori area." }
+        media(setOf("C")) { it.en }?.let { if (it < 40) l += "Centrocampo poco fisico: pressa alto e vinci i contrasti." }
+        media(setOf("A")) { it.fi }?.let { if (it < 40) l += "Attacco poco concreto: concede poco, difendi con ordine." }
         if (xi.map { it.age }.average() > 31) l += "Squadra anziana: soffre nel finale, tieni forze fresche per il secondo tempo."
         if (xi.map { it.morale }.average() < 50) l += "Morale basso: un gol presto può metterli in crisi."
-        if (xi.map { it.re }.average() < 52) l += "Poca resistenza: alza il ritmo dopo l'intervallo."
+        if (xi.map { it.re }.average() < 37) l += "Poca resistenza: alza il ritmo dopo l'intervallo."
         return l
     }
 

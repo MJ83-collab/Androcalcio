@@ -48,7 +48,7 @@ object Istruzioni {
         var atk = 0.0; var def = 0.0; var contro = 0.0
         d.marca.forEach { (m, x) ->
             val pm = miei[m] ?: return@forEach; val px = loro[x] ?: return@forEach
-            val forza = (0.4 + 0.3 * pm.en / 99.0 + 0.15 * pm.ag / 99.0 + 0.15 * px.overall / 99.0).coerceIn(0.0, 1.0)
+            val forza = (0.4 + 0.3 * Scala.piena(pm.en) / 99.0 + 0.15 * Scala.piena(pm.ag) / 99.0 + 0.15 * Scala.piena(px.overall) / 99.0).coerceIn(0.0, 1.0)
             contro -= MARCA_MAX * forza; atk -= MARCA_COSTO
         }
         d.libera.forEach { (id, pos) ->

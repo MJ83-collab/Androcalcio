@@ -40,9 +40,9 @@ import it.androcalcio.ui.theme.AC
 
 /** Colore di un valore 0..99 nelle tabelle: verde alto, nero medio, arancio basso, rosso molto basso. */
 fun coloreValore(v: Int): Color = when {
-    v >= 80 -> AC.ColGreen
-    v >= 65 -> AC.PaperText
-    v >= 50 -> AC.ColOrange
+    v >= 65 -> AC.ColGreen
+    v >= 50 -> AC.PaperText
+    v >= 35 -> AC.ColOrange
     else -> AC.ColEn
 }
 

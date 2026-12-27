@@ -76,7 +76,7 @@ object MercatoMondo {
 
     /** Peso del giocatore come bersaglio: chi è in vendita e i più forti attirano di più. */
     fun pesoBersaglio(p: Player, inVendita: Boolean): Double =
-        (if (inVendita) 4.0 else 1.0) * Math.pow(1.08, (p.overall - 60).toDouble()).coerceAtLeast(0.2) * (if (p.injuredRounds > 0) 0.3 else 1.0)
+        (if (inVendita) 4.0 else 1.0) * Math.pow(1.08, (p.overall - 45).toDouble()).coerceAtLeast(0.2) * (if (p.injuredRounds > 0) 0.3 else 1.0)
 
     /** Il club può essere interessato: non il tuo, non All Star, giocatore utile alla rosa, soldi sufficienti. */
     fun clubAdatto(t: Team, mediaRosa: Double, p: Player, soldi: Long, mia: Long): Boolean =

@@ -422,8 +422,8 @@ class LiveMatch(
     /** Con la linea alta, gli attaccanti avversari veloci trovano più spazio alle spalle. */
     private fun speedPenalty(line: DefLine, attackers: List<Player>): Double {
         if (line != DefLine.ALTA) return 1.0
-        val ve = attackers.filter { it.role == "A" }.map { it.ve }.average().let { if (it.isNaN()) 60.0 else it }
-        return 1.0 - ((ve - 65).coerceAtLeast(0.0) / 400.0)
+        val ve = attackers.filter { it.role == "A" }.map { it.ve }.average().let { if (it.isNaN()) 45.0 else it }
+        return 1.0 - ((ve - 50).coerceAtLeast(0.0) / 400.0)
     }
 
     /** Mentalità scelta dall'utente a partita in corso. */
@@ -772,7 +772,7 @@ class LiveMatch(
         xiH.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressH.drain * ritmoH.consumo * fxH.drain * meteoH.fatica * IdeeStaff.fattoreFatica(home.id, p.age) * (urloAttivo(true)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
         xiA.forEach { p -> energy[p.id] = (energyOf(p) - MatchEngine.faticaMinuto(p) * pressA.drain * ritmoA.consumo * fxA.drain * meteoA.fatica * IdeeStaff.fattoreFatica(away.id, p.age) * (urloAttivo(false)?.fatica ?: 1.0)).coerceAtLeast(0.40) }
         // Intervallo: un po' di recupero
-        if (minute == 46) (xiH + xiA).forEach { p -> energy[p.id] = (energyOf(p) + 0.04 + p.re / 2500.0).coerceAtMost(1.0) }
+        if (minute == 46) (xiH + xiA).forEach { p -> energy[p.id] = (energyOf(p) + 0.04 + Scala.piena(p.re) / 2500.0).coerceAtMost(1.0) }
         if (minute % 5 == 0) refresh()
         if (minute > 55) {
             if (minute in 56..85) {
@@ -926,7 +926,7 @@ class LiveMatch(
 
     /** Falli (aggressività e pressing), angoli e fuorigioco delle azioni: solo conteggi, dal flusso [rngS]. */
     private fun contaMinuto() {
-        fun aggr(xi: List<Player>) = if (xi.isEmpty()) 0.0 else xi.map { it.ag }.average() / 99.0
+        fun aggr(xi: List<Player>) = if (xi.isEmpty()) 0.0 else xi.map { Scala.piena(it.ag) }.average() / 99.0
         val fH = Taratura.FALLI_MINUTO * (0.75 + 0.5 * aggr(xiH)) * pressH.drain
         val fA = Taratura.FALLI_MINUTO * (0.75 + 0.5 * aggr(xiA)) * pressA.drain
         if (rngS.nextDouble() < fH) extraH.falli++
@@ -963,16 +963,16 @@ class LiveMatch(
     }
 
     private fun forzaDuello(xi: List<Player>): Double =
-        if (xi.isEmpty()) 1.0 else xi.map { it.ag + it.re }.average() * xi.map { energyOf(it) }.average()
+        if (xi.isEmpty()) 1.0 else xi.map { Scala.piena(it.ag) + Scala.piena(it.re) }.average() * xi.map { energyOf(it) }.average()
 
     /** Passaggi, duelli e chilometri del minuto: dipendono da possesso, qualità, aggressività, resistenza e fatica. */
     private fun statisticheMinuto() {
         fun corsa(e: StatExtra, xi: List<Player>, r: Ritmo) {
-            e.km += xi.sumOf { (0.088 + 0.04 * it.re / 99.0) * Math.sqrt(energyOf(it)) * Math.sqrt(r.consumo) }
+            e.km += xi.sumOf { (0.088 + 0.04 * Scala.piena(it.re) / 99.0) * Math.sqrt(energyOf(it)) * Math.sqrt(r.consumo) }
         }
         fun passaggi(e: StatExtra, xi: List<Player>, quota: Double) {
             if (xi.isEmpty()) return
-            val acc = (Taratura.PASSAGGI_BASE + Taratura.PASSAGGI_PA * xi.map { it.pa }.average() / 99.0).coerceIn(0.6, 0.93)
+            val acc = (Taratura.PASSAGGI_BASE + Taratura.PASSAGGI_PA * xi.map { Scala.piena(it.pa) }.average() / 99.0).coerceIn(0.6, 0.93)
             val n = (quota * Taratura.PASSAGGI_MINUTO + rngI.nextInt(0, 3)).roundToInt()
             repeat(n) { e.passaggi++; if (rngI.nextDouble() < acc) e.passaggiRiusciti++ }
         }
@@ -1064,9 +1064,9 @@ class LiveMatch(
         val scena = scenaPiazzato(homeAtt, penalty, angolo, x to y, piano)
         val zona = if (immersivo) zonaTiro() else ""
         val pGoal = when {
-            penalty -> Tratti.rigore(RIGORE_BASE + RIGORE_RI * taker.ri / 99.0, taker)   // il Cinico sbaglia meno
+            penalty -> Tratti.rigore(RIGORE_BASE + RIGORE_RI * Scala.piena(taker.ri) / 99.0, taker)   // il Cinico sbaglia meno
             // punizioni e angoli: stessa probabilità, così la taratura non cambia (lo schema scelto la sposta)
-            else -> (0.04 + 0.08 * taker.ti / 99.0) * (if (angolo) schema.angoli else schema.punizioni) *
+            else -> (0.04 + 0.08 * Scala.piena(taker.ti) / 99.0) * (if (angolo) schema.angoli else schema.punizioni) *
                 (piano?.let { PiazzatiPersonali.fattore(it, angolo, taker, rif) } ?: 1.0)
         } * IdeeStaff.fattorePiazzato(team.id, (if (homeAtt) away else home).id, penalty, angolo)   // idee dello staff
         if (penalty && immersivo && rigoriMiei != null) {
@@ -1143,7 +1143,7 @@ class LiveMatch(
         if (rng.nextDouble() > 0.7) return null
         val c = xi.filter { it.id != scorer?.id && it.role != "P" }
         if (c.isEmpty()) return null
-        val w = c.map { (it.pa + it.qu) / 2.0 * (if (it.role == "C") 1.6 else if (it.role == "A") 1.2 else 0.6) }
+        val w = c.map { (it.pa + it.qu + 2 * Scala.PUNTI) / 2.0 * (if (it.role == "C") 1.6 else if (it.role == "A") 1.2 else 0.6) }
         var r = rng.nextDouble() * w.sum()
         for (i in c.indices) { r -= w[i]; if (r <= 0) return c[i] }
         return c.last()

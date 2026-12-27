@@ -72,7 +72,7 @@ object Tifoserie {
     const val SOGLIA_CONTESTAZIONE = 30
     const val SOGLIA_SCIOPERO = 15
     const val STAGIONI_BANDIERA = 5
-    const val OVERALL_BIG = 84
+    const val OVERALL_BIG = 69
     const val MAX_STORICO = 20
 
     fun bandiera(stagioniNelClub: Int) = stagioniNelClub >= STAGIONI_BANDIERA

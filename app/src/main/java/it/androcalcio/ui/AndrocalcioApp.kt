@@ -568,7 +568,7 @@ private fun AndrocalcioContenuto(vm: AndrocalcioViewModel) {
                     if (tm != null) {
                         val nomi = teams.associate { it.id to it.name }
                         val altri = tutti.filter { p -> p.teamId != tm.id && teams.any { t -> t.id == p.teamId && t.nazione == tm.nazione } }
-                            .sortedByDescending { it.overall }.filter { it.overall <= 80 }
+                            .sortedByDescending { it.overall }.filter { it.overall <= 65 }
                         PrestitiScreen(ex, tm, players, altri, nomi, { vm.prestaGiocatore(it) }, { vm.prendiInPrestito(it) }, { vm.riscatta(it) })
                     }
                 }

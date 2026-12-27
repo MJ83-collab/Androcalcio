@@ -9,7 +9,7 @@ import kotlin.random.Random
  */
 object Tecnica {
     /** Voto 1..99: dribbling e qualità contano di più, poi tocco di palla e freddezza. */
-    fun di(p: Player): Int = ((p.dr * 40 + p.qu * 30 + p.pa * 15 + p.fi * 15) / 100).coerceIn(1, 99)
+    fun di(p: Player): Int = ((p.dr * 40 + p.qu * 30 + p.pa * 15 + p.fi * 15) / 100 + Scala.PUNTI).coerceIn(1, 99)
 
     /** Tecnica dei giocatori in campo adesso, per id. La riempie la partita dal vivo; fuori da lì è vuota e non cambia nulla. */
     @Volatile var inCampo: Map<Long, Int> = emptyMap()

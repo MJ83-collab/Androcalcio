@@ -47,7 +47,7 @@ object Urli {
             g.morale >= 50 -> Esito("${g.name} reagisce e si accende.", 1, 1.10)
             else -> Esito("${g.name} si abbatte ancora di più.", -3, 0.92)
         }
-        Parola.CALMA -> if (gialli >= 1 || g.ag >= 70) Esito("${g.name} abbassa i toni: rischia meno cartellini.", 0, calmo = true)
+        Parola.CALMA -> if (gialli >= 1 || g.ag >= 55) Esito("${g.name} abbassa i toni: rischia meno cartellini.", 0, calmo = true)
             else Esito("${g.name} era già tranquillo.", 0)
         Parola.TIRA -> Esito("${g.name} cercherà di più la porta.", 0, pesoTiro = 1.6)
         Parola.PASSA -> Esito("${g.name} cercherà di più i compagni.", 0, pesoTiro = 0.5)

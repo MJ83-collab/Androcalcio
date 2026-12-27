@@ -26,7 +26,7 @@ object Progression {
         val extra = if (age <= 28 && rng.nextInt(100) < struttura) 1 else 0   // centro di allenamento
         var ov = p.overall + delta + coachBonus + extra + mentore
         if (age <= 28) ov = ov.coerceAtMost(maxOf(p.potential, p.overall))
-        ov = ov.coerceIn(30, 99)
+        ov = ov.coerceIn(Scala.MINIMO, 99)
         val pot = if (age > 28) ov else maxOf(p.potential, ov)
         return Attr.shift(p, ov - p.overall).copy(
             age = age, overall = ov, potential = pot, contract = p.contract - 1, injuredRounds = 0, infortunio = "",
@@ -41,14 +41,14 @@ object Progression {
         p.copy(contract = rng.nextInt(1, 5), salary = wage(p))
 
     fun newYoung(t: Team, rng: Random, forceGoalkeeper: Boolean, ruolo: String? = null): Player {
-        val ov = rng.nextInt(38, 56)
+        val ov = rng.nextInt(23, 41)
         return Attr.fill(Player(
             teamId = t.id,
             name = Nomi.genera(rng, t.nazione.ifEmpty { "Italia" }),
             role = ruolo ?: if (forceGoalkeeper) "P" else listOf("D", "C", "A", "D", "C").random(rng),
             age = rng.nextInt(17, 20), overall = ov, morale = 70, salary = 30_000,
             nationality = t.nazione.ifEmpty { "Italia" },
-            potential = (ov + rng.nextInt(5, 26)).coerceAtMost(95),
+            potential = maxOf(ov, Scala.nuovoPotenziale(ov + 14, rng)),
             contract = rng.nextInt(2, 5)
         ), rng)
     }

@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "26/12/2026"
+    const val VERSIONE_GUIDA = "27/12/2026"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -66,7 +66,7 @@ object GuidaGioco {
                 "Modalità Testoni (Opzioni): teste giganti e undici assurdità, come la palla che diventa un'anguria, giocatori giganti, l'arbitro tascabile, una mucca a bordo campo e un disco volante. Il risultato non cambia.",
                 "La tattica si vede in campo: passaggi, corse e posizioni seguono lo stile scelto. Tiki-Taka: tocchi corti e compagni vicini. Palla lunga: lanci. Fasce: palla larga e terzini che salgono. Contropiede: due punte restano alte. Autobus: tutti chiusi davanti all'area.",
                 "Interpretazione (0-100%): quanto la squadra sa giocare lo stile. Cresce con le qualità adatte e con l'intesa; cala con gli stili complessi e con chi è fuori posto. Se è bassa, i giocatori sbagliano posizione e fanno di testa loro. Sul risultato pesa al massimo il 2%.",
-                "Prima della partita: foto di squadra sempre diversa (in ginocchio, accosciati, abbracciati, con le mani sulle spalle, in festa), poi le due formazioni a carte sul campo. Il bordo è oro da 80 di media, argento da 70, bronzo sotto; la barretta è la condizione.",
+                "Prima della partita: foto di squadra sempre diversa (in ginocchio, accosciati, abbracciati, con le mani sulle spalle, in festa), poi le due formazioni a carte sul campo. Il bordo è oro da 65 di media, argento da 55, bronzo sotto; la barretta è la condizione.",
                 "La difesa avversaria tiene il modulo: la linea sta a una ventina di metri dalla porta con la palla sulla trequarti e sale quando la palla è lontana. In 2D la linea tratteggiata è il fuorigioco: gialla quando attacchi tu, rossa quando attaccano loro. Chi è oltre ha un anello rosso e la scritta FUORIGIOCO.",
                 "Stile 83Kfake: giocatori rifatti, con corpo, viso, mani, capelli e divisa veri; otto volti diversi. Il Mister ha i ricci grigi, i baffoni e la pancia. Biagio corre con zampe che si piegano nel modo giusto. Chi è lontano è disegnato in modo più leggero, per non rallentare.",
                 "La telecronaca è solo scritta: la voce del telefono non andava a tempo con l'azione ed è stata tolta."),
@@ -126,16 +126,18 @@ object GuidaGioco {
                 "Allenatore, allenatore in seconda (vice), allenatore giovanili, preparatori, fisioterapisti, psicologo, analista video e giardiniere.",
                 "Il valore va da 1 a 5 stelle (con mezze stelle): da 3,5 stelle in su c'è un bonus, tra 2,5 e 3 l'effetto è nullo, sotto 2,5 c'è un malus (un posto vacante conta come un malus). Nella scheda trovi la Legenda dei bonus e malus.",
                 "Nuovo staff = annunci a cui rispondono i professionisti interessati (almeno tre), rinnovati ogni mese. Gli stipendi dipendono dalla serie.",
-                "Il capo dei preparatori assegna ogni giorno un'attività a ogni giocatore in base al suo stato. L'analista video prepara l'avversario."),
-            "15/12/2026"),
+                "Il capo dei preparatori assegna ogni giorno un'attività a ogni giocatore in base al suo stato. L'analista video prepara l'avversario.",
+                "Le idee dello staff sono un albero. Ogni ramo parte da un'idea in alto: quando la provi una volta si aprono quelle sotto. Ogni idea ha il suo disegno: con l'anello d'oro è attiva, in grigio col lucchetto è ancora chiusa. Tocca il disegno per vedere costo ed effetto. Se sospendi un servizio, le idee già aperte restano aperte. Quello che avevi attivo in una carriera vecchia resta attivo."),
+            "27/12/2026"),
         Voce("Vivaio e giovani", "Scoprire e far crescere i talenti.",
             listOf(
-                "Le icone: cento campioni del passato, con il nome storpiato, ricominciano da ragazzi di 15 anni in squadre a caso. Ci sono subito in ogni carriera, anche in quelle già iniziate e nei salvataggi vecchi. Le trovi tutte in Cerca › ★ Icone: da lì apri la scheda e fai un'offerta.",
+                "Le icone: 132 campioni del passato, con il nome storpiato, ricominciano da bambini di 10 anni in squadre a caso. Sono i più forti del gioco: da grandi superano chiunque. Ci sono subito in ogni carriera, anche in quelle già iniziate e nei salvataggi vecchi. Le trovi tutte in Cerca › ★ Icone: da lì apri la scheda e fai un'offerta.",
+                "Abilità (dal 27/12): la scala è più severa. In Serie A la media è circa 59, in Serie C circa 37, e i più forti del mondo stanno sui 75. Le gemme sono rare, come in Football Manager: nel vivaio ne nasce una ogni tanto. Sopra i 76 trovi solo le icone e Gabriele Jannino. Un salvataggio vecchio si aggiorna da solo quando lo apri, e prima ne resta una copia in Salvataggi.",
                 "Ogni squadra ha un vivaio con circa 10 giovani a stagione: confermi o scarti. Il parere dell'allenatore giovanili è in giudizi sintetici, più preciso se è bravo.",
                 "Gli scout seguono un campionato a tua scelta: costano in base a durata e livello.",
                 "I giovani crescono anche senza mentore; un mentore accelera la crescita del 25%.",
                 "Scuole calcio: 20 disponibili, al massimo 10 affiliate, con un limite legato alla reputazione. Squadra B e squadra satellite hanno regole proprie."),
-            "26/12/2026"),
+            "27/12/2026"),
         Voce("Stadio e strutture", "Migliorie, cantieri e parcheggi.",
             listOf(
                 "Dalla schermata Stadio e centro scegli le migliorie: ognuna ha costo, tempo di lavoro e ritorno. I cantieri sono lavori a giorni.",

@@ -229,6 +229,7 @@ object IdeeStaff {
     const val KEY_SCELTE = "ini_scelte"       // id=indice
     const val KEY_AZIONI = "ini_azioni"       // id@stagione
     const val KEY_EVENTI = "ini_eventi"       // ruolo=id[|marchio]
+    const val KEY_PROVATE = "ini_provate"     // id usati almeno una volta (AlberoIdee)
     const val KEY_REPORT = "ini_report"
     const val KEY_SKILL = "ini_skill"         // ruolo=bonus di bravura dai corsi
     const val KEY_POP = "popolarita"
@@ -263,7 +264,9 @@ object IdeeStaff {
     data class Stato(
         val servizi: Set<String> = emptySet(), val strutture: Set<String> = emptySet(), val scelte: Map<String, Int> = emptyMap(),
         val azioni: Map<String, String> = emptyMap(), val eventi: Map<Ruolo, Pair<String, String?>> = emptyMap(),
-        val skillBonus: Map<Ruolo, Int> = emptyMap()
+        val skillBonus: Map<Ruolo, Int> = emptyMap(),
+        /** idee usate almeno una volta ([AlberoIdee]) */
+        val provate: Set<String> = emptySet()
     ) {
         fun azioneFatta(id: String, stagione: String) = azioni[id] == stagione
         fun scelta(id: String) = scelte[id] ?: 0

@@ -24,8 +24,8 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     class Uomo(val chi: Player?, val posto: Int, var x: Float, var y: Float) {
         var vx = 0f; var vy = 0f
         /** Velocità massima di corsa (m/s) e scatto. */
-        val passo = 5.9f + ((chi?.ve ?: 60) - 60) * 0.012f
-        val scatto = 7.7f + ((chi?.ve ?: 60) - 60) * 0.024f
+        val passo = 5.9f + ((chi?.ve ?: 45) - 45) * 0.012f
+        val scatto = 7.7f + ((chi?.ve ?: 45) - 45) * 0.024f
         var guarda = 0f                        // direzione del corpo, radianti (0 = verso x più grandi)
         var fermo = 0f                         // secondi a terra o sbilanciato
         var gesto = Animazioni.Gesto.NESSUNO; var gestoT = 0f
@@ -207,14 +207,14 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
     private fun contrasta(duro: Boolean = false) {
         val u = uomini[scelto]; if (u.fermo > 0f) return
         gesto(u, Animazioni.Gesto.CONTRASTO); val k = d(u, px, py)
-        if (k < (if (duro) 2.5f else 2.0f) && pz < 0.8f && caso.nextFloat() < (0.80f - 0.18f * k + (if (tiene(Comandi.Azione.TEMPOREGGIA)) 0.10f else 0f) + ((u.chi?.en ?: 60) - 60) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = scelto; return }
+        if (k < (if (duro) 2.5f else 2.0f) && pz < 0.8f && caso.nextFloat() < (0.80f - 0.18f * k + (if (tiene(Comandi.Azione.TEMPOREGGIA)) 0.10f else 0f) + ((u.chi?.en ?: 45) - 45) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = scelto; return }
         u.fermo = if (duro) 0.75f else 0.38f; spingi(u, if (duro) 4.8f else 3.5f)
     }
     private fun scivola() {
         val u = uomini[scelto]; if (u.fermo > 0f) return
         gesto(u, Animazioni.Gesto.SCIVOLATA); val k = d(u, px, py)
         u.guarda = atan2(py - u.y, px - u.x); spingi(u, 7.5f)
-        if (k < 3.4f && pz < 0.6f && caso.nextFloat() < (0.72f - 0.10f * k + ((u.chi?.en ?: 60) - 60) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = -1; pvx = u.vx * 1.2f; pvy = u.vy * 1.2f + 2f; return }
+        if (k < 3.4f && pz < 0.6f && caso.nextFloat() < (0.72f - 0.10f * k + ((u.chi?.en ?: 45) - 45) * 0.004f)) { chiudi(3, "PALLA RECUPERATA!"); possesso = -1; pvx = u.vx * 1.2f; pvy = u.vy * 1.2f + 2f; return }
         u.fermo = 1.25f
     }
     private fun spingi(u: Uomo, v: Float) { val a = atan2(py - u.y, px - u.x); u.vx = cos(a) * v; u.vy = sin(a) * v }
@@ -369,7 +369,7 @@ class Giocata(val casaAttacca: Boolean, val tuAttacchi: Boolean, tiratore: Playe
                 if (chi != null) { val k = d(uomini[chi], px, py); val arrivo = if (chi == destinato) 1.15f else if (chi >= 11) 0.62f else 0.95f
                     if (k < arrivo) {
                         // un pallone veloce non lo prende chiunque passi di lì
-                        if (chi > 11 && caso.nextFloat() > (1.25f - hypot(pvx, pvy) * 0.055f + ((uomini[chi].chi?.en ?: 60) - 60) * 0.004f)) battuti += chi
+                        if (chi > 11 && caso.nextFloat() > (1.25f - hypot(pvx, pvy) * 0.055f + ((uomini[chi].chi?.en ?: 45) - 45) * 0.004f)) battuti += chi
                         else if (chi >= 11) { chiudi(3, if (tuAttacchi) "INTERCETTATA" else "PALLA RECUPERATA!"); possesso = chi }
                         else { possesso = chi; destinato = -1; tocco = 0f; if (tuAttacchi) scelto = chi; pausaAI = 0.4f; if (uomini[chi].v < 1.2f) gesto(uomini[chi], Animazioni.Gesto.CONTROLLO) }
                     } }
