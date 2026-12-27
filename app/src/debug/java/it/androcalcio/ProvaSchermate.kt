@@ -51,6 +51,18 @@ class ProvaSchermate : ComponentActivity() {
             conta(dao, "vecchia finta")
             log("FINE")
         }
+        if (n == 20) lifecycleScope.launch {
+            delay(5000)
+            repeat(6) { k ->
+                vm.playNextRoundLive(testo = true); var a = 0
+                while (vm.live.value == null && a++ < 300) delay(100)
+                delay(2500); val m = vm.live.value?.m; log("giornata $k: al ${m?.minute}' rigore ${m?.rigoreInAttesa != null}"); val t0 = System.currentTimeMillis(); vm.saltaAlRisultato(); a = 0
+                while (m != null && !m.finished && a++ < 300) delay(100)
+                log("giornata $k: fine ${m?.finished} ${m?.hg}-${m?.ag} in ${System.currentTimeMillis() - t0} ms, tiri ${m?.events?.size}"); delay(3000)
+                vm.closeLive(); delay(1500)
+            }
+            log("FINE20")
+        }
         if (n == 14) lifecycleScope.launch {
             delay(14000); val c = AndrocalcioViewModel::class.java.getDeclaredField("dao"); c.isAccessible = true; val dao = c.get(vm) as it.androcalcio.data.AndrocalcioDao
             conta(dao, "riaperta"); log("chiave ${dao.stato("scala15")} posta ${dao.stato("posta")?.takeLast(260)}"); log("slot ${it.androcalcio.data.SaveSlots.list(this@ProvaSchermate).map { x -> x.n }}")
@@ -80,6 +92,7 @@ class ProvaSchermate : ComponentActivity() {
                 12 -> EditorScreen(vm, team, players, null)
                 13 -> GuidaScreen()
                 14 -> androidx.compose.foundation.layout.Column { CercaContenuto(teams, vm.allPlayers.collectAsState().value) {} }
+                20 -> vm.live.collectAsState().value?.let { SimulaTestoScreen(it, vm) }
                 16 -> { androidx.compose.runtime.LaunchedEffect(team?.id) { vm.caricaIniziative() }
                     androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) { IdeeDelloStaff(vm.iniziative.collectAsState().value, players, azioniIniziative(vm)) } }
                 17 -> { androidx.compose.runtime.LaunchedEffect(team?.id) { vm.caricaIniziative() }
