@@ -5,9 +5,24 @@
 - La release firma con `.github/firma.sh` (rotazione, da Android 9) e si pubblica solo se `.github/prova_chiave.sh` passa.
 - Non togliere la vecchia chiave dalla firma: serve a chi aggiorna dalla versione firmata solo con quella.
 
-Androcalcio — report (aggiornato 26/12/2026: 0.9.193 / 202). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
+Androcalcio — report (aggiornato 27/12/2026: 0.9.194 / 203). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (26/12 ore 20, VALE QUESTO)
+## COMANDO PER RIPARTIRE (27/12 ore 3, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "0.9.194". Chiedi l'esito della prova sul telefono (elenco "NON provato"): albero delle idee, abilita' nuove nella carriera vecchia, Simulazione col rigore, velocita' del 3D. Poi blocco 2 della tattica (Crea tattica, anteprima gia' approvata): basta Sonnet. Per ritocchi ai modelli 3D serve Opus.
+
+## 0.9.194 / 203 (27/12 notte, Opus): idee ad albero, abilita' -15, 132 icone da 10 anni, blocco della Simulazione
+- **Blocco "L'app non risponde" in Simulazione** (foto di Marco): nella cronaca a testo un rigore tuo restava in attesa di una scelta impossibile, e un consiglio urgente del vice metteva in pausa. Con "Salta al risultato" il ciclo girava a vuoto (delay 0) sul thread principale. Ora `LiveMatch.senzaScelte()`, niente assistente in modalita' testo, attesa mai a 0. Test: `ParateGiocabiliTest.cronacaATestoNonSiFermaMai`.
+- **Idee ad albero** (richiesta di Marco): `engine/AlberoIdee.kt` (rami, regole, disposizione), chiave `ini_provate`. Un'idea provata una volta apre quelle sotto; cio' che era attivo resta attivo; gli eventi stanno a parte. Schermata `ui/IdeeStaffScreen.kt` (`AlberoDelRuolo`).
+- **Un disegno per ogni idea**: 260, uno diverso per ciascuna, due segni insieme. `engine/DisegniIdee.kt` (dati), `ui/DisegnoIdea.kt` (disegno), provini `strumenti/idee_staff/provini.py`.
+- **Abilita' -15** (Marco aveva scritto -20, poi ha scelto -15): `engine/Scala.kt`. Tutti i giocatori, abilita' e potenziale; escluse icone e Gabriele Jannino. Conversione una volta sola (chiave `scala15`) in carriere nuove, vecchie, caricate e importate; prima, copia nello slot 5 "Copia prima delle abilita' nuove". Prezzi, ingaggi e gol restano quelli: le formule leggono la scala piena (`Scala.piena`, `Scala.motore`).
+- **Gemme rare come in FM27**: giovani (fino a 21 anni) con potenziale 70+ da 967 a circa 25 su 13.605. Massimo dei normali 76.
+- **Icone**: 132 (erano 100), nascono a 10 anni, potenziale minimo 89. Quelle arrivate a 15 anni tornano a 10, tranne quelle gia' nella tua squadra.
+- **Provato**: banco 862 test (fallisce solo quello noto), 34 traduzioni; su emulatore Android 14: carriera sulla scala vecchia riaperta e convertita, alberi di allenatore, vice, giardiniere e marketing, scheda di un'idea, otto minuti dal vivo in 2D, sei giornate con "Salta al risultato" senza blocchi (nessun rigore capitato: quel caso e' provato solo sul banco).
+- **NON provato**: telefono; caricamento di uno slot vecchio vero; una stagione intera con le abilita' nuove; tutti gli altri alberi (visti solo i dati).
+- **Limiti noti**: ricaricando la copia dello slot 5 le abilita' si abbassano di nuovo (serve a recuperare la carriera, non a tornare alla scala vecchia). Anche le stelle dei manga e L. Bomberino sono scesi di 15.
+- `feat/prova-pagine`: ramo temporaneo di prova, non unire.
+
+## COMANDO PER RIPARTIRE (26/12 ore 20, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.193". Chiedi l'esito della prova sul telefono (elenco "NON provato"), soprattutto velocita' del 3D coi giocatori nuovi e fuorigioco in 2D. Poi blocco 2 della tattica (Crea tattica, anteprima gia' approvata): basta Sonnet. Per ritocchi ai modelli 3D serve Opus.
 
 ## 0.9.193 / 202 (26/12 sera, Opus): difesa e fuorigioco, modelli nuovi, gemellaggi veri, icone nelle carriere vecchie

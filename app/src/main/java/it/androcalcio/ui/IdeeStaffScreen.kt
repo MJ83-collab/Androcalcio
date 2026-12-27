@@ -85,7 +85,7 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
     // Evento in attesa
     u.stato.eventi[r]?.let { (id, marchio) ->
         val i = IdeeStaff.trova(id) ?: return@let
-        PaperPanel(Modifier.fillMaxWidth()) {
+        PaperPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DisegnoIdea(id, 56.dp); Text("  ", fontSize = 6.sp)
                 if (marchio != null) { LogoInventato(marchio, 40.dp); Text("  ", fontSize = 4.sp) }
@@ -97,15 +97,16 @@ fun SezioneIniziative(r: Ruolo, u: AndrocalcioViewModel.IniziativeUi, rosa: List
             Text(i.descr, color = AC.PaperText, fontSize = 12.sp)
             Text("Se non rispondi entro fine mese, il collaboratore sceglie «${i.opzioni.last().nome}».", color = AC.PaperDim, fontSize = 11.sp)
             i.opzioni.forEachIndexed { k, o ->
-                PcButton("${o.nome}  ·  ${descrEff(o.eff, u.scala)}", { az.risposta(r, k) }, Modifier.fillMaxWidth(), compatto = true, main = k == 0)
+                PcButton(o.nome, { az.risposta(r, k) }, Modifier.fillMaxWidth(), compatto = true, main = k == 0)
+                Text(descrEff(o.eff, u.scala), color = AC.PaperText, fontSize = 12.sp)
             }
-        }
+        } }
     }
 
     AlberoDelRuolo(r, u, rosa, az)
     if (u.report.isNotBlank() && r == Ruolo.MARKETING) {
         SectionTitle("Report mensile (M33)")
-        PaperPanel(Modifier.fillMaxWidth()) { u.report.lines().forEach { Text(it, color = AC.PaperText, fontSize = 12.sp) } }
+        PaperPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { u.report.lines().forEach { Text(it, color = AC.PaperText, fontSize = 12.sp) } } }
     }
 }
 

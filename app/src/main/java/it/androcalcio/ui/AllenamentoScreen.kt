@@ -132,7 +132,7 @@ fun NumeroFreccia(testo: String, colore: Color, tendenza: Int, modifier: Modifie
 @Composable
 fun OvrFreccia(ovr: Int, tendenza: Int, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text("$ovr", color = colore(ovr), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        Text("$ovr", color = colore(it.androcalcio.engine.Scala.piena(ovr)), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         if (tendenza > 0) Text("▲", color = Color(0xFF2E7D32), fontSize = 10.sp)
         else if (tendenza < 0) Text("▼", color = Color(0xFFC62828), fontSize = 10.sp)
     }

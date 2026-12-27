@@ -119,9 +119,9 @@ private fun coloreLinea(codice: String): Color = when (codice) {
 private fun <T> List<T>.prossimo(corrente: T): T = this[(indexOf(corrente) + 1).mod(size)]
 
 private fun coloreAttributo(v: Int): Color = when {
-    v >= 75 -> Fm.Verde
-    v >= 60 -> Color(0xFFB9D96B)
-    v >= 45 -> Fm.Oro
+    v >= 60 -> Fm.Verde
+    v >= 45 -> Color(0xFFB9D96B)
+    v >= 30 -> Fm.Oro
     else -> Fm.Rosso
 }
 
