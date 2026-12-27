@@ -58,4 +58,18 @@ class ParateGiocabiliTest {
         val caso = (1..300).sumOf { s -> subiti(s) { (it.r * 7919).toInt() % 3 }.first }
         assertTrue("senza $senza a caso $caso", kotlin.math.abs(senza - caso) <= senza / 6 + 5)
     }
+
+    /** 27/12: "Salta al risultato" bloccava l'app se c'era un rigore tuo. Senza scelte la partita arriva sempre in fondo da sola. */
+    @Test fun cronacaATestoNonSiFermaMai() {
+        fun passi(seed: Int, sola: Boolean): Int {
+            val m = LiveMatch(home, squad(1, 1, 60), away, squad(101, 2, 60), Formation.F442, Formation.F442, 50, 50, null, null, null, null, Random(seed), immersivo = true)
+            m.rigoriMiei = true; m.azioniGiocabili = false; m.parateGiocabili = false; m.piazzatiGiocabili = false; m.infortuniAScelta = false
+            if (sola) m.senzaScelte()
+            var n = 0; while (!m.finished && n < 400) { m.step(); n++ }
+            return n
+        }
+        val prima = (1..300).count { passi(it, false) == 400 }
+        println("ferme per sempre senza la correzione: $prima su 300"); assertTrue(prima > 0)
+        for (s in 1..300) assertTrue("seme $s", passi(s, true) < 400)
+    }
 }

@@ -1193,6 +1193,18 @@ class LiveMatch(
     private fun finalRatings(): Map<Long, Double> =
         pRatings.mapValues { (_, v) -> (v.coerceIn(3.0, 10.0) * 10).roundToInt() / 10.0 }
 
+    /**
+     * Cronaca a testo: nessuno può rispondere, quindi rigori, azioni, parate, piazzati e infortuni si decidono da soli.
+     * Prima un tuo rigore restava in attesa per sempre e "Salta al risultato" bloccava l'app (segnalazione di Marco, 27/12).
+     */
+    fun senzaScelte() {
+        infortuniAScelta = false; risolviDaSolo()
+        rigoriMiei = null; risolviRigore(-1)
+        azioniGiocabili = false; risolviAzione(-1)
+        parateGiocabili = false; risolviParata(-1)
+        piazzatiGiocabili = false; risolviPiazzato(-1)
+    }
+
     /** Gioca fino alla fine; i cambi rimasti li fa l'allenatore. */
     fun runToEnd() {
         risolviDaSolo()

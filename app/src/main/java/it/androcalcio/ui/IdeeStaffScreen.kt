@@ -183,7 +183,7 @@ private fun RamoIdee(ramo: AlberoIdee.Ramo, u: AndrocalcioViewModel.IniziativeUi
             val largo = maxWidth; val colonna = minOf(largo / foglie, 132.dp); val lato = minOf(colonna * 0.78f, 66.dp); val passo = lato + 56.dp
             val inizio = (largo - colonna * foglie) / 2
             fun cx(p: AlberoIdee.Posto): Dp = inizio + colonna * foglie * p.x
-            Canvas(Modifier.fillMaxWidth().height(passo * righe)) {
+            Canvas(Modifier.fillMaxWidth().height(passo * righe - 14.dp)) {
                 val perId = posti.associateBy { it.id }
                 for (p in posti) {
                     val q = p.padre?.let { perId[it] } ?: continue
@@ -196,7 +196,7 @@ private fun RamoIdee(ramo: AlberoIdee.Ramo, u: AndrocalcioViewModel.IniziativeUi
             posti.sortedBy { AlberoIdee.aperta(it.id, u.stato) }.forEach { p ->
                 val i = IdeeStaff.trova(p.id) ?: return@forEach
                 val libera = AlberoIdee.aperta(p.id, u.stato); val piena = accesa(i, u)
-                val largoNodo = minOf(colonna, 118.dp)
+                val largoNodo = minOf(colonna - 4.dp, 118.dp)
                 Column(Modifier.offset(cx(p) - largoNodo / 2, passo * p.riga).width(largoNodo).clickable { tocca(p.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Box { DisegnoIdea(p.id, lato, spento = !libera, anello = if (piena) OroAlbero else null)
                         if (!libera) Text("🔒", fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomEnd))
