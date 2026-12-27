@@ -2279,7 +2279,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                 while (it.androcalcio.ui.StilePartita.prepara && (_live.value?.let { v -> v.speed < 20 && !v.testo } == true)) kotlinx.coroutines.delay(100)   // 83Kfake: si aspetta lo stadio
                 if (!i.paused) {
                     i.m.step()
-                    aggiornaAssistente(i)
+                    if (!i.testo) aggiornaAssistente(i)   // nella cronaca a testo un consiglio urgente metteva in pausa e nessuno poteva riprendere
                     val c = _cambioPronto.value
                     if (c > 0 && !cambioFatto && i.m.minute >= c) { cambioFatto = true; i.m.cambioProgrammato(i.userHome) }
                     val cc = _cambioCond.value
@@ -2287,7 +2287,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
                     bump()
                 }
                 if (i.testo && i.m.finished) break
-                kotlinx.coroutines.delay((if (i.testo) (if (i.speed >= 20) 0L else 450L) else if (i.speed >= 20) 100L else if (i.speed <= 0) 8000L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
+                kotlinx.coroutines.delay((if (i.testo) (if (i.speed >= 20) 15L else 450L) else if (i.speed >= 20) 100L else if (i.speed <= 0) 8000L else 4000L / i.speed).let { if (_risparmio.value) maxOf(it, 125L) else it })
             }
             // C1: a fine cronaca si passa al resoconto normale (veloce, senza replay)
             if (_live.value?.testo == true) _live.value = _live.value?.copy(speed = 20)
@@ -2314,7 +2314,7 @@ class AndrocalcioViewModel(app: Application) : AndroidViewModel(app) {
             val a = teamsById[mine.awayTeamId] ?: return@lavoroLungo
             val li = buildLive(h, a, h.id == t.id, mine)
             if (testo) {
-                li.m.azioniGiocabili = false; li.m.parateGiocabili = false; li.m.piazzatiGiocabili = false; li.m.infortuniAScelta = false
+                li.m.senzaScelte()
                 _live.value = li.copy(testo = true, speed = 1)
             } else _live.value = li
             startTicker()
