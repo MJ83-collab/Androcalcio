@@ -77,14 +77,14 @@ fun SalvataggiScreen(
         slots.forEach { s ->
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (s.n == SaveSlots.AUTO) "Autosalvataggio (ogni 4 partite)" else "Slot ${s.n}", color = AC.Accent, style = MaterialTheme.typography.titleMedium)
+                    Text(when (s.n) { SaveSlots.AUTO -> "Autosalvataggio (ogni 4 partite)"; SaveSlots.PRIMA -> "Copia prima delle abilità nuove"; else -> "Slot ${s.n}" }, color = AC.Accent, style = MaterialTheme.typography.titleMedium)
                     if (s.empty) Text("Vuoto", color = AC.TextDim)
                     else Text("${s.teamName} · ${s.season}\nSalvato il ${s.date}")
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (s.n != SaveSlots.AUTO) PcAction(onClick = {
+                        if (s.n < SaveSlots.AUTO) PcAction(onClick = {
                             if (s.empty) onSave(s.n) else pending = SlotAction.SALVA to s
                         }) { Text("Salva") }
-                        if (s.n != SaveSlots.AUTO) PcAction(onClick = { slotFile = s.n; importa.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Importa") }
+                        if (s.n < SaveSlots.AUTO) PcAction(onClick = { slotFile = s.n; importa.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) { Text("Importa") }
                         if (!s.empty) {
                             PcAction(onClick = { pending = SlotAction.CARICA to s }) { Text("Carica") }
                             PcAction(onClick = { slotFile = s.n; esporta.launch("Androcalcio_${nomeFile(s)}.zip") }) { Text("Esporta") }

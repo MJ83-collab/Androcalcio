@@ -18,7 +18,7 @@ object Giovanili {
     /** Overall tipico di un ragazzo di quell'età con quel potenziale: i più piccoli partono da più lontano. */
     fun overallAllEta(pot: Int, eta: Int, rng: Random): Int {
         val gap = ((19 - eta) * 3.2).toInt() + rng.nextInt(-4, 5)
-        return (pot - gap).coerceIn(25, 80)
+        return (pot - gap).coerceIn(12, 65)
     }
 
     fun genera(team: Team, season: String, n: Int, etaMin: Int, etaMax: Int, rng: Random = Random.Default, bonusVivaio: Int = 0): List<Youth> {
@@ -30,7 +30,7 @@ object Giovanili {
         val vivaio = (team.youthCoachSkill - Staffing.NEUTRAL) / 10 + VivaioClub.bonusPotenziale(team) + IdeeStaff.bonusVivaio(team.id)
         return List(n) { i ->
             val eta = rng.nextInt(etaMin, etaMax + 1)
-            val pot = (52 + q / 2 + vivaio + bonusVivaio + rng.nextInt(-8, 17)).coerceIn(45, 92)
+            val pot = Scala.nuovoPotenziale(38 + q * 2 / 5 + vivaio + bonusVivaio, rng)
             val nazY = if (rng.nextInt(100) >= spec.estero) nat else SeedData.codes.keys.random(rng)
             Youth(
                 teamId = team.id, season = season,
@@ -74,12 +74,12 @@ object Giovanili {
             else -> "fermo"
         }
         val consiglio = when {
-            y.age >= ETA_ULTIMA && y.overall >= 55 -> "È l'ultimo anno: promuovilo, o lascerà il vivaio."
+            y.age >= ETA_ULTIMA && y.overall >= 40 -> "È l'ultimo anno: promuovilo, o lascerà il vivaio."
             y.age >= ETA_ULTIMA -> "Ultimo anno e livello insufficiente: meglio liberarlo."
-            y.age >= ETA_APPARIZIONE && y.overall >= 60 -> "Pronto per un'apparizione in prima squadra."
-            y.overall >= 70 -> "Livello alto per la sua età: tienilo d'occhio."
-            pot >= 80 -> "Potenziale importante: lascialo maturare."
-            pot < 55 -> "Potenziale scarso: difficilmente arriverà."
+            y.age >= ETA_APPARIZIONE && y.overall >= 45 -> "Pronto per un'apparizione in prima squadra."
+            y.overall >= 55 -> "Livello alto per la sua età: tienilo d'occhio."
+            pot >= 65 -> "Potenziale importante: lascialo maturare."
+            pot < 40 -> "Potenziale scarso: difficilmente arriverà."
             else -> "Continua il percorso nelle giovanili."
         }
         return Scheda(

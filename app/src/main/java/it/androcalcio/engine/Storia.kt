@@ -53,7 +53,7 @@ object Storia {
     const val ANNI_HALL = 5
     const val ANNI_MAGLIA = 8
 
-    fun inHall(anni: Int, media: Int, gol: Int): Boolean = anni >= ANNI_HALL && (media >= 78 || gol >= 50)
+    fun inHall(anni: Int, media: Int, gol: Int): Boolean = anni >= ANNI_HALL && (media >= 63 || gol >= 50)
     fun magliaRitirata(b: Bandiera): Boolean = b.anni >= ANNI_MAGLIA && b.numero > 0
 
     fun encodeBandiere(l: List<Bandiera>) = l.joinToString(";") { "${it.nome}|${it.numero}|${it.anni}|${it.gol}|${it.media}" }

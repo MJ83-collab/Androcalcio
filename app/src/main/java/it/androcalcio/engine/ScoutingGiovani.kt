@@ -17,10 +17,10 @@ object ScoutingGiovani {
     fun eGiovane(playerId: Long): Boolean = playerId < 0
 
     /** Da 1 a 5 stelle: 30 → 1 stella, 85+ → 5 stelle. */
-    fun stelle(v: Int): Int = ((v - 16) / 14).coerceIn(1, 5)
+    fun stelle(v: Int): Int = ((v - 1) / 14).coerceIn(1, 5)
 
-    /** Mezze stelle da 1 a 10 (2 = una stella intera): ogni mezza stella vale 7 punti, 30 → 2 mezze, da 86 → 10. */
-    fun mezzeStelle(v: Int): Int = ((v - 16) / 7).coerceIn(1, 10)
+    /** Mezze stelle da 1 a 10 (2 = una stella intera): ogni mezza stella vale 7 punti, 15 → 2 mezze, da 71 → 10. */
+    fun mezzeStelle(v: Int): Int = ((v - 1) / 7).coerceIn(1, 10)
 
     fun stelleTesto(v: Int): String = "★".repeat(stelle(v)) + "☆".repeat(5 - stelle(v))
 
@@ -36,11 +36,11 @@ object ScoutingGiovani {
     fun potenzialeStimato(y: Youth, skill: Int, osservazioni: Int): Int {
         val amp = ((100 - skill) / 5 + 4 - osservazioni * 3).coerceAtLeast(1)
         val noise = Random(y.id * 17 + osservazioni).nextInt(-amp, amp + 1)
-        return (y.potential + noise).coerceIn(30, 99)
+        return (y.potential + noise).coerceIn(15, 99)
     }
 
     /** Cartellino del ragazzo: costo di acquisto dal club (più alto con potenziale e livello). */
-    fun prezzo(y: Youth): Long = (y.overall * y.potential * 110L).coerceIn(80_000L, 2_500_000L)
+    fun prezzo(y: Youth): Long = ((y.overall + Scala.PUNTI) * (y.potential + Scala.PUNTI) * 110L).coerceIn(80_000L, 2_500_000L)
 
     /** Sceglie i club e i ragazzi osservati in una missione. */
     fun scegli(vivai: Map<Long, List<Youth>>, rng: Random): List<Youth> {

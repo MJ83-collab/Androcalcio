@@ -224,8 +224,8 @@ object Meteo {
         if (e == Effetti()) return Peso()
         val campo = xi.filter { it.role != "P" }
         fun media(f: (Player) -> Int) = if (campo.isEmpty()) 60.0 else campo.map(f).average()
-        val wDr = (media { it.dr } / 60.0).coerceIn(0.6, 1.4)
-        val wTi = (media { it.ti } / 60.0).coerceIn(0.6, 1.4)
+        val wDr = (media { Scala.piena(it.dr) } / 60.0).coerceIn(0.6, 1.4)
+        val wTi = (media { Scala.piena(it.ti) } / 60.0).coerceIn(0.6, 1.4)
         val wCr = when (fasce) { Fasce.LATERALE -> 1.4; Fasce.CENTRALE -> 0.6; Fasce.MISTO -> 1.0 }
         val mid = (e.passaggi - 1) + (e.dribbling - 1) * 0.5 * wDr
         val atk = (e.tiriLontani - 1) * 0.6 * wTi + (e.cross - 1) * 0.6 * wCr + (e.dribbling - 1) * 0.4 * wDr

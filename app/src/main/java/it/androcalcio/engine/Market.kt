@@ -31,7 +31,8 @@ object Market {
 
     /** Valore di mercato di un giocatore di quel livello a 26-29 anni, scala reale:
      *  60 ≈ 0,6 M · 70 ≈ 4 M · 75 ≈ 10 M · 80 ≈ 25 M · 85 ≈ 62 M · 90 ≈ 153 M (+20% per punto). */
-    fun valueAt(level: Int): Double = 4_000_000.0 * Math.pow(1.2, (level - 70).toDouble())
+    /** Scala del 27/12: 55 vale quanto prima il 70. Oltre il tetto dei giocatori normali (icone e Gabriele) il prezzo sale piu' piano. */
+    fun valueAt(level: Int): Double = 4_000_000.0 * Math.pow(1.2, (minOf(level, Scala.TETTO) - 55).toDouble()) * Math.pow(1.06, (level - Scala.TETTO).coerceAtLeast(0).toDouble())
 
     /** Media dei voti recenti (ultimi 5) per giocatore, riempita dal gioco: chi non ha voti non ha correzione. */
     val formaMedia = java.util.concurrent.ConcurrentHashMap<Long, Double>()
@@ -89,7 +90,7 @@ object Market {
         val f = if (age < 24 || age > 32) 0.8 else 1.0
         // 8% del valore di mercato (stessa età del valore, così over 30 non pagano stelle da valore pieno), con un minimo per livello
         val valoreEta = valueAt(level) * ageFactor(age)
-        val w = maxOf(0.08 * valoreEta, (level - 40).coerceAtLeast(0) * Economia.INGAGGIO_MINIMO_PER_LIVELLO.toDouble()).times(f).toLong().coerceAtLeast(30_000L)
+        val w = maxOf(0.08 * valoreEta, (level - 25).coerceAtLeast(0) * Economia.INGAGGIO_MINIMO_PER_LIVELLO.toDouble()).times(f).toLong().coerceAtLeast(30_000L)
         return if (w >= 1_000_000L) w / 50_000L * 50_000L else w / 10_000L * 10_000L
     }
 
@@ -100,12 +101,12 @@ object Market {
         return (a + if (p.age >= 30) 0.15 else 0.0).coerceIn(0.0, 1.0)   // dai 30 anni accettano più facilmente
     }
 
-    /** Le stelle (80+) sotto i 30 anni rifiutano squadre deboli o poco prestigiose. */
+    /** Le stelle (65+) sotto i 30 anni rifiutano squadre deboli o poco prestigiose. */
     fun refuses(p: Player, buyerStrength: Int, appeal: Double): Boolean =
-        p.overall >= 80 && p.age < 30 && (buyerStrength < p.overall - 4 || appeal < 0.35)
+        p.overall >= 65 && p.age < 30 && (buyerStrength < p.overall - 4 || appeal < 0.35)
 
     /** Giornate di indisponibilità dopo tre risposte negative: più il giocatore vale, più dura; con morale bassa dura meno. Max 38 (un anno). */
-    fun cooldown(p: Player): Int = ((8 + p.overall / 3) * (if (p.morale < 40) 0.6 else 1.0)).toInt().coerceIn(1, 38)
+    fun cooldown(p: Player): Int = ((8 + (p.overall + Scala.PUNTI) / 3) * (if (p.morale < 40) 0.6 else 1.0)).toInt().coerceIn(1, 38)
 
     /** Quota dell'ingaggio chiesto che il giocatore accetta: con morale bassa accetta più facilmente. */
     fun tolleranza(p: Player): Double = if (p.morale < 40) 0.95 else 0.9

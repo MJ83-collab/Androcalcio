@@ -32,7 +32,7 @@ class ComandiTest {
         assertEquals(0f to 0f, Comandi.leva(0.1f, 0.1f)); assertEquals(1f, Comandi.leva(1f, 0f).first, 0.001f); assertTrue(hypot(Comandi.leva(1f, 1f).first, Comandi.leva(1f, 1f).second) <= 1.001f)
     }
 
-    private fun rosa(id: Long) = Formation.F433.repartiPosti().mapIndexed { i, r -> Player(id = id * 100 + i, teamId = id, name = "G", role = r, age = 25, overall = 70, morale = 70, salary = 1, nationality = "Italia") }
+    private fun rosa(id: Long) = Formation.F433.repartiPosti().mapIndexed { i, r -> Player(id = id * 100 + i, teamId = id, name = "G", role = r, age = 25, overall = 55, morale = 70, salary = 1, nationality = "Italia") }
     private fun nuova(tu: Boolean, s: Int) = rosa(1).let { Giocata(true, tu, it[9], it, rosa(2), 0.3, 0.5f, kotlin.random.Random(s)) }
 
     /** Ogni azione del controller funziona e l'azione finisce sempre, anche premendo a caso. */
@@ -47,6 +47,6 @@ class ComandiTest {
         for (tu in listOf(true, false)) for (s in 0 until 150) { val g = nuova(tu, s); val r = kotlin.random.Random(s); var t = 0f; val fase = if (tu) Comandi.Fase.ATTACCO else Comandi.Fase.DIFESA
             val l = Comandi.Lettore({ Comandi.FC27 }, { fase }) { a, giu -> g.azione(a, giu) }
             while (!g.chiusa) { if (r.nextFloat() < 0.1f) l.evento(Tasto.values().random(r), r.nextBoolean()); if (r.nextFloat() < 0.05f) { g.levaX = r.nextFloat() * 2 - 1; g.levaY = r.nextFloat() * 2 - 1; g.scegliVerso(g.levaX, g.levaY) }
-                g.passo(1 / 60f); t += 1 / 60f; assertTrue("infinita $tu $s", t < 26f) } }
+                g.passo(1 / 60f); t += 1 / 60f; assertTrue("infinita $tu $s", t < 40f) } }
     }
 }

@@ -137,43 +137,43 @@ object ViceTattico {
     /** Compito più adatto alle caratteristiche del giocatore nel suo ruolo (codice di Compiti), o null. */
     fun compitoAdatto(p: Player, ruolo: String): Pair<String, String>? = when (famiglia(ruolo)) {
         "DC" -> when {
-            p.pa >= 70 && p.pa >= p.en - 5 -> "difensore_centrale_costruttore_di_gioco" to "imposta bene (passaggio ${p.pa})"
-            p.ve >= 72 -> "difensore_centrale_che_copre" to "è veloce (${p.ve}) e copre lo spazio alle spalle"
-            p.ag >= 72 && p.en >= 65 -> "difensore_centrale_che_ferma" to "è aggressivo (${p.ag}) e anticipa"
+            p.pa >= 55 && p.pa >= p.en - 5 -> "difensore_centrale_costruttore_di_gioco" to "imposta bene (passaggio ${p.pa})"
+            p.ve >= 57 -> "difensore_centrale_che_copre" to "è veloce (${p.ve}) e copre lo spazio alle spalle"
+            p.ag >= 57 && p.en >= 50 -> "difensore_centrale_che_ferma" to "è aggressivo (${p.ag}) e anticipa"
             else -> null
         }
         "TS" -> when {
-            p.ve >= 72 && p.re >= 70 -> "terzino" to "ha gamba e fiato per spingere (velocità ${p.ve}, resistenza ${p.re})"
-            p.pa >= 72 && p.ve < 65 -> "terzino_interno" to "non è veloce ma sa passare (${p.pa}): meglio dentro"
+            p.ve >= 57 && p.re >= 55 -> "terzino" to "ha gamba e fiato per spingere (velocità ${p.ve}, resistenza ${p.re})"
+            p.pa >= 57 && p.ve < 50 -> "terzino_interno" to "non è veloce ma sa passare (${p.pa}): meglio dentro"
             p.en >= p.ve + 10 -> "terzino_trattenuto" to "difende meglio di quanto spinga (entrate ${p.en})"
             else -> null
         }
         "MED" -> when {
-            p.ag >= 72 && p.re >= 68 -> "mediano_che_pressa" to "aggressivo e resistente (${p.ag}, ${p.re})"
-            p.en >= 72 -> "mediano_schermante" to "forte nei contrasti (${p.en})"
+            p.ag >= 57 && p.re >= 53 -> "mediano_che_pressa" to "aggressivo e resistente (${p.ag}, ${p.re})"
+            p.en >= 57 -> "mediano_schermante" to "forte nei contrasti (${p.en})"
             else -> null
         }
-        "REG" -> if (p.re >= 75) "regista_tutto_campo" to "ha fiato (${p.re}) per creare anche salendo"
+        "REG" -> if (p.re >= 60) "regista_tutto_campo" to "ha fiato (${p.re}) per creare anche salendo"
             else "regista" to "imposta dal basso (passaggio ${p.pa})"
         "INT" -> when {
-            p.re >= 75 && p.ti >= 60 -> "tutto_campo_box_to_box" to "corre tanto (${p.re}) e arriva al tiro (${p.ti})"
-            p.ve >= 72 -> "centrocampista_di_spazio" to "è veloce (${p.ve}) negli spazi"
+            p.re >= 60 && p.ti >= 45 -> "tutto_campo_box_to_box" to "corre tanto (${p.re}) e arriva al tiro (${p.ti})"
+            p.ve >= 57 -> "centrocampista_di_spazio" to "è veloce (${p.ve}) negli spazi"
             else -> null
         }
         "MP" -> when {
             p.pa >= p.ti + 8 -> "regista_avanzato" to "crea più che tirare (passaggio ${p.pa})"
-            p.ti >= 70 || p.fi >= 70 -> "trequartista" to "tra le linee cerca il tiro (${maxOf(p.ti, p.fi)})"
+            p.ti >= 55 || p.fi >= 55 -> "trequartista" to "tra le linee cerca il tiro (${maxOf(p.ti, p.fi)})"
             else -> null
         }
         "ES" -> when {
-            p.fi >= 70 && p.ti >= 65 -> "introversa_inside_forward" to "taglia dentro e segna (finalizzazione ${p.fi})"
-            p.ve >= 78 && p.pa >= 60 -> "ala" to "batte l'uomo in velocità (${p.ve}) e crossa"
+            p.fi >= 55 && p.ti >= 50 -> "introversa_inside_forward" to "taglia dentro e segna (finalizzazione ${p.fi})"
+            p.ve >= 63 && p.pa >= 45 -> "ala" to "batte l'uomo in velocità (${p.ve}) e crossa"
             else -> null
         }
         "CA" -> when {
-            p.pa >= 70 && p.fi < 72 -> "attaccante_arretrato_deep_lying_forward" to "sa giocare per la squadra (passaggio ${p.pa})"
-            p.ve >= 78 -> "attaccante_centrale_uscita" to "è veloce (${p.ve}): resta alto per il contropiede"
-            p.fi >= 75 -> "trequartista_poacher" to "in area è letale (finalizzazione ${p.fi})"
+            p.pa >= 55 && p.fi < 57 -> "attaccante_arretrato_deep_lying_forward" to "sa giocare per la squadra (passaggio ${p.pa})"
+            p.ve >= 63 -> "attaccante_centrale_uscita" to "è veloce (${p.ve}): resta alto per il contropiede"
+            p.fi >= 60 -> "trequartista_poacher" to "in area è letale (finalizzazione ${p.fi})"
             else -> null
         }
         else -> null
@@ -213,7 +213,7 @@ object ViceTattico {
                 out += Consiglio("Il loro ${a.name} (velocità ${a.ve}) è molto più veloce di ${t.name} (${t.ve}): " +
                     "tienilo basso da terzino trattenuto, così non lo puntano alle spalle.", 3,
                     Mossa(compiti = mapOf(t.id to "terzino_trattenuto")))
-            } else if (t.ve - a.ve >= 10 && t.re >= 65) {
+            } else if (t.ve - a.ve >= 10 && t.re >= 50) {
                 out += Consiglio("${t.name} (velocità ${t.ve}) è più veloce del loro ${a.name} (${a.ve}): spingilo in avanti, " +
                     "la fascia è tua.", 1, Mossa(libera = Triple(t.id, 1, 0)))
             }

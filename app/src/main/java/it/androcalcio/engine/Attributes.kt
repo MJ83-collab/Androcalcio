@@ -35,15 +35,15 @@ object Attr {
     /** Assegna parametri coerenti col livello e col ruolo; il livello (overall) non cambia. */
     fun fill(p: Player, rng: Random): Player {
         val b = BIAS[p.role] ?: BIAS.getValue("C")
-        fun v(i: Int) = (p.overall + b[i] + rng.nextInt(-6, 7)).coerceIn(25, 99)
+        fun v(i: Int) = (p.overall + b[i] + rng.nextInt(-6, 7)).coerceIn(10, 99)
         val old = if (p.age > 31) (p.age - 31) * 2 else 0
         val foot = when (rng.nextInt(100)) { in 0..24 -> "S"; in 25..29 -> "A"; else -> "D" }
         val pos = randomPos(p.role, rng)
         val affini = TacticalRoles.AFFINI[pos].orEmpty()
         return p.copy(
-            ve = (v(0) - old).coerceIn(25, 99), re = (v(1) - old).coerceIn(25, 99),
+            ve = (v(0) - old).coerceIn(10, 99), re = (v(1) - old).coerceIn(10, 99),
             ag = v(2), qu = v(3), fo = rng.nextInt(60, 100),
-            gm = if (p.role == "P") (p.overall + 8 + rng.nextInt(-6, 7)).coerceIn(25, 99) else rng.nextInt(8, 31),
+            gm = if (p.role == "P") (p.overall + 8 + rng.nextInt(-6, 7)).coerceIn(10, 99) else rng.nextInt(8, 31),
             en = v(4), pa = v(5), dr = v(6), fi = v(7), ti = v(8), ri = v(9),
             foot = foot, pos = pos,
             ruoloPartita = "",
@@ -61,7 +61,7 @@ object Attr {
 
     /** Sposta tutti i parametri dello stesso scarto (crescita o declino); velocità e resistenza calano di più con l'età. */
     fun shift(p: Player, delta: Int): Player {
-        fun s(x: Int, extra: Int = 0) = (x + delta - extra).coerceIn(25, 99)
+        fun s(x: Int, extra: Int = 0) = (x + delta - extra).coerceIn(10, 99)
         val old = if (p.age > 30) 1 else 0
         return p.copy(
             ve = s(p.ve, old), re = s(p.re, old), ag = s(p.ag), qu = s(p.qu),
@@ -76,9 +76,9 @@ object Attr {
     fun atk(p: Player): Double {
         val s = if (p.role == "A") 0.4 * p.fi + 0.25 * p.ti + 0.2 * p.dr + 0.15 * p.ve
         else 0.4 * p.pa + 0.3 * p.qu + 0.15 * p.dr + 0.15 * p.ti
-        return (0.5 * p.overall + 0.5 * s) * form(p)
+        return Scala.motore(0.5 * p.overall + 0.5 * s) * form(p)
     }
-    fun mid(p: Player) = (0.5 * p.overall + 0.5 * (0.35 * p.pa + 0.25 * p.qu + 0.2 * p.re + 0.2 * p.en)) * form(p)
-    fun def(p: Player) = (0.5 * p.overall + 0.5 * (0.4 * p.en + 0.2 * p.ag + 0.2 * p.re + 0.2 * p.ve)) * form(p)
-    fun gk(p: Player) = (0.5 * p.overall + 0.5 * (0.7 * p.gm + 0.3 * p.qu)) * form(p)
+    fun mid(p: Player) = Scala.motore(0.5 * p.overall + 0.5 * (0.35 * p.pa + 0.25 * p.qu + 0.2 * p.re + 0.2 * p.en)) * form(p)
+    fun def(p: Player) = Scala.motore(0.5 * p.overall + 0.5 * (0.4 * p.en + 0.2 * p.ag + 0.2 * p.re + 0.2 * p.ve)) * form(p)
+    fun gk(p: Player) = Scala.motore(0.5 * p.overall + 0.5 * (0.7 * p.gm + 0.3 * p.qu)) * form(p)
 }

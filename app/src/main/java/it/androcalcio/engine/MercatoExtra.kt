@@ -51,10 +51,10 @@ object Prestiti {
 object Agenti {
     /** Percentuale della commissione in base al valore del giocatore: 3% sopra i 20 M, fino al 10% per i giovani promettenti. */
     fun percentuale(p: Player): Int = when {
-        p.overall >= 85 -> 10
-        p.overall >= 78 -> 8
-        p.overall >= 70 -> 6
-        p.overall >= 60 -> 4
+        p.overall >= 70 -> 10
+        p.overall >= 63 -> 8
+        p.overall >= 55 -> 6
+        p.overall >= 45 -> 4
         else -> 2
     } + (if (p.age < 22 && p.potential - p.overall >= 12) 2 else 0)
 

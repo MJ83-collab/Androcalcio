@@ -27,6 +27,8 @@ object SaveSlots {
     const val COUNT = 3
     /** Autosalvataggio: uno slot in più, riscritto dall'app ogni poche partite. */
     const val AUTO = 4
+    /** Copia fatta una volta sola prima di portare le abilita' sulla scala nuova (27/12). */
+    const val PRIMA = 5
     const val DB_NAME = "androcalcio.db"
 
     // Scelte della carriera che vivono nelle preferenze del telefono, non nel database: viaggiano con lo slot.
@@ -50,7 +52,7 @@ object SaveSlots {
     private fun dbFile(ctx: Context, n: Int) = File(dir(ctx), "slot$n.db")
     private fun metaFile(ctx: Context, n: Int) = File(dir(ctx), "slot$n.json")
 
-    fun list(ctx: Context): List<SlotInfo> = (1..AUTO).map { n ->
+    fun list(ctx: Context): List<SlotInfo> = ((1..AUTO) + (if (dbFile(ctx, PRIMA).exists()) listOf(PRIMA) else emptyList())).map { n ->
         val m = metaFile(ctx, n)
         if (!m.exists() || !dbFile(ctx, n).exists()) SlotInfo(n) else try {
             val j = JSONObject(m.readText())

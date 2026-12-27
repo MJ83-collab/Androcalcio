@@ -83,7 +83,7 @@ object CalendarioGiorni {
 
     /** Punti di condizione recuperati in un giorno di riposo (con il bonus dei trofei). */
     fun passoRiposo(p: it.androcalcio.data.Player): Int =
-        Math.round((4 + p.re / 25) * BonusObiettivi.fattoreRecupero(p.id)).toInt()
+        Math.round((4 + Scala.piena(p.re) / 25) * BonusObiettivi.fattoreRecupero(p.id)).toInt()
 
     /** Giorni di solo riposo per tornare al 100% (stesso recupero di [applica]). */
     fun giorniAlPieno(p: it.androcalcio.data.Player): Int {
@@ -93,7 +93,7 @@ object CalendarioGiorni {
 
     /** Fatica di un'attività: chi ha resistenza alta cala meno, chi è sopra i 30 anni un po' di più. */
     fun cala(p: it.androcalcio.data.Player, base: Int): Int =
-        Math.round(base * (1.6 - p.re / 100.0) + (p.age - 30).coerceAtLeast(0) * 0.15).toInt().coerceAtLeast(0)
+        Math.round(base * (1.6 - Scala.piena(p.re) / 100.0) + (p.age - 30).coerceAtLeast(0) * 0.15).toInt().coerceAtLeast(0)
 
     /**
      * Rifinitura: prove tecniche e schemi. Con il 30% di probabilità uno tra passaggio, dribbling e tiro sale di 1

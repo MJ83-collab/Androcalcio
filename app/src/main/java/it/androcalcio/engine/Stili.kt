@@ -104,9 +104,9 @@ data class PianoTattico(
         xi.forEach { p ->
             istrGioc[p.id].orEmpty().forEach { i ->
                 when (i) {
-                    IstrGiocatore.DRIBBLA_DI_PIU -> { atk += 0.006 * (p.dr - 60) / 40.0; poss -= 0.002 }
+                    IstrGiocatore.DRIBBLA_DI_PIU -> { atk += 0.006 * (p.dr - 45) / 40.0; poss -= 0.002 }
                     IstrGiocatore.DRIBBLA_DI_MENO -> { poss += 0.002; atk -= 0.002 }
-                    IstrGiocatore.PASSAGGI_RISCHIOSI -> { atk += 0.008 * (p.pa - 60) / 40.0; poss -= 0.003 }
+                    IstrGiocatore.PASSAGGI_RISCHIOSI -> { atk += 0.008 * (p.pa - 45) / 40.0; poss -= 0.003 }
                     IstrGiocatore.PASSAGGI_SICURI -> { poss += 0.003; atk -= 0.003 }
                     IstrGiocatore.PIU_SORTITE -> { atk += 0.006; def -= 0.005; drain += 0.02 }
                     IstrGiocatore.RESTA_IN_POSIZIONE -> { def += 0.005; atk -= 0.004 }
@@ -380,7 +380,7 @@ enum class StileTattico(
             TUTTI_ALL_ATTACCO -> m(gioc) { (it.re + it.ve + it.fi) / 3 }
             TABULA_RASA -> 60.0
         }
-        return ((media - 45.0) / 30.0 * 100.0).toInt().coerceIn(0, 100)
+        return ((media - 30.0) / 30.0 * 100.0).toInt().coerceIn(0, 100)
     }
 
     companion object {

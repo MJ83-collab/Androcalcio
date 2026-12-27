@@ -18,5 +18,5 @@ val LocalPotenzialeStimato = compositionLocalOf<(Player) -> Int?> { { null } }
 @Composable
 fun StelleGiocatore(p: Player, dimensione: TextUnit = 12.sp, colore: Color, modifier: Modifier = Modifier) {
     val pot = LocalPotenzialeStimato.current(p)
-    Stelle((p.overall / 10).coerceIn(0, 10), dimensione, colore, modifier, vuoteFino = pot ?: 0)
+    Stelle(((p.overall + 10) / 10).coerceIn(0, 10), dimensione, colore, modifier, vuoteFino = pot ?: 0)
 }

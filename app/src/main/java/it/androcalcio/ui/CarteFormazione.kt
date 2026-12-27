@@ -89,8 +89,8 @@ private fun scudo(s: Size, m: Float = 0f): Path = Path().apply {
     lineTo(w - m, h * 0.80f); lineTo(w * 0.5f, h - m); lineTo(m, h * 0.80f); close()
 }
 
-/** Bordo della carta: oro da 80, argento da 70, bronzo sotto. */
-private fun metallo(v: Int) = when { v >= 80 -> Color(0xFFFFE08A) to Color(0xFFB07A14); v >= 70 -> Color(0xFFF2F5FA) to Color(0xFF7E8794); else -> Color(0xFFE9B384) to Color(0xFF7A4520) }
+/** Bordo della carta: oro da 65, argento da 55, bronzo sotto. */
+private fun metallo(v: Int) = when { v >= 65 -> Color(0xFFFFE08A) to Color(0xFFB07A14); v >= 55 -> Color(0xFFF2F5FA) to Color(0xFF7E8794); else -> Color(0xFFE9B384) to Color(0xFF7A4520) }
 
 @Composable
 private fun Carta(numero: Int, p: Player, squadra: Team, largo: Dp, modifier: Modifier) {

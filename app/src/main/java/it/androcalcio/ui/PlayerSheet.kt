@@ -305,8 +305,8 @@ private fun Bar(label: String, v: Int) {
 
 /** Colore del valore di un attributo, come nelle schede di Football Manager: più alto = più verde. */
 private fun coloreAttributo(v: Int): Color = when {
-    v >= 80 -> Color(0xFF1FA84F); v >= 65 -> Color(0xFF7CC243); v >= 50 -> Color(0xFFE0B400)
-    v >= 35 -> Color(0xFFE67E22); else -> Color(0xFFD64541)
+    v >= 68 -> Color(0xFF1FA84F); v >= 53 -> Color(0xFF7CC243); v >= 38 -> Color(0xFFE0B400)
+    v >= 24 -> Color(0xFFE67E22); else -> Color(0xFFD64541)
 }
 
 /** Attributi in tre colonne (tecnici, fisici, mentali) con il valore in un riquadro colorato, come FM. */

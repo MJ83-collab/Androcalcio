@@ -149,7 +149,7 @@ class ExtraTest {
     @Test fun agentiChiedonoDiPiuPerLeStelle() {
         assertTrue(Agenti.percentuale(p(ov = 88)) > Agenti.percentuale(p(ov = 55)))
         assertTrue(Agenti.percentuale(p(eta = 19, ov = 60, pot = 80)) > Agenti.percentuale(p(eta = 28, ov = 60, pot = 60)))
-        assertEquals(1_000_000L * 3 * 6 / 100 / 1000 * 1000, Agenti.commissione(p(ov = 72), 1_000_000, 3))
+        assertEquals(1_000_000L * 3 * 6 / 100 / 1000 * 1000, Agenti.commissione(p(ov = 57), 1_000_000, 3))
         assertTrue(Agenti.nomeAgente(p(7)).isNotBlank())
     }
 
@@ -265,11 +265,11 @@ class GiovaniliTest {
     }
 
     @Test fun schedaECoerente() {
-        val y = Giovanili.iniziale(team, "2026", kotlin.random.Random(5)).first().copy(age = 16, overall = 66)
-        val s = Giovanili.scheda(y, 60, 60)
+        val y = Giovanili.iniziale(team, "2026", kotlin.random.Random(5)).first().copy(age = 16, overall = 51)
+        val s = Giovanili.scheda(y, 45, 60)
         assertTrue(s.righe.any { it.contains("+6") })
         assertTrue(s.consiglio.contains("apparizione"))
-        assertTrue(Giovanili.scheda(y.copy(age = 17, overall = 40), 40, 60).consiglio.contains("liberarlo"))
+        assertTrue(Giovanili.scheda(y.copy(age = 17, overall = 25), 25, 60).consiglio.contains("liberarlo"))
     }
 
     @Test fun apparizioniSiSalvano() {

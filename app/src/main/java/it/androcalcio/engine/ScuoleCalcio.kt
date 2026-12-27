@@ -76,7 +76,7 @@ object ScuoleCalcio {
         val ruoli = listOf("P", "D", "C", "A")
         return List(n) { i ->
             val eta = rng.nextInt(ETA_MIN_SEGNALATI, ETA_MAX_SEGNALATI + 1)
-            val pot = (48 + s.qualita * 4 + bonusVivaio + rng.nextInt(-8, 15)).coerceIn(45, 94)
+            val pot = Scala.nuovoPotenziale(35 + s.qualita * 4 + bonusVivaio, rng)
             val ruolo = if (s.ruolo.isNotEmpty() && rng.nextInt(100) < 50) s.ruolo else ruoli[rng.nextInt(ruoli.size)]
             Bambino(primoId + i, s.id, Nomi.genera(rng, naz), ruolo, eta,
                 Giovanili.overallAllEta(pot, eta, rng), pot, naz, 1, 0, "")

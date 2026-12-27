@@ -41,7 +41,7 @@ object Annunci {
 
     /** Fascino del club 10-95: rosa forte e bilancio sano attirano professionisti migliori. */
     fun fascino(mediaRosa: Double, budget: Long): Int =
-        (mediaRosa * 1.1 - 22 + if (budget > 5_000_000) 5 else 0).toInt().coerceIn(10, 95)
+        ((mediaRosa + Scala.PUNTI) * 1.1 - 22 + if (budget > 5_000_000) 5 else 0).toInt().coerceIn(10, 95)
 
     /**
      * Chi risponde a un annuncio. Con [rng] di default: sempre le stesse persone nel mese (cambio di inizio mese).

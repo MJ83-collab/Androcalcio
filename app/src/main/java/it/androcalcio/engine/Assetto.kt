@@ -66,13 +66,12 @@ object Assetto {
                 y[j] = y[j].coerceIn(0.04f, 0.96f)
             }
         }
-        // attaccanti di chi ha la palla: in linea con la difesa di adesso (se il passaggio e' partito possono scattare)
+        // attaccanti di chi ha la palla: in linea con la difesa di adesso (solo chi riceve il passaggio puo' scattare oltre)
         for (c in booleanArrayOf(true, false)) {
             if ((if (c) 1f else -1f) * spinta < 0.3f) continue
             val da = if (c) 0 else 11
-            if (ricevente in da..da + 10) continue
             val lim = Arbitri.linea((if (c) 11..21 else 0..10).map { x[it] }, pallaX, c)
-            for (i in 1..10) { val j = da + i; if (reparto[j] != Cervello.DIF) x[j] = if (c) min(x[j], lim - 0.006f) else max(x[j], lim + 0.006f) }
+            for (i in 1..10) { val j = da + i; if (reparto[j] != Cervello.DIF && j != ricevente) x[j] = if (c) min(x[j], lim - 0.006f) else max(x[j], lim + 0.006f) }
         }
         separa(x, y)
     }

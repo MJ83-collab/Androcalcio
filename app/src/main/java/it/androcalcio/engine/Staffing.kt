@@ -126,7 +126,7 @@ object Staffing {
      * Scala degli stipendi in base alla categoria del club (dalla forza media della rosa): massima serie ~0,9-1,
      * Serie B ~0,6, Serie C ~0,4. Un professionista bravo costa in proporzione alla serie, non a un valore unico.
      */
-    fun scalaCategoria(mediaRosa: Double): Double = ((mediaRosa - 40.0) / 40.0).coerceIn(0.3, 1.0)
+    fun scalaCategoria(mediaRosa: Double): Double = ((mediaRosa - 25.0) / 40.0).coerceIn(0.3, 1.0)
 
     /** Costo di un corso di formazione: cresce con l'abilità, in proporzione alla categoria. */
     fun costoCorso(skill: Int, scala: Double): Long = (((15_000 + skill * 500L) * (0.4 + 0.6 * scala)).toLong() / 1_000L) * 1_000L
@@ -143,7 +143,7 @@ object Staffing {
      */
     fun aiStaff(teamId: Long, avgOverall: Double, missing: List<Posto>, rng: Random): List<Staff> =
         missing.map { posto ->
-            val sk = (avgOverall - 25 + rng.nextInt(-10, 11)).toInt().coerceIn(30, 90)
+            val sk = (avgOverall - 10 + rng.nextInt(-10, 11)).toInt().coerceIn(30, 90)
             Staff(
                 teamId = teamId, role = posto.role, specialita = posto.specialita,
                 name = NomiStaff.genera(rng),
@@ -272,7 +272,7 @@ object Medical {
     fun available(ps: List<Player>): List<Player> = ps.filter { it.injuredRounds == 0 }
 
     /** Calo di condizione per chi ha giocato: più alto per chi ha poca resistenza (RE) o è più anziano. */
-    private fun conditionDrop(p: Player): Int = (14 - p.re / 12 + (p.age - 24).coerceAtLeast(0) / 4).coerceIn(6, 20)
+    private fun conditionDrop(p: Player): Int = (14 - Scala.piena(p.re) / 12 + (p.age - 24).coerceAtLeast(0) / 4).coerceIn(6, 20)
 
     /** Recupero per chi non ha giocato: un buon preparatore generale lo accelera. */
     private fun conditionGain(generale: Int): Int = (10 + (generale - Staffing.NEUTRAL) / 6).coerceIn(6, 18)

@@ -62,7 +62,7 @@ object Personalita {
             if (p.id in gia || esistenti.size + out.size >= MAX_RICHIESTE) continue
             val giusto = ingaggioGiusto(p)
             when {
-                tipo(p) == Tipo.MERCENARIO && p.overall >= 62 && p.salary * 10 < giusto * 7 && rng.nextInt(100) < 12 ->
+                tipo(p) == Tipo.MERCENARIO && p.overall >= 47 && p.salary * 10 < giusto * 7 && rng.nextInt(100) < 12 ->
                     out += Richiesta(p.id, Richiesta.AUMENTO, giusto)
                 tipo(p) == Tipo.AMBIZIOSO && haTitolari && !p.starter && p.morale < 45 && rng.nextInt(100) < 12 ->
                     out += Richiesta(p.id, Richiesta.CESSIONE)
