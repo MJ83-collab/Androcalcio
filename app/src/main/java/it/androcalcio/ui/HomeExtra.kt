@@ -159,6 +159,10 @@ fun OpzioniScreen(op: AndrocalcioViewModel.Opzioni, onDifficolta: (Int) -> Unit,
                 Text(if (StilePartita.moderno) "3D moderno, lo stile di partenza: intro, ingresso in campo, partita e replay." else "Pixel art: intro, ingresso in campo, partita e replay.", color = AC.TextDim, fontSize = 12.sp)
                 if (StilePartita.moderno && StilePartita.misura.isNotEmpty()) { Text("Ultima velocità misurata:", color = AC.TextDim, fontSize = 12.sp); Text(StilePartita.misura, color = AC.Text, fontSize = 12.sp) }
                 StilePartita.guasto?.let { g -> Text("83Kfake non va su questo telefono, si gioca in retroHD:", color = AC.TextDim, fontSize = 12.sp); Text(g, color = AC.Text, fontSize = 12.sp) }
+                SectionTitle("Cappellino di Biagio")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Sempre", "A volte", "Mai").forEachIndexed { i, nome -> PcChip(selected = Cappellino.scelta == i, onClick = { Cappellino.imposta(ctxL, i) }, label = { Text(nome) }) }
+                }
                 SectionTitle("Velocità partita dal vivo")
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0, 1, 2, 4, 20).forEach { x -> PcChip(selected = op.velocita == x, onClick = { onVelocita(x) }, label = { Text(if (x == 0) "×½" else "×$x") }) }

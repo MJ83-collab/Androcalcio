@@ -9,7 +9,7 @@ package it.androcalcio.engine
  */
 object GuidaGioco {
     /** Data dell'ultimo aggiornamento di qualunque voce. */
-    const val VERSIONE_GUIDA = "27/12/2026"
+    const val VERSIONE_GUIDA = "28/12/2026"
 
     /** Una sezione della guida: titolo, a cosa serve (una riga), punti da leggere, data dell'ultima modifica. */
     data class Voce(val titolo: String, val serve: String, val punti: List<String>, val agg: String)
@@ -178,8 +178,9 @@ object GuidaGioco {
                 "Ogni tanto combina un guaio e tocca a te scegliere. Le scelte cambiano fama, tifosi, spogliatoio, popolarità, soldi o condizione. Molti effetti sono temporanei: dopo qualche giorno arriva la seconda parte.",
                 "Biagio si ricorda di come lo tratti. Con amicizia da 65 in su le conseguenze brutte si dimezzano, sotto 30 aumentano.",
                 "Le sue 30 scenette si vedono solo all'avvio, mai in partita: scappa dall'addetto col guinzaglio arancione e soprattutto difende la sua pallina da tennis, il suo unico punto debole.",
-                "Dopo l'intro e il titolo parte una scenetta di Biagio a caso, nello stile scelto in Opzioni. Alla fine corre verso lo schermo e gli dà una leccata. Un tocco la salta."),
-            "24/12/2026"),
+                "Dopo l'intro e il titolo parte una scenetta di Biagio a caso, nello stile scelto in Opzioni. Alla fine corre verso lo schermo e gli dà una leccata. Un tocco la salta.",
+                "Biagio è stato rifatto sulla foto del cane vero: ciuffo grigio, riccioli scuri, orecchie ramate. In Opzioni scegli se porta il cappellino rosso sempre, a volte (un avvio sì e uno no) o mai."),
+            "28/12/2026"),
         Voce("Tifosi, stampa e dirigenza", "Il mondo intorno alla squadra.",
             listOf(
                 "All'avvio parte il filmato dell'intro (circa 20 secondi), con gol o tiro fuori a caso. Un tocco salta al titolo.",

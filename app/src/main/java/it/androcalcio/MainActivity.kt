@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         AC.tema = AC.daPreferenza(pr.getInt("tema_scelto", if (pr.getBoolean("tema_nero", false)) 1 else AC.PREFERENZA_PREDEFINITA))
         it.androcalcio.ui.Vista3D.carica(this)
         it.androcalcio.ui.StilePartita.carica(this)
+        it.androcalcio.ui.Cappellino.carica(this)
         it.androcalcio.ui.Telecamera.carica(this)
         it.androcalcio.ui.Lingua.carica(this)
         it.androcalcio.ui.Grafica.carica(this)

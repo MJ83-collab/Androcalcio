@@ -67,7 +67,7 @@ window.scatta=(o)=>{m.c.width=m.W=o.W;m.c.height=m.H=o.H;m.T=0;
  g.bindFramebuffer(g.FRAMEBUFFER,m.fo);g.viewport(0,0,m.SM,m.SM);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.useProgram(m.P.o.p);g.uniformMatrix4fv(m.P.o.u.uVP,false,nd);g.uniform4fv(m.P.o.u.uO,O);for(const n of['corpo','testa','orecchie','coda'].concat(o.cap?['cappello']:[]))m.dis(m.mesh['c'+n]);
  g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,o.W,o.H);g.clearColor(0,0,0,o.solo?0:1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
  let u=m.usa(m.P.w);g.uniform2f(u.uCc,0,0);if(!o.solo)m.dis(st);u=m.usa(m.P.c);g.uniform2f(u.uCc,0,0);g.uniform4fv(u.uO,O);g.uniform1f(u.uCapp,o.cap?1:0);if(u.uBat)g.uniform1f(u.uBat,0);
- for(let i=0;i<=o.st;i++){g.uniform1f(u.uGu,i/o.st);g.uniform1i(u.uM,0);for(const n of['corpo','testa','orecchie','coda'])m.dis(m.mesh['c'+n])}g.uniform1f(u.uGu,0);g.uniform1i(u.uM,1);m.dis(m.mesh.cnaso);if(o.lingua){g.uniform1i(u.uM,2);m.dis(m.mesh.clingua)}if(o.cap){g.uniform1i(u.uM,3);m.dis(m.mesh.cpettorina);g.uniform1i(u.uM,4);m.dis(m.mesh.ccappello)}
+ for(let i=0;i<=o.st;i++){g.uniform1f(u.uGu,i/o.st);g.uniform1i(u.uM,0);for(const n of['corpo','testa','orecchie','coda'])m.dis(m.mesh['c'+n])}g.uniform1f(u.uGu,0);g.uniform1i(u.uM,1);m.dis(m.mesh.cnaso);if(o.lingua){g.uniform1i(u.uM,2);m.dis(m.mesh.clingua)}if(o.solo||o.cap){g.uniform1i(u.uM,3);m.dis(m.mesh.cpettorina)}if(o.cap){g.uniform1i(u.uM,4);m.dis(m.mesh.ccappello)}
  return m.c.toDataURL('image/png')+'|'+g.getError()};
 </script>'''
 open('p.html','w').write(h)

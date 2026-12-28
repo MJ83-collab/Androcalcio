@@ -23,22 +23,26 @@ import kotlin.math.roundToInt
 /** Figure retroHD di Biagio: lette una volta, tenute in memoria (sono piccole). */
 internal object BiagioFigure {
     class Pronta(val img: ImageBitmap, val ax: Int, val ay: Int, val ppm: Int)
-    @Volatile var figure: Biagio.Figure? = null
-        private set
+    @Volatile private var con: Biagio.Figure? = null
+    @Volatile private var senza: Biagio.Figure? = null
+    /** Con o senza cappellino: lo decide ui/Cappellino. */
+    @Volatile var cappellino = true
+    val figure: Biagio.Figure? get() = if (cappellino) con else senza ?: con
     private val memoria = LinkedHashMap<String, Pronta>(64, 0.75f, true)
 
     @Synchronized fun carica(ctx: Context) {
-        if (figure != null) return
-        figure = runCatching { Biagio.Figure(ctx.assets.open("biagio.bin").use { it.readBytes() }) }.getOrNull()
+        fun leggi(nome: String) = runCatching { Biagio.Figure(ctx.assets.open(nome).use { it.readBytes() }) }.getOrNull()
+        if (con == null) con = leggi("biagio.bin")
+        if (senza == null) senza = leggi("biagio_b.bin")
     }
 
     fun prendi(mossa: String, elev: Float, k: Float, yaw: Float): Pronta? {
-        val v = figure?.voce(mossa, elev) ?: return null
+        val fig = figure ?: return null; val v = fig.voce(mossa, elev) ?: return null
         val f = (k * v.n).toInt().coerceIn(0, v.n - 1); val d = Math.floorMod((yaw / (2 * PI.toFloat()) * v.dir).roundToInt(), v.dir)
-        val chiave = "$mossa${v.elev}/$f/$d"
+        val chiave = "${if (fig === con) "" else "b"}$mossa${v.elev}/$f/$d"
         return memoria.getOrPut(chiave) {
             if (memoria.size > 260) memoria.keys.firstOrNull()?.let { memoria.remove(it) }
-            val a = figure!!.apri(v, (f + 0.5f) / v.n, yaw)
+            val a = fig.apri(v, (f + 0.5f) / v.n, yaw)
             Pronta(Bitmap.createBitmap(a.colori, a.w, a.h, Bitmap.Config.ARGB_8888).asImageBitmap(), a.ax, a.ay, v.ppm)
         }
     }

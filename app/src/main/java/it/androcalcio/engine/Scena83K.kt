@@ -88,7 +88,7 @@ object Scena83K {
     class Cane(val x: Float, val y: Float, val versoX: Float, val mossa: String, val k: Float, val pallina: Triple<Float, Float, Float>?,
                /** Scenette (23/12): guinzaglio (x, y 0..1, metri da terra), cose (0 cappello, 1 panino, 2 pallina, 3 limone), fumetto e dove sta. */
                val corda: List<Triple<Float, Float, Float>> = emptyList(), val cose: List<Pair<Int, Triple<Float, Float, Float>>> = emptyList(),
-               val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null)
+               val battuta: String? = null, val parla: Triple<Float, Float, Float>? = null, val cappello: Boolean = true)
 
     private fun cx(x: Float) = (x * Falso3D.LUNGHEZZA * 100f).roundToInt()
     /** Uomini al decimo di centimetro (26/12): col centimetro intero, a 60 fotogrammi al secondo, il passo tremava. */
@@ -112,7 +112,7 @@ object Scena83K {
         if (cane == null) { append(",0,0,0,").append(carta.size); carta.forEach { append(',').append(it.first).append(',').append(cx(it.second.first)).append(',').append(cy(it.second.second)).append(',').append((it.second.third * 100f).roundToInt()) }; append(",\"\",0,0,0") } else {
             val yaw = if (cane.versoX == 0f) 0.25f else (PI / 2).toFloat() * (if (cane.versoX > 0f) 1f else -1f)
             append(",1,").append(cx(cane.x)).append(',').append(cy(cane.y)).append(',').append((yaw * 1000f).roundToInt())
-            append(',').append(indice("c_" + cane.mossa)).append(',').append((cane.k * 1000f).roundToInt())
+            append(',').append(indice("c_" + cane.mossa) + (if (cane.cappello) 0 else 10000)).append(',').append((cane.k * 1000f).roundToInt())
             val p = cane.pallina
             if (p == null) append(",0") else append(",1,").append(cx(p.first)).append(',').append(cy(p.second)).append(',').append((p.third * 100f).roundToInt())
             fun punto(q: Triple<Float, Float, Float>) { append(',').append(cx(q.first)).append(',').append(cy(q.second)).append(',').append((q.third * 100f).roundToInt()) }

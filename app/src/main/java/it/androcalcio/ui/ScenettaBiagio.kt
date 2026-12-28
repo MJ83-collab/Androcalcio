@@ -69,7 +69,7 @@ internal fun ScenettaBiagio(squadre: Pair<it.androcalcio.data.Team, it.androcalc
     var figure by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(moderno) {
         figure = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { BitmapFactory.decodeResource(ctx.resources, if (moderno) R.drawable.leccata_hd else R.drawable.leccata_px, BitmapFactory.Options().apply { inScaled = false })?.asImageBitmap() }.getOrNull()
+            runCatching { BitmapFactory.decodeResource(ctx.resources, if (Cappellino.addosso) (if (moderno) R.drawable.leccata_hd else R.drawable.leccata_px) else (if (moderno) R.drawable.leccata_hd_b else R.drawable.leccata_px_b), BitmapFactory.Options().apply { inScaled = false })?.asImageBitmap() }.getOrNull()
         }
     }
     DisposableEffect(Unit) { if (onFuoco == null) BiagioScenetta.pronto = false; onDispose { BiagioScenetta.ora = null } }

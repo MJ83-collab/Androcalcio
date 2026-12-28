@@ -31,7 +31,7 @@ val LocalParoleBiagio = compositionLocalOf<AndrocalcioViewModel.ParoleBiagio?> {
 
 @Composable
 fun RitrattoBiagio(lato: Dp) {
-    Image(painterResource(R.drawable.biagio_ritratto), "Biagio", contentScale = ContentScale.Crop,
+    Image(painterResource(if (it.androcalcio.ui.Cappellino.addosso) R.drawable.biagio_ritratto else R.drawable.biagio_ritratto_b), "Biagio", contentScale = ContentScale.Crop,
         modifier = Modifier.size(lato).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFF7FD36A), Color(0xFF2E7D32))))
             .border(2.dp, Color(0xFFFFD21F), CircleShape))
 }
