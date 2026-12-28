@@ -7,7 +7,18 @@
 
 Androcalcio — report (aggiornato 27/12/2026: 0.9.194 / 203). Lavori vecchi (dal 14 in giù): `report_archivio.md`.
 
-## COMANDO PER RIPARTIRE (27/12 ore 3, VALE QUESTO)
+## COMANDO PER RIPARTIRE (28/12, VALE QUESTO)
+> Riparti da report.md del repo Androcalcio: leggi "Biagio unico (28/12)" e "0.9.194". Il Biagio nuovo e' su `main` ma NON e' in una release: chiedi a Marco se pubblicare la 0.9.195. Poi l'esito della prova sul telefono della 0.9.194 e blocco 2 della tattica (Crea tattica): basta Sonnet.
+
+## Biagio unico (28/12, Opus): stesso cane in tutti i giochi - NON ancora in una release
+- Richiesta di Marco: modello corretto sulla foto vera, uguale in Androcalcio, Canestro Furia e La stanza in piu', con le stesse movenze. Cartella madre: `strumenti/biagio/` (leggere LEGGIMI.md). La foto non e' nel repo.
+- **83Kfake**: `k83/cane.bin` (occhi piccoli e infossati, muso piu' largo e lungo, naso basso e scuro), `motore.js` (`FS_C` riccioli e colori, `VS_C` lunghezza del pelo per zona). Movimenti invariati: erano gia' quelli di riferimento.
+- **retroHD**: `biagio.bin`, ritratto e leccata rifatti dallo STESSO modello (prima erano del cane vecchio).
+- **Provato**: banco 862 test (fallisce solo quello noto); provini 3D di tutte e 7 le mosse, figure, ritratto, leccata.
+- **NON provato**: telefono, scenette e intro dal vivo, velocita' (il pelo costa un po' di piu' di prima).
+- Da decidere: pubblicare la 0.9.195; cappellino rosso si' o no (nella foto non c'e').
+
+## COMANDO PER RIPARTIRE (27/12 ore 3, sostituito)
 > Riparti da report.md del repo Androcalcio: leggi "0.9.194". Chiedi l'esito della prova sul telefono (elenco "NON provato"): albero delle idee, abilita' nuove nella carriera vecchia, Simulazione col rigore, velocita' del 3D. Poi blocco 2 della tattica (Crea tattica, anteprima gia' approvata): basta Sonnet. Per ritocchi ai modelli 3D serve Opus.
 
 ## 0.9.194 / 203 (27/12 notte, Opus): idee ad albero, abilita' -15, 132 icone da 10 anni, blocco della Simulazione
